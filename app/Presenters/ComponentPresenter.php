@@ -8,14 +8,25 @@ namespace App\Presenters;
 class ComponentPresenter extends Presenter
 {
     /**
-     * Json Column Layout for bootstrap table
+     * JSON column layout for bootstrap-table.
      *
+     * @param  bool  $showDeletedAt  Make the deleted_at column visible
+     *                               by default. Passed from the Deleted-index view so admins
+     *                               see when each row was deleted. Still switchable elsewhere.
      * @return string
      */
-    public static function dataTableLayout()
+    public static function dataTableLayout(bool $showDeletedAt = false)
     {
         $layout = [
             [
+                'field' => 'checkbox',
+                'scope' => 'col',
+                'checkbox' => true,
+                'formatter' => 'checkboxEnabledFormatter',
+                'titleTooltip' => trans('general.select_all_none'),
+                'printIgnore' => true,
+                'class' => 'hidden-print',
+            ], [
                 'field' => 'id',
                 'scope' => 'col',
                 'searchable' => false,
@@ -153,6 +164,16 @@ class ComponentPresenter extends Presenter
                 'class' => 'text-right',
                 'footerFormatter' => 'sumFormatter',
             ], [
+                // Field name matches transformer key + HasOrders relation).
+                'field' => 'orders',
+                'scope' => 'col',
+                'searchable' => true,
+                'sortable' => false,
+                'switchable' => true,
+                'visible' => true,
+                'title' => trans('general.order_number'),
+                'formatter' => 'ordersSummaryFormatter',
+            ], [
                 'field' => 'total_cost',
                 'scope' => 'col',
                 'searchable' => false,
@@ -168,6 +189,24 @@ class ComponentPresenter extends Presenter
                 'visible' => false,
                 'title' => trans('general.notes'),
                 'formatter' => 'notesFormatter',
+            ], [
+                'field' => 'requestable',
+                'scope' => 'col',
+                'searchable' => false,
+                'sortable' => true,
+                'switchable' => true,
+                'visible' => false,
+                'title' => trans('admin/hardware/general.requestable'),
+                'formatter' => 'trueFalseFormatter',
+            ], [
+                'field' => 'archived',
+                'scope' => 'col',
+                'searchable' => false,
+                'sortable' => true,
+                'switchable' => true,
+                'visible' => false,
+                'title' => trans('general.archived'),
+                'formatter' => 'trueFalseFormatter',
             ], [
                 'field' => 'created_by',
                 'scope' => 'col',
@@ -191,6 +230,15 @@ class ComponentPresenter extends Presenter
                 'sortable' => true,
                 'visible' => false,
                 'title' => trans('general.updated_at'),
+                'formatter' => 'dateDisplayFormatter',
+            ], [
+                'field' => 'deleted_at',
+                'scope' => 'col',
+                'searchable' => false,
+                'sortable' => true,
+                'switchable' => true,
+                'visible' => $showDeletedAt,
+                'title' => trans('general.deleted_at'),
                 'formatter' => 'dateDisplayFormatter',
             ],
         ];
@@ -225,7 +273,15 @@ class ComponentPresenter extends Presenter
     public static function checkedOut()
     {
         $layout = [
-
+            [
+                'field' => 'checkbox',
+                'scope' => 'col',
+                'checkbox' => true,
+                'formatter' => 'checkboxEnabledFormatter',
+                'titleTooltip' => trans('general.select_all_none'),
+                'printIgnore' => true,
+                'class' => 'hidden-print',
+            ],
             [
                 'field' => 'name',
                 'scope' => 'col',
@@ -311,5 +367,66 @@ class ComponentPresenter extends Presenter
     public function viewUrl()
     {
         return route('components.show', $this->id);
+    }
+
+    /**
+     * Column layout for the components tab on /account/requestable.
+     * Same shape as AccessoryPresenter::dataTableLayoutRequestable;
+     * paired with api.components.requestable + ComponentsTransformer.
+     */
+    public static function dataTableLayoutRequestable(): string
+    {
+        return json_encode([
+            [
+                'field' => 'image',
+                'scope' => 'col',
+                'searchable' => false,
+                'sortable' => false,
+                'title' => trans('general.image'),
+                'formatter' => 'imageFormatter',
+            ], [
+                'field' => 'name',
+                'scope' => 'col',
+                'searchable' => true,
+                'sortable' => true,
+                'title' => trans('general.name'),
+                'formatter' => 'componentRequestableNameFormatter',
+            ], [
+                'field' => 'category',
+                'scope' => 'col',
+                'searchable' => true,
+                'sortable' => false,
+                'title' => trans('general.category'),
+                'formatter' => 'categoriesLinkObjFormatter',
+            ], [
+                'field' => 'company.name',
+                'scope' => 'col',
+                'searchable' => true,
+                'sortable' => false,
+                'title' => trans('general.company'),
+            ], [
+                'field' => 'location.name',
+                'scope' => 'col',
+                'searchable' => true,
+                'sortable' => false,
+                'title' => trans('admin/hardware/table.location'),
+            ], [
+                'field' => 'remaining',
+                'scope' => 'col',
+                'searchable' => false,
+                'sortable' => false,
+                'title' => trans('admin/components/general.remaining'),
+            ], [
+                'field' => 'actions',
+                'scope' => 'col',
+                'searchable' => false,
+                'sortable' => false,
+                'switchable' => false,
+                'title' => trans('table.actions'),
+                'formatter' => 'componentRequestableActionsFormatter',
+                'printIgnore' => true,
+                'class' => 'hidden-print',
+            ],
+        ]);
     }
 }

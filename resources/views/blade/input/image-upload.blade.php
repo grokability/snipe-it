@@ -1,5 +1,6 @@
 @use('App\Helpers\Helper')
 @use('Illuminate\Support\Facades\Storage')
+@use('Illuminate\Support\Str')
 
 @props([
     'item' => null,
@@ -15,7 +16,7 @@
 @endphp
 
 @if ($imagePath && $existing_image)
-    {{-- Delete-existing / reuse-cloned toggle. No label column — the checkbox
+    {{-- Delete-existing / reuse-cloned toggle. No label column. The checkbox
          label is inside the input area, so we render a bare offset form-group. --}}
     <div class="form-group {{ $errors->has('image_delete') ? 'has-error' : '' }}">
         <div class="col-md-9 col-md-offset-3">
@@ -40,7 +41,11 @@
     {{-- Existing image thumbnail. Also no label column. --}}
     <div class="form-group" id="existing-image">
         <div class="col-md-8 col-md-offset-3">
-            <img src="{{ Storage::disk('public')->url($imagePath.e($existing_image)) }}" class="img-responsive" alt="">
+            @if (Str::startsWith($existing_image, ['http://', 'https://']))
+                <img src="{{ $existing_image }}" class="img-responsive" alt="">
+            @else
+                <img src="{{ Storage::disk('public')->url($imagePath.e($existing_image)) }}" class="img-responsive" alt="">
+            @endif
             <x-form.error name="image_delete" />
         </div>
     </div>

@@ -41,392 +41,377 @@ return [
 
     'assetsview' => [
         'name' => 'Asset ansehen',
-        'note' => 'Note that users with this permission will also be able to see (not modify or delete) files uploaded to the asset model as well. This is to make it easier to share common documents like user manuals across assets without having to upload them to every asset, and to avoid having to grant the user permission to modify asset files.',
+        'note' => 'Note that users with this permission will also be able to see (not modify or delete) files uploaded to the asset model as well. This is to make it easier to share common documents like user manuals across assets without having to upload them to every asset, and to avoid having to grant the user permission to modify asset files. Users with this permission will also be able to view edit and checkin history.',
     ],
 
-    'assetscreate' => [
-        'name' => 'Create New Assets',
-    ],
+    'assetscreate' => array (
+  'name' => 'Create New Assets',
+),
 
-    'assetsedit' => [
-        'name' => 'Edit Assets',
-    ],
+    'assetsedit' => array (
+  'name' => 'Edit Assets',
+),
 
-    'assetsdelete' => [
-        'name' => 'Delete Assets',
-    ],
+    'assetsdelete' => array (
+  'name' => 'Delete Assets',
+),
 
-    'assetscheckin' => [
-        'name' => 'Check In',
-        'note' => 'Check assets back into inventory that are currently checked out.',
-    ],
+    'assetscheckin' => array (
+  'name' => 'Check In',
+  'note' => 'Check assets back into inventory that are currently checked out.',
+),
 
-    'assetscheckout' => [
-        'name' => 'Check Out',
-        'note' => 'Assign assets in inventory by checking them out.',
-    ],
+    'assetscheckout' => array (
+  'name' => 'Check Out',
+  'note' => 'Assign assets in inventory by checking them out.',
+),
 
-    'assetsaudit' => [
-        'name' => 'Audit Assets',
-        'note' => 'Allows the user to mark an asset as physically inventoried.',
-    ],
+    'assetsaudit' => array (
+  'name' => 'Audit Assets',
+  'note' => 'Allows the user to mark an asset as physically inventoried.',
+),
 
     'assetsviewrequestable' => [
-        'name' => 'View Requestable Assets',
-        'note' => 'Allows the user to view assets that are marked as requestable.',
+        'name' => 'Anforderbare Assets anzeigen',
+        'note' => 'Ermöglicht dem Benutzer, Assets anzusehen, die als anforderbar markiert sind.',
     ],
 
-    'assetsviewencrypted-custom-fields' => [
-        'name' => 'View Encrypted Custom Fields',
-        'note' => 'Allows the user to view and modify encrypted custom fields on assets.',
-    ],
+    'assetsviewencrypted-custom-fields' => array (
+  'name' => 'View Encrypted Custom Fields',
+  'note' => 'Allows the user to view and modify encrypted custom fields on assets.',
+),
 
     'accessories' => [
         'name' => 'Zubehör',
         'note' => 'Gewährt Zugriff auf den Abschnitt Zubehör der Anwendung.',
     ],
 
-    'accessoriesview' => [
-        'name' => 'View Accessories',
-    ],
-    'accessoriescreate' => [
-        'name' => 'Create New Accessories',
-    ],
-    'accessoriesedit' => [
-        'name' => 'Edit Accessories',
-    ],
-    'accessoriesdelete' => [
-        'name' => 'Delete Accessories',
-    ],
-    'accessoriescheckout' => [
-        'name' => 'Check Out Accessories',
-        'note' => 'Assign accessories in inventory by checking them out.',
-    ],
-    'accessoriescheckin' => [
-        'name' => 'Check In Accessories',
-        'note' => 'Check accessories back into inventory that are currently checked out.',
-    ],
+    'accessoriesview' => array (
+  'name' => 'View Accessories',
+),
+    'accessoriescreate' => array (
+  'name' => 'Create New Accessories',
+),
+    'accessoriesedit' => array (
+  'name' => 'Edit Accessories',
+),
+    'accessoriesdelete' => array (
+  'name' => 'Delete Accessories',
+),
+    'accessoriescheckout' => array (
+  'name' => 'Check Out Accessories',
+  'note' => 'Assign accessories in inventory by checking them out.',
+),
+    'accessoriescheckin' => array (
+  'name' => 'Check In Accessories',
+  'note' => 'Check accessories back into inventory that are currently checked out.',
+),
     'accessoriesfiles' => [
         'name' => 'Zubehördateien verwalten',
-        'note' => 'Allows the user to upload, download, and delete files associated with accessories. (This only makes sense with view privileges or higher.)',
+        'note' => 'Ermöglicht dem Benutzer, mit Zubehör verbundene Dateien hochzuladen, herunterzuladen und zu löschen. (Dies ist nur bei Zugriffsrechten oder höher sinnvoll.)',
     ],
 
     'assetsfiles' => [
-        'name' => 'Manage Asset Files',
-        'note' => 'Allows the user to upload, download, and delete files associated with assets. (This only makes sense with view privileges or higher.)',
+        'name' => 'Asset-Dateien verwalten',
+        'note' => 'Ermöglicht dem Benutzer, mit Assets verbundene Dateien hochzuladen, herunterzuladen und zu löschen. (Dies ist nur bei Zugriffsrechten oder höher sinnvoll.)',
     ],
 
     'usersfiles' => [
-        'name' => 'Manage User Files',
-        'note' => 'Allows the user to upload, download, and delete files associated with users. (This only makes sense with view privileges or higher.)',
+        'name' => 'Benutzerdateien verwalten',
+        'note' => 'Ermöglicht dem Benutzer, mit Benutzern verbundene Dateien hochzuladen, herunterzuladen und zu löschen. (Dies ist nur bei Zugriffsrechten oder höher sinnvoll.)',
     ],
 
     'modelsfiles' => [
-        'name' => 'Manage Model Files',
-        'note' => 'Allows the user to upload, download, and delete files associated with asset models on both the model view and the asset view screens. (This only makes sense with view privileges or higher.)',
+        'name' => 'Modelldateien verwalten',
+        'note' => 'Ermöglicht dem Benutzer, Dateien zu hochzuladen, herunterzuladen und zu löschen, die mit Asset-Modellen in der Modellansicht und in der Detailansicht verknüpft sind. (Dies macht nur mit Ansichtsberechtigungen oder höher.)',
     ],
 
     'departmentsfiles' => [
-        'name' => 'Manage Department Files',
-        'note' => 'Allows the user to upload, download, and delete files associated with departments. (This only makes sense with view privileges or higher.)',
+        'name' => 'Abteilungsdateien verwalten',
+        'note' => 'Ermöglicht dem Benutzer, mit Abteilungen verbundene Dateien hochzuladen, herunterzuladen und zu löschen. (Dies ist nur bei Zugriffsrechten oder höher sinnvoll.)',
     ],
 
     'suppliersfiles' => [
-        'name' => 'Manage Supplier Files',
-        'note' => 'Allows the user to upload, download, and delete files associated with suppliers. (This only makes sense with view privileges or higher.)',
+        'name' => 'Lieferantendateien verwalten',
+        'note' => 'Ermöglicht dem Benutzer, mit Lieferanten verbundene Dateien hochzuladen, herunterzuladen und zu löschen. (Dies ist nur bei Zugriffsrechten oder höher sinnvoll.)',
     ],
 
     'locationsfiles' => [
-        'name' => 'Manage Location Files',
-        'note' => 'Allows the user to upload, download, and delete files associated with locations.(This only makes sense with view privileges or higher.)',
+        'name' => 'Standortdateien verwalten',
+        'note' => 'Ermöglicht dem Benutzer, mit Standorten verbundene Dateien hochzuladen, herunterzuladen und zu löschen. (Dies ist nur bei Zugriffsrechten oder höher sinnvoll.)',
     ],
 
     'companiesfiles' => [
-        'name' => 'Manage Company Files',
-        'note' => 'Allows the user to upload, download, and delete files associated with companies. (This only makes sense with view privileges or higher.)',
+        'name' => 'Unternehmensdateien verwalten',
+        'note' => 'Ermöglicht dem Benutzer, mit Unternehmen verbundene Dateien hochzuladen, herunterzuladen und zu löschen. (Dies ist nur bei Zugriffsrechten oder höher sinnvoll.)',
     ],
 
     'consumablesfiles' => [
         'name' => 'Verbrauchsdateien verwalten',
-        'note' => 'Allows the user to upload, download, and delete files associated with consumables. (This only makes sense with view privileges or higher.)',
+        'note' => 'Ermöglicht dem Benutzer, mit Verbrauchsmaterialien verbundene Dateien hochzuladen, herunterzuladen und zu löschen. (Dies ist nur bei Zugriffsrechten oder höher sinnvoll.)',
     ],
 
     'consumables' => [
         'name' => 'Verbrauchsmaterialien',
         'note' => 'Gewährt Zugriff auf den Bereich Verbrauchsmaterialien der Anwendung.',
     ],
-    'consumablesview' => [
-        'name' => 'View Consumables',
-    ],
-    'consumablescreate' => [
-        'name' => 'Create New Consumables',
-    ],
-    'consumablesedit' => [
-        'name' => 'Edit Consumables',
-    ],
-    'consumablesdelete' => [
-        'name' => 'Delete Consumables',
-    ],
-    'consumablescheckout' => [
-        'name' => 'Check Out Consumables',
-        'note' => 'Assign consumables in inventory by checking them out.',
-    ],
+    'consumablesview' => array (
+  'name' => 'View Consumables',
+),
+    'consumablescreate' => array (
+  'name' => 'Create New Consumables',
+),
+    'consumablesedit' => array (
+  'name' => 'Edit Consumables',
+),
+    'consumablesdelete' => array (
+  'name' => 'Delete Consumables',
+),
+    'consumablescheckout' => array (
+  'name' => 'Check Out Consumables',
+  'note' => 'Assign consumables in inventory by checking them out.',
+),
 
     'licenses' => [
         'name' => 'Lizenzen',
         'note' => 'Gewährt Zugriff auf den Abschnitt Lizenzen der Anwendung.',
     ],
-    'licensesview' => [
-        'name' => 'View Licenses',
-    ],
-    'licensescreate' => [
-        'name' => 'Create New Licenses',
-    ],
-    'licensesedit' => [
-        'name' => 'Edit Licenses',
-    ],
-    'licensesdelete' => [
-        'name' => 'Delete Licenses',
-    ],
+    'licensesview' => array (
+  'name' => 'View Licenses',
+),
+    'licensescreate' => array (
+  'name' => 'Create New Licenses',
+),
+    'licensesedit' => array (
+  'name' => 'Edit Licenses',
+),
+    'licensesdelete' => array (
+  'name' => 'Delete Licenses',
+),
     'licensescheckout' => [
         'name' => 'Lizenzen zuweisen',
         'note' => 'Ermöglicht dem Benutzer, Assets oder Benutzern Lizenzen zuzuweisen.',
     ],
-    'licensescheckin' => [
-        'name' => 'Unassign Licenses',
-        'note' => 'Allows the user to unassign licenses from assets or users.',
-    ],
-    'licensesfiles' => [
-        'name' => 'Manage License Files',
-        'note' => 'Allows the user to upload, download, and delete files associated with licenses.',
-    ],
+    'licensescheckin' => array (
+  'name' => 'Unassign Licenses',
+  'note' => 'Allows the user to unassign licenses from assets or users.',
+),
+    'licensesfiles' => array (
+  'name' => 'Manage License Files',
+  'note' => 'Allows the user to upload, download, and delete files associated with licenses.',
+),
     'componentsfiles' => [
         'name' => 'Komponentendateien Verwalten',
         'note' => 'Ermöglicht dem Benutzer das Hochladen, Herunterladen und Löschen in Verbindung mit Komponenten.',
     ],
 
-    'licenseskeys' => [
-        'name' => 'Manage License Keys',
-        'note' => 'Allows the user to view product keys associated with licenses.',
-    ],
+    'licenseskeys' => array (
+  'name' => 'Manage License Keys',
+  'note' => 'Allows the user to view product keys associated with licenses.',
+),
     'components' => [
         'name' => 'Komponenten',
         'note' => 'Gewährt Zugriff auf den Bereich "Komponenten" in der Anwendung.',
     ],
-    'componentsview' => [
-        'name' => 'View Components',
-    ],
-    'componentscreate' => [
-        'name' => 'Create New Components',
-    ],
-    'componentsedit' => [
-        'name' => 'Edit Components',
-    ],
-    'componentsdelete' => [
-        'name' => 'Delete Components',
-    ],
+    'componentsview' => array (
+  'name' => 'View Components',
+),
+    'componentscreate' => array (
+  'name' => 'Create New Components',
+),
+    'componentsedit' => array (
+  'name' => 'Edit Components',
+),
+    'componentsdelete' => array (
+  'name' => 'Delete Components',
+),
 
-    'componentscheckout' => [
-        'name' => 'Check Out Components',
-        'note' => 'Assign components in inventory by checking them out.',
-    ],
-    'componentscheckin' => [
-        'name' => 'Check In Components',
-        'note' => 'Check components back into inventory that are currently checked out.',
-    ],
+    'componentscheckout' => array (
+  'name' => 'Check Out Components',
+  'note' => 'Assign components in inventory by checking them out.',
+),
+    'componentscheckin' => array (
+  'name' => 'Check In Components',
+  'note' => 'Check components back into inventory that are currently checked out.',
+),
     'kits' => [
         'name' => 'Vordefinierte Kits',
         'note' => 'Gewährt Zugriff auf den Abschnitt "Vordefinierte Kits" in der Anwendung.',
     ],
-    'kitsview' => [
-        'name' => 'View Predefined Kits',
-    ],
-    'kitscreate' => [
-        'name' => 'Create New Predefined Kits',
-    ],
-    'kitsedit' => [
-        'name' => 'Edit Predefined Kits',
-    ],
-    'kitsdelete' => [
-        'name' => 'Delete Predefined Kits',
-    ],
+    'kitsview' => array (
+  'name' => 'View Predefined Kits',
+),
+    'kitscreate' => array (
+  'name' => 'Create New Predefined Kits',
+),
+    'kitsedit' => array (
+  'name' => 'Edit Predefined Kits',
+),
+    'kitsdelete' => array (
+  'name' => 'Delete Predefined Kits',
+),
     'users' => [
         'name' => 'Benutzer',
         'note' => 'Gewährt Zugriff auf den Bereich "Benutzer" in der Anwendung.',
     ],
-    'predefinedfilters'   => [
-        'name' => 'Vordefinierte Filter',
-        'note'       => 'Gewährt Zugriff auf Vordefinierte Filter in der App.',
-    ],
-    'predefinedfiltercreate' => [
-        'name' => 'Öffentliche vordefinierte Filter erstellen',
-    ],
-    'predefinedfilterview' => [
-        'name' => 'Öffentliche vordefinierte Filter anzeigen',
-    ],
-    'predefinedfilteredit' => [
-        'name' => 'Öffentliche vordefinierte Filter bearbeiten',
-    ],
-    'predefinedfilterdelete' => [
-        'name' => 'Öffentliche vordefinierte Filter löschen',
-    ],
     'usersview' => [
-        'name' => 'View Users',
+        'name' => 'Benutzer anzeigen',
+        'note' => 'Note that users with this permission will also be able to see (not modify or delete) files uploaded to the user as well. Users with this permission will also be able to view edit and checkin history.',
     ],
-    'userscreate' => [
-        'name' => 'Create New Users',
-    ],
-    'usersedit' => [
-        'name' => 'Edit Users',
-    ],
-    'usersdelete' => [
-        'name' => 'Delete Users',
-    ],
+    'userscreate' => array (
+  'name' => 'Create New Users',
+),
+    'usersedit' => array (
+  'name' => 'Edit Users',
+),
+    'usersdelete' => array (
+  'name' => 'Delete Users',
+),
     'models' => [
         'name' => 'Modelle',
         'note' => 'Gewährt Zugriff auf den Bereich "Modelle" in der Anwendung.',
     ],
-    'modelsview' => [
-        'name' => 'View Models',
-    ],
+    'modelsview' => array (
+  'name' => 'View Models',
+),
 
-    'modelscreate' => [
-        'name' => 'Create New Models',
-    ],
-    'modelsedit' => [
-        'name' => 'Edit Models',
-    ],
-    'modelsdelete' => [
-        'name' => 'Delete Models',
-    ],
+    'modelscreate' => array (
+  'name' => 'Create New Models',
+),
+    'modelsedit' => array (
+  'name' => 'Edit Models',
+),
+    'modelsdelete' => array (
+  'name' => 'Delete Models',
+),
     'categories' => [
         'name' => 'Kategorien',
         'note' => 'Gewährt Zugriff auf den Bereich "Kategorien" in der Anwendung.',
     ],
-    'categoriesview' => [
-        'name' => 'View Categories',
-    ],
-    'categoriescreate' => [
-        'name' => 'Create New Categories',
-    ],
-    'categoriesedit' => [
-        'name' => 'Edit Categories',
-    ],
-    'categoriesdelete' => [
-        'name' => 'Delete Categories',
-    ],
+    'categoriesview' => array (
+  'name' => 'View Categories',
+),
+    'categoriescreate' => array (
+  'name' => 'Create New Categories',
+),
+    'categoriesedit' => array (
+  'name' => 'Edit Categories',
+),
+    'categoriesdelete' => array (
+  'name' => 'Delete Categories',
+),
     'departments' => [
         'name' => 'Abteilungen',
         'note' => 'Gewährt Zugriff auf den Bereich "Abteilungen" in der Anwendung.',
     ],
-    'departmentsview' => [
-        'name' => 'View Departments',
-    ],
-    'departmentscreate' => [
-        'name' => 'Create New Departments',
-    ],
-    'departmentsedit' => [
-        'name' => 'Edit Departments',
-    ],
-    'departmentsdelete' => [
-        'name' => 'Delete Departments',
-    ],
+    'departmentsview' => array (
+  'name' => 'View Departments',
+),
+    'departmentscreate' => array (
+  'name' => 'Create New Departments',
+),
+    'departmentsedit' => array (
+  'name' => 'Edit Departments',
+),
+    'departmentsdelete' => array (
+  'name' => 'Delete Departments',
+),
     'locations' => [
         'name' => 'Standorte',
         'note' => 'Gewährt Zugriff auf den Bereich "Standorte" in der Anwendung.',
     ],
-    'locationsview' => [
-        'name' => 'View Locations',
-    ],
-    'locationscreate' => [
-        'name' => 'Create New Locations',
-    ],
-    'locationsedit' => [
-        'name' => 'Edit Locations',
-    ],
-    'locationsdelete' => [
-        'name' => 'Delete Locations',
-    ],
+    'locationsview' => array (
+  'name' => 'View Locations',
+),
+    'locationscreate' => array (
+  'name' => 'Create New Locations',
+),
+    'locationsedit' => array (
+  'name' => 'Edit Locations',
+),
+    'locationsdelete' => array (
+  'name' => 'Delete Locations',
+),
     'status-labels' => [
         'name' => 'Statusbezeichnungen',
         'note' => 'Gewährt Zugriff auf den Bereich "Statusbezeichnungen", die für Assets benutzt werden.',
     ],
-    'statuslabelsview' => [
-        'name' => 'View Status Labels',
-    ],
-    'statuslabelscreate' => [
-        'name' => 'Create New Status Labels',
-    ],
-    'statuslabelsedit' => [
-        'name' => 'Edit Status Labels',
-    ],
-    'statuslabelsdelete' => [
-        'name' => 'Delete Status Labels',
-    ],
+    'statuslabelsview' => array (
+  'name' => 'View Status Labels',
+),
+    'statuslabelscreate' => array (
+  'name' => 'Create New Status Labels',
+),
+    'statuslabelsedit' => array (
+  'name' => 'Edit Status Labels',
+),
+    'statuslabelsdelete' => array (
+  'name' => 'Delete Status Labels',
+),
     'custom-fields' => [
         'name' => 'Benutzerdefinierte Felder',
         'note' => 'Gewährt Zugriff auf den Abschnitt Benutzerdefinierte Felder der Anwendung, die von Assets verwendet wird.',
     ],
-    'customfieldsview' => [
-        'name' => 'View Custom Fields',
-    ],
-    'customfieldscreate' => [
-        'name' => 'Create New Custom Fields',
-    ],
-    'customfieldsedit' => [
-        'name' => 'Edit Custom Fields',
-    ],
-    'customfieldsdelete' => [
-        'name' => 'Delete Custom Fields',
-    ],
+    'customfieldsview' => array (
+  'name' => 'View Custom Fields',
+),
+    'customfieldscreate' => array (
+  'name' => 'Create New Custom Fields',
+),
+    'customfieldsedit' => array (
+  'name' => 'Edit Custom Fields',
+),
+    'customfieldsdelete' => array (
+  'name' => 'Delete Custom Fields',
+),
     'suppliers' => [
         'name' => 'Lieferanten',
         'note' => 'Gewährt Zugriff auf den Abschnitt Lieferanten der Anwendung.',
     ],
-    'suppliersview' => [
-        'name' => 'View Suppliers',
-    ],
-    'supplierscreate' => [
-        'name' => 'Create New Suppliers',
-    ],
-    'suppliersedit' => [
-        'name' => 'Edit Suppliers',
-    ],
-    'suppliersdelete' => [
-        'name' => 'Delete Suppliers',
-    ],
+    'suppliersview' => array (
+  'name' => 'View Suppliers',
+),
+    'supplierscreate' => array (
+  'name' => 'Create New Suppliers',
+),
+    'suppliersedit' => array (
+  'name' => 'Edit Suppliers',
+),
+    'suppliersdelete' => array (
+  'name' => 'Delete Suppliers',
+),
     'manufacturers' => [
         'name' => 'Hersteller',
         'note' => 'Gewährt Zugriff auf den Abschnitt Hersteller der Anwendung.',
     ],
-    'manufacturersview' => [
-        'name' => 'View Manufacturers',
-    ],
-    'manufacturerscreate' => [
-        'name' => 'Create New Manufacturers',
-    ],
-    'manufacturersedit' => [
-        'name' => 'Edit Manufacturers',
-    ],
-    'manufacturersdelete' => [
-        'name' => 'Delete Manufacturers',
-    ],
+    'manufacturersview' => array (
+  'name' => 'View Manufacturers',
+),
+    'manufacturerscreate' => array (
+  'name' => 'Create New Manufacturers',
+),
+    'manufacturersedit' => array (
+  'name' => 'Edit Manufacturers',
+),
+    'manufacturersdelete' => array (
+  'name' => 'Delete Manufacturers',
+),
     'companies' => [
         'name' => 'Firmen',
         'note' => 'Gewährt Zugriff auf den Bereich Firmen der Anwendung.',
     ],
-    'companiesview' => [
-        'name' => 'View Companies',
-    ],
-    'companiescreate' => [
-        'name' => 'Create New Companies',
-    ],
-    'companiesedit' => [
-        'name' => 'Edit Companies',
-    ],
-    'companiesdelete' => [
-        'name' => 'Delete Companies',
-    ],
+    'companiesview' => array (
+  'name' => 'View Companies',
+),
+    'companiescreate' => array (
+  'name' => 'Create New Companies',
+),
+    'companiesedit' => array (
+  'name' => 'Edit Companies',
+),
+    'companiesdelete' => array (
+  'name' => 'Delete Companies',
+),
     'user-self-accounts' => [
         'name' => 'Benutzerkonten',
         'note' => 'Erlaubt Nicht-Administratoren die Möglichkeit, bestimmte Aspekte ihrer eigenen Benutzerkonten zu verwalten.',
@@ -456,18 +441,18 @@ return [
         'name' => 'Abschreibungs-Management',
         'note' => 'Ermöglicht Benutzern das Verwalten und Anzeigen von Vermögensabschreibungsdaten.',
     ],
-    'depreciationsview' => [
-        'name' => 'View Depreciation Details',
-    ],
-    'depreciationsedit' => [
-        'name' => 'Edit Depreciation Settings',
-    ],
-    'depreciationsdelete' => [
-        'name' => 'Delete Depreciation Records',
-    ],
-    'depreciationscreate' => [
-        'name' => 'Create Depreciation Records',
-    ],
+    'depreciationsview' => array (
+  'name' => 'View Depreciation Details',
+),
+    'depreciationsedit' => array (
+  'name' => 'Edit Depreciation Settings',
+),
+    'depreciationsdelete' => array (
+  'name' => 'Delete Depreciation Records',
+),
+    'depreciationscreate' => array (
+  'name' => 'Create Depreciation Records',
+),
 
     'grant_all' => 'Erteile alle Berechtigungen für :area',
     'deny_all' => 'Verweigere alle Berechtigungen für :area',
@@ -477,4 +462,20 @@ return [
     'inherit' => 'Alle Berechtigungen für :area von Berechtigungsgruppen vererben',
     'use_groups' => 'Wir empfehlen dringend, Berechtigungsgruppen zu verwenden, anstatt individuelle Berechtigungen für eine einfachere Verwaltung zuzuweisen.',
 
+    'predefinedfilters' => array (
+  'name' => 'Vordefinierte Filter',
+  'note' => 'Gewährt Zugriff auf Vordefinierte Filter in der App.',
+),
+    'predefinedfiltercreate' => array (
+  'name' => 'Öffentliche vordefinierte Filter erstellen',
+),
+    'predefinedfilterview' => array (
+  'name' => 'Öffentliche vordefinierte Filter anzeigen',
+),
+    'predefinedfilteredit' => array (
+  'name' => 'Öffentliche vordefinierte Filter bearbeiten',
+),
+    'predefinedfilterdelete' => array (
+  'name' => 'Öffentliche vordefinierte Filter löschen',
+),
 ];

@@ -276,6 +276,7 @@
                                     <a href="#" class="dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                         @if (auth()->user()->present()->gravatar())
                                             <img src="{{ Auth::user()->present()->gravatar() }}" class="user-image"
+                                                 referrerpolicy="no-referrer"
                                                  alt="">
                                         @else
                                             <x-icon type="user" />
@@ -312,8 +313,8 @@
                                         @can('self.profile')
                                         <li {!! (request()->is('account/accept') ? ' class="active" aria-current="page"' : '') !!}>
                                             <a href="{{ route('account.accept') }}">
-                                                <x-icon type="checkmark" class="fa-fw" />
-                                                {{ trans('general.accept_assets_menu') }}
+                                                <x-icon type="signature" class="fa-fw"/>
+                                                {{ trans('general.accept_items') }}
                                             </a>
                                         </li>
 
@@ -423,7 +424,7 @@
                                             <li{!! (request()->is('statuslabels/'.$status_nav->id) ? ' class="active" aria-current="page"' : '') !!}>
                                                 <a href="{{ route('statuslabels.show', ['statuslabel' => $status_nav->id]) }}">
                                                     <i class="fas fa-circle text-grey fa-fw"
-                                                       aria-hidden="true"{!!  ($status_nav->color!='' ? ' style="color: '.e($status_nav->color).'"' : '') !!}></i>
+                                                       aria-hidden="true"{!! ($status_nav->color != '' ? ' style="color: '.e($status_nav->color).'"' : '') !!}></i>
                                                     {{ $status_nav->name }}
                                                     <span class="badge badge-secondary">{{ $status_nav->asset_count }}</span></a></li>
                                         @endforeach
@@ -502,6 +503,13 @@
                                     </li>
                                     @endcan
 
+                                    <li id="past-eol-sidenav-option"{!! (request()->is('hardware') && request()->boolean('past_eol') ? ' class="active" aria-current="page"' : '') !!}>
+                                        <a href="{{ route('hardware.index', ['past_eol' => 1]) }}">
+                                            <x-icon type="due" class="text-orange fa-fw"/>
+                                            {{ trans('general.past_eol') }}
+                                        </a>
+                                    </li>
+
                                     <li class="divider">&nbsp;</li>
                                     @can('checkin', \App\Models\Asset::class)
                                         <li{!! (request()->is('hardware/quickscancheckin') ? ' class="active" aria-current="page"' : '') !!}>
@@ -516,10 +524,6 @@
                                             <a href="{{ route('hardware.bulkcheckout.show') }}">
                                                 {{ trans('general.bulk_checkout') }}
                                             </a>
-                                        </li>
-                                        <li{!! (request()->is('hardware/requested') ? ' class="active" aria-current="page"' : '') !!}>
-                                            <a href="{{ route('assets.requested') }}">
-                                                {{ trans('general.requested') }}</a>
                                         </li>
                                     @endcan
 
@@ -574,7 +578,7 @@
                                 </li>
                             @endif
 
-                            
+
                         @can('view', \App\Models\License::class)
                             <li{!! (request()->is('licenses*') ? ' class="active" aria-current="page"' : '') !!}>
                                 <a href="{{ route('licenses.index') }}">
@@ -661,9 +665,23 @@
                                                 {{ trans('general.login_disabled') }}
                                             </a>
                                         </li>
+                                        <li class="{{ (request()->is('users') && request()->filled('end_date_within')) ? 'active' : '' }}" id="users-sidenav-offboarding">
+                                            <a href="{{ route('users.index', ['end_date_within' => \App\Livewire\NeedsAttention::OFFBOARDING_DAYS, 'with_assignments' => 1]) }}">
+                                                <x-icon type="offboarding" class="text-warning fa-fw"/>
+                                                {{ trans('general.offboarding_soon') }}
+                                            </a>
+                                        </li>
                                     </ul>
                                 </li>
                         @endcan
+                            @can('canViewUsersAndCheckoutables')
+                                <li{!! (request()->routeIs('calendar.index') ? ' class="active" aria-current="page"' : '') !!}>
+                                    <a href="{{ route('calendar.index') }}">
+                                        <x-icon type="calendar" class="fa-fw"/>
+                                        <span>{{ trans('general.calendar') }}</span>
+                                    </a>
+                                </li>
+                            @endcan
                         @can('import')
                             <li id="import-sidenav-option"{!! (request()->is('import*') ? ' class="active" aria-current="page"' : '') !!}>
                                 <a href="{{ route('imports.index') }}">
@@ -803,6 +821,11 @@
                                             {{ trans('general.custom_component_report') }}
                                         </a>
                                     </li>
+                                    <li {!! (request()->routeIs('reports.custom.consumable') ? ' class="active" aria-current="page"' : '') !!}>
+                                        <a href="{{ route('reports.custom.consumable') }}">
+                                            {{ trans('general.custom_consumable_report') }}
+                                        </a>
+                                    </li>
                                     <li {!! (request()->is('reports/audit') ? ' class="active" aria-current="page"' : '') !!}>
                                         <a href="{{ route('reports.audit') }}">
                                             {{ trans('general.audit_report') }}</a>
@@ -822,11 +845,6 @@
                                             {{ trans('general.asset_maintenance_report') }}
                                         </a>
                                     </li>
-                                    <li {!! (request()->is('reports/unaccepted_assets') ? ' class="active" aria-current="page"' : '') !!}>
-                                        <a href="{{ url('reports/unaccepted_assets') }}">
-                                            {{ trans('general.unaccepted_asset_report') }}
-                                        </a>
-                                    </li>
                                     <li  {!! (request()->is('reports/accessories') ? ' class="active" aria-current="page"' : '') !!}>
                                         <a href="{{ url('reports/accessories') }}">
                                             {{ trans('general.accessory_report') }}
@@ -835,10 +853,24 @@
                                 </ul>
                             </li>
                         @endcan
+                            @can('canCheckoutAtLeastOneItemType')
+                                <li{!! (request()->is('requests.index') ? ' class="active" aria-current="page"' : '') !!}>
+                                    <a href="{{ route('requests.index') }}">
+                                        <x-icon type="pending-requests" class="fa-fw"/>
+                                        <span>{{ trans('general.pending_requests') }}</span>
+                                    </a>
+                                </li>
+                                <li{!! (request()->is('unaccepted-acceptances') ? ' class="active" aria-current="page"' : '') !!}>
+                                    <a href="{{ route('unaccepted-acceptances.index') }}">
+                                        <x-icon type="signature" class="fa-fw"/>
+                                        <span>{{ trans('general.unaccepted_asset_report') }}</span>
+                                    </a>
+                                </li>
+                            @endcan
 
                         @can('viewRequestable', \App\Models\Asset::class)
-                            <li{!! (request()->is('account/requestable-assets') ? ' class="active" aria-current="page"' : '') !!}>
-                                <a href="{{ route('requestable-assets') }}">
+                            <li{!! (request()->is('account/requestable') ? ' class="active" aria-current="page"' : '') !!}>
+                                <a href="{{ route('account.requestable') }}">
                                     <x-icon type="requestable" class="fa-fw" />
                                     <span>{{ trans('general.requestable_items') }}</span>
                                 </a>
@@ -1110,11 +1142,13 @@
 
             // Reference: https://jqueryvalidation.org/validate/
             //
-            // Two form-ids get the same validator: `create-form` is the default
-            // id emitted by the form blade component, and `checkout_form` is
-            // the anti-double-submit id used by the six checkout flows. Both
-            // need the same error styling + select2 error placement, so we
-            // init in a loop instead of duplicating the options block.
+            // A handful of form-ids get the same validator: `create-form` is
+            // the default id emitted by the form blade component, `checkout_form`
+            // is the anti-double-submit id used by the six checkout flows, and
+            // the sync-adapter tabs each render their own form as
+            // `adapter-form-<slug>`. Everyone needs the same error styling +
+            // select2 error placement, so we init in a loop instead of
+            // duplicating the options block.
             var snipeValidatorOptions = {
                 ignore: 'input[type=hidden]',
                 errorClass: 'alert-msg',
@@ -1131,8 +1165,17 @@
                     error.attr('aria-live', 'assertive');
 
                     if ($(element).hasClass('select2') || $(element).hasClass('js-data-ajax')) {
-                        // If the element is a select2 then append the error to the parent div
-                        element.parent('div').append(error);
+                        // If the element is a select2 then append the error to the parent div,
+                        // unless that parent is an input-group (select2 paired with a sibling
+                        // action button, like the sync-adapter refresh widget). Appending into
+                        // an input-group makes the error a display:table-cell sibling that
+                        // steals width from the select2. Insert after the group instead.
+                        var $parent = element.parent('div');
+                        if ($parent.hasClass('input-group')) {
+                            error.insertAfter($parent);
+                        } else {
+                            $parent.append(error);
+                        }
 
                      } else if ($(element).parent().hasClass('input-group')) {
                         var end_input_group = $(element).next('.input-group-addon').parent();
@@ -1162,7 +1205,7 @@
 
             };
 
-            $('#create-form, #checkout_form, #userForm, #adjustQuantityForm').each(function () {
+            $('#create-form, #checkout_form, #userForm, #adjustQuantityForm, form[id^="adapter-form-"]').each(function () {
                 $(this).validate(snipeValidatorOptions);
             });
 

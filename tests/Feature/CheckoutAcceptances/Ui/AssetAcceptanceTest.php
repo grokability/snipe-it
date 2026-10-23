@@ -115,8 +115,6 @@ class AssetAcceptanceTest extends TestCase
         ob_start();
         imagepng($canvas);
         $signaturePng = (string) ob_get_clean();
-        imagedestroy($canvas);
-
         $signatureOutput = 'data:image/png;base64,'.base64_encode($signaturePng);
 
         $this->actingAs($checkoutAcceptance->assignedTo)
@@ -137,6 +135,7 @@ class AssetAcceptanceTest extends TestCase
     public function test_user_can_decline_asset()
     {
         Event::fake([CheckoutAccepted::class]);
+        $this->settings->disableAlertEmail(); //otherwise it tries to send an email without having enough information
 
         $checkoutAcceptance = CheckoutAcceptance::factory()->pending()->create();
 
@@ -211,7 +210,7 @@ class AssetAcceptanceTest extends TestCase
     {
         Event::fake([CheckoutAccepted::class]);
         Notification::fake();
-        $this->settings->enableAlertEmail();
+        $this->settings->enableAdminCC();
 
         $customField = CustomField::factory()->create([
             'name' => 'Cost Center',
@@ -259,7 +258,7 @@ class AssetAcceptanceTest extends TestCase
         // <img> tag survives markdown parsing.
         Event::fake([CheckoutAccepted::class]);
         Notification::fake();
-
+        $this->settings->enableAdminCC();
         $checkoutAcceptance = CheckoutAcceptance::factory()->pending()->create();
 
         $lfrPayload = '![x](/etc/hostname)';

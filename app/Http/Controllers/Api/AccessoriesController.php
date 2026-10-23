@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Events\CheckoutableCheckedIn;
 use App\Events\CheckoutableCheckedOut;
 use App\Helpers\Helper;
+use App\Http\Controllers\Accessories\BulkAccessoriesController;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AccessoryCheckoutRequest;
 use App\Http\Requests\AdjustQuantityRequest;
@@ -17,7 +19,6 @@ use App\Http\Transformers\SelectlistTransformer;
 use App\Models\Accessory;
 use App\Models\AccessoryCheckout;
 use App\Models\Company;
-use App\Models\Setting;
 use App\Models\User;
 use Carbon\Carbon;
 use DomainException;
@@ -25,6 +26,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class AccessoriesController extends Controller
 {
@@ -81,6 +84,19 @@ class AccessoriesController extends Controller
             ->with('category', 'company', 'manufacturer', 'checkouts', 'location', 'defaultSupplier', 'adminuser', 'orderItems.order.supplier')
             ->withCount('checkouts as checkouts_count');
 
+        // Archived / soft-deleted scope.
+        switch ($request->input('status')) {
+            case 'Archived':
+                $accessories->archived();
+                break;
+            case 'Deleted':
+                $accessories->onlyTrashed();
+                break;
+            default:
+                $accessories->accessoriesForShow();
+                break;
+        }
+
         // This invokes the Searchable model trait scopeTextSearch and will handle input by search or by advanced search filter
         if ($request->filled('filter') || $request->filled('search')) {
             $accessories->TextSearch($request->input('filter') ? $request->input('filter') : $request->input('search'));
@@ -111,6 +127,10 @@ class AccessoriesController extends Controller
 
         if ($request->filled('manufacturer_id')) {
             $accessories->where('accessories.manufacturer_id', '=', $request->input('manufacturer_id'));
+        }
+
+        if ($request->input('requestable') == 'true') {
+            $accessories->where('accessories.requestable', '=', '1');
         }
 
         if ($request->filled('supplier_id')) {
@@ -261,7 +281,7 @@ class AccessoriesController extends Controller
      * @since [v4.0]
      *
      * @param  int  $id
-     * @return | array
+     * @return array<string, mixed>
      */
     public function checkedout(Request $request, $id)
     {
@@ -383,10 +403,19 @@ class AccessoriesController extends Controller
     {
         $this->authorize('delete', Accessory::class);
         $accessory = Accessory::withCount('checkouts as checkouts_count')->findOrFail($id);
-        $this->authorize($accessory);
+        $this->authorize('delete', $accessory);
 
-        if ($accessory->checkouts_count > 0) {
-            return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/accessories/general.delete_disabled')));
+        // Mirror the web + bulk paths. Active checkouts block destroy
+        // the same way they block archive.
+        if (! $accessory->isDeletable()) {
+            return response()->json(Helper::formatStandardApiResponse(
+                'error',
+                null,
+                trans('general.bulk_delete_associations.assoc_checkouts_no_count', [
+                    'item_name' => $accessory->name,
+                    'item' => trans('general.accessory'),
+                ]),
+            ), 422);
         }
 
         $accessory->delete();
@@ -395,12 +424,241 @@ class AccessoriesController extends Controller
     }
 
     /**
+     * Restore a soft-deleted accessory. API parity for the web
+     * AccessoriesController::postRestore endpoint.
+     */
+    public function restore($id): JsonResponse
+    {
+        $this->authorize('delete', Accessory::class);
+        $accessory = Accessory::withTrashed()->findOrFail($id);
+        $this->authorize('delete', $accessory);
+
+        if ($accessory->deleted_at === null) {
+            return response()->json(Helper::formatStandardApiResponse(
+                'error',
+                null,
+                trans('general.not_deleted', ['item_type' => trans('general.accessory')]),
+            ), 422);
+        }
+
+        if (! $accessory->restore()) {
+            return response()->json(Helper::formatStandardApiResponse(
+                'error',
+                null,
+                trans('general.could_not_restore', ['item_type' => trans('general.accessory'), 'error' => $accessory->getErrors()->first()]),
+            ), 422);
+        }
+
+        return response()->json(Helper::formatStandardApiResponse(
+            'success',
+            null,
+            trans('admin/accessories/message.restore.success'),
+        ));
+    }
+
+    /**
+     * Flip archived off. API parity for the web
+     * AccessoriesController::postUnarchive endpoint.
+     */
+    public function unarchive(Accessory $accessory): JsonResponse
+    {
+        $this->authorize('update', $accessory);
+
+        if (! $accessory->archived) {
+            return response()->json(Helper::formatStandardApiResponse('success', null, trans('admin/accessories/message.update.success')));
+        }
+
+        $accessory->archived = false;
+        if (! $accessory->save()) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, $accessory->getErrors()), 422);
+        }
+
+        return response()->json(Helper::formatStandardApiResponse('success', null, trans('admin/accessories/message.update.success')));
+    }
+
+    /**
+     * Bulk edit. Mirror of BulkAccessoriesController::update.
+     * Returns JSON instead of a flash redirect, otherwise identical
+     * semantics: writes only non-blank fields, routes company_id
+     * through FMCS, supports null_{field}=1 opt-in null-outs, per-row
+     * Gate check, surfaces partial-success detail in the payload.
+     */
+    public function bulkEdit(Request $request): JsonResponse
+    {
+        $this->authorize('update', Accessory::class);
+
+        if (! $request->filled('ids')) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/accessories/message.bulk.no_accessories_selected')), 422);
+        }
+
+        $accessories = Accessory::whereIn('id', $request->input('ids'))->get();
+        if ($accessories->isEmpty()) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/accessories/message.bulk.no_accessories_selected')), 422);
+        }
+
+        $updateData = [];
+        foreach (BulkAccessoriesController::EDITABLE_FIELDS as $field) {
+            if (! $request->has($field)) {
+                continue;
+            }
+            $value = $request->input($field);
+            if ($value === '' || $value === null) {
+                continue;
+            }
+            $updateData[$field] = $value;
+        }
+
+        if (array_key_exists('company_id', $updateData)) {
+            try {
+                $updateData['company_id'] = Company::getIdForCurrentUser($updateData['company_id']);
+            } catch (ValidationException $e) {
+                return response()->json(Helper::formatStandardApiResponse('error', null, $e->errors()), 422);
+            }
+        }
+
+        foreach (['category_id', 'company_id', 'manufacturer_id', 'location_id', 'default_supplier_id', 'min_amt'] as $field) {
+            if ($request->boolean('null_'.$field)) {
+                if ($field === 'category_id') {
+                    continue;
+                }
+                $updateData[$field] = null;
+            }
+        }
+
+        if (empty($updateData)) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/accessories/message.bulk.no_fields_updated')), 422);
+        }
+
+        $authorized = $accessories->filter(fn (Accessory $a) => Gate::allows('update', $a));
+        $skipped = $accessories->count() - $authorized->count();
+
+        $updated = 0;
+        $failed_rows = [];
+        foreach ($authorized as $accessory) {
+            $accessory->fill($updateData);
+            if ($accessory->save()) {
+                $updated++;
+
+                continue;
+            }
+            $failed_rows[] = $accessory->name.': '.$accessory->getErrors()->first();
+        }
+
+        $failed = count($failed_rows);
+        $payload = ['updated' => $updated, 'skipped_unauthorized' => $skipped, 'failed_rows' => $failed_rows];
+
+        if ($updated === 0 && $failed > 0) {
+            return response()->json(Helper::formatStandardApiResponse(
+                'error',
+                $payload,
+                trans_choice('admin/accessories/message.bulk.update.none_updated', $failed, ['count' => $failed]),
+            ), 422);
+        }
+
+        return response()->json(Helper::formatStandardApiResponse(
+            'success',
+            $payload,
+            trans_choice('admin/accessories/message.bulk.update.success', $updated, ['count' => $updated]),
+        ));
+    }
+
+    /**
+     * Bulk soft-delete. Per-row isDeletable + Gate check mirror the
+     * web controller.
+     */
+    public function bulkDestroy(Request $request): JsonResponse
+    {
+        $this->authorize('delete', Accessory::class);
+
+        $errors = [];
+        $success_count = 0;
+
+        foreach ((array) $request->input('ids', []) as $id) {
+            $accessory = Accessory::find($id);
+            if (is_null($accessory)) {
+                $errors[] = trans('admin/accessories/message.does_not_exist', ['id' => $id]);
+
+                continue;
+            }
+
+            if (! Gate::allows('delete', $accessory)) {
+                $errors[] = trans('general.unauthorized');
+
+                continue;
+            }
+
+            $accessory->loadCount('checkouts as checkouts_count');
+            if (! $accessory->isDeletable()) {
+                $errors[] = trans('general.bulk_delete_associations.assoc_checkouts_no_count', [
+                    'item_name' => $accessory->name,
+                    'item' => trans('general.accessory'),
+                ]);
+
+                continue;
+            }
+
+            $accessory->delete();
+            $success_count++;
+        }
+
+        $payload = ['deleted' => $success_count, 'errors' => $errors];
+        $message = $success_count > 0
+            ? trans_choice('admin/accessories/message.delete.bulk_success', $success_count, ['count' => $success_count])
+            : trans('admin/accessories/message.bulk.no_accessories_selected');
+
+        return response()->json(
+            Helper::formatStandardApiResponse($success_count > 0 ? 'success' : 'error', $payload, $message),
+            $success_count > 0 ? 200 : 422,
+        );
+    }
+
+    /**
+     * Bulk restore. Already-live rows are skipped without erroring so
+     * a stale selection doesn't blow up the whole batch.
+     */
+    public function bulkRestore(Request $request): JsonResponse
+    {
+        $this->authorize('delete', Accessory::class);
+
+        $ids = (array) $request->input('ids', []);
+        if ($ids === []) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/accessories/message.bulk.no_accessories_selected')), 422);
+        }
+
+        $accessories = Accessory::withTrashed()->whereIn('id', $ids)->get();
+
+        $restored = 0;
+        $errors = [];
+
+        foreach ($accessories as $accessory) {
+            if (! Gate::allows('delete', $accessory)) {
+                $errors[] = trans('general.unauthorized');
+
+                continue;
+            }
+
+            if ($accessory->deleted_at === null) {
+                continue;
+            }
+
+            if ($accessory->restore()) {
+                $restored++;
+            }
+        }
+
+        return response()->json(Helper::formatStandardApiResponse(
+            $restored > 0 ? 'success' : 'error',
+            ['restored' => $restored, 'errors' => $errors],
+            trans_choice('admin/accessories/message.bulk.restore.success', $restored, ['count' => $restored]),
+        ), $restored > 0 ? 200 : 422);
+    }
+
+    /**
      * Save the Accessory checkout information.
      *
      * If Slack is enabled and/or asset acceptance is enabled, it will also
      * trigger a Slack message and send an email.
      *
-     * @param  int  $accessoryId
      * @return JsonResponse
      *
      * @author [A. Gianotto] [<snipe@snipe.net>]
@@ -410,7 +668,7 @@ class AccessoriesController extends Controller
         $this->authorize('checkout', $accessory);
         $target = $this->determineCheckoutTarget();
 
-        if ((Setting::getSettings()->full_multiple_companies_support == '1') && (! $target->companies()->where('companies.id', $accessory->company_id)->exists())) {
+        if (! $accessory->canCheckoutTo($target)) {
             return response()->json(Helper::formatStandardApiResponse('error', null, trans('general.error_user_company')));
         }
 
@@ -481,7 +739,6 @@ class AccessoriesController extends Controller
      * Check in the item so that it can be checked out again to someone else
      *
      * @param  int  $accessoryUserId
-     * @param  string  $backto
      * @return JsonResponse
      *
      * @uses Accessory::checkin_email() to determine if an email can and should be sent
@@ -499,13 +756,8 @@ class AccessoriesController extends Controller
         $accessory = Accessory::find($accessory_checkout->accessory_id);
         $this->authorize('checkin', $accessory);
 
-        $accessory->logCheckin(User::find($accessory_checkout->assigned_to), $request->input('note'));
-
-        // Was the accessory updated?
         if ($accessory_checkout->delete()) {
-            if (! is_null($accessory_checkout->assigned_to)) {
-                $user = User::find($accessory_checkout->assigned_to);
-            }
+            event(new CheckoutableCheckedIn($accessory, $accessory_checkout->assignedTo, auth()->user(), $request->input('note')));
 
             $payload = [
                 'accessory_id' => $accessory->id,
@@ -554,5 +806,36 @@ class AccessoriesController extends Controller
         $history = (clone $historyQuery)->skip($offset)->take($limit)->get();
 
         return response()->json((new ActionlogsTransformer)->transformActionlogs($history, $total), 200, ['Content-Type' => 'application/json;charset=utf8'], JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * List accessories that are requestable AND reachable by the
+     * current caller (per FMCS + location scoping). Hydrates the
+     * accessories tab on /account/requestable. Deliberately
+     * open to any authenticated user - the web page it feeds is open
+     * too, and the Requestable() scope layered on top of
+     * the CompanyableTrait global scope ensures the caller only sees
+     * rows they can act on.
+     */
+    public function requestable(Request $request): array
+    {
+        $query = Accessory::with('category', 'location', 'company', 'manufacturer', 'requests')
+            ->withCount('checkouts as checkouts_count')
+            ->Requestable();
+
+        if ($request->filled('search')) {
+            $query->TextSearch($request->input('search'));
+        }
+
+        $total = $query->count();
+        $offset = ($request->input('offset') > $total) ? $total : app('api_offset_value');
+        $limit = app('api_limit_value');
+
+        $order = $request->input('order') === 'asc' ? 'asc' : 'desc';
+        $sort = in_array($request->input('sort'), ['name', 'created_at'], true) ? $request->input('sort') : 'name';
+
+        $rows = $query->orderBy($sort, $order)->skip($offset)->take($limit)->get();
+
+        return (new AccessoriesTransformer)->transformRequestedAccessories($rows, $total);
     }
 }

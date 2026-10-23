@@ -130,6 +130,8 @@ class SnipeRootComplex extends Complex
             return;
         }
 
+        $subNode = null;
+
         foreach ($value as $key => $v) {
             if (is_numeric($key)) {
                 throw new SCIMException('Invalid key: '.$key.' for complex object '.$this->getFullKey());
@@ -185,6 +187,23 @@ class SnipeRootComplex extends Complex
                 if ($path !== null && $path->isNotEmpty()) {
                     $newValue = [implode('.', $path->getAttributePathAttributes()) => $v];
                 }
+
+                // Vendor Complex::replace declares $subNode inside its
+                // foreach then references it outside the loop. Handing
+                // it an empty array (e.g. PATCH body `"emails": []`)
+                // makes the foreach a no-op and PHP 8 throws
+                // "Undefined variable $subNode" at the outer reference.
+                // Skip empty-array recursions here so the whole request
+                // does not 500 on a client that sent a well-formed
+                // "clear this multi-valued attribute" body. Non-empty
+                // scalars and populated arrays fall through to the
+                // library normally. "Clear" semantics for multi-valued
+                // attributes are still reachable via the SCIM PATCH
+                // remove operation.
+                if (is_array($newValue) && $newValue === []) {
+                    continue;
+                }
+
                 $subNode->replace($newValue, $object, $path);
             }
         }
@@ -206,6 +225,69 @@ class SnipeRootComplex extends Complex
         }
     }
 
+    // Complex::patch's value-path branch (branch A: path like
+    // `employeeNumber[value eq "123"]`) calls getSubNode($attr) on root,
+    // falls back to getSchemaNode() (always the FIRST schema, core) when
+    // that misses, and throws "Unknown path" because employeeNumber
+    // lives on the enterprise schema. Entra ID sends exactly this shape
+    // when it de-provisions a user whose employeeNumber also changed:
+    // one PATCH with ops for `active=false` and `employeeNumber[value eq
+    // "..."]`. See #19347 and $19819.
+    //
+    // Before deferring to the vendor, scan every AttributeSchema
+    // sub-node for the attribute by name. If any schema has it, dispatch
+    // the operation directly (add/replace/clear-via-null) on that
+    // attribute. Dropping the leftover `[value eq "X"]` filter is
+    // deliberate: Entra attaches it as "the one whose current value is
+    // X" context, but for a single-valued attribute like employeeNumber
+    // there's nothing to filter against and the Eloquent attribute's
+    // patch throws when it sees any non-empty path anyway.
+    public function patch($operation, $value, Model &$object, ?Path $path = null, $removeIfNotSet = false)
+    {
+        if ($path !== null && $path->isNotEmpty()) {
+            $valuePathAttributes = $path->getValuePathAttributes();
+            if (!empty($valuePathAttributes) && $this->parent === null) {
+                $attrName = $valuePathAttributes[0];
+                $attribute = $this->getSubNode($attrName);
+
+                if ($attribute === null) {
+                    foreach ($this->subAttributes as $sub) {
+                        if ($sub instanceof AttributeSchema) {
+                            $candidate = $sub->getSubNode($attrName);
+                            if ($candidate !== null) {
+                                $attribute = $candidate;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                if ($attribute !== null) {
+                    switch ($operation) {
+                        case 'add':
+                            $attribute->add($value, $object);
+
+                            return;
+                        case 'replace':
+                            $attribute->replace($value, $object);
+
+                            return;
+                        case 'remove':
+                            // Eloquent::patch treats remove as "set to
+                            // null". No public remove() on the Eloquent
+                            // attribute, so emulate it via replace(null)
+                            // which hits the same underlying write.
+                            $attribute->replace(null, $object);
+
+                            return;
+                    }
+                }
+            }
+        }
+
+        parent::patch($operation, $value, $object, $path, $removeIfNotSet);
+    }
+
     // #19347: Complex::applyComparison ignores the schema URN on the
     // filter path and always falls back to the FIRST schema node (core).
     // A filter like:
@@ -217,7 +299,7 @@ class SnipeRootComplex extends Complex
     // Same shape of bug as the URN-blind add()/replace() routing above.
     // If the path carries a schema URN and we have a schema node for it,
     // dispatch the whole path there so its own applyComparison finds the
-    // attribute; otherwise defer to the library.
+    // attribute. Otherwise defer to the library.
     public function applyComparison(Builder &$query, Path $path, $parentAttribute = null)
     {
         $schemaUrn = $path->getAttributePath()?->path?->schema;
@@ -241,6 +323,32 @@ class SnipeRootComplex extends Complex
 // filter path still handles explicit removals correctly.
 class SnipeMutableCollection extends MutableCollection
 {
+    // Read the membership as ids instead of models. The parent's
+    // Collection::doRead() touches $object->members, hydrating a full User
+    // model plus its Pivot for every member of the group — and
+    // objectToSCIMArray() runs three times over a single PATCH. On a large
+    // group that is enough to exhaust the PHP memory limit before the
+    // request can respond.
+    //
+    // The output has to stay identical to what the parent builds from the
+    // value / $ref / display sub-attributes below, `display => null`
+    // included: `display` maps to users.name, which is neither a column nor
+    // an accessor on User, so it has always read as null.
+    // PatchGroupMembersTest::test_patch_response_still_lists_every_member
+    // pins that.
+    //
+    // pluck() keeps the soft-delete scope the parent's join carries; the
+    // $ref prefix is built once to avoid a route() call per member.
+    protected function doRead(&$object, $attributes = [])
+    {
+        $ref_prefix = route('scim.resources', ['resourceType' => 'Users']).'/';
+
+        return $object->{$this->attribute}()
+            ->pluck('users.id')
+            ->map(fn ($id) => ['value' => $id, '$ref' => $ref_prefix.$id, 'display' => null])
+            ->all();
+    }
+
     public function replace($value, Model &$object, ?Path $path = null)
     {
         $this->add($value, $object);
@@ -269,8 +377,8 @@ class SnipeMutableCollection extends MutableCollection
     {
         $missing = [];
         foreach ((array) $value as $index => $entry) {
-            if (!is_array($entry)
-                || !array_key_exists('value', $entry)
+            if (! is_array($entry)
+                || ! array_key_exists('value', $entry)
                 || $entry['value'] === null
                 || $entry['value'] === ''
             ) {
@@ -279,7 +387,7 @@ class SnipeMutableCollection extends MutableCollection
         }
         if ($missing !== []) {
             throw new SCIMException(
-                'Every members entry must include a "value" field. Missing at indices: ' . implode(',', $missing),
+                'Every members entry must include a "value" field. Missing at indices: '.implode(',', $missing),
                 400
             );
         }
@@ -289,7 +397,172 @@ class SnipeMutableCollection extends MutableCollection
             request()->attributes->set('scim_in_flight_resource', $object);
         }
 
-        parent::add($value, $object);
+        // Snapshot ONLY the user ids referenced in the SCIM payload,
+        // not the whole membership, so a PATCH against a group with
+        // 50k members doesn't load 50k rows just to log a single-add.
+        // See PatchGroupMembersTest for the shape guard.
+        $requestedUserIds = $this->userIdsFromMemberPayload($value);
+        $previouslyAttachedIds = $this->pivotFilterToAttached($object, $requestedUserIds);
+
+        //   1) Skip its trailing $object->load($this->attribute) call.
+        //      That load fires a `select users.* from users inner join
+        //      users_groups` that hydrates the entire membership into
+        //      User models on every PATCH, enough to exhaust PHP memory
+        //      on a group with tens of thousands of members. The
+        //      response's `members` list is rebuilt by our doRead()
+        //      override (id-only pluck), so the load is redundant here.
+        //   2) Attach only the id delta we already know is new
+        //      (requestedUserIds minus previouslyAttachedIds) instead
+        //      of syncWithoutDetaching(). Laravel's syncWithoutDetaching
+        //      begins by SELECT-ing every pivot row for group_id to
+        //      figure out what already exists, defeating the point of
+        //      the bounded pre-check.
+        $submittedValues = collect($value)->pluck('value')->all();
+        $existingObjects = $object
+            ->{$this->attribute}()
+            ->getRelated()
+            ->findMany($submittedValues)
+            ->map(fn ($o) => $o->getKey());
+
+        if (($diff = collect($submittedValues)->diff($existingObjects))->count() > 0) {
+            throw new SCIMException(
+                sprintf('One or more %s are unknown: %s', $this->attribute, implode(',', $diff->all())),
+                500
+            );
+        }
+
+        $toAttach = array_values(array_diff($requestedUserIds, $previouslyAttachedIds));
+        if ($toAttach !== []) {
+            $object->{$this->attribute}()->attach($toAttach);
+        }
+
+        $this->logGroupMembershipChangesForIds(
+            $object,
+            attachedIds: array_values(array_diff($requestedUserIds, $previouslyAttachedIds)),
+            detachedIds: [],
+        );
+    }
+
+    public function remove($value, Model &$object, ?Path $path = null)
+    {
+        // Two shapes: filter-path form ("members[value eq 5]") targets
+        // one user id, list-value form targets an explicit list. Both
+        // reduce to a small requestedUserIds set that we pre-check
+        // against the pivot so we log only real detachments.
+        $comparison = $path?->getValuePathFilter()?->getComparisonExpression();
+        if ($comparison !== null) {
+            $requestedUserIds = [(int) $comparison->compareValue];
+        } else {
+            $requestedUserIds = $this->userIdsFromMemberPayload($value);
+        }
+        $previouslyAttachedIds = $this->pivotFilterToAttached($object, $requestedUserIds);
+
+        // Inline vendor MutableCollection::remove() minus its trailing
+        // $object->load($this->attribute) call. Same reason as add():
+        // the full-membership hydration exhausts memory on large
+        // groups and doRead() rebuilds the response list itself.
+        if ($comparison !== null) {
+            $attributes = $comparison->attributePath->attributeNames ?? [];
+            $operator = $comparison->operator;
+
+            if ($value !== null) {
+                throw new SCIMException('Remove operation with filter requires a null value parameter', 400);
+            }
+            if (count($attributes) !== 1) {
+                throw new SCIMException(sprintf('Filter must specify exactly one attribute, found %d attributes', count($attributes)), 400);
+            }
+            if ($operator !== 'eq') {
+                throw new SCIMException(sprintf('Unsupported filter operator "%s" - only "eq" is supported', $operator), 400);
+            }
+            if ($attributes[0] !== 'value') {
+                throw new SCIMException(sprintf('Cannot filter on "%s" - only filtering on "value" attribute is supported', $attributes[0]), 400);
+            }
+
+            $object->{$this->attribute}()->detach([$comparison->compareValue]);
+        } else {
+            $object->{$this->attribute}()->detach(collect($value)->pluck('value')->all());
+        }
+
+        $this->logGroupMembershipChangesForIds(
+            $object,
+            attachedIds: [],
+            detachedIds: $previouslyAttachedIds,
+        );
+    }
+
+    /**
+     * Flatten the SCIM `members` payload down to a plain list of
+     * integer user ids. Skips entries missing a `value` field so the
+     * validation error in add() stays the one thrown by the guard
+     * above, not a silent misclassification here.
+     *
+     * @return array<int, int>
+     */
+    private function userIdsFromMemberPayload($value): array
+    {
+        $ids = [];
+        foreach ((array) $value as $entry) {
+            if (is_array($entry) && isset($entry['value'])) {
+                $ids[] = (int) $entry['value'];
+            }
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * Return the subset of $requestedUserIds that are currently on
+     * the pivot for this group. Cheap: one indexed lookup on
+     * (group_id, user_id in (…)) instead of a full-membership scan.
+     *
+     * Returns [] when the parent relation is not user-shaped
+     * (defensive guard for future MutableCollection usage against
+     * non-Group parents).
+     *
+     * @param  array<int, int>  $requestedUserIds
+     * @return array<int, int>
+     */
+    private function pivotFilterToAttached(Model $object, array $requestedUserIds): array
+    {
+        if (! $object instanceof Group || $requestedUserIds === []) {
+            return [];
+        }
+
+        return $object->users()
+            ->whereIn('users.id', $requestedUserIds)
+            ->pluck('users.id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
+    /**
+     * Write per-user Actionlogs for the attach / detach delta the
+     * caller computed. Delegates to User::logGroupAttached() /
+     * logGroupDetached() so the log_meta shape matches
+     * User::syncGroupsWithLogging(), letting the history UI render
+     * SCIM-driven changes with the same formatter as Web / API edits.
+     *
+     * @param  array<int, int>  $attachedIds
+     * @param  array<int, int>  $detachedIds
+     */
+    private function logGroupMembershipChangesForIds(Model $object, array $attachedIds, array $detachedIds): void
+    {
+        if (! $object instanceof Group) {
+            return;
+        }
+
+        foreach ($attachedIds as $userId) {
+            $user = User::find($userId);
+            if ($user !== null) {
+                $user->logGroupAttached((int) $object->id);
+            }
+        }
+        foreach ($detachedIds as $userId) {
+            $user = User::find($userId);
+            if ($user !== null) {
+                $user->logGroupDetached((int) $object->id);
+            }
+        }
     }
 }
 
@@ -423,7 +696,7 @@ class SCIMMultiCompanyArray extends Attribute
                 // This seems to be how Okta does it?
                 $names[] = $company;
             } else {
-                throw new SCIMException("Unknown 'companies' value: '" . print_r($company, true) . "' of type: " . get_debug_type($company), 400);
+                throw new SCIMException("Unknown 'companies' value: '".print_r($company, true)."' of type: ".get_debug_type($company), 400);
             }
         }
 
@@ -434,25 +707,25 @@ class SCIMMultiCompanyArray extends Attribute
         if ($object->exists) {
             $object->companies()->sync($ids);
         } else {
-            $object->saved(fn() => $object->companies()->sync($ids));
+            $object->saved(fn () => $object->companies()->sync($ids));
         }
     }
 
     public function add($value, Model &$object)
     {
-        \Log::debug('MC ADD VALUE IS: ' . print_r($value, true));
+        \Log::debug('MC ADD VALUE IS: '.print_r($value, true));
         $this->applyCompanies($value, $object);
     }
 
     public function replace($value, Model &$object, $path = null, $removeIfNotSet = false)
     {
-        \Log::debug('MC REPLACE VALUE IS: ' . print_r($value, true));
+        \Log::debug('MC REPLACE VALUE IS: '.print_r($value, true));
         $this->applyCompanies($value, $object);
     }
 
     public function patch($operation, $value, Model &$object, ?Path $path = null, $removeIfNotSet = false)
     {
-        \Log::debug('MC PATCH VALUE IS: ' . print_r($value, true));
+        \Log::debug('MC PATCH VALUE IS: '.print_r($value, true));
         $this->applyCompanies($value, $object);
     }
 }
@@ -506,7 +779,11 @@ class SnipeSCIMConfig
 
     public function getGroupClass()
     {
-        return Group::class;
+        // Route SCIM group operations through SCIMGroup so that the
+        // upstream library's create-path firstOrNew([]) call resolves
+        // to a fresh Group instance rather than the first existing row.
+        // See SCIMGroup and #19493 for the underlying library bug.
+        return SCIMGroup::class;
     }
 
     const ENTERPRISE = 'urn:ietf:params:scim:schemas:extension:enterprise:2.0:User';
@@ -521,8 +798,8 @@ class SnipeSCIMConfig
             'class' => SCIMUser::class,
             'singular' => 'User',
 
-            // eager loading
-            'withRelations' => [],
+            // Eager load the relations.
+            'withRelations' => ['companies', 'manager'],
             'description' => 'User Account',
 
             'map' => (new SnipeRootComplex)->withSubAttributes(
@@ -713,8 +990,11 @@ class SnipeSCIMConfig
 
                         public function doWrite($operation, $subop, $value, Model &$object, ?Path $path = null, $removeIfNotSet = false)
                         {
-                            // TODO - this is validated *just* for 'patch' operations, so this may not work in other write contexts
-                            if ($path->getValuePathFilter() != null) {
+                            // $path is nullable per the signature. Treat a null path the same as a filter-less path:
+                            // fall through to the bulk-replace branch below. Without this guard the next line
+                            // crashes with "Call to a member function getValuePathFilter() on null" on PUT-shaped
+                            // requests from clients that don't send a path (Okta's create-user flow is one).
+                            if ($path !== null && $path->getValuePathFilter() !== null) {
                                 \Log::debug("path for update $path");
                                 // get the part of the $path that we actually care about - something like:
                                 // addresses[type eq "work"]
@@ -737,7 +1017,7 @@ class SnipeSCIMConfig
                             } else {
                                 // Okta hits this one for creating a user - it does a full PUT for their ID
                                 \Log::debug("GetValuePAthFilter is null for path: $path");
-                                \Log::debug('GetValuePathFilter is now null and trying to set value of: ' . print_r($value, true));
+                                \Log::debug('GetValuePathFilter is now null and trying to set value of: '.print_r($value, true));
                                 // the Addresses object is a 'list' (array with numeric indices) by definition...
                                 if (is_array($value) && array_is_list($value)) {
                                     foreach ($value as $address) {
@@ -745,7 +1025,7 @@ class SnipeSCIMConfig
                                         if (@$address['type'] == 'work') {
                                             foreach ($address as $key => $v) {
                                                 if (array_key_exists($key, self::$addressmap)) {
-                                                    \Log::debug('Addresses: Setting ' . self::$addressmap[$key] . " to '$v'");
+                                                    \Log::debug('Addresses: Setting '.self::$addressmap[$key]." to '$v'");
                                                     $object->{self::$addressmap[$key]} = $v;
                                                 }
                                             }
@@ -755,8 +1035,8 @@ class SnipeSCIMConfig
                                         }
                                     }
                                 } else {
-                                    \Log::debug('Unknown Address Object: ' . print_r($value, true));
-                                    throw new SCIMException('Unknown Address object of type: ' . gettype($value), 422);
+                                    \Log::debug('Unknown Address Object: '.print_r($value, true));
+                                    throw new SCIMException('Unknown Address object of type: '.gettype($value), 422);
                                 }
                             }
                         }
@@ -809,7 +1089,7 @@ class SnipeSCIMConfig
                             }
 
                             return [
-                                'value' => $object->manager->id, // TODO - ID's aren't unique like they're supposed to be :/
+                                'value' => (string) $object->manager->id, // TODO - ID's aren't unique like they're supposed to be :/
                                 '$ref' => route('scim.resource', ['resourceType' => 'User', 'resourceObject' => $object->manager->id]),
                                 'displayName' => $object->manager->display_name,
                             ];

@@ -414,12 +414,8 @@ class FilterService
             if ($filter['field'] !== $fieldNameOnly) {
                 continue;
             }
-            if (array_key_exists('startDate', $filter['value'])) {
-                $start = $filter['value']['startDate'];
-            }
-            if (array_key_exists('endDate', $filter['value'])) {
-                $end = $filter['value']['endDate'];
-            }
+            $start = $filter['value']['startDate'] ?? $filter['value']['start'] ?? $start;
+            $end = $filter['value']['endDate'] ?? $filter['value']['end'] ?? $end;
         }
 
         if (!$start && !$end) {

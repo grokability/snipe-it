@@ -11,12 +11,14 @@ use App\Http\Traits\CheckInOutTrait;
 use App\Models\Accessory;
 use App\Models\AccessoryCheckout;
 use App\Models\CheckoutAcceptance;
+use App\Models\CheckoutRequest;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class AccessoryCheckoutController extends Controller
 {
@@ -26,13 +28,16 @@ class AccessoryCheckoutController extends Controller
      * Return the form to checkout an Accessory to a user.
      *
      * @author [A. Gianotto] [<snipe@snipe.net>]
-     *
-     * @param  int  $id
      */
-    public function create(Accessory $accessory): View|RedirectResponse
+    public function create(Request $request, Accessory $accessory): View|RedirectResponse
     {
 
         $this->authorize('checkout', $accessory);
+
+        if ($accessory->archived) {
+            return redirect()->route('accessories.index')
+                ->with('error', trans('general.cannot_checkout_archived', ['item_type' => trans('general.accessory')]));
+        }
 
         if ($accessory->category) {
             // Make sure there is at least one available to checkout
@@ -40,8 +45,21 @@ class AccessoryCheckoutController extends Controller
                 return redirect()->route('accessories.index')->with('error', trans('admin/accessories/message.checkout.unavailable'));
             }
 
-            // Return the checkout view
-            return view('accessories/checkout', compact('accessory'));
+            // Optional ?request_id hint. Present when the admin
+            // reached this screen from a /requests row. Drives the
+            // side-panel context box (who asked + waiting list).
+            // CheckoutRequest::contextForCheckout handles the URL-
+            // twiddle guards; a miss returns nulls / empty so the
+            // panel renders nothing.
+            $context = CheckoutRequest::contextForCheckout(
+                $request->integer('request_id') ?: null,
+                Accessory::class,
+                $accessory->id,
+            );
+
+            return view('accessories/checkout', compact('accessory'))
+                ->with('checkoutRequest', $context['checkoutRequest'])
+                ->with('otherPendingRequests', $context['otherPendingRequests']);
         }
 
         // Invalid category
@@ -64,6 +82,11 @@ class AccessoryCheckoutController extends Controller
     {
 
         $this->authorize('checkout', $accessory);
+
+        if ($accessory->archived) {
+            return redirect()->route('accessories.index')
+                ->with('error', trans('general.cannot_checkout_archived', ['item_type' => trans('general.accessory')]));
+        }
 
         $target = $this->determineCheckoutTarget();
 
@@ -174,5 +197,186 @@ class AccessoryCheckoutController extends Controller
         // Redirect to the new accessory page
         return Helper::getRedirectOption($request, $accessory->id, 'Accessories')
             ->with('success', trans('admin/accessories/message.checkout.success'));
+    }
+
+    /**
+     * Bulk-fulfill screen: list every pending CheckoutRequest for
+     * this accessory so an admin can process the waiting list in
+     * one pass. Reached from the "Fulfill Multiple" trigger on the
+     * /requests admin queue when ≥2 pending requests exist for the
+     * same accessory. The per-row shape is the shared
+     * <x-checkout.recipient-row> component; the store method below
+     * iterates the ticked rows.
+     */
+    public function bulkFulfillCreate(Accessory $accessory): View|RedirectResponse
+    {
+        $this->authorize('checkout', $accessory);
+
+        if ($accessory->numRemaining() <= 0) {
+            return redirect()->route('accessories.show', $accessory)
+                ->with('error', trans('admin/accessories/message.checkout.unavailable'));
+        }
+
+        $pendingRequests = CheckoutRequest::pending()
+            ->where('requestable_type', Accessory::class)
+            ->where('requestable_id', $accessory->id)
+            ->with('user')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (CheckoutRequest $r) => $r->user !== null)
+            ->values();
+
+        if ($pendingRequests->isEmpty()) {
+            return redirect()->route('accessories.show', $accessory)
+                ->with('info', trans('admin/hardware/message.requests.no_active'));
+        }
+
+        return view('checkouts/fulfill-multiple', [
+            'item' => $accessory,
+            'pendingRequests' => $pendingRequests,
+            'formRoute' => route('accessories.fulfill-requests.store', $accessory),
+            'remaining' => (int) $accessory->numRemaining(),
+        ]);
+    }
+
+    /**
+     * Iterate the ticked rows and fulfill each in its own
+     * transaction (partial-success semantics matching the license
+     * bulk-checkout pattern). Each successful fulfillment fires
+     * CheckoutableCheckedOut, which the state-machine listener
+     * picks up to close the matching request row.
+     *
+     * Rolls per-row rather than per-batch so one bad target (company
+     * mismatch, deleted user, over-allocated qty) doesn't nuke the
+     * whole batch. The response summarizes fulfilled + skipped
+     * counts and any per-row error messages so the admin knows what
+     * to re-try.
+     */
+    public function bulkFulfillStore(Request $request, Accessory $accessory): RedirectResponse
+    {
+        $this->authorize('checkout', $accessory);
+
+        // Checkboxes post as enabled_requests[<request_id>]="1",
+        // keyed by request id (unchecked boxes don't post at all).
+        // Grab the array keys as the ticked-id list.
+        $enabledIds = collect(array_keys((array) $request->input('enabled_requests', [])))
+            ->map(fn ($id) => (int) $id)
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($enabledIds->isEmpty()) {
+            return redirect()->route('accessories.fulfill-requests.create', $accessory)
+                ->with('error', trans('admin/hardware/message.requests.no_selection'));
+        }
+
+        $qtyInputs = (array) $request->input('qty', []);
+        $userInputs = (array) $request->input('user_id', []);
+        $noteInputs = (array) $request->input('notes', []);
+
+        $requests = CheckoutRequest::pending()
+            ->where('requestable_type', Accessory::class)
+            ->where('requestable_id', $accessory->id)
+            ->whereIn('id', $enabledIds)
+            ->with('user')
+            ->get()
+            ->keyBy('id');
+
+        $fulfilled = 0;
+        $errors = [];
+
+        foreach ($enabledIds as $requestId) {
+            /** @var CheckoutRequest|null $checkoutRequest */
+            $checkoutRequest = $requests->get($requestId);
+            if (! $checkoutRequest) {
+                $errors[] = trans('admin/hardware/message.requests.row_stale', ['id' => $requestId]);
+
+                continue;
+            }
+
+            $targetUserId = (int) ($userInputs[$requestId] ?? $checkoutRequest->user_id);
+            $qty = (int) ($qtyInputs[$requestId] ?? $checkoutRequest->quantity);
+            $note = $noteInputs[$requestId] ?? $checkoutRequest->notes;
+
+            if ($qty < 1) {
+                $errors[] = trans('admin/hardware/message.requests.row_qty_invalid', ['id' => $requestId]);
+
+                continue;
+            }
+
+            $targetUser = User::find($targetUserId);
+            if (! $targetUser) {
+                $errors[] = trans('admin/hardware/message.requests.row_user_missing', ['id' => $requestId]);
+
+                continue;
+            }
+
+            if (! $accessory->canCheckoutTo($targetUser)) {
+                $errors[] = trans('admin/hardware/message.requests.row_company_mismatch', [
+                    'id' => $requestId,
+                    'user' => $targetUser->display_name,
+                ]);
+
+                continue;
+            }
+
+            $overAllocated = false;
+
+            DB::transaction(function () use ($accessory, $targetUser, $qty, $note, &$overAllocated): void {
+                $locked = Accessory::whereKey($accessory->id)->lockForUpdate()->first();
+
+                if (! $locked || $locked->numRemaining() < $qty) {
+                    $overAllocated = true;
+
+                    return;
+                }
+
+                for ($i = 0; $i < $qty; $i++) {
+                    $accessory_checkout = new AccessoryCheckout([
+                        'accessory_id' => $accessory->id,
+                        'created_at' => Carbon::now(),
+                        'assigned_to' => $targetUser->id,
+                        'assigned_type' => User::class,
+                        'note' => $note,
+                    ]);
+                    $accessory_checkout->created_by = auth()->id();
+                    $accessory_checkout->save();
+                }
+            });
+
+            if ($overAllocated) {
+                $errors[] = trans('admin/hardware/message.requests.row_over_allocated', [
+                    'id' => $requestId,
+                ]);
+
+                continue;
+            }
+
+            try {
+                event(new CheckoutableCheckedOut(
+                    $accessory,
+                    $targetUser,
+                    auth()->user(),
+                    $note,
+                    [],
+                    $qty,
+                    false,
+                ));
+            } catch (\Throwable $e) {
+                Log::warning('Bulk-fulfill event dispatch failed for request '.$requestId.': '.$e->getMessage());
+            }
+
+            $fulfilled++;
+        }
+
+        $summary = trans('admin/hardware/message.requests.bulk_summary', [
+            'fulfilled' => $fulfilled,
+            'total' => $enabledIds->count(),
+        ]);
+
+        return redirect()->route('requests.index')
+            ->with($fulfilled > 0 ? 'success' : 'warning', $summary)
+            ->with('multi_error_messages', $errors);
     }
 }

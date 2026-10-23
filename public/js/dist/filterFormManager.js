@@ -1,30 +1,4 @@
 import {
-    FilterInput,
-    SelectFilterInput,
-    AssignedEntityFilterInput,
-    DateFilterInput,
-    TextFilterInput
-} from '/js/dist/filterInputs.min.js';
-import { container } from '/js/dist/simpleDIContainer.min.js';
-
-export default class FilterFormManager {
-    constructor() {
-        this.filters = [];
-        this.inputs = [];
-        this.apiService = container.resolve("apiService");
-    }
-
-    async collectFilterInputs() {
-        this.inputs = [];
-
-        const tasks = [];
-
-        // Select2
-        document.querySelectorAll('select[id^="advancedSearch_"]:not(.no-select2)').forEach(el => {
-            tasks.push(new Promise(resolve => {
-                setTimeout(() => {
-                    this.inputs.push(new SelectFilterInput(el, this.apiService));
-                    resolve();
                 },0);
             }));
         });

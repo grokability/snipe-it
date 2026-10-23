@@ -5,12 +5,14 @@ namespace App\Models;
 use App\Helpers\Helper;
 use App\Models\Builders\MaintenanceQueryBuilder;
 use App\Models\Traits\CompanyableChildTrait;
+use App\Models\Traits\HasCalendarEvents;
 use App\Models\Traits\HasUploads;
 use App\Models\Traits\Loggable;
 use App\Models\Traits\Searchable;
 use App\Presenters\MaintenancesPresenter;
 use App\Presenters\Presentable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Gate;
@@ -20,7 +22,6 @@ use Watson\Validating\ValidatingTrait;
  * Model for Asset Maintenances.
  *
  * @version v1.0
- *
  * @property-read \App\Models\Asset|null $asset
  * @property-read \App\Models\Actionlog|null $assetlog
  * @property-read \App\Models\Supplier|null $supplier
@@ -28,11 +29,13 @@ use Watson\Validating\ValidatingTrait;
  * @property-read \App\Models\User|null $adminuser
  * @property-read \App\Models\User|null $responsibleParty
  * @property-read \App\Models\User|null $completedByUser
+ * @property-read \Illuminate\Database\Eloquent\Model|null $item Polymorphic parent (usually Asset). See item() below.
+ * @mixin IdeHelperMaintenance
  */
 class Maintenance extends SnipeModel implements ICompanyableChild
 {
     use CompanyableChildTrait;
-
+    use HasCalendarEvents;
     use HasFactory;
     use HasUploads;
     use Loggable, Presentable;
@@ -74,7 +77,7 @@ class Maintenance extends SnipeModel implements ICompanyableChild
     /**
      * The attributes that are mass assignable.
      *
-     * @var array
+     * @var list<string>
      */
     protected $fillable = [
         'name',
@@ -261,7 +264,7 @@ class Maintenance extends SnipeModel implements ICompanyableChild
      * still returns the right rows today. Once accessories actually
      * carry maintenances, callers should switch to ->item.
      */
-    public function asset()
+    public function asset(): BelongsTo
     {
         return $this->belongsTo(Asset::class, 'item_id')
             ->withTrashed();
@@ -332,6 +335,15 @@ class Maintenance extends SnipeModel implements ICompanyableChild
     public function checkedOutTo()
     {
         return $this->morphTo('checked_out_to');
+    }
+
+    public function calendarEventCompanyId(): ?int
+    {
+        // loadMissing covers the observer path where the created hook
+        // fires before the $with eager-load has run. Without it the
+        // observer writes company_id=null and the FMCS scope filter
+        // on the read path hides the row from legitimate viewers.
+        return $this->loadMissing('asset')->asset?->company_id;
     }
 
     /**

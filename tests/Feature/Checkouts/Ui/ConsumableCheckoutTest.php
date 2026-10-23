@@ -5,6 +5,7 @@ namespace Tests\Feature\Checkouts\Ui;
 use App\Mail\CheckoutConsumableMail;
 use App\Models\Actionlog;
 use App\Models\CheckoutAcceptance;
+use App\Models\Company;
 use App\Models\Consumable;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
@@ -30,7 +31,7 @@ class ConsumableCheckoutTest extends TestCase
     {
         $this->actingAs(User::factory()->checkoutConsumables()->create())
             ->post(route('consumables.checkout.store', Consumable::factory()->create()), [
-                // missing assigned_to
+                // missing assigned_user
             ])
             ->assertSessionHas('error');
     }
@@ -39,7 +40,7 @@ class ConsumableCheckoutTest extends TestCase
     {
         $this->actingAs(User::factory()->checkoutConsumables()->create())
             ->post(route('consumables.checkout.store', Consumable::factory()->withoutItemsRemaining()->create()), [
-                'assigned_to' => User::factory()->create()->id,
+                'assigned_user' => User::factory()->create()->id,
             ])
             ->assertSessionHas('error');
     }
@@ -51,7 +52,7 @@ class ConsumableCheckoutTest extends TestCase
 
         $this->actingAs(User::factory()->checkoutConsumables()->create())
             ->post(route('consumables.checkout.store', $consumable), [
-                'assigned_to' => $user->id,
+                'assigned_user' => $user->id,
             ]);
 
         $this->assertTrue($user->consumables->contains($consumable));
@@ -67,7 +68,7 @@ class ConsumableCheckoutTest extends TestCase
 
         $this->actingAs(User::factory()->checkoutConsumables()->create())
             ->post(route('consumables.checkout.store', $consumable), [
-                'assigned_to' => $user->id,
+                'assigned_user' => $user->id,
             ]);
 
         Mail::assertSent(CheckoutConsumableMail::class, function ($mail) use ($user) {
@@ -83,7 +84,7 @@ class ConsumableCheckoutTest extends TestCase
 
         $this->actingAs($actor)
             ->post(route('consumables.checkout.store', $consumable), [
-                'assigned_to' => $user->id,
+                'assigned_user' => $user->id,
                 'note' => 'oh hi there',
             ]);
 
@@ -109,7 +110,7 @@ class ConsumableCheckoutTest extends TestCase
         $this->actingAs(User::factory()->admin()->create())
             ->from(route('consumables.index'))
             ->post(route('consumables.checkout.store', $consumable), [
-                'assigned_to' => User::factory()->create()->id,
+                'assigned_user' => User::factory()->create()->id,
                 'redirect_option' => 'index',
                 'assigned_qty' => 1,
             ])
@@ -124,7 +125,7 @@ class ConsumableCheckoutTest extends TestCase
         $this->actingAs(User::factory()->admin()->create())
             ->from(route('consumables.index'))
             ->post(route('consumables.checkout.store', $consumable), [
-                'assigned_to' => User::factory()->create()->id,
+                'assigned_user' => User::factory()->create()->id,
                 'redirect_option' => 'item',
                 'assigned_qty' => 1,
             ])
@@ -140,7 +141,7 @@ class ConsumableCheckoutTest extends TestCase
         $this->actingAs(User::factory()->admin()->create())
             ->from(route('components.index'))
             ->post(route('consumables.checkout.store', $consumable), [
-                'assigned_to' => $user->id,
+                'assigned_user' => $user->id,
                 'redirect_option' => 'target',
                 'assigned_qty' => 1,
             ])
@@ -158,7 +159,7 @@ class ConsumableCheckoutTest extends TestCase
         $this->actingAs($admin)
             ->from(route('components.index'))
             ->post(route('consumables.checkout.store', $consumable), [
-                'assigned_to' => $user->id,
+                'assigned_user' => $user->id,
                 'redirect_option' => 'target',
                 'checkout_qty' => 2,
             ]);
@@ -182,7 +183,7 @@ class ConsumableCheckoutTest extends TestCase
         $response = $this->actingAs(User::factory()->admin()->create())
             ->from(route('consumables.checkout.show', $consumable))
             ->post(route('consumables.checkout.store', $consumable), [
-                'assigned_to' => $targetUser->id,
+                'assigned_user' => $targetUser->id,
                 'redirect_option' => 'index',
                 'checkout_qty' => 2,
                 'sign_in_place' => 1,
@@ -212,7 +213,7 @@ class ConsumableCheckoutTest extends TestCase
         $response = $this->actingAs(User::factory()->admin()->create())
             ->from(route('consumables.checkout.show', $consumable))
             ->post(route('consumables.checkout.store', $consumable), [
-                'assigned_to' => $targetUser->id,
+                'assigned_user' => $targetUser->id,
                 'redirect_option' => 'index',
                 'checkout_qty' => 2,
                 'sign_in_place' => 1,
@@ -241,12 +242,37 @@ class ConsumableCheckoutTest extends TestCase
 
         $response = $this->actingAs(User::factory()->admin()->create())
             ->post(route('consumables.checkout.store', $consumable), [
-                'assigned_to' => $targetUser->id,
+                'assigned_user' => $targetUser->id,
                 'redirect_option' => 'index',
                 'checkout_qty' => 1,
                 'sign_in_place' => 1,
             ]);
 
         $response->assertSessionHas('sign_in_place', true);
+    }
+
+    public function test_cannot_check_out_more_than_physically_remain_when_units_are_held_outside_viewers_company()
+    {
+        $this->settings->enableMultipleFullCompanySupport();
+
+        [$companyA, $companyB] = Company::factory()->count(2)->create();
+        $userInCompanyA = User::factory()->forCompany($companyA)->create();
+        $userInCompanyB = User::factory()->forCompany($companyB)->create();
+
+        $consumable = Consumable::factory()
+            ->for($companyA)
+            // this can happen if FMCS was toggled on after checkouts
+            ->checkedOutToUser($userInCompanyB)
+            ->checkedOutToUser($userInCompanyB)
+            ->create(['qty' => 2]);
+
+        $this->assertDatabaseCount('consumables_users', 2);
+
+        $this->actingAs(User::factory()->checkoutConsumables()->forCompany($companyA)->create())
+            ->post(route('consumables.checkout.store', $consumable), [
+                'assigned_user' => $userInCompanyA->id,
+            ]);
+
+        $this->assertDatabaseCount('consumables_users', 2);
     }
 }

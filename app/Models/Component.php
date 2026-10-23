@@ -2,28 +2,36 @@
 
 namespace App\Models;
 
+use App\Enums\CheckoutRequestState;
+use App\Enums\FileStorage;
+use App\Models\Builders\ComponentQueryBuilder;
+use App\Models\Traits\Acceptable;
 use App\Models\Traits\AdjustsQuantity;
 use App\Models\Traits\CompanyableTrait;
 use App\Models\Traits\HasOrders;
 use App\Models\Traits\HasUploads;
 use App\Models\Traits\Loggable;
+use App\Models\Traits\Requestable;
 use App\Models\Traits\Searchable;
 use App\Presenters\ComponentPresenter;
 use App\Presenters\Presentable;
+use App\Rules\RequestableArchivedMutex;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Watson\Validating\ValidatingTrait;
 
 /**
  * Model for Components.
  *
  * @version v1.0
+ * @mixin IdeHelperComponent
  */
 class Component extends SnipeModel
 {
@@ -31,15 +39,19 @@ class Component extends SnipeModel
 
     protected $presenter = ComponentPresenter::class;
 
+    use Acceptable;
     use AdjustsQuantity;
     use CompanyableTrait;
     use HasOrders;
     use HasUploads;
     use Loggable, Presentable;
+    use Requestable;
     use SoftDeletes;
 
     protected $casts = [
         'purchase_date' => 'datetime',
+        'requestable' => 'boolean',
+        'archived' => 'boolean',
     ];
 
     protected $table = 'components';
@@ -60,7 +72,30 @@ class Component extends SnipeModel
         'manufacturer_id' => 'integer|exists:manufacturers,id|nullable',
         'default_supplier_id' => 'nullable|integer|exists:suppliers,id',
         'default_purchase_cost' => 'numeric|nullable|gte:0|max:99999999999999999.99',
+        'requestable' => ['nullable', 'boolean'],
+        'archived' => ['nullable', 'boolean'],
     ];
+
+    /**
+     * PHP 8.2 blocks `new X` in property defaults, so the rule object
+     * gets spliced in here rather than in $rules above.
+     */
+    public function getRules(): array
+    {
+        $rules = $this->rules ?? [];
+        $mutex = new RequestableArchivedMutex;
+
+        $noArchivingWithCheckouts = function (string $attribute, mixed $value, \Closure $fail): void {
+            if (filter_var($value, FILTER_VALIDATE_BOOLEAN) && $this->exists && $this->numCheckedOut() > 0) {
+                $fail(trans('general.archived_blocked_by_checkouts', ['item_type' => trans('general.component')]));
+            }
+        };
+
+        $rules['requestable'] = array_merge((array) ($rules['requestable'] ?? []), [$mutex]);
+        $rules['archived'] = array_merge((array) ($rules['archived'] ?? []), [$mutex, $noArchivingWithCheckouts]);
+
+        return $rules;
+    }
 
     /**
      * Whether the model should inject it's identifier to the unique
@@ -95,6 +130,8 @@ class Component extends SnipeModel
         'notes',
         'default_supplier_id',
         'default_purchase_cost',
+        'requestable',
+        'archived',
     ];
 
     use Searchable;
@@ -141,6 +178,46 @@ class Component extends SnipeModel
             // "invalidating the 'cache'" seems like a fair choice here.
             unset($model->sum_unconstrained_assets);
         });
+
+        // Archive-time request cleanup. SaveQuietly so the component update doesn't trigger a cascade of
+        // request updates and emails. The component is already archived, so the requests are now invalid.
+        static::updated(function (self $component): void {
+            if (! $component->wasChanged('archived') || ! $component->archived) {
+                return;
+            }
+
+            $component->openRequests()->get()->each(function (CheckoutRequest $request): void {
+                $request->canceled_at = now();
+                $request->state = CheckoutRequestState::Canceled;
+                $request->saveQuietly();
+            });
+        });
+
+        // On hard-delete, wipe the image file and Files-tab attachments.
+        // Soft-delete leaves everything alone so a restore comes back
+        // with the image + files intact. The attachment action_log rows
+        // get soft-deleted (not hard-deleted) so the audit trail of what
+        // was attached-and-when survives even after the parent is gone.
+        static::forceDeleted(function (self $component) {
+            if ($component->image) {
+                try {
+                    Storage::disk('public')->delete(FileStorage::Components->publicPath().$component->image);
+                } catch (\Exception $e) {
+                    Log::info($e->getMessage());
+                }
+            }
+
+            foreach ($component->uploads as $upload) {
+                if (($path = $upload->uploads_file_path()) !== null) {
+                    try {
+                        Storage::delete($path);
+                    } catch (\Exception $e) {
+                        Log::info($e->getMessage());
+                    }
+                }
+                $upload->delete();
+            }
+        });
     }
 
     public function isDeletable()
@@ -148,6 +225,37 @@ class Component extends SnipeModel
         return Gate::allows('delete', $this)
             && ($this->numCheckedOut() === 0)
             && ($this->deleted_at == '');
+    }
+
+    /**
+     * Normalize the requestable form input so an empty string from an
+     * unchecked checkbox lands as false rather than a truthy "0" cast
+     * (matches Accessory / Consumable).
+     *
+     * Kept as the legacy magic-method form rather than the Attribute
+     * accessor used by `archived()` below: Requestable() is also a
+     * query scope on the ComponentQueryBuilder, and callers like
+     * `Component::Requestable()->count()` resolve to this method via
+     * Model::__callStatic. An `Attribute`-returning method shadows
+     * that forwarder and crashes with "Call to undefined method
+     * Attribute::count()".
+     */
+    public function setRequestableAttribute($value)
+    {
+        if ($value == '') {
+            $value = null;
+        }
+        $this->attributes['requestable'] = filter_var($value, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
+     * @return Attribute<bool, mixed>
+     */
+    protected function archived(): Attribute
+    {
+        return Attribute::make(
+            set: fn ($value) => filter_var($value === '' ? null : $value, FILTER_VALIDATE_BOOLEAN),
+        );
     }
 
     /**
@@ -170,10 +278,8 @@ class Component extends SnipeModel
      * @author [A. Gianotto] [<snipe@snipe.net>]
      *
      * @since  [v3.0]
-     *
-     * @return Relation
      */
-    public function assets()
+    public function assets(): BelongsToMany
     {
         return $this->belongsToMany(Asset::class, 'components_assets')->withPivot('id', 'assigned_qty', 'created_at', 'created_by', 'note');
     }
@@ -443,110 +549,8 @@ class Component extends SnipeModel
         $this->attributes['qty'] = (! $value) ? 0 : intval($value);
     }
 
-    /**
-     * -----------------------------------------------
-     * BEGIN QUERY SCOPES
-     * -----------------------------------------------
-     **/
-
-    /**
-     * Query builder scope to order on company
-     *
-     * @param  Builder  $query  Query builder instance
-     * @param  string  $order  Order
-     * @return Builder Modified query builder
-     */
-    public function scopeOrderCategory($query, $order)
+    public function newEloquentBuilder($query): ComponentQueryBuilder
     {
-        return $query->join('categories', 'components.category_id', '=', 'categories.id')->orderBy('categories.name', $order);
-    }
-
-    /**
-     * Query builder scope to order on company
-     *
-     * @param  Builder  $query  Query builder instance
-     * @param  string  $order  Order
-     * @return Builder Modified query builder
-     */
-    public function scopeOrderLocation($query, $order)
-    {
-        return $query->leftJoin('locations', 'components.location_id', '=', 'locations.id')->orderBy('locations.name', $order);
-    }
-
-    /**
-     * Query builder scope to order on company
-     *
-     * @param  Builder  $query  Query builder instance
-     * @param  string  $order  Order
-     * @return Builder Modified query builder
-     */
-    public function scopeOrderCompany($query, $order)
-    {
-        return $query->leftJoin('companies', 'components.company_id', '=', 'companies.id')->orderBy('companies.name', $order);
-    }
-
-    /**
-     * Query builder scope to order on supplier
-     *
-     * @param  Builder  $query  Query builder instance
-     * @param  text  $order  Order
-     * @return Builder Modified query builder
-     */
-    public function scopeOrderSupplier($query, $order)
-    {
-        return $query->leftJoin('suppliers', 'components.default_supplier_id', '=', 'suppliers.id')->orderBy('suppliers.name', $order);
-    }
-
-    /**
-     * Query builder scope to order on manufacturer
-     *
-     * @param  Builder  $query  Query builder instance
-     * @param  text  $order  Order
-     * @return Builder Modified query builder
-     */
-    public function scopeOrderManufacturer($query, $order)
-    {
-        return $query->leftJoin('manufacturers', 'components.manufacturer_id', '=', 'manufacturers.id')->orderBy('manufacturers.name', $order);
-    }
-
-    public function scopeOrderByCreatedBy($query, $order)
-    {
-        return $query->leftJoin('users as admin_sort', 'components.created_by', '=', 'admin_sort.id')->select('components.*')->orderBy('admin_sort.first_name', $order)->orderBy('admin_sort.last_name', $order);
-    }
-
-    /**
-     * Query builder scope to sort by the calculated `% remaining` column.
-     *
-     * Mirrors Component::percentRemaining(): (qty - numCheckedOut) / qty * 100.
-     * sum_unconstrained_assets is added by withSum() in the API index()
-     * as the total checked-out quantity. Guards against division by zero
-     * for components with qty of 0.
-     *
-     * PostgreSQL note: references a SELECT-list alias inside a compound
-     * ORDER BY expression, which PostgreSQL rejects per SQL standard.
-     * Snipe-IT officially supports MySQL/MariaDB and tests on SQLite
-     * (both allow this); moving to PostgreSQL would require inlining
-     * the subquery or wrapping the query in an outer SELECT.
-     */
-    public function scopeOrderPercentRemaining($query, $order)
-    {
-        $direction = strtolower($order) === 'asc' ? 'asc' : 'desc';
-
-        return $query->orderByRaw('CASE WHEN components.qty = 0 THEN 0 ELSE ((components.qty - COALESCE(sum_unconstrained_assets, 0)) * 100.0 / components.qty) END '.$direction);
-    }
-
-    /**
-     * Query builder scope to sort by the raw `remaining` column
-     * (qty minus current checkouts). Same sum_unconstrained_assets
-     * alias as scopeOrderPercentRemaining above; the difference is
-     * that this one sorts by absolute count rather than percentage,
-     * so items with the same absolute stock left group together
-     * regardless of their total qty.
-     */
-    public function scopeOrderRemaining($query, $order)
-    {
-        $direction = strtolower($order) === 'asc' ? 'asc' : 'desc';
-
-        return $query->orderByRaw('(components.qty - COALESCE(sum_unconstrained_assets, 0)) ' . $direction);
+        return new ComponentQueryBuilder($query);
     }
 }

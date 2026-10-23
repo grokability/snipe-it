@@ -1,4 +1,4 @@
-FROM alpine:3.23
+FROM alpine:3.24
 # Apache + PHP
 RUN  apk add --no-cache \
         apache2 \
@@ -16,6 +16,7 @@ RUN  apk add --no-cache \
         php84-tokenizer \
         php84-pdo_mysql \
         php84-openssl \
+        php84-opcache \
         php84-bcmath \
         php84-phar \
         php84-json \
@@ -34,8 +35,9 @@ RUN  apk add --no-cache \
         wget \
         vim \
         git \
-        mysql-client \
-        tini
+        mariadb-client \
+        tini \
+    && ln -sf /usr/bin/php84 /usr/bin/php
 
 COPY docker/column-statistics.cnf /etc/mysql/conf.d/column-statistics.cnf
 
@@ -44,6 +46,9 @@ RUN mkdir -p /run/apache2 && chown apache:apache /run/apache2
 
 RUN sed -i 's/variables_order = .*/variables_order = "EGPCS"/' /etc/php84/php.ini
 COPY  docker/000-default-2.4.conf /etc/apache2/conf.d/default.conf
+# Apache Limits Defaults
+COPY  docker/apache-limits.conf /etc/apache2/conf.d/limits.conf
+
 
 # Enable mod_rewrite
 RUN sed -i '/LoadModule rewrite_module/s/^#//g' /etc/apache2/httpd.conf
@@ -73,7 +78,7 @@ RUN mkdir -p /var/www/.composer && chown apache /var/www/.composer
 
 # Install dependencies
 USER apache
-RUN COMPOSER_CACHE_DIR=/dev/null composer install --working-dir=/var/www/html
+RUN COMPOSER_CACHE_DIR=/dev/null composer install --no-dev --working-dir=/var/www/html
 
 USER root
 

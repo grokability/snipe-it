@@ -4,10 +4,13 @@ namespace App\Observers;
 
 use App\Models\Actionlog;
 use App\Models\Asset;
+use App\Models\CalendarEvent;
+use App\Models\CheckoutRequest;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Setting;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class AssetObserver
 {
@@ -22,6 +25,7 @@ class AssetObserver
         $attributesOriginal = $asset->getRawOriginal();
         $same_checkout_counter = false;
         $same_checkin_counter = false;
+        $same_requests_counter = false;
         $restoring_or_deleting = false;
 
         // This is a gross hack to prevent the double logging when restoring an asset
@@ -37,12 +41,21 @@ class AssetObserver
             $same_checkin_counter = (($attributes['checkin_counter'] == $attributesOriginal['checkin_counter']));
         }
 
+        // requests_counter is a denorm bump fired by CreateCheckoutRequestAction /
+        // CancelCheckoutRequestAction. The `requested` and `request canceled`
+        // actionlogs those actions write already cover the user-visible history;
+        // this gate keeps the counter save from adding a redundant `update` row
+        // for the same event.
+        if (array_key_exists('requests_counter', $attributes) && array_key_exists('requests_counter', $attributesOriginal)) {
+            $same_requests_counter = (($attributes['requests_counter'] == $attributesOriginal['requests_counter']));
+        }
+
         // If the asset isn't being checked out, log the update.
         // (Checkout/checkin/audit actions already create their own log entries; the audit
         // path uses unsetEventDispatcher() so it never reaches this observer.)
         if (array_key_exists('assigned_to', $attributes) && array_key_exists('assigned_to', $attributesOriginal)
             && ($attributes['assigned_to'] == $attributesOriginal['assigned_to'])
-            && ($same_checkout_counter) && ($same_checkin_counter)
+            && ($same_checkout_counter) && ($same_checkin_counter) && ($same_requests_counter)
             && ($attributes['last_checkout'] == $attributesOriginal['last_checkout']) && (! $restoring_or_deleting)) {
             $changed = [];
 
@@ -84,22 +97,30 @@ class AssetObserver
             // IF - auto_increment_assets is on, AND (there is no prefix OR the prefix matches the start of the tag)
             //      AND the rest of the string after the prefix is all digits, THEN...
             if ($settings->auto_increment_assets && ($prefix == '' || strpos($tag, $prefix) === 0) && preg_match('/\d+/', $number) === 1) {
-                // new way of auto-trueing-up auto_increment ID's
+                // intval() rather than cast because $number could be '01234'
+                // which would otherwise be read as octal
                 $next_asset_tag = intval($number, 10) + 1;
-                // we had to use 'intval' because the $number could be '01234' and
-                // might get interpreted in Octal instead of decimal
 
-                // only modify the 'next' one if it's *bigger* than the stored base
-                //
-                if ($next_asset_tag > $settings->next_auto_tag_base && $next_asset_tag < PHP_INT_MAX) {
-                    $settings->next_auto_tag_base = $next_asset_tag;
-                    $settings->save();
+                // Server-side UPDATE so two concurrent asset
+                // creates can't clobber each other's catch-up write. If another
+                // request already pushed next_auto_tag_base past our
+                // value between our read and save, the update matches
+                // zero rows and we leave their (higher) value in place.
+                // PHP_INT_MAX guard matches the pre-#19744 behavior so an
+                // asset tag at the ceiling can't push the base to a value
+                // that overflows on the next bump.
+                if ($next_asset_tag < PHP_INT_MAX) {
+                    Setting::where('id', $settings->id)
+                        ->where('next_auto_tag_base', '<', $next_asset_tag)
+                        ->update(['next_auto_tag_base' => $next_asset_tag]);
+                    // Resync the in-process $_cache from the DB so callers
+                    // in this request see the authoritative value, whether
+                    // the winner was us or a concurrent writer.
+                    $settings->refresh();
                 }
-
             } else {
-                // legacy method
+                // Legacy method.
                 $settings->increment('next_auto_tag_base');
-                $settings->save();
             }
         }
 
@@ -168,6 +189,89 @@ class AssetObserver
     }
 
     /**
+     * Keep the asset's linked OrderItem (and its parent Order) in
+     * step with edits to `purchase_cost` / `order_number` so downstream
+     * order-side reads (lastOrderDefaults, order-based reports) don't
+     * diverge from the current asset row. Only fires when those
+     * specific fields actually change, so unrelated saves stay cheap.
+     *
+     * Scope note: this handles the two fields the bulk edit form
+     * writes on the order-details side. Broader drift on
+     * `supplier_id`, `purchase_date`, `company_id`, and the missing
+     * per-asset `currency` column are captured in the orders-sync
+     * follow-up. See GH #19564.
+     */
+    public function updated(Asset $asset): void
+    {
+        if (! $asset->wasChanged(['purchase_cost', 'order_number'])) {
+            return;
+        }
+
+        $orderItem = OrderItem::where('item_type', Asset::class)
+            ->where('item_id', $asset->id)
+            ->first();
+
+        if (! $orderItem) {
+            // Legacy assets that predate the orders refactor may not
+            // have an OrderItem row. Skip silently — the create-path
+            // is the only place that mints one.
+            return;
+        }
+
+        if ($asset->wasChanged('purchase_cost')) {
+            $orderItem->price = $asset->purchase_cost;
+            $orderItem->save();
+        }
+
+        if ($asset->wasChanged('order_number')) {
+            $newNumber = trim((string) ($asset->order_number ?? '')) ?: null;
+            $oldOrderId = $orderItem->order_id;
+
+            // Rebuild the (order_number, supplier_id, company_id)
+            // dedupe key from the create-path. A blank order_number
+            // becomes a distinct Order each time, matching create.
+            if ($newNumber !== null) {
+                $targetOrder = Order::firstOrNew(
+                    [
+                        'order_number' => $newNumber,
+                        'supplier_id' => $asset->supplier_id,
+                        'company_id' => $asset->company_id,
+                    ],
+                    [
+                        'purchase_date' => $asset->purchase_date,
+                    ],
+                );
+                if (! $targetOrder->exists) {
+                    $targetOrder->created_by = auth()->id() ?? $asset->created_by;
+                    $targetOrder->save();
+                }
+            } else {
+                $targetOrder = new Order([
+                    'order_number' => null,
+                    'supplier_id' => $asset->supplier_id,
+                    'company_id' => $asset->company_id,
+                    'purchase_date' => $asset->purchase_date,
+                ]);
+                $targetOrder->created_by = auth()->id() ?? $asset->created_by;
+                $targetOrder->save();
+            }
+
+            $orderItem->order_id = $targetOrder->id;
+            $orderItem->save();
+
+            // Clean up the previous Order if nothing else points at
+            // it. Avoids leaving orphan rows behind when a rename
+            // happens to be the only OrderItem on the old Order.
+            if ($oldOrderId && $oldOrderId !== $targetOrder->id) {
+                $oldOrder = Order::find($oldOrderId);
+                if ($oldOrder && $oldOrder->orderItems()->count() === 0) {
+                    $oldOrder->delete();
+                }
+            }
+        }
+    }
+
+    /**
      * Listen to the Asset deleting event.
      *
      * @return void
@@ -181,6 +285,17 @@ class AssetObserver
         $logAction->action_date = date('Y-m-d H:i:s');
         $logAction->created_by = auth()->id();
         $logAction->logaction('delete');
+
+        $this->reservationCalendarEventsFor($asset)
+            ->whereNull('deleted_at')
+            ->delete();
+
+        // Sync-adapter identity rows would otherwise become orphans
+        // that violate the unique(source, external_id) constraint on
+        // the next sync run when the vendor keeps reporting the same
+        // host. If the admin later restores the asset the link is gone,
+        // and the next sync creates a fresh identity for it.
+        DB::table('asset_external_sources')->where('asset_id', $asset->id)->delete();
     }
 
     /**
@@ -197,6 +312,10 @@ class AssetObserver
         $logAction->created_at = date('Y-m-d H:i:s');
         $logAction->created_by = auth()->id();
         $logAction->logaction('restore');
+
+        $this->reservationCalendarEventsFor($asset)
+            ->whereNotNull('deleted_at')
+            ->restore();
     }
 
     /**
@@ -235,5 +354,18 @@ class AssetObserver
         if ((! is_null($asset->asset_eol_date)) && (! is_null($asset->purchase_date)) && (is_null($asset->model?->eol) || ($asset->model?->eol == 0))) {
             $asset->eol_explicit = true;
         }
+    }
+
+    private function reservationCalendarEventsFor(Asset $asset)
+    {
+        $requestIds = CheckoutRequest::withTrashed()
+            ->where('requestable_type', Asset::class)
+            ->where('requestable_id', $asset->id)
+            ->pluck('id');
+
+        return CalendarEvent::withTrashed()
+            ->where('source_type', CheckoutRequest::class)
+            ->whereIn('source_id', $requestIds)
+            ->where('event_type', 'request.reservation');
     }
 }

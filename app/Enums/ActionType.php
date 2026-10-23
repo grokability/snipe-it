@@ -14,8 +14,12 @@ enum ActionType: string
     case Checkout = 'checkout';
     case CheckinFrom = 'checkin from';
     case ForceCheckin = 'force checkin';
+    case Consumed = 'consumed';
     case Requested = 'requested';
     case RequestCanceled = 'request canceled';
+    // Note: no RequestFulfilled - fulfillment piggybacks on the
+    // existing Checkout actionlog via CheckoutRequest::checkout_actionlog_id,
+    // so writing a separate row here would double the item's history.
     case Accepted = 'accepted';
     case Declined = 'declined';
     case Audit = 'audit';

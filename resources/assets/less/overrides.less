@@ -96,7 +96,7 @@ a.accordion-header {
   font-size: 13px;
 }
 .main-header {
-  max-height: 150px;
+  max-height: none;
 }
 
 
@@ -361,10 +361,6 @@ body {
   white-space: normal;
 }
 
-.modal-warning .modal-help {
-  color: #fff8af;
-}
-
 .bootstrap-table .fixed-table-container .fixed-table-body .fixed-table-loading {
   z-index: 0 !important;
 }
@@ -373,6 +369,39 @@ body {
 // bleed past the container's bottom edge into the pagination area.
 .bootstrap-table .fixed-table-container {
   overflow: hidden;
+}
+
+// Bs-table ships several 1px #dee2e6 hairlines on the fixed-height
+// container (border-bottom on the plain no-footer variant, top+bottom
+// on has-card-view, left+right on .fixed-table-border). #dee2e6 is a
+// pale gray that blends into white on light mode but reads as a stark
+// bright edge on dark mode against --box-bg. Rather than kill the
+// borders (they're the visual seam between the table body and the
+// box wrapper) we re-color them to the same theme-aware token the
+// box's own edges use so the seam reads consistently on both themes.
+// !important is needed because bs-table's shipped stylesheet is
+// pushed via @stack('css') and can load AFTER overrides.less depending
+// on Mix bundling order; same selector + same specificity means load
+// order determines the winner without it.
+.bootstrap-table .fixed-table-container.fixed-height,
+.bootstrap-table .fixed-table-container.fixed-height:not(.has-footer),
+.bootstrap-table .fixed-table-container.fixed-height.has-card-view {
+  border-color: var(--box-bg) !important;
+}
+
+.bootstrap-table .fixed-table-container.fixed-height .fixed-table-border {
+  border-color: var(--box-bg) !important;
+}
+
+// Bs-table's loading overlay is `position: absolute; bottom: 0;
+// width: 100%; background: #fff`. Hidden via opacity:0 / visibility:
+// hidden by default, but the hardcoded white bg reads through on dark
+// mode as a stark bright strip along the container's bottom edge in
+// some browsers' compositing paths (especially when a transition is
+// in-flight or the element sits behind a translucent layer). Rebind
+// the bg to the box color so any bleed-through matches the surround.
+.bootstrap-table .fixed-table-container .fixed-table-body .fixed-table-loading {
+  background: var(--box-bg) !important;
 }
 
 @media print {
@@ -398,10 +427,6 @@ body {
 
   body {
     margin: 0 auto;
-    line-height: 1em;
-    word-spacing:1px;
-    letter-spacing:0.2px;
-    font: 15px "Times New Roman", Times, serif;
     width: 100%;
     float: none;
   }
@@ -409,18 +434,6 @@ body {
   /* avoid page-breaks inside a listingContainer*/
   .listingContainer {
     page-break-inside: avoid;
-  }
-
-  h1 {
-    font: 28px "Times New Roman", Times, serif;
-  }
-
-  h2 {
-    font: 24px "Times New Roman", Times, serif;
-  }
-
-  h3 {
-    font: 20px "Times New Roman", Times, serif;
   }
 
   /* Improve colour contrast of links */
@@ -433,10 +446,6 @@ body {
     background: transparent;
     color:#333;
     text-decoration:none;
-  }
-
-  a[href]:after {
-    content: "" !important;
   }
 
   a[href^="http://"] {
@@ -910,7 +919,7 @@ thead th.css-history > .th-inner::before {
 }
 
 .form-group.has-error label, .form-group.has-error .help-block {
-  color: #a94442;
+  color: var(--text-danger);
 }
 
 .select2-container--default .select2-selection--multiple {
@@ -938,10 +947,27 @@ thead th.css-history > .th-inner::before {
 // .firstnav { padding-top: 120px !important } that used to be inside
 // the max-width: 520px block below. All three were double-counted on
 // top of the dynamic .main-sidebar padding-top: var(--main-header-height)
-// rule further down that measures the actual header height at runtime,
+// rule just below that measures the actual header height at runtime,
 // producing 200px+ visual gaps above Dashboard at those breakpoints.
 // The dynamic measurement covers all these cases correctly, so the
 // static compensation is deleted.
+
+// Dynamic sidebar compensation for the mobile breakpoint (#19826 et
+// al.). AdminLTE 2 pads the mobile sidebar with a static 100px to
+// clear its own 100px header, but on narrow viewports Snipe-IT's
+// navbar wraps the logo, hamburger, search, nav icons and user menu
+// to several rows and the real header runs taller than the static
+// pad. snipeit.js measures .main-header's live height on load /
+// resize / mutation and publishes it as --main-header-height, so the
+// sidebar padding can track it instead of guessing at a static
+// number. The 100px fallback matches AdminLTE's base so pre-JS
+// renders are no worse than they were before.
+@media (max-width: 767px) {
+  .main-sidebar {
+    padding-top: var(--main-header-height, 100px);
+  }
+}
+
 @media screen and (max-width: 992px){
   .info-stack-container {
     flex-direction: column;
@@ -1797,6 +1823,7 @@ h2 small {
 input[type="date"],
 input[type="number"],
 input[type="text"],
+input[type="search"],
 input[type="url"],
 input[type="email"],
 input[type="password"],
@@ -1828,6 +1855,46 @@ whole select in dark mode so pre-selected items stay readable.
 [data-theme="dark"] select[multiple] option {
   background-color: #d2d6de !important;
   color: #373636 !important;
+}
+
+/*
+Bootstrap's `.img-thumbnail` hard-codes `background-color: #fff`,
+which gives transparent PNG uploads (asset / model / company logos)
+a white backing in dark mode. Theme the colors through the panel
+custom properties so the thumbnail matches the surface it sits in.
+Not gated by `[data-theme="dark"]` because Bootstrap's
+`transition: all 0.2s ease-in-out` on this class interacts badly
+with selector-change-plus-var() on theme toggle, and leaves the
+previous computed color stuck until the next page load. The vars
+already carry the per-theme value so this one rule works in both.
+See #19837.
+ */
+.img-thumbnail {
+  background-color: var(--box-bg);
+  // Use the top-border custom property so the thumbnail border reads
+  // at roughly the same visual weight as Bootstrap's default `#ddd`
+  // (`--box-header-top-border-color` is `#d2d6de` in light mode and
+  // `#605e5e` in dark). The bottom-border variant is near-white in
+  // light mode which made the thumbnail look like it had no border.
+  border-color: var(--box-header-top-border-color);
+  // Bootstrap applies `transition: all 0.2s ease-in-out` on this
+  // class. Combined with a `var()`-based color and the theme toggle
+  // flipping `--box-bg` on <html>, Chrome's transition engine can
+  // leave the previous computed color stuck until the next full
+  // repaint. Narrow the transition to geometry-only so theme flips
+  // repaint the thumbnail color immediately.
+  transition-property: padding, border-radius, border-width;
+}
+
+/*
+QR codes need a white backing in both themes so phone scanners pick
+up the high-contrast pattern. Both QR img sites sit inside a wrapping
+div with class `asset-qr-img`, so restore the Bootstrap defaults for
+.img-thumbnail inside that context only.
+ */
+.asset-qr-img .img-thumbnail {
+  background-color: #fff;
+  border-color: #ddd;
 }
 
 /**
@@ -2111,10 +2178,13 @@ p,
 .btn-primary:hover,
 .btn-primary:focus,
 .modal-danger,
+.modal-warning,
 .modal-danger h2,
 .modal-warning h2,
 .modal-danger h4,
 .modal-warning h4,
+.modal-warning .help-block,
+.modal-warning .modal-help,
 .box-solid.box-danger > .box-header,
 .box-solid.box-danger > .box-header .box-title,
 .bg-maroon,
@@ -2290,6 +2360,56 @@ its trigger in both modes.
 .panel-footer {
   background-color: var(--box-bg) !important;
   border-color: var(--box-header-top-border-color);
+}
+
+// Bootstrap 3's .table-hover hardcodes #f5f5f5 in _tables.scss which
+// reads as near-white on the dark theme and hides row text against
+// the hover background. Route it through the same theme-aware custom
+// property Snipe-IT uses for its striped-table alt row color so hover
+// flips correctly in both modes for every table across the app.
+.table-hover > tbody > tr:hover > td,
+.table-hover > tbody > tr:hover > th {
+  background-color: var(--table-stripe-bg-alt) !important;
+}
+
+// Adapter catalog on the sync-adapters help pane. Semantic list (not
+// a table) with a per-item action row rendered via flexbox. Uses the
+// same theme-aware custom properties as the striped-table styles so
+// dividers and hover work correctly in both light and dark themes.
+.adapter-catalog {
+  margin: 0;
+
+  .adapter-catalog-item {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--table-border-row-color);
+  }
+
+  .adapter-catalog-item:last-child {
+    border-bottom: 0;
+  }
+
+  .adapter-catalog-item:hover {
+    background-color: var(--table-stripe-bg-alt);
+  }
+
+  .adapter-catalog-docs {
+    // Fixed column on the left so the adapter names line up regardless
+    // of which rows have a docs link and which fall back to an sr-only
+    // placeholder.
+    width: 28px;
+    text-align: center;
+    margin-right: 8px;
+  }
+
+  .adapter-catalog-name {
+    flex: 1;
+  }
+
+  .adapter-catalog-add {
+    margin-left: 8px;
+  }
 }
 
 .nav-tabs-custom > .nav-tabs > li.active {
@@ -3059,6 +3179,16 @@ th,
   color: var(--color-fg) !important;
 }
 
+// Bootstrap 3 hardcodes @modal-header-border-color: #e5e5e5, which reads
+// as a stark near-white line between header/body and body/footer in dark
+// mode. Switch both separators to the theme-aware variable the box
+// borders use so the modal matches the rest of the surface in light AND
+// dark themes.
+.modal-header,
+.modal-footer {
+  border-color: var(--table-border-row-color);
+}
+
 .treeview-menu > li {
   background-color: #2c3b41;
   color: var(--sidenav-text-nohover-color) !important;
@@ -3169,12 +3299,84 @@ tr.danger > td {
     color: black !important;
   }
 
-  .col-sm-9,
+  // Stack the detail-page columns so each uses the full page width in
+  // print instead of being pinned to the 9/12 + 3/12 grid. Fixes the
+  // ~20% empty right margin on the main panel and the narrow
+  // left-column strip the info-panel renders into on paper
+  .col-md-9,
+  .col-md-3,
   .main-panel {
-    float: left;
+    float: none !important;
     width: 100% !important;
   }
 
+  // Nav-tab headers are redundant on paper because the existing rule
+  // above forces every `.tab-pane` visible, so the whole tab content
+  // prints in sequence. Hide the clickable header strip since it
+  // can't do anything on paper.
+  .nav-tabs {
+    display: none !important;
+  }
+
+  // Avoid awkward page breaks mid-row and mid-item on the info-panel
+  // list, section boxes, and table rows. The existing rule covers
+  // `.listingContainer` only.
+  .list-group-item,
+  .box,
+  tr {
+    page-break-inside: avoid;
+  }
+
+  // Show the destination for every real inline link so a printed
+  // audit copy stays navigable. In-page anchors (`#foo`) and
+  // javascript: hrefs don't carry useful info on paper, so they're
+  // excluded.
+  a[href]:after {
+    content: " (" attr(href) ")";
+    font-size: 85%;
+    color: #666;
+  }
+
+  a[href^="#"]:after,
+  a[href^="javascript:"]:after {
+    content: "";
+  }
+
+  // Hide tab panes whose only content is a bootstrap-table empty
+  // state. The pane wrapper carries the heading, bulk-actions
+  // toolbar, table, and footer, so dropping the whole pane removes
+  // the "Licenses / No matching records found / 0.00" placeholder
+  // stack without leaving the heading orphaned. Narrow enough that
+  // the Details pane (no bs-tables) is unaffected.
+  .tab-pane:has(.no-records-found) {
+    display: none !important;
+  }
+
+  // Give every table a visible outer border and cell gridlines on
+  // paper. Bootstrap's default `.table` renders only inter-row
+  // horizontal lines, which prints as an unframed stack of text once
+  // column spacing lands at paper widths. Mirrors the `table-bordered`
+  // look so columns are readable in both color and B&W.
+  .table,
+  .table > thead > tr > th,
+  .table > tbody > tr > td,
+  .table > tbody > tr > th,
+  .table > tfoot > tr > td,
+  .table > tfoot > tr > th {
+    border: 1px solid #999 !important;
+  }
+
+  .table {
+    border-collapse: collapse !important;
+  }
+
+  // Hide empty `<x-data-row>` pairs in print. The component tags both
+  // the <dt> label and the <dd> value with .hidden-print-empty-row when
+  // the slot is empty, so we drop both sides together and avoid a
+  // stripe of "Field: No value" lines on paper.
+  .hidden-print-empty-row {
+    display: none !important;
+  }
 }
 
 .list-group-item.subitem {
@@ -3481,3 +3683,706 @@ dl.table-display {
     margin-left: 0;
   }
 }
+
+// ============================================================================
+// FullCalendar v6 dark-mode overrides.
+//
+// FullCalendar's stock CSS reads from a fixed palette of light neutrals for
+// header cells, gridlines, and hour-axis text. In light mode that reads fine
+// against the AdminLTE box background; in dark mode the light-neutral rules
+// produce a wash of near-white cells and pale grid strokes that lack
+// contrast against the dark box. Rebind them to the same tokens the rest of
+// the app already uses.
+// ============================================================================
+
+[data-theme="dark"] {
+  .fc {
+    --fc-border-color: var(--box-header-top-border-color);
+    --fc-page-bg-color: var(--box-bg);
+    --fc-neutral-bg-color: ~"hsl(from var(--box-bg) h s calc(l + 5))";
+    --fc-neutral-text-color: var(--color-fg);
+    --fc-list-event-hover-bg-color: ~"hsl(from var(--box-bg) h s calc(l + 8))";
+    --fc-today-bg-color: ~"hsl(from var(--main-theme-color) h s calc(l - 25) / 0.25)";
+
+    .fc-col-header-cell,
+    .fc-list-day-cushion {
+      background-color: ~"hsl(from var(--box-bg) h s calc(l + 5))";
+      color: var(--color-fg);
+    }
+
+    .fc-col-header-cell-cushion,
+    .fc-daygrid-day-number,
+    .fc-timegrid-axis-cushion,
+    .fc-timegrid-slot-label-cushion,
+    .fc-list-day-text,
+    .fc-list-day-side-text,
+    .fc-list-event-title,
+    .fc-list-event-time {
+      color: var(--color-fg);
+    }
+
+    .fc-scrollgrid,
+    .fc-scrollgrid td,
+    .fc-scrollgrid th,
+    .fc-timegrid-slot,
+    .fc-daygrid-day {
+      border-color: var(--box-header-top-border-color);
+    }
+  }
+}
+
+// ============================================================================
+// Dashboard equal-height rows.
+//
+// AdminLTE 2 / Bootstrap 3 don't stretch sibling .box heights within a row,
+// so a col-md-8 + col-md-4 pair looks lopsided any time the wider box has
+// more content than the narrower one. This wrapper turns the row into a
+// flex container and forces every child .box to fill its column's height.
+// Applied only on rows opted-in via `dashboard-row-eq` so the rule doesn't
+// leak into other admin pages that happen to use .row + .box.
+// ============================================================================
+
+// Row-wrapper margin lives outside the media query so successive rows stay
+// gutter-separated at every breakpoint, mobile included.
+.dashboard-row-eq {
+  margin-bottom: 20px;
+}
+
+// Equal-height flex layout ONLY on md and up. Below md, Bootstrap 3 collapses
+// .col-md-* to full-width stacked blocks; forcing flex there causes every
+// widget in the row to stretch to the tallest sibling in the flow, which
+// leaves the small widgets with huge whitespace gaps on a phone. Falling
+// back to BS3's stock block layout below md keeps mobile clean.
+@media (min-width: 992px) {
+  .dashboard-row-eq {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    // Vertical gap between wrapped flex lines. When the row holds
+    // more than 12 cols worth of widgets and BS3 wraps them onto
+    // successive lines, `row-gap` inserts a consistent gutter
+    // between those lines. Without it, each wrap-line abuts the
+    // one above with no visual separation. Horizontal gaps between
+    // sibling cols are still handled by Bootstrap's built-in
+    // 15px column padding, so no `column-gap` is set here.
+    row-gap: 20px;
+  }
+
+  .dashboard-row-eq > [class*="col-"] {
+    display: flex;
+    flex-direction: column;
+    float: none; // BS3 gives cols float:left, which suppresses flex behavior
+  }
+
+  // Let cols grow proportionally to fill any leftover space on a
+  // partial wrap-line. Full lines (cols summing to col-md-12) have
+  // no remaining space so nothing grows. Partial lines (e.g.
+  // col-md-4 + col-md-6 when the third widget is gated off for
+  // this viewer) expand both cols so the visual line reads as a
+  // complete row instead of a truncated one with dead space on
+  // the right. Grow factor mirrors the col number so a col-md-8
+  // still visually outweighs a col-md-4 on the same wrapped line.
+  .dashboard-row-eq > .col-md-4 { flex-grow: 4; }
+  .dashboard-row-eq > .col-md-6 { flex-grow: 6; }
+  .dashboard-row-eq > .col-md-8 { flex-grow: 8; }
+
+  .dashboard-row-eq > [class*="col-"] > .box {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 100%;
+  }
+
+  // Ensure the box-body absorbs slack inside a stretched box, so header stays
+  // pinned to the top and any footer/link stays at the bottom instead of the
+  // body content leaving whitespace beneath itself.
+  .dashboard-row-eq > [class*="col-"] > .box > .box-body {
+    flex: 1 1 auto;
+  }
+
+  // AdminLTE flips a .collapsed-box class on the .box when the header
+  // +/- toggle collapses the body. Without this override, the box would
+  // stay stretched to the col's full height and the collapse would have
+  // no visible effect. Let the collapsed box shrink to its own content
+  // (just the header) so the toggle behaves like it does on non-flex
+  // dashboards. Neighboring boxes stay stretched to their previous
+  // heights.
+  .dashboard-row-eq > [class*="col-"] > .box.collapsed-box {
+    flex: 0 0 auto;
+    min-height: 0;
+  }
+}
+
+// ============================================================================
+// FullCalendar built-in toolbar buttons (today / prev / next / month /
+// week / day / list) use the shipped `.fc-button-primary` gray palette
+// out of the box, which looks unrelated to the rest of the app. Rebind
+// them to Snipe-IT's --main-theme-color palette so the whole calendar
+// header reads as part of the same UI. `.fc-button-active` for the
+// currently-selected view gets a darker fill so it stays distinct.
+// ============================================================================
+
+.fc {
+  .fc-button-primary {
+    background-color: var(--main-theme-color) !important;
+    background-image: none !important;
+    border-color: ~"hsl(from var(--main-theme-color) h s calc(l - 15))" !important;
+    color: var(--nav-primary-text-color) !important;
+  }
+
+  .fc-button-primary:hover,
+  .fc-button-primary:focus {
+    background-color: ~"hsl(from var(--main-theme-color) h s calc(l - 8))" !important;
+    border-color: ~"hsl(from var(--main-theme-color) h s calc(l - 20))" !important;
+    color: var(--nav-primary-text-color) !important;
+  }
+
+  .fc-button-primary:not(:disabled).fc-button-active,
+  .fc-button-primary:not(:disabled):active {
+    background-color: ~"hsl(from var(--main-theme-color) h s calc(l - 18))" !important;
+    border-color: ~"hsl(from var(--main-theme-color) h s calc(l - 25))" !important;
+    color: var(--nav-primary-text-color) !important;
+    box-shadow: inset 0 0 0 2px ~"hsl(from var(--main-theme-color) h s calc(l - 30))" !important;
+  }
+
+  .fc-button-primary:disabled {
+    background-color: ~"hsl(from var(--main-theme-color) h s calc(l + 10) / 0.5)" !important;
+    border-color: ~"hsl(from var(--main-theme-color) h s calc(l - 5) / 0.5)" !important;
+    color: var(--nav-primary-text-color) !important;
+    opacity: 0.6;
+  }
+}
+
+// ============================================================================
+// Dashboard row-height cap (large screens only).
+//
+// Rows opted in via `dashboard-row-compact` get a max-height on each
+// box's body so a long list (Needs Attention) or a long low-stock
+// scroll doesn't drag the whole row taller than the rest of the
+// dashboard reads comfortably. Gated on min-width: 1200px because on
+// smaller screens the boxes stack (single column) and clipping
+// content there would hide useful rows behind a scrollbar the user
+// didn't ask for.
+// ============================================================================
+
+@media (min-width: 1200px) {
+  .dashboard-row-compact > [class*="col-"] > .box > .box-body {
+    max-height: 400px;
+    overflow-y: auto;
+    // Suppress bs-table's horizontal scrollbar on widget tables.
+    // The bootstrap-table plugin wraps every table in a
+    // .fixed-table-container that defaults to overflow-x: auto, so
+    // when column widths sum to even 1px over the container the
+    // widget grows a spurious horizontal scrollbar. Cells wrap or
+    // clip cleanly at this width, so hiding the overflow is
+    // preferable to letting the scrollbar eat vertical space.
+    overflow-x: hidden;
+  }
+
+  // .dashboard-chart-body opts a box-body out of the compact scroll
+  // cap. Charts (Chart.js pie in particular) render a single canvas
+  // per box; capping + scrolling makes the pie clip inside a
+  // scrollable viewport instead of filling the box like a chart
+  // should. Keep the flex-stretch to match sibling row heights, but
+  // let the chart's own responsive resize fill the vertical space
+  // instead of forcing a scrollbar.
+  .dashboard-row-compact > [class*="col-"] > .box > .box-body.dashboard-chart-body {
+    max-height: none;
+    overflow: visible;
+  }
+
+  // bs-table generates a .fixed-table-container inside each widget
+  // that also carries overflow-x: auto by default. Belt-and-braces
+  // with the parent box-body rule above so a compact widget never
+  // grows a horizontal scrollbar regardless of which layer bs-table
+  // decides to overflow at.
+  .dashboard-row-compact .fixed-table-container,
+  .dashboard-row-compact .fixed-table-body {
+    overflow-x: hidden;
+  }
+}
+
+// ============================================================================
+// Needs-attention widget: two-column row layout so badge counts of
+// wildly different widths ("1" vs "1,247") share a right-aligned column
+// and the labels below each other line up on a shared left spine. The
+// stock Bootstrap 3 .badge inside .list-group-item floats right, which
+// looks fine per-row in isolation but produces jagged label indents
+// once the counts span more than one digit.
+// ============================================================================
+
+.dashboard-attention-list > .list-group-item > a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dashboard-attention-list .dashboard-attention-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dashboard-attention-list .dashboard-attention-count {
+  flex: 0 0 auto;
+  min-width: 3.5em;
+  text-align: center;
+  // Overrides Bootstrap 3's .list-group-item .badge float-right so
+  // the flex layout above actually controls positioning; otherwise
+  // the badge escapes the flex row and stacks weirdly.
+  float: none;
+  margin-left: 0;
+}
+
+// ============================================================================
+// bs-table's stock "no matching records found" cell reads as a dim
+// afterthought at default font size / weight. On dashboard widgets
+// where empty is often a happy state ("nothing below threshold"),
+// the unstyled row makes the panel look broken. Give empty-state
+// text a centered, padded, muted-but-legible presence via a wrapper
+// span that formatNoMatches emits when a data-empty-message is set.
+// ============================================================================
+
+.snipe-table-empty-state {
+  display: block;
+  padding: 24px 12px;
+  color: var(--text-legend-help, #888);
+  font-style: italic;
+  text-align: center;
+}
+
+// ============================================================================
+// FullCalendar list-view day-group headers render as <a> elements
+// regardless of the navLinks setting (v6 emits anchors and only
+// wires the click handler when navLinks is on). Browser default
+// styling paints them with underline + link color, so they look
+// clickable when they aren't. Neutralize the anchor look so the day
+// headers read as headings, not links.
+// ============================================================================
+
+.fc .fc-list-day-cushion a,
+.fc .fc-list-day-text,
+.fc .fc-list-day-side-text {
+  color: inherit;
+  text-decoration: none;
+  cursor: default;
+  pointer-events: none;
+}
+
+// ============================================================================
+// FullCalendar filter buttons render as a native DOM row above the
+// calendar element (see buildFilterButtons in snipeit-calendar.js).
+// Kept out of FullCalendar's headerToolbar so the calendar's own
+// prev/next/today/title/views row isn't pushed off-center by an
+// inline row of filter chips.
+// ============================================================================
+
+.snipeit-calendar-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--box-header-top-border-color, #ddd);
+}
+
+.snipeit-calendar-filter-button {
+  // Reserve horizontal space for the checkmark glyph up-front via a
+  // transparent placeholder so the button doesn't grow when its
+  // .active class is added. Without this the ::before content on
+  // `.active` shifts every other button in the row when a filter is
+  // toggled and makes the whole row jump.
+  padding: 4px 10px;
+  font-size: 13px;
+
+  &::before {
+    content: "\2713\00a0";
+    font-weight: bold;
+    visibility: hidden;
+  }
+}
+
+// ============================================================================
+// Calendar filter-button active-state styling (both themes).
+//
+// buildFilterButtons flips `.active` on selected filters. Bootstrap 3's
+// stock `.btn-default.active` only nudges the background a few shades
+// darker, which reads as "hovered" not "selected" and Snipe reported she
+// couldn't tell which filters were on. Force the active state to the
+// app's primary theme color with an inset border ring and a leading
+// checkmark glyph so a viewer can spot which filters are active without
+// squinting. Kept a11y-friendly with a real ::before content marker
+// rather than color alone (aria-pressed is toggled in JS on top of it).
+// ============================================================================
+
+.snipeit-calendar-filter-button.active,
+.snipeit-calendar-filter-button.active:hover,
+.snipeit-calendar-filter-button.active:focus,
+.snipeit-calendar-filter-button.active:active {
+  background-color: var(--main-theme-color) !important;
+  background-image: none !important;
+  border-color: ~"hsl(from var(--main-theme-color) h s calc(l - 15))" !important;
+  color: var(--nav-primary-text-color) !important;
+  box-shadow: inset 0 0 0 2px ~"hsl(from var(--main-theme-color) h s calc(l - 25))" !important;
+}
+
+.snipeit-calendar-filter-button.active::before {
+  visibility: visible;
+}
+
+.snipeit-calendar-filter-button.active:focus {
+  box-shadow: inset 0 0 0 2px ~"hsl(from var(--main-theme-color) h s calc(l - 25))",
+              0 0 0 3px ~"hsl(from var(--main-theme-color) h s calc(l + 20) / 0.5)" !important;
+}
+
+// Social login buttons on layouts/basic (login page).
+.btn-social.btn-google,
+.btn-social.btn-google:link,
+.btn-social.btn-google:visited {
+  background-color: var(--main-theme-color) !important;
+  color: var(--nav-primary-text-color) !important;
+  border-color: var(--main-theme-color) !important;
+}
+
+.btn-social.btn-google:hover,
+.btn-social.btn-google:focus,
+.btn-social.btn-google:active {
+  background-color: var(--main-theme-hover) !important;
+  color: var(--nav-primary-text-color) !important;
+  border-color: var(--main-theme-hover) !important;
+}
+
+/*
+ * Vertical side-tabs inside a box. First used on the Settings -> Sync
+ * Adapters page but kept generic so other admin screens that need a
+ * tall list of tabs can reuse the markup + styles. Negative margin
+ * cancels .box-body's 10px padding on the sides we want flush against
+ * the box edges. Active-tab left border uses the same accent color
+ * and font-weight bump that .nav-tabs-custom uses for horizontal
+ * tabs, so the two visually match.
+ */
+.side-tabs {
+  margin: -10px 0 -10px -10px;
+  display: flex;
+}
+
+.side-tabs .side-tabs-list {
+  flex: 0 0 300px;
+  padding: 0;
+  border-right: var(--table-border-row);
+}
+
+/* AdminLTE ships a hardcoded #f4f4f4 border-bottom between vertical
+   nav-stacked items via `.box .nav-stacked > li`, which reads as white
+   against the dark box background. Override with the theme-aware
+   variable to match the box's internal borders in both modes. */
+.side-tabs .side-tabs-list .nav-stacked > li {
+  border-bottom-color: var(--table-border-row-color);
+}
+
+.side-tabs .side-tabs-list .nav-pills > li > a {
+  color: var(--color-fg);
+  padding: 10px 16px;
+  padding-left: 10px;
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  background-color: transparent;
+}
+
+.side-tabs .side-tabs-list .nav-pills > li.active > a,
+.side-tabs .side-tabs-list .nav-pills > li.active > a:hover,
+.side-tabs .side-tabs-list .nav-pills > li.active > a:focus {
+  color: var(--color-fg);
+  background-color: transparent;
+  border-left-color: var(--main-theme-color);
+  font-weight: bold;
+}
+
+.side-tabs .side-tabs-content {
+  flex: 1;
+  padding: 15px 20px;
+  min-width: 0; // let long labels + tables shrink inside a flex row instead of stretching the whole panel past its box.
+}
+
+/* Collapse the side-tabs to a stacked column on narrow viewports so
+   the tab list sits above the content pane instead of squeezing it. */
+@media (max-width: 991px) {
+  .side-tabs {
+    flex-direction: column;
+  }
+
+  .side-tabs .side-tabs-list {
+    flex: 0 0 auto;
+    border-right: 0;
+    border-bottom: var(--table-border-row);
+  }
+
+  .side-tabs .side-tabs-content {
+    padding: 15px 10px;
+  }
+}
+
+.label-normal {
+  font-weight: normal;
+  font-size: 11px !important;
+  line-height: 21px !important;
+  padding-left: 3px;
+}
+
+.label-normal-bold {
+  font-weight: bold !important;
+  font-size: 11px !important;
+  line-height: 34px !important;
+  padding-left: 3px;
+  border: 1px solid var(--main-footer-top-border-color);
+}
+
+
+/* Checkbox-multiselect skin for select2. See the
+   .js-select2-checkboxes init in snipeit.js. The dropdown rows get
+   a leading checkbox so the UX reads as "check what you want" rather
+   than select2's tag-pill multi-select, and the input area shows a
+   plain "N selected" count instead of pills. */
+.js-select2-checkboxes-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.js-select2-checkboxes-row > .clearfix {
+  flex: 1;
+}
+
+.js-select2-checkboxes-row .js-select2-checkboxes-tick {
+  margin: 0;
+  pointer-events: none; // the row itself handles the click via select2.
+}
+
+.js-select2-checkboxes-row.js-select2-checkboxes-row-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.js-select2-checkboxes-selection .select2-selection__rendered {
+  color: var(--color-fg);
+  padding-left: 8px;
+}
+
+.js-select2-checkboxes-selection .select2-selection__choice {
+  display: none; // suppress the per-item pill container.
+}
+
+.js-select2-checkboxes-actions {
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--box-header-top-border-color, #f4f4f4);
+  background-color: var(--table-stripe-bg, transparent);
+}
+
+/* Clear × overlay on select2's dropdown search field + placeholder.
+   select2 doesn't ship either. Position relative on the select2-search
+   parent so our absolutely-positioned × sits inside the input visually. */
+.js-select2-checkboxes-search-container {
+  position: relative;
+}
+
+.js-select2-checkboxes-search-container .select2-search__field {
+  padding-right: 28px;
+}
+
+.js-select2-checkboxes-search-clear {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: 0;
+  padding: 0 4px;
+  cursor: pointer;
+  color: var(--text-help);
+  line-height: 1;
+  font-size: 1.3em;
+  opacity: 0.6;
+  display: none;
+  z-index: 2;
+}
+
+.js-select2-checkboxes-search-container.has-content .js-select2-checkboxes-search-clear {
+  display: block;
+}
+
+.js-select2-checkboxes-search-clear:hover,
+.js-select2-checkboxes-search-clear:focus {
+  opacity: 1;
+  color: #a94442;
+  outline: none;
+}
+
+/* Strip of selected-item badges rendered below the control. Users can
+   see WHAT is selected without having to open the dropdown, and each
+   badge's x removes that item. */
+.js-select2-checkboxes-badges {
+  margin-top: 6px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.js-select2-checkboxes-badges:empty {
+  display: none;
+}
+
+/* Chips in the editable company picker + the read-only groups strip.
+   .label-light's global line-height is 25px, which looks tall when
+   chips sit in a form row next to compact inputs. Compact the chip
+   shape (line-height + padding) just inside these scoped containers
+   so other places that use .label-light keep their current sizing. */
+.js-select2-checkboxes-badge,
+.js-user-groups-readonly .label {
+  line-height: 21px !important;
+  padding: 2px 8px !important;
+  margin-right: 2px !important;
+  font-weight: normal;
+  font-size: 12px !important;
+}
+
+.js-user-groups-readonly {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+
+.js-select2-checkboxes-badge-remove {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin-left: 4px;
+  color: inherit;
+  opacity: 0.6;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.js-select2-checkboxes-badge-remove:hover,
+.js-select2-checkboxes-badge-remove:focus {
+  opacity: 1;
+  color: #a94442;
+  outline: none;
+}
+
+.js-select2-checkboxes-more {
+  border: 0;
+  cursor: pointer;
+  padding: 2px 8px;
+}
+
+/* Scrolling select2-checkboxes-scrollbox variant: an always-open panel with search +
+   select-all + a scrolling body of checkbox rows. See the
+   .js-select2-checkboxes-scrollbox init in snipeit.js for behavior. */
+.js-select2-checkboxes-scrollbox-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+}
+
+.js-select2-checkboxes-scrollbox-controls .js-select2-checkboxes-scrollbox-search-wrap {
+  flex: 1;
+  position: relative;
+}
+
+.js-select2-checkboxes-scrollbox-search-wrap .js-select2-checkboxes-scrollbox-search {
+  padding-right: 28px;
+}
+
+.js-select2-checkboxes-scrollbox-search-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: 0;
+  padding: 0 4px;
+  cursor: pointer;
+  color: var(--text-help);
+  line-height: 1;
+  font-size: 1.3em;
+  opacity: 0.6;
+  display: none;
+}
+
+.js-select2-checkboxes-scrollbox-search-wrap.has-content .js-select2-checkboxes-scrollbox-search-clear {
+  display: block;
+}
+
+.js-select2-checkboxes-scrollbox-search-clear:hover,
+.js-select2-checkboxes-scrollbox-search-clear:focus {
+  opacity: 1;
+  color: #a94442;
+  outline: none;
+}
+
+.js-select2-checkboxes-scrollbox-count {
+  margin-left: auto;
+  font-size: 0.9em;
+  color: var(--text-help);
+}
+
+.js-select2-checkboxes-scrollbox-scroll {
+  border: 1px solid var(--box-header-top-border-color, #d2d6de);
+  border-radius: 3px;
+  overflow-y: auto;
+  background-color: var(--box-bg, #fff);
+}
+
+.js-select2-checkboxes-scrollbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  margin: 0;
+  cursor: pointer;
+  font-weight: normal;
+  border-bottom: 1px solid var(--table-border-row-color, #f4f4f4);
+}
+
+.js-select2-checkboxes-scrollbox-row:last-child {
+  border-bottom: 0;
+}
+
+.js-select2-checkboxes-scrollbox-row:hover {
+  background-color: var(--table-stripe-bg, #f5f5f5);
+}
+
+.js-select2-checkboxes-scrollbox-row .js-select2-checkboxes-scrollbox-tick {
+  margin: 0;
+}
+
+.js-select2-checkboxes-scrollbox-image {
+  display: inline-flex;
+  justify-content: center;
+  width: 20px;
+}
+
+.js-select2-checkboxes-scrollbox-image img {
+  max-height: 20px;
+  max-width: 20px;
+}
+
+.js-select2-checkboxes-scrollbox-image i {
+  font-size: 18px;
+}
+
+.js-select2-checkboxes-scrollbox-row-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+mark {
+  background-color: #fcf8e3;
+  padding: 0 !important;
+}
+

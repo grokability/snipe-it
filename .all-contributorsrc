@@ -4345,14 +4345,100 @@
       "name": "Émile Plourde-Lavoie",
       "avatar_url": "https://avatars.githubusercontent.com/u/1145898?v=4",
       "profile": "https://www.echosvirtuels.com",
-      "contributions": []
+      "contributions": [
+        "code"
+      ]
     },
     {
       "login": "markof88",
       "name": "Marko Filipovic",
       "avatar_url": "https://avatars.githubusercontent.com/u/127741207?v=4",
       "profile": "https://github.com/markof88",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "kratos0718",
+      "name": "Abhinav",
+      "avatar_url": "https://avatars.githubusercontent.com/u/204972096?v=4",
+      "profile": "https://github.com/kratos0718",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "DanielDavis05",
+      "name": "Daniel",
+      "avatar_url": "https://avatars.githubusercontent.com/u/21225432?v=4",
+      "profile": "https://github.com/DanielDavis05",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "NyCodeGHG",
+      "name": "Marie Ramlow",
+      "avatar_url": "https://avatars.githubusercontent.com/u/37078297?v=4",
+      "profile": "https://github.com/NyCodeGHG",
       "contributions": []
+    },
+    {
+      "login": "SBCV-apegram",
+      "name": "Andrew Pegram",
+      "avatar_url": "https://avatars.githubusercontent.com/u/89920666?v=4",
+      "profile": "https://github.com/SBCV-apegram",
+      "contributions": []
+    },
+    {
+      "login": "MatheusGarvao",
+      "name": "Matheus Garvão",
+      "avatar_url": "https://avatars.githubusercontent.com/u/100000464?v=4",
+      "profile": "https://github.com/MatheusGarvao",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "mrjcap",
+      "name": "Jay Cap",
+      "avatar_url": "https://avatars.githubusercontent.com/u/3140504?v=4",
+      "profile": "https://github.com/mrjcap",
+      "contributions": []
+    },
+    {
+      "login": "staabm",
+      "name": "Markus Staab",
+      "avatar_url": "https://avatars.githubusercontent.com/u/120441?v=4",
+      "profile": "https://staabm.github.io/",
+      "contributions": []
+    },
+    {
+      "login": "danez",
+      "name": "Daniel Tschinder",
+      "avatar_url": "https://avatars.githubusercontent.com/u/231804?v=4",
+      "profile": "https://github.com/danez",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "sudarshanvashisht",
+      "name": "sudarshanvashisht",
+      "avatar_url": "https://avatars.githubusercontent.com/u/275977639?v=4",
+      "profile": "https://github.com/sudarshanvashisht",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "goakshit",
+      "name": "Akshit Dhar",
+      "avatar_url": "https://avatars.githubusercontent.com/u/66997014?v=4",
+      "profile": "https://goakshit.github.io/",
+      "contributions": [
+        "code"
+      ]
     }
   ]
 }

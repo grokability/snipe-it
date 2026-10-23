@@ -2,9 +2,7 @@
 
 {{-- Page Title --}}
 @section('title')
-    @if (request()->routeIs('report-templates.edit'))
-        {{ trans('general.update') }} {{ $template->name }}
-    @elseif(request()->routeIs('report-templates.show'))
+    @if ($template->exists)
         {{ trans('general.custom_report') }}: {{ $template->name }}
     @else
         {{ trans('general.custom_report') }}
@@ -13,11 +11,7 @@
 @stop
 
 @section('header_right')
-    @if (request()->routeIs('report-templates.edit'))
-        <a href="{{ route('report-templates.show', $template) }}" class="btn btn-primary pull-right">
-            {{ trans('general.back') }}
-        </a>
-    @elseif (request()->routeIs('report-templates.show'))
+    @if ($template->exists)
         <a href="{{ route('reports/custom') }}" class="btn btn-primary pull-right">
             {{ trans('general.back') }}
         </a>
@@ -35,9 +29,13 @@
 <div class="row">
     <div class="col-md-9">
 
+        {{-- Form action is always post-custom (download the report). The
+             sidebar Save button overrides this via formaction so it POSTs
+             to report-templates.update instead, letting the user save
+             config changes without downloading. --}}
         <form
             method="POST"
-            action="{{ request()->routeIs('report-templates.edit') ? route('report-templates.update', $template) : route('reports.post-custom') }}"
+            action="{{ route('reports.post-custom') }}"
             accept-charset="UTF-8"
             class="form-horizontal"
             id="custom-report-form"
@@ -47,43 +45,13 @@
     <!-- Horizontal Form -->
         <div class="box box-default">
             <div class="box-header with-border">
-                @if (request()->routeIs('reports/custom', 'report-templates.show'))
-                    <h2 class="box-title" style="padding-top: 7px;">
+                <h2 class="box-title" style="padding-top: 7px;">
+                    @if ($template->exists)
+                        {{ trans('general.customize_report') }}: {{ $template->name }}
+                    @else
                         {{ trans('general.customize_report') }}
-                    </h2>
-
-                @endif
-
-                @if (request()->routeIs('report-templates.edit'))
-                    <div class="form-group {{ $errors->has('name') ? ' has-error' : '' }}">
-                        <label
-                            for="name"
-                            class="col-md-2 control-label"
-                        >
-                            {{ trans('admin/reports/general.template_name') }}
-                        </label>
-                        <div class="col-md-5">
-                            <input
-                                class="form-control"
-                                placeholder=""
-                                name="name"
-                                type="text"
-                                id="name"
-                                value="{{ $template->name }}"
-                                required
-                            >
-                            <x-form.error name="name" />
-                        </div>
-                        @if ($template->created_by == auth()->id())
-                            <div class="col-md-3">
-                                <label class="form-control">
-                                    <input type="checkbox" name="is_shared" value="1" @checked($template->is_shared) />
-                                    {{ trans('admin/reports/general.share_template') }}
-                                </label>
-                            </div>
-                        @endif
-                    </div>
-                @endif
+                    @endif
+                </h2>
 
         </div><!-- /.box-header -->
 
@@ -92,7 +60,7 @@
             <div class="col-md-3" id="included_fields_wrapper">
 
                 <label class="form-control">
-                    <input type="checkbox" id="checkAll" checked="checked">
+                    <input type="checkbox" data-toggle="check-all" data-check-scope="#included_fields_wrapper" checked="checked">
                     {{ trans('general.select_all') }}
                 </label>
 
@@ -357,71 +325,69 @@
 
               <br>
 
-            @include ('partials.forms.edit.company-select', [
-                    'translated_name' => trans('general.company'),
-                    'fieldname' =>
-                    'by_company_id[]',
-                    'multiple' => 'true',
-                    'hide_new' => 'true',
-                    'selected' => $template->selectValues('by_company_id', \App\Models\Company::class),
-            ])
-            @include ('partials.forms.edit.location-select', [
-                    'translated_name' => trans('general.location'),
-                    'fieldname' => 'by_location_id[]',
-                    'multiple' => 'true',
-                    'hide_new' => 'true',
-                    'selected' => $template->selectValues('by_location_id', \App\Models\Location::class),
-            ])
-            @include ('partials.forms.edit.location-select', [
-                    'translated_name' => trans('admin/hardware/form.default_location'),
-                    'fieldname' => 'by_rtd_location_id[]',
-                    'multiple' => 'true',
-                    'hide_new' => 'true',
-                    'selected' => $template->selectValues('by_rtd_location_id', \App\Models\Location::class),
-            ])
-            @include ('partials.forms.edit.department-select',[
-                    'translated_name' => trans('general.department'),
-                    'fieldname' => 'by_dept_id[]',
-                    'multiple' => 'true',
-                    'hide_new' => 'true',
-                    'selected' => $template->selectValues('by_dept_id', \App\Models\Department::class),
-            ])
-            @include ('partials.forms.edit.supplier-select', [
-                    'translated_name' => trans('general.supplier'),
-                    'fieldname' => 'by_supplier_id[]',
-                    'multiple' => 'true',
-                    'hide_new' => 'true',
-                    'selected' => $template->selectValues('by_supplier_id', \App\Models\Supplier::class),
-            ])
-            @include ('partials.forms.edit.model-select', [
-                    'translated_name' => trans('general.asset_model'),
-                    'fieldname' => 'by_model_id[]',
-                    'multiple' => 'true',
-                    'hide_new' => 'true',
-                    'selected' => $template->selectValues('by_model_id', \App\Models\AssetModel::class),
-            ])
-            @include ('partials.forms.edit.manufacturer-select', [
-                    'translated_name' => trans('general.manufacturer'),
-                    'fieldname' => 'by_manufacturer_id[]',
-                    'multiple' => 'true',
-                    'hide_new' => 'true',
-                    'selected' => $template->selectValues('by_manufacturer_id', \App\Models\Manufacturer::class),
-            ])
-            @include ('partials.forms.edit.category-select', [
-                    'translated_name' => trans('general.category'),
-                    'fieldname' => 'by_category_id[]',
-                    'multiple' => 'true',
-                    'hide_new' => 'true',
-                    'category_type' => 'asset',
-                    'selected' => $template->selectValues('by_category_id', \App\Models\Category::class),
-            ])
-            @include ('partials.forms.edit.status-select', [
-                    'translated_name' => trans('admin/hardware/form.status'),
-                    'fieldname' => 'by_status_id[]',
-                    'multiple' => 'true',
-                    'hide_new' => 'true',
-                    'selected' => $template->selectValues('by_status_id', \App\Models\Statuslabel::class),
-            ])
+                <x-input.select2-checkboxes
+                    name="by_company_id"
+                    :label="trans('general.company')"
+                    endpoint="companies"
+                    :selected="$template->selectValues('by_company_id', \App\Models\Company::class)"
+                    :modelClass="\App\Models\Company::class"
+                />
+                <x-input.select2-checkboxes
+                    name="by_location_id"
+                    :label="trans('general.location')"
+                    endpoint="locations"
+                    :selected="$template->selectValues('by_location_id', \App\Models\Location::class)"
+                    :modelClass="\App\Models\Location::class"
+                />
+                <x-input.select2-checkboxes
+                    name="by_rtd_location_id"
+                    :label="trans('admin/hardware/form.default_location')"
+                    endpoint="locations"
+                    :selected="$template->selectValues('by_rtd_location_id', \App\Models\Location::class)"
+                    :modelClass="\App\Models\Location::class"
+                />
+                <x-input.select2-checkboxes
+                    name="by_dept_id"
+                    :label="trans('general.department')"
+                    endpoint="departments"
+                    :selected="$template->selectValues('by_dept_id', \App\Models\Department::class)"
+                    :modelClass="\App\Models\Department::class"
+                />
+                <x-input.select2-checkboxes
+                    name="by_supplier_id"
+                    :label="trans('general.supplier')"
+                    endpoint="suppliers"
+                    :selected="$template->selectValues('by_supplier_id', \App\Models\Supplier::class)"
+                    :modelClass="\App\Models\Supplier::class"
+                />
+                <x-input.select2-checkboxes
+                    name="by_model_id"
+                    :label="trans('general.asset_model')"
+                    endpoint="models"
+                    :selected="$template->selectValues('by_model_id', \App\Models\AssetModel::class)"
+                    :modelClass="\App\Models\AssetModel::class"
+                />
+                <x-input.select2-checkboxes
+                    name="by_manufacturer_id"
+                    :label="trans('general.manufacturer')"
+                    endpoint="manufacturers"
+                    :selected="$template->selectValues('by_manufacturer_id', \App\Models\Manufacturer::class)"
+                    :modelClass="\App\Models\Manufacturer::class"
+                />
+                <x-input.select2-checkboxes
+                    name="by_category_id"
+                    :label="trans('general.category')"
+                    endpoint="categories/asset"
+                    :selected="$template->selectValues('by_category_id', \App\Models\Category::class)"
+                    :modelClass="\App\Models\Category::class"
+                />
+                <x-input.select2-checkboxes
+                    name="by_status_id"
+                    :label="trans('admin/hardware/form.status')"
+                    endpoint="statuslabels"
+                    :selected="$template->selectValues('by_status_id', \App\Models\Statuslabel::class)"
+                    :modelClass="\App\Models\Statuslabel::class"
+                />
 
             <!-- Order Number -->
             <div class="form-group">
@@ -431,27 +397,6 @@
               </div>
             </div>
 
-          <!-- Purchase Date -->
-            <div class="form-group purchase-range{{ ($errors->has('purchase_start') || $errors->has('purchase_end')) ? ' has-error' : '' }}">
-              <label for="purchase_start" class="col-md-3 control-label">{{ trans('general.purchase_date') }}</label>
-              <x-input.date-range
-                  class="col-md-7"
-                  id="purchase-range-datepicker"
-                  name_start="purchase_start"
-                  name_end="purchase_end"
-                  :value_start="$template->textValue('purchase_start', old('purchase_start'))"
-                  :value_end="$template->textValue('purchase_end', old('purchase_end'))"
-                  max_date="today"
-              />
-
-                @if ($errors->has('purchase_start') || $errors->has('purchase_end'))
-                    <div class="col-md-9 col-lg-offset-3">
-                        <x-form.error name="purchase_start" />
-                        <x-form.error name="purchase_end" />
-                    </div>
-                @endif
-
-            </div>
 
           <!-- Purchase Cost -->
             <div class="form-group purchase-range{{ ($errors->has('purchase_cost_start') || $errors->has('purchase_cost_end')) ? ' has-error' : '' }}">
@@ -471,11 +416,34 @@
 
             </div>
 
-          <!-- Created Date -->
+                <!-- Purchase Date -->
+                <div class="form-group purchase-range{{ ($errors->has('purchase_start') || $errors->has('purchase_end')) ? ' has-error' : '' }}">
+                    <label for="purchase_start" class="col-md-3 control-label">{{ trans('general.purchase_date') }}</label>
+                    <x-input.date-range
+                        class="col-md-8"
+                        id="purchase-range-datepicker"
+                        name_start="purchase_start"
+                        name_end="purchase_end"
+                        :value_start="$template->textValue('purchase_start', old('purchase_start'))"
+                        :value_end="$template->textValue('purchase_end', old('purchase_end'))"
+                        max_date="today"
+                    />
+
+                    @if ($errors->has('purchase_start') || $errors->has('purchase_end'))
+                        <div class="col-md-9 col-lg-offset-3">
+                            <x-form.error name="purchase_start"/>
+                            <x-form.error name="purchase_end"/>
+                        </div>
+                    @endif
+
+                </div>
+
+
+                <!-- Created Date -->
             <div class="form-group created-range{{ ($errors->has('created_start') || $errors->has('created_end')) ? ' has-error' : '' }}">
               <label for="created_start" class="col-md-3 control-label">{{ trans('general.created_at') }} </label>
               <x-input.date-range
-                  class="col-md-7"
+                  class="col-md-8"
                   id="created-range-datepicker"
                   name_start="created_start"
                   name_end="created_end"
@@ -496,7 +464,7 @@
           <div class="form-group checkout-range{{ ($errors->has('checkout_date_start') || $errors->has('checkout_date_end')) ? ' has-error' : '' }}">
               <label for="checkout_date" class="col-md-3 control-label">{{ trans('general.checkout') }} </label>
               <x-input.date-range
-                  class="col-md-7"
+                  class="col-md-8"
                   id="checkout-range-datepicker"
                   name_start="checkout_date_start"
                   name_end="checkout_date_end"
@@ -518,7 +486,7 @@
           <div class="form-group checkin-range{{ ($errors->has('checkin_date_start') || $errors->has('checkin_date_end')) ? ' has-error' : '' }}">
               <label for="checkin_date" class="col-md-3 control-label">{{ trans('admin/hardware/table.last_checkin_date') }}</label>
               <x-input.date-range
-                  class="col-md-7"
+                  class="col-md-8"
                   id="checkin-range-datepicker"
                   name_start="checkin_date_start"
                   name_end="checkin_date_end"
@@ -539,7 +507,7 @@
             <div class="form-group expected_checkin-range{{ ($errors->has('expected_checkin_start') || $errors->has('expected_checkin_end')) ? ' has-error' : '' }}">
               <label for="expected_checkin_start" class="col-md-3 control-label">{{ trans('admin/hardware/form.expected_checkin') }}</label>
               <x-input.date-range
-                  class="col-md-7"
+                  class="col-md-8"
                   id="expected_checkin-range-datepicker"
                   name_start="expected_checkin_start"
                   name_end="expected_checkin_end"
@@ -560,7 +528,7 @@
               <div class="form-group asset_eol_date-range {{ ($errors->has('asset_eol_date_start') || $errors->has('asset_eol_date_end')) ? ' has-error' : '' }}">
                   <label for="asset_eol_date" class="col-md-3 control-label">{{ trans('admin/hardware/form.eol_date') }}</label>
                   <x-input.date-range
-                      class="col-md-7"
+                      class="col-md-8"
                       id="asset_eol_date-range-datepicker"
                       name_start="asset_eol_date_start"
                       name_end="asset_eol_date_end"
@@ -580,7 +548,7 @@
               <div class="form-group last_audit-range{{ ($errors->has('last_audit_start') || $errors->has('last_audit_end')) ? ' has-error' : '' }}">
                   <label for="last_audit_start" class="col-md-3 control-label">{{ trans('general.last_audit') }}</label>
                   <x-input.date-range
-                      class="col-md-7"
+                      class="col-md-8"
                       id="last_audit-range-datepicker"
                       name_start="last_audit_start"
                       name_end="last_audit_end"
@@ -601,7 +569,7 @@
               <div class="form-group next_audit-range{{ ($errors->has('next_audit_start') || $errors->has('next_audit_end')) ? ' has-error' : '' }}">
                   <label for="next_audit_start" class="col-md-3 control-label">{{ trans('general.next_audit_date') }}</label>
                   <x-input.date-range
-                      class="col-md-7"
+                      class="col-md-8"
                       id="next_audit-range-datepicker"
                       name_start="next_audit_start"
                       name_end="next_audit_end"
@@ -621,7 +589,7 @@
               <div class="form-group last_updated-range{{ ($errors->has('last_updated_start') || $errors->has('last_updated_end')) ? ' has-error' : '' }}">
                   <label for="last_updated_start" class="col-md-3 control-label">{{ trans('general.updated_at') }}</label>
                   <x-input.date-range
-                      class="col-md-7"
+                      class="col-md-8"
                       id="last_updated-range-datepicker"
                       name_start="last_updated_start"
                       name_end="last_updated_end"
@@ -641,10 +609,10 @@
               <!-- Last Updated before -->
               <div class="form-group">
                   <label for="last_updated_before" class="col-md-3 control-label">{{ trans('general.updated_before') }}</label>
-                        <div class="input-group col-md-2">
-                             <input class="form-control input-group" type="number" min="0" name="last_updated_before" value="{{ $template->textValue('last_updated_before', old('last_updated_before')) }}" aria-label="last_updated_before">
-                            {{ trans('general.days_ago') }}
-                        </div>
+                  <div class="input-group col-md-3">
+                      <input class="form-control input-group" type="number" min="0" name="last_updated_before" value="{{ $template->textValue('last_updated_before', old('last_updated_before')) }}" aria-label="last_updated_before">
+                      <span class="input-group-addon">{{ trans('general.days_ago') }}</span>
+                  </div>
 
                   @if ($errors->has('last_updated_before'))
                       <div class="col-md-9 col-lg-offset-3">
@@ -741,17 +709,10 @@
 
         </div> <!-- /.box-body-->
             <div class="box-footer text-right">
-                @if(request()->routeIs('report-templates.edit'))
-                    <button type="submit" class="btn btn-success">
-                        <i class="fas fa-download icon-white" aria-hidden="true"></i>
-                        {{ trans('general.save') }}
-                    </button>
-                @else
-                    <button type="submit" class="btn btn-success">
-                        <i class="fas fa-download icon-white" aria-hidden="true"></i>
-                        {{ trans('general.generate') }}
-                    </button>
-                @endif
+                <button type="submit" class="btn btn-success">
+                    <i class="fas fa-download icon-white" aria-hidden="true"></i>
+                    {{ trans('general.download') }}
+                </button>
             </div>
         </div> <!--/.box.box-default-->
         </form>
@@ -759,120 +720,8 @@
 
     <!-- Saved Reports right column -->
     <div class="col-md-3">
-        @if (! request()->routeIs('report-templates.edit'))
-            <livewire:report-template-select type="asset" />
-            <div class="row">
-                <div class="col-md-12">
-
-                    <div style="margin-bottom: 5px;">
-                        @if($template->name)
-                            @if($template->created_by == auth()->id())
-                                <span class="text-center">{!!  ($template->is_shared ? '<i class="fa fa-users"></i>'." ".(trans('admin/reports/general.template_shared_with_others')) : '<i class="fa fa-user"></i>'." ".(trans('admin/reports/general.template_not_shared')) )!!}</span>
-                            @else
-                                <span class="text-center">{!!  ($template->is_shared ? '<i class="fa fa-users"></i>'." ".(trans('admin/reports/general.template_shared')) : '<i class="fa fa-user"></i>'." ".(trans('admin/reports/general.template_not_shared')) )!!}</span>
-                            @endif
-                        @endif
-                    </div>
-
-
-                    @if($template->created_by == auth()->id())
-                        @if (request()->routeIs('report-templates.show'))
-                            <a
-                                href="{{ route('report-templates.edit', $template) }}"
-                                class="btn btn-sm btn-warning btn-social btn-block"
-                                data-tooltip="true"
-                                title="{{ trans('admin/reports/general.update_template') }}"
-                                style="margin-bottom: 5px;"
-                            >
-                                <x-icon type="edit" />
-                                {{ trans('general.update') }}
-                            </a>
-                        <span data-tooltip="true" title="{{ trans('general.delete') }}">
-                            <a href="#"
-                                class="btn btn-sm btn-danger btn-social btn-block delete-asset"
-                                data-toggle="modal"
-                                data-title="{{ trans('general.delete') }}"
-                                data-content="{{ trans('general.delete_confirm', ['item' => $template->name]) }}"
-                                data-target="#dataConfirmModal"
-                                type="button"
-                            >
-                                <x-icon type="delete" />
-                                {{ trans('general.delete') }}
-                            </a>
-                        </span>
-                       @endif
-                    @endif
-                </div>
-            </div>
-        @endif
-        @if (request()->routeIs('reports/custom'))
-            <hr>
-            <div class="form-group">
-                <form method="post" id="savetemplateform" action="{{ route("report-templates.store") }}">
-                    @csrf
-                    <input type="hidden" id="savetemplateform" name="options">
-                    <div class="form-group{{ $errors->has('name') ? ' has-error' : '' }}">
-                        <label for="name">{{ trans('admin/reports/general.template_name') }}</label>
-                        <input
-                            class="form-control"
-                            placeholder=""
-                            name="name"
-                            type="text"
-                            id="name"
-                            value="{{ $template->name }}"
-                            required
-                        >
-                        <x-form.error name="name" />
-                    </div>
-                    <button class="btn btn-primary" style="width: 100%">
-                        {{ trans('admin/reports/general.save_template') }}
-                    </button>
-                </form>
-            </div>
-            <div class="box box-success">
-                <div class="box-header with-border">
-                    <h4>{{ trans('admin/reports/message.about_templates') }}</h4>
-                </div>
-                <div class="box-body">
-                    <p>{!!  trans('admin/reports/message.saving_templates_description')  !!}</p>
-                </div>
-            </div>
-        @endif
+        <x-reports.custom-template-panel type="asset" :template="$template"/>
     </div>
 </div>
 
-@stop
-
-@section('moar_scripts')
-  <script>
-
-      $("#checkAll").change(function () {
-        $("#included_fields_wrapper input:checkbox").prop('checked', $(this).prop("checked"));
-      });
-
-      $("#savetemplateform").submit(function(e) {
-          e.preventDefault(e);
-
-          let form = $('#custom-report-form');
-          $('<input>').attr({
-              type: 'hidden',
-              name: 'name',
-              value: $('#name').val(),
-          }).appendTo(form);
-
-          $('<input>').attr({
-              type: 'hidden',
-              name: 'type',
-              value: 'asset',
-          }).appendTo(form);
-
-          form.attr('action', '{{ route('report-templates.store') }}').submit();
-      });
-
-      $('#saved_report_select')
-          .on('select2:select', function (event) {
-              window.location.href = event.params.data.element.dataset.route;
-          });
-      
-  </script>
 @stop

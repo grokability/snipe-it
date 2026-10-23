@@ -211,12 +211,12 @@ class DateQueryTest extends TestCase
         $assetA = Asset::factory()->create([
             'model_id' => $modelA->id,
             'purchase_date' => $purchaseDate->toDateString(),
-            'asset_eol_date' => $purchaseDate->copy()->addMonths(36)->toDateString(),
+            'asset_eol_date' => $purchaseDate->copy()->addMonths(12)->toDateString(),
         ]);
         $assetB = Asset::factory()->create([
             'model_id' => $modelB->id,
             'purchase_date' => $purchaseDate->toDateString(),
-            'asset_eol_date' => $purchaseDate->copy()->addMonths(36)->toDateString(),
+            'asset_eol_date' => $purchaseDate->copy()->addMonths(24)->toDateString(),
         ]);
         $assetC = Asset::factory()->create([
             'model_id' => $modelC->id,
@@ -226,12 +226,12 @@ class DateQueryTest extends TestCase
         $assetD = Asset::factory()->create([
             'model_id' => $modelD->id,
             'purchase_date' => $purchaseDate->toDateString(),
-            'asset_eol_date' => $purchaseDate->copy()->addMonths(36)->toDateString(),
+            'asset_eol_date' => $purchaseDate->copy()->addMonths(48)->toDateString(),
         ]);
         $assetE = Asset::factory()->create([
             'model_id' => $modelE->id,
             'purchase_date' => $purchaseDate->toDateString(),
-            'asset_eol_date' => $purchaseDate->copy()->addMonths(36)->toDateString(),
+            'asset_eol_date' => $purchaseDate->copy()->addMonths(60)->toDateString(),
         ]);
 
         $filter = [

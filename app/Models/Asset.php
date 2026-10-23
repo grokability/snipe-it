@@ -3,25 +3,34 @@
 namespace App\Models;
 
 use DB;
+use App\Enums\FileStorage;
 use App\Events\CheckoutableCheckedOut;
 use App\Exceptions\CheckoutNotAllowed;
 use App\Helpers\Helper;
 use App\Http\Traits\UniqueUndeletedTrait;
+use App\Models\Builders\AssetQueryBuilder;
 use App\Models\Traits\Acceptable;
 use App\Models\Traits\CompanyableTrait;
+use App\Models\Traits\HasCalendarEvents;
+use App\Models\Traits\HasImageUpload;
+use App\Models\Traits\HasOrders;
 use App\Models\Traits\HasUploads;
 use App\Models\Traits\Loggable;
 use App\Models\Traits\Requestable;
 use App\Models\Traits\Searchable;
 use App\Presenters\Presentable;
 use App\Presenters\AssetPresenter;
+use App\Services\FilterService\FilterService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use UnexpectedValueException;
 use Watson\Validating\ValidatingTrait;
@@ -31,6 +40,15 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
  * Model for Assets.
  *
  * @version v1.0
+ * @property ?int $location_id
+ * @property \Carbon\Carbon|string|null $next_audit_date
+ * @property \Carbon\Carbon|string|null $last_audit_date
+ * @property \Carbon\Carbon|string|null $asset_eol_date
+ * @property ?int $company_id
+ * @property \Carbon\Carbon|string|null $last_checkin
+ * @property bool $requestable
+ * @property Asset|Location|User|null $assigned Current checkout target. morphTo relation named `assigned` (declared on method `assignedTo()`). Eloquent resolves the dynamic property by the morphTo name arg, not the method name, so this `@property` is distinct from `@property ... $assignedTo` written by ide-helper.
+ * @mixin IdeHelperAsset
  */
 class Asset extends Depreciable
 {
@@ -47,6 +65,9 @@ class Asset extends Depreciable
     protected $with = ['model', 'adminuser'];
 
     use CompanyableTrait;
+    use HasCalendarEvents;
+    use HasImageUpload;
+    use HasOrders;
     use HasUploads;
     use HasFactory, Loggable, Requestable, Presentable, SoftDeletes, ValidatingTrait, UniqueUndeletedTrait;
 
@@ -56,11 +77,15 @@ class Asset extends Depreciable
 
     use Acceptable;
 
+    public static function fileStorage(): FileStorage
+    {
+        return FileStorage::Assets;
+    }
+
     /**
      * Run after the checkout acceptance was declined by the user
      *
-     * @param User   $acceptedBy
-     * @param string $signature
+     * @param  string  $signature
      */
     public function declinedCheckout(User $declinedBy, $signature)
     {
@@ -146,7 +171,7 @@ class Asset extends Depreciable
     /**
      * The attributes that are mass assignable.
      *
-     * @var array
+     * @var list<string>
      */
     protected $fillable = [
         'asset_tag',
@@ -210,21 +235,100 @@ class Asset extends Depreciable
      * @var array
      */
     protected $searchableRelations = [
-        'assetstatus' => ['name'],
+        'status' => ['name'],
         'supplier' => ['name'],
         'company' => ['name'],
         'defaultLoc' => ['name'],
         'location' => ['name'],
         'model' => ['name', 'model_number', 'eol'],
-        'model.category' => ['name'],
-        'model.manufacturer' => ['name'],
+        'category' => ['name'],
+        'manufacturer' => ['name'],
+        'assigned_to' => ['name'],
+        'externalSource' => ['primary_mac', 'primary_ip', 'os', 'os_version'],
     ];
 
-    // To properly set the expected checkin as Y-m-d
+    /**
+     * Maps the field names exposed by the API / transformers to the actual
+     * Eloquent relation names used in $searchableRelations.
+     *
+     * This lets callers filter using the same key they see in API responses
+     * without needing to know the internal relation name.
+     *
+     * @var array<string, string> [ api_key => relation_name ]
+     */
+    protected $searchableRelationAliases = [
+        'status_label' => 'status',
+        'assigned_to' => 'assignedTo',
+        'model_number' => 'model',
+        'rtd_location' => 'defaultLoc',
+    ];
+
+    protected $searchableRelationColumns = [
+        'jobtitle' => ['relation' => 'assignedTo', 'column' => 'jobtitle', 'types' => [\App\Models\User::class]],
+        'employee_num' => ['relation' => 'assignedTo', 'column' => 'employee_num', 'types' => [\App\Models\User::class]],
+    ];
+
+    protected static function booted(): void
+    {
+        static::forceDeleted(function (Asset $asset) {
+            $asset->requests()->forceDelete();
+
+            // Image + Files-tab attachments wipe on hard-delete only, so
+            // a restored soft-deleted asset keeps its image and files.
+            // Attachment action_log rows get soft-deleted (not
+            // hard-deleted) so the audit trail of what was attached-
+            // and-when survives even after the parent is gone.
+            if ($asset->image) {
+                try {
+                    Storage::disk('public')->delete(FileStorage::Assets->publicPath().$asset->image);
+                } catch (\Exception $e) {
+                    Log::info($e->getMessage());
+                }
+            }
+
+            foreach ($asset->uploads as $upload) {
+                if (($path = $upload->uploads_file_path()) !== null) {
+                    try {
+                        Storage::delete($path);
+                    } catch (\Exception $e) {
+                        Log::info($e->getMessage());
+                    }
+                }
+                $upload->delete();
+            }
+        });
+
+        static::softDeleted(function (Asset $asset) {
+            $asset->requests()->delete();
+        });
+
+        // When an asset moves between companies, its own calendar
+        // events pick up the new company_id through the HasCalendarEvents
+        // trait's updated hook, but child Maintenances resolve their
+        // calendar_events company_id from the parent asset and would
+        // otherwise keep the stale value until they themselves are
+        // touched. Cascade the re-sync here so FMCS filtering stays
+        // accurate on both the asset's and the maintenance's rows.
+        static::updated(function (Asset $asset) {
+            if (array_key_exists('company_id', $asset->getChanges())) {
+                // withoutGlobalScopes bypasses CompanyableChildScope on
+                // Maintenance so the cascade reaches every related
+                // maintenance regardless of the saving context's auth
+                // state (CLI, system jobs, cross-tenant admin saves).
+                $asset->maintenances()->withoutGlobalScopes()->get()->each(
+                    fn (Maintenance $m) => $m->forceSyncCalendarEvents(),
+                );
+            }
+        });
+    }
+
     public function setExpectedCheckinAttribute($value)
     {
         if ($value == '') {
             $value = null;
+        }
+        if ($value !== null && $value !== '') {
+            $value = Carbon::parse($value)->format('Y-m-d H:i:s');
         }
         $this->attributes['expected_checkin'] = $value;
     }
@@ -262,6 +366,14 @@ class Asset extends Depreciable
     public function save(array $params = [])
     {
         $this->rules += $this->customFieldValidationRules();
+
+        if ($this->model_id && $this->model && (string) $this->model->require_serial === '1') {
+            $this->rules['serial'] = array_merge(
+                array_filter($this->rules['serial'] ?? [], fn ($r) => $r !== 'nullable'),
+                ['required'],
+            );
+        }
+
         return parent::save($params);
     }
 
@@ -274,22 +386,138 @@ class Asset extends Depreciable
     /**
      * Returns the warranty expiration date as Carbon object
      *
-     * @return \Carbon\Carbon|null
+     * @return Attribute<Carbon|null, never>
+     *
+     * @SuppressWarnings("PHPMD.UnusedFormalParameter")
+     * `$value` is unused because this is a computed accessor - the
+     * warranty expiration is derived from purchase_date +
+     * warranty_months, not stored as its own column. Laravel's
+     * Attribute closure signature is positional though (`$value` must
+     * be the first parameter), so we can't drop it. Suppression tells
+     * PHPMD / Codacy to stop flagging.
      */
-    public function getWarrantyExpiresAttribute()
+    protected function warrantyExpires(): Attribute
     {
-        if (isset($this->attributes['warranty_months']) && isset($this->attributes['purchase_date'])) {
-            if (is_string($this->attributes['purchase_date']) || is_string($this->attributes['purchase_date'])) {
-                $purchase_date = \Carbon\Carbon::parse($this->attributes['purchase_date']);
-            } else {
-                $purchase_date = \Carbon\Carbon::instance($this->attributes['purchase_date']);
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes) => (! empty($attributes['warranty_months']) && ! empty($attributes['purchase_date'])) ? Carbon::parse($attributes['purchase_date'])->addMonths((int) $attributes['warranty_months']) : null,
+        );
+    }
+
+    /**
+     * @return Attribute<string|null, never>
+     */
+    protected function warrantyExpiresFormattedDate(): Attribute
+    {
+
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes) => Helper::getFormattedDateObject($this->warrantyExpires, 'date', false)
+        );
+    }
+
+    /**
+     * @return Attribute<float|null, never>
+     */
+    protected function warrantyExpiresDiff(): Attribute
+    {
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes) => $this->warrantyExpires ? round((Carbon::now()->diffInDays($this->warrantyExpires))) : null,
+        );
+
+    }
+
+    /**
+     * @return Attribute<string|null, never>
+     */
+    protected function warrantyExpiresDiffForHumans(): Attribute
+    {
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes) => $this->warrantyExpires ? Carbon::parse($this->warrantyExpires)->diffForHumans() : null,
+        );
+
+    }
+
+    /**
+     * @return Attribute<string|null, never>
+     */
+    protected function lastAuditFormattedDate(): Attribute
+    {
+
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes) => Helper::getFormattedDateObject($this->last_audit_date, 'datetime', false)
+        );
+    }
+
+    /**
+     * @return Attribute<float|null, never>
+     */
+    protected function lastAuditDiff(): Attribute
+    {
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes) => $this->warrantyExpires ? round((Carbon::now()->diffInDays($this->warrantyExpires))) : null,
+        );
+
+    }
+
+    /**
+     * @return Attribute<string|null, never>
+     */
+    protected function lastAuditDiffForHumans(): Attribute
+    {
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes) => $attributes['last_audit_date'] ? Carbon::parse($attributes['last_audit_date'])->diffForHumans() : null,
+        );
+
+    }
+
+    /**
+     * @return Attribute<string|null, never>
+     */
+    protected function nextAuditFormattedDate(): Attribute
+    {
+
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes) => Helper::getFormattedDateObject($this->next_audit_date, 'date', false)
+        );
+    }
+
+    /**
+     * @return Attribute<float|null, never>
+     */
+    protected function nextAuditDiffInDays(): Attribute
+    {
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes) => $attributes['next_audit_date'] ? Carbon::now()->diffInDays($attributes['next_audit_date']) : null,
+        );
+    }
+
+    /**
+     * @return Attribute<string|null, never>
+     */
+    protected function nextAuditDiffForHumans(): Attribute
+    {
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes) => $attributes['next_audit_date'] ? Carbon::parse($attributes['next_audit_date'])->diffForHumans() : null,
+        );
+
+    }
+
+    /**
+     * @return Attribute<Carbon|null, never>
+     */
+    protected function eolDate(): Attribute
+    {
+
+        return Attribute::make(
+            get: function (mixed $value, array $attributes) {
+                if ($attributes['asset_eol_date'] && $attributes['eol_explicit'] == '1') {
+                    return Carbon::parse($attributes['asset_eol_date']);
+                } elseif ($attributes['purchase_date'] && $this->model && ((int) $this->model->eol > 0)) {
+                    return Carbon::parse($attributes['purchase_date'])->addMonths((int) $this->model->eol);
+                } else {
+                    return null;
+                }
             }
-            $purchase_date->setTime(0, 0, 0);
-
-            return $purchase_date->addMonths((int) $this->attributes['warranty_months']);
-        }
-
-        return null;
+    );
     }
 
 
@@ -340,12 +568,12 @@ class Asset extends Depreciable
      * @todo The admin parameter is never used. Can probably be removed.
      *
      * @author [A. Gianotto] [<snipe@snipe.net>]
-     * @param  User   $user
-     * @param  User   $admin
-     * @param  Carbon $checkout_at
-     * @param  Carbon $expected_checkin
-     * @param  string $note
-     * @param  null   $name
+     *
+     * @param  User  $admin
+     * @param  Carbon  $checkout_at
+     * @param  Carbon  $expected_checkin
+     * @param  string  $note
+     * @param  string|null  $name
      * @return bool
      * @since  [v3.0]
      * @return bool
@@ -563,9 +791,8 @@ class Asset extends Depreciable
      *
      * @author [A. Gianotto] [<snipe@snipe.net>]
      * @since  [v4.0]
-     * @return \Illuminate\Database\Eloquent\Relations\Relation
      */
-    public function assignedTo()
+    public function assignedTo(): MorphTo
     {
         return $this->morphTo('assigned', 'assigned_type', 'assigned_to')->withTrashed();
     }
@@ -699,12 +926,12 @@ class Asset extends Depreciable
      */
     public function getImageUrl($path = null)
     {
-        if ($this->image && !empty($this->image)) {
-            return Storage::disk('public')->url(app('assets_upload_path') . e($this->image));
-        } elseif ($this->model && !empty($this->model->image)) {
-            return Storage::disk('public')->url(app('models_upload_path') . e($this->model->image));
-        } elseif ($this->model?->category && !empty($this->model->category->image)) {
-            return Storage::disk('public')->url(app('categories_upload_path') . e($this->model->category->image));
+        if ($this->image && ! empty($this->image)) {
+            return Storage::disk('public')->url(FileStorage::Assets->publicPath().e($this->image));
+        } elseif ($this->model && ! empty($this->model->image)) {
+            return Storage::disk('public')->url(FileStorage::Models->publicPath().e($this->model->image));
+        } elseif ($this->model?->category && ! empty($this->model->category->image)) {
+            return Storage::disk('public')->url(FileStorage::Categories->publicPath().e($this->model->category->image));
         }
 
         return false;
@@ -849,6 +1076,16 @@ class Asset extends Depreciable
         return $this->belongsTo(\App\Models\AssetModel::class, 'model_id')->withTrashed();
     }
 
+    public function manufacturer()
+    {
+        return $this->hasOneThrough(Manufacturer::class, AssetModel::class, 'id', 'id', 'model_id', 'manufacturer_id');
+    }
+
+    public function category()
+    {
+        return $this->hasOneThrough(Category::class, AssetModel::class, 'id', 'id', 'model_id', 'category_id');
+    }
+
     /**
      * Return the assets with a warranty expiring within x days
      *
@@ -898,6 +1135,18 @@ class Asset extends Depreciable
     public function licenseseats()
     {
         return $this->hasMany(\App\Models\LicenseSeat::class, 'asset_id');
+    }
+
+    /**
+     * Sync-adapter side row: identity (source + external_id) plus
+     * last-known network / OS inventory (primary MAC / IP / OS /
+     * OS version / last seen). Nullable relation: only assets that
+     * have been synced from an adapter have a row. Detail view +
+     * assets table render these fields when the relation is present.
+     */
+    public function externalSource()
+    {
+        return $this->hasOne(AssetExternalSource::class);
     }
 
     /**
@@ -1079,11 +1328,7 @@ class Asset extends Depreciable
     }
     public function getComponentCost()
     {
-        $cost = 0;
-        foreach ($this->components as $component) {
-            $cost += $component->pivot->assigned_qty * $component->purchase_cost;
-        }
-        return $cost;
+        return (float) $this->components->sum('calculated_purchase_cost');
     }
 
     /**
@@ -1162,17 +1407,11 @@ class Asset extends Depreciable
 
 
     /**
-     * -----------------------------------------------
-     * BEGIN QUERY SCOPES
-     * -----------------------------------------------
-     **/
-
-    /**
-     * Run additional, advanced searches.
+     * Run additional, advanced searches. Overrides advancedTextSearch
+     * on the Searchable trait to also search assigned user, location,
+     * and asset-to-asset checkouts.
      *
-     * @param  \Illuminate\Database\Eloquent\Builder $query
-     * @param  array                                 $terms The search terms
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  array<int, string>  $terms  The search terms
      */
     public function advancedTextSearch(Builder $query, array $terms)
     {
@@ -1200,8 +1439,13 @@ class Asset extends Depreciable
                     [
                         'assets_users.first_name',
                         'assets_users.last_name',
-                    ],
-                    $term
+                    ], $term
+                )
+                ->orWhereMultipleColumns(
+                    [
+                        'assets_users.last_name',
+                        'assets_users.first_name',
+                    ], $term
                 );
         }
 
@@ -1240,18 +1484,9 @@ class Asset extends Depreciable
         return $query;
     }
 
-
-    /**
-     * Query builder scope for hardware
-     *
-     * @param \Illuminate\Database\Query\Builder $query Query builder instance
-     *
-     * @return \Illuminate\Database\Query\Builder          Modified query builder
-     */
-
-    public function scopeHardware($query)
+    public function calendarEventCompanyId(): ?int
     {
-        return $query->where('physical', '=', '1');
+        return $this->company_id;
     }
 
     /**
@@ -2521,6 +2756,223 @@ class Asset extends Depreciable
         return $query->join('models', 'assets.model_id', '=', 'models.id')
             ->join('depreciations', 'models.depreciation_id', '=', 'depreciations.id')->where('models.depreciation_id', '=', $search);
 
+    }
+
+    public function calendarEventDefinitions(): array
+    {
+        // Most entries are marked all_day: true because they represent
+        // date-only obligations (an audit due on 2026-09-15, an EOL
+        // date, a warranty expiration). The mixed cast metadata on
+        // Asset (next_audit_date is 'datetime:m-d-Y', expected_checkin
+        // and last_checkout are 'datetime', asset_eol_date has no cast)
+        // means cast-based auto-detection wouldn't catch them
+        // uniformly, so the flag is explicit per entry.
+        //
+        // last_checkout is the one exception. Checkout happens at a
+        // specific moment in time, so the calendar shows it at that
+        // hour rather than as an all-day marker. The transformer's
+        // isAllDayField() reads all_day directly from this array, so
+        // flipping the flag here is all that's needed to switch the
+        // rendered event's shape.
+        return [
+            [
+                'field' => 'next_audit_date',
+                'event_type' => 'asset.audit_due',
+                'all_day' => true,
+            ],
+            [
+                'field' => 'expected_checkin',
+                'event_type' => 'asset.expected_checkin',
+                'all_day' => true,
+            ],
+            [
+                'field' => 'last_checkout',
+                'event_type' => 'asset.checkout',
+                'all_day' => false,
+            ],
+            [
+                'field' => 'asset_eol_date',
+                'event_type' => 'asset.eol',
+                'all_day' => true,
+            ],
+            [
+                'field' => 'warranty_expires',
+                'event_type' => 'asset.warranty_expiration',
+                'trigger_fields' => ['purchase_date', 'warranty_months'],
+                'all_day' => true,
+            ],
+        ];
+    }
+
+    public function newEloquentBuilder($query): AssetQueryBuilder
+    {
+        return new AssetQueryBuilder($query);
+    }
+
+    protected function locationId(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => ($value === null || (int) $value === 0) ? null : (int) $value,
+            set: fn ($value) => ($value === '' || $value === null || (int) $value === 0) ? null : (int) $value,
+        );
+    }
+
+    protected function companyId(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => ($value === null || (int) $value === 0) ? null : (int) $value,
+            set: fn ($value) => ($value === '' || $value === null || (int) $value === 0) ? null : (int) $value,
+        );
+    }
+
+    protected function eolFormattedDate(): Attribute
+    {
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes) => $this->eolDate ? Helper::getFormattedDateObject($this->eolDate, 'date', false) : null,
+        );
+    }
+
+    protected function eolDiffInDays(): Attribute
+    {
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes) => $this->eolDate ? round((Carbon::now()->diffInDays(Carbon::parse($this->eolDate), false, 1))) : null,
+        );
+    }
+
+    protected function eolDiffForHumans(): Attribute
+    {
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes) => $this->eolDate ? Carbon::parse($this->eolDate)->diffForHumans() : null,
+        );
+    }
+
+    protected function expectedCheckinFormattedDate(): Attribute
+    {
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes) => array_key_exists('expected_checkin', $attributes) ? Helper::getFormattedDateObject($attributes['expected_checkin'], 'datetime', false) : null,
+        );
+    }
+
+    protected function expectedCheckinDiffForHumans(): Attribute
+    {
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes) => array_key_exists('expected_checkin', $attributes) ? Carbon::parse($this->expected_checkin)->diffForHumans() : null,
+        );
+    }
+
+    public function isDeletable()
+    {
+        return Gate::allows('delete', $this) && ($this->deleted_at == '');
+    }
+
+    public function availableForCheckIn()
+    {
+        if ($this->assigned_to == '') {
+            return false;
+        }
+
+        if ($this->deleted_at != '') {
+            return true;
+        }
+
+        return $this->status
+            && ($this->status->archived == '0')
+            && ($this->status->deployable == '1');
+    }
+
+    public function accessories()
+    {
+        return $this->hasManyThrough(
+            Accessory::class,
+            AccessoryCheckout::class,
+            'assigned_to',
+            'id',
+            'id',
+            'accessory_id'
+        )->where('assigned_type', self::class);
+    }
+
+    public function maintenances()
+    {
+        return $this->morphMany(Maintenance::class, 'item')->orderBy('created_at', 'desc');
+    }
+
+    public static function getExpiringWarrantyOrEol($days = 30)
+    {
+        $now = now();
+        $end = now()->addDays($days);
+
+        $expired_assets = self::query()
+            ->where('archived', '=', '0')
+            ->NotArchived()
+            ->whereNull('deleted_at')
+            ->whereNotNull('asset_eol_date')
+            ->whereBetween('asset_eol_date', [$now, $end])
+            ->get();
+
+        $assets_with_warranties = self::query()
+            ->where('archived', '=', '0')
+            ->NotArchived()
+            ->whereNull('deleted_at')
+            ->whereNotNull('purchase_date')
+            ->whereNotNull('warranty_months')
+            ->get();
+
+        $expired_warranties = $assets_with_warranties->filter(function ($asset) use ($now, $end) {
+            $expiration_window = Carbon::parse($asset->purchase_date)->addMonths((int) $asset->warranty_months);
+
+            return $expiration_window->betweenIncluded($now, $end);
+        });
+
+        return $expired_assets->concat($expired_warranties)
+            ->unique('id')
+            ->sortBy([
+                ['asset_eol_date', 'ASC'],
+                ['purchase_date', 'ASC'],
+            ])
+            ->values();
+    }
+
+    public function eolProgressPercent(): float
+    {
+        if (! $this->purchase_date || ! $this->asset_eol_date) {
+            return 0.0;
+        }
+
+        return $this->calculateProgressPercent(
+            start: Carbon::parse($this->purchase_date),
+            end: Carbon::parse($this->asset_eol_date),
+        );
+    }
+
+    public function warrantyProgressPercent(): float
+    {
+        if (! $this->purchase_date || ! $this->warranty_expires) {
+            return 0.0;
+        }
+
+        return $this->calculateProgressPercent(
+            start: Carbon::parse($this->purchase_date),
+            end: $this->warranty_expires,
+        );
+    }
+
+    public function getAccessoryCost()
+    {
+        return (float) $this->accessories()
+            ->get()
+            ->sum(fn ($accessory) => (float) ($accessory->lastOrderDefaults()['unit_cost'] ?? 0));
+    }
+
+    public function journal()
+    {
+        return $this->assetlog()->where('action_type', '=', 'note added')->withTrashed();
+    }
+
+    public function hasOrphanedAssignment(): bool
+    {
+        return ($this->assigned_to && ! $this->assigned_type)
+            || ($this->assigned_to && $this->assigned_type && ! $this->assignedTo);
     }
 
     /**

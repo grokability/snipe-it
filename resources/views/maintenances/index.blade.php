@@ -10,7 +10,7 @@
 {{-- Page content --}}
 @section('content')
     <x-container>
-        <x-box name="maintenance">
+        <x-box name="maintenance" sr_only_title>
 
             <x-slot:bulkactions>
                 <x-table.bulk-maintenances
@@ -22,9 +22,11 @@
             <x-table.maintenances
                 name="maintenance"
                 :route="route('api.maintenances.index').'?completed='.request()->input('completed', 'false').'&upcoming_status='.request()->input('upcoming_status', '')"
+                :hide_fields="request('completed') === 'true' ? [] : ['completed_at', 'completed_by']"
             />
 
         </x-box>
+        <x-shiftclick/>
     </x-container>
 @stop
 

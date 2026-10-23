@@ -29,11 +29,13 @@ class FilterInput {
             try {
                 queueMicrotask(() => {
                     this.element.value = newValue;
-                    this.setSearchOperator(logic, operator)
                 });
 
+
+                this.setSearchOperator(logic, operator)
             }
             catch (e) {
+                console.error(e);
                 reject(e);
             }
             resolve(newValue);
@@ -54,7 +56,7 @@ class FilterInput {
         // Skip empty values
         const isEmptyArray = Array.isArray(value) && value.length === 0;
         const isArrayOfEmptyStrings = Array.isArray(value) && value.every(v => v === "");
-        const isTrulyEmpty = value === null || value === undefined || jQuery.isEmptyObject(value) === true;
+        const isTrulyEmpty = value === null || value === undefined || value === "";
 
         if (isTrulyEmpty || isEmptyArray || isArrayOfEmptyStrings) {
             return;
@@ -125,7 +127,7 @@ class SelectFilterInput extends FilterInput {
         const selections = $(this.element).select2('data');
 
         const selectedValues = selections.map(item => {
-            const parseId = parseInt(item.id);
+            const parseId = parseInt(item.id, 10);
             return isNaN(parseId) ? item.id : parseId;
         })
 
@@ -138,32 +140,49 @@ class SelectFilterInput extends FilterInput {
 
     setValue(newValues, logic, operator) {
         const requestPromises = newValues.map((newValue) => {
-            return Promise.resolve().then(() => {
-                this.setSearchOperator(logic, operator);
+            // If it's a number, fetch from backend
+            if (typeof newValue === "number") {
+                return this.apiService.fetchItemFromBackendById(type, newValue)
+                    .then((response) => {
+                        return response.json().then((responseJson) => {
+                            const $existingOption = $(this.element).find(`option[value='${responseJson.id}']`);
 
-                // Normalize the newValue
-                const isObject = typeof newValue === "object" && newValue !== null;
-                const id = isObject ? newValue.id : newValue;
-                const name = isObject ? newValue.name : newValue;
+                            if ($existingOption.length === 0) {
+                                const option = new Option(responseJson.name, responseJson.id, true, true);
+                                $(this.element).append(option);
+                            } else {
+                                $existingOption.prop('selected', true);
+                            }
 
-                const $el = $(this.element);
-                let existingOption = $el.find(`option[value='${id}']`);
+                            this.setSearchOperator(logic, operator);
 
-                if (existingOption.length === 0) {
-                    const option = new Option(name, id, true, true);
-                    $el.append(option);
-                } else {
-                    existingOption.prop("selected", true);
-                }
+                            $(this.element).trigger('change');
+                            return responseJson;
+                        });
+                    });
+            } else {
+                queueMicrotask(() => {
+                    // Directly insert/select string value
+                    this.setSearchOperator(logic, operator);
+                    const existingOption = $(this.element).find(`option[value='${newValue}']`);
 
-                $el.trigger("change");
-                return { id, name };
-            });
+                    if (existingOption.length === 0) {
+                        const option = new Option(newValue, newValue, true, true);
+                        $(this.element).append(option);
+                    } else {
+                        existingOption.prop('selected', true);
+                    }
+
+                    $(this.element).trigger('change');
+
+                    // Return a resolved promise for consistency
+                    return Promise.resolve({ id: newValue, name: newValue });
+                });
+            }
         });
 
         return Promise.all(requestPromises);
     }
-
 
 
 
@@ -173,111 +192,80 @@ class SelectFilterInput extends FilterInput {
     }
 }
 
-class DateFilterInput extends FilterInput {
-    constructor(el, apiService) {
-        super(el, apiService);
-
-        // assign as class properties
-        this.startDatepickerInput = document.getElementById(el.id + "_start");
-        this.endDatepickerInput = document.getElementById(el.id + "_end");
-
-        if (this.startDatepickerInput) {
-            this.startDatepicker = $(this.startDatepickerInput).datepicker({
-                todayBtn: "linked",
-                clearBtn: true,
-                disableTouchKeyboard: true,
-                forceParse: false,
-                keepEmptyValues: true,
-                daysOfWeekHighlighted: "0,6",
-                todayHighlight: true,
-                format: "yyyy-mm-dd",
-            });
-        }
-
-        if (this.endDatepickerInput) {
-            this.endDatepicker = $(this.endDatepickerInput).datepicker({
-                todayBtn: "linked",
-                clearBtn: true,
-                disableTouchKeyboard: true,
-                forceParse: false,
-                keepEmptyValues: true,
-                daysOfWeekHighlighted: "0,6",
-                todayHighlight: true,
-                format: "yyyy-mm-dd",
-            });
-        }
-
-        // event listeners (check element exists)
-        if (this.startDatepickerInput) {
-            $(this.startDatepickerInput).on('changeDate', (event) => {
-                this.startDate = new Intl.DateTimeFormat('en-CA').format(event.date);
-            });
-
-            $(this.startDatepickerInput).on('clearDate', (_) => {
-                this.startDate = undefined;
-            });
-        }
-
-        if (this.endDatepickerInput) {
-            $(this.endDatepickerInput).on('changeDate', (event) => {
-                this.endDate = new Intl.DateTimeFormat('en-CA').format(event.date);
-            });
-
-            $(this.endDatepickerInput).on('clearDate', (_) => {
-                this.endDate = undefined;
-            });
-        }
-    }
-
-
+class AssignedEntityFilterInput extends SelectFilterInput {
     getValue() {
-        const result = {};
+        const selections = $(this.element).select2('data');
 
-        if (this.startDate != undefined) {
-            result.startDate = this.startDate;
-        }
-        if (this.endDate != undefined) {
-            result.endDate = this.endDate;
-        }
-        return result;
-    }
+        if (!selections.length) return null;
 
-    setValue(newValue, logic, operator) {
+        return selections.map(selection => {
+            // Find the corresponding <option> element
+            const option = $(this.element).find(`option[value="${selection.id}"]`)[0];
 
-        return new Promise((resolve, reject) => {
-            try {
+            // Default assignedType in case data-attribute isn't set
+            let assignedType = null;
 
-                if (newValue.startDate != undefined) {
-                    const startDateObject = new Date(newValue.startDate);
-                    this.startDatepicker.datepicker('setDate', startDateObject);
-                }
-
-                if (newValue.endDate != undefined) {
-                    const endDateObject = new Date(newValue.endDate);
-                    this.endDatepicker.datepicker('setDate', endDateObject);
-                }
-
-                this.setSearchOperator(logic, operator);
-                resolve(newValue);
+            if (option) {
+                assignedType = option.getAttribute('data-assigned-type');
             }
-            catch (e) {
-                console.error('Error setting dates:', e);
-                reject(e);
+
+            // If data-assigned-type is missing, fallback to 'type' from Select2 selection (if available)
+            if (!assignedType && selection.type) {
+                assignedType = "App\\Models\\" + selection.type.charAt(0).toUpperCase() + selection.type.slice(1);
             }
+
+            return {
+                assignedType,
+                assigned_to: parseInt(selection.id)
+            };
         });
     }
 
-    clear() {
-        const r = this.getValue();
-        if (r.startDate !== undefined || jQuery.isEmptyObject(r) === false) {
-            this.startDatepicker.datepicker('clearDates');
-            this.startDate = undefined;
-        }
-        if (r.endDate !== undefined || jQuery.isEmptyObject(r) === false) {
-            this.endDatepicker.datepicker('clearDates');
-            this.endDate = undefined;
-        }
+    setValue(newValues, logic, operator, type = this.getType()) {
+        // Map each new value to a fetch request
+        let requestPromises = newValues.map((newValue) => {
+            return this.apiService.fetchItemFromBackendById(type, newValue);
+        });
 
+        // Wait for all fetches to complete
+        return Promise.all(requestPromises).then((responses) => {
+            // For each response, parse JSON and prepare to update select options
+            let appendPromises = responses.map(response =>
+                response.json().then(responseJson => {
+                    // Check if option with this ID already exists
+                    let $existingOption = $(this.element).find(`option[value='${responseJson.id}']`);
+
+                    if ($existingOption.length === 0) {
+                        // Option does not exist, create and append new one (selected)
+                        let option = new Option(responseJson.name, responseJson.id, true, true);
+                        $(this.element).append(option);
+                    } else {
+                        // Option exists, mark it selected (in case it was not)
+                        $existingOption.prop('selected', true);
+                    }
+                })
+            );
+
+            // Wait for all JSON processing and DOM updates to finish
+            return Promise.all(appendPromises).then(() => {
+                this.setSearchOperator(logic, operator)
+
+                // Trigger change event once, so Select2 updates UI properly
+                $(this.element).trigger('change');
+            });
+        });
+    }
+
+}
+
+
+class DateFilterInput extends FilterInput {
+    getValue() {
+        return this.hasValue() ? this.element.value : null;
+    }
+
+    clear() {
+        this.element.value = "";
         super.clear();
     }
 }
@@ -292,45 +280,6 @@ class TextFilterInput extends FilterInput {
     }
 }
 
-class AssignedEntityFilterInput extends TextFilterInput {
-    getValue() {
-        const value = this.hasValue() ? this.element.value : null;
-        const type = document.getElementById(this.element.id + "_type").value;
-
-        if (!value || !type) {
-            return null;
-        }
-
-        return {
-            type: type,
-            value: value
-        }
-    }
-
-    setValue(newValue, logic, operator) {
-        return new Promise((resolve, reject) => {
-            try {
-                queueMicrotask(() => {
-                    this.element.value = newValue.value;
-                    document.getElementById(this.element.id + "_type").value = newValue.type;
-                    this.setSearchOperator(logic, operator)
-                });
-
-            }
-            catch (e) {
-                reject(e);
-            }
-            resolve(newValue);
-        })
-    }
-
-    clear() {
-        this.element.value = "";
-        document.getElementById(this.element.id + "_type").value = "";
-        super.clear();
-    }
-
-}
 export {
     FilterInput,
     SelectFilterInput,

@@ -17,7 +17,7 @@ class AssetFactory extends Factory
     /**
      * The name of the factory's corresponding model.
      *
-     * @var string
+     * @var class-string<Asset>
      */
     protected $model = Asset::class;
 
@@ -52,9 +52,14 @@ class AssetFactory extends Factory
             'requestable' => $this->faker->boolean(),
             'assigned_to' => null,
             'assigned_type' => null,
+            // Populated in configure() below so the seeded demo shows
+            // audit-due / warranty-expiration events on the calendar
+            // instead of every asset having null dates. Tests that pin
+            // specific values on a state override these.
             'next_audit_date' => null,
             'last_checkout' => null,
             'asset_eol_date' => null,
+            'warranty_months' => null,
         ];
     }
 
@@ -63,9 +68,34 @@ class AssetFactory extends Factory
         return $this->afterMaking(function (Asset $asset) {
             // calculates the EOL date most of the time, but sometimes sets a random date so we have some explicits
             // the explicit boolean gets set in the saving() method on the observer
-            $asset->asset_eol_date = $this->faker->boolean(5)
-                ? CarbonImmutable::parse($asset->purchase_date)->addMonths(rand(0, 20))->format('Y-m-d')
-                : CarbonImmutable::parse($asset->purchase_date)->addMonths($asset->model?->eol ?? rand(12, 60))->format('Y-m-d');
+            if ($asset->asset_eol_date === null) {
+                $asset->asset_eol_date = $this->faker->boolean(5)
+                    ? CarbonImmutable::parse($asset->purchase_date)->addMonths(rand(0, 20))->format('Y-m-d')
+                    : CarbonImmutable::parse($asset->purchase_date)->addMonths($asset->model?->eol ?? rand(12, 60))->format('Y-m-d');
+            }
+
+            // Only sprinkle demo-friendly dates on factory instances that
+            // didn't get pinned by a state / attribute override. Callers
+            // that pass an explicit value (tests, targeted seeds) keep
+            // control; the plain factory-default path picks up a mix so
+            // the calendar page and audit / warranty widgets aren't empty
+            // in a fresh demo.
+
+            // ~20% of assets get an audit_due date in a range spanning the
+            // recent past through six months out. Skews toward "soon" so
+            // the calendar's default visible window has enough content.
+            if ($asset->next_audit_date === null && $this->faker->boolean(20)) {
+                $asset->next_audit_date = CarbonImmutable::now()
+                    ->addDays($this->faker->numberBetween(-30, 180))
+                    ->format('Y-m-d');
+            }
+
+            // ~60% of assets get a warranty. Range covers laptops (12mo)
+            // through longer-cycle desktops (up to 60mo). warranty_expires
+            // is a computed accessor: purchase_date + warranty_months.
+            if ($asset->warranty_months === null && $this->faker->boolean(60)) {
+                $asset->warranty_months = $this->faker->randomElement([12, 24, 36, 48, 60]);
+            }
         });
     }
 

@@ -2,8 +2,8 @@
 
 namespace App\Http\Transformers;
 
+use App\Enums\FileStorage;
 use App\Helpers\Helper;
-use App\Models\Asset;
 use App\Models\Maintenance;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -34,7 +34,7 @@ class MaintenancesTransformer
                 'created_at' => Helper::getFormattedDateObject($assetmaintenance->asset->created_at, 'datetime'),
                 'updated_at' => Helper::getFormattedDateObject($assetmaintenance->asset->updated_at, 'datetime'),
             ] : null,
-            'image' => ($assetmaintenance->image != '') ? Storage::disk('public')->url('maintenances/'.e($assetmaintenance->image)) : null,
+            'image' => ($assetmaintenance->image != '') ? Storage::disk('public')->url(FileStorage::Maintenances->publicPath().e($assetmaintenance->image)) : null,
             'model' => (($assetmaintenance->asset) && ($assetmaintenance->asset->model)) ? [
                 'id' => (int) $assetmaintenance->asset->model->id,
                 'name' => ($assetmaintenance->asset->model->name) ? e($assetmaintenance->asset->model->name) : null,
@@ -125,9 +125,9 @@ class MaintenancesTransformer
         ];
 
         $permissions_array['available_actions'] = [
-            'update' => (Gate::allows('update', Asset::class) && ((($assetmaintenance->asset) && $assetmaintenance->asset->deleted_at == ''))) ? true : false,
-            'delete' => Gate::allows('delete', Asset::class),
-            'complete' => Gate::allows('update', Asset::class) && ! $assetmaintenance->completed_at,
+            'update' => (Gate::allows('update', $assetmaintenance->asset) && ((($assetmaintenance->asset) && $assetmaintenance->asset->deleted_at == ''))) ? true : false,
+            'delete' => Gate::allows('delete', $assetmaintenance->asset),
+            'complete' => Gate::allows('update', $assetmaintenance->asset) && ! $assetmaintenance->completed_at,
         ];
 
         $array += $permissions_array;
@@ -147,22 +147,35 @@ class MaintenancesTransformer
 
     public function transformMaintenanceForReport(Maintenance $assetmaintenance)
     {
+        // Hoist chained relation values into locals so the array literal is
+        // one nullsafe chain per lookup (returning scalar-or-null) rather
+        // than the same chain twice inside a `X ? e(X) : null` ternary.
+        // Same runtime, quiet on larastan's nullsafe.neverNull warnings.
+        $asset = $assetmaintenance->asset;
+        $modelName = $asset?->model?->name;
+        $modelNumber = $asset?->model?->model_number;
+        $statusName = $asset?->status?->display_name;
+        $assignedTo = $asset?->assignedTo?->display_name;
+        $companyName = $asset?->company?->name;
+        $locationName = $asset?->location?->name;
+        $supplierName = $assetmaintenance->supplier?->name;
+
         $array = [
             'id' => (int) $assetmaintenance->id,
-            'asset_name' => ($assetmaintenance->asset->name) ? e($assetmaintenance->asset->name) : null,
-            'asset_tag' => ($assetmaintenance->asset->asset_tag) ? e($assetmaintenance->asset->asset_tag) : null,
-            'serial' => ($assetmaintenance->asset?->serial) ? e($assetmaintenance->asset->serial) : null,
-            'image' => ($assetmaintenance->image != '') ? Storage::disk('public')->url('maintenances/'.e($assetmaintenance->image)) : null,
-            'model' => ($assetmaintenance->asset?->model?->name) ? e($assetmaintenance->asset?->model?->name) : null,
-            'model_number' => ($assetmaintenance->asset?->model?->model_number) ? e($assetmaintenance->asset?->model?->model_number) : null,
-            'status_label' => ($assetmaintenance->asset?->status) ? e($assetmaintenance->asset?->status?->display_name) : null,
-            'assigned_to' => ($assetmaintenance->asset?->assigned) ? e($assetmaintenance->asset?->assigned?->display_name) : null,
-            'company' => ($assetmaintenance->asset?->company?->name) ? e($assetmaintenance->asset->company->name) : null,
+            'asset_name' => $asset?->name ? e($asset->name) : null,
+            'asset_tag' => $asset?->asset_tag ? e($asset->asset_tag) : null,
+            'serial' => $asset?->serial ? e($asset->serial) : null,
+            'image' => ($assetmaintenance->image != '') ? Storage::disk('public')->url(FileStorage::Maintenances->publicPath().e($assetmaintenance->image)) : null,
+            'model' => $modelName ? e($modelName) : null,
+            'model_number' => $modelNumber ? e($modelNumber) : null,
+            'status_label' => $statusName ? e($statusName) : null,
+            'assigned_to' => $assignedTo ? e($assignedTo) : null,
+            'company' => $companyName ? e($companyName) : null,
             'name' => ($assetmaintenance->name) ? e($assetmaintenance->name) : null,
             'title' => ($assetmaintenance->name) ? e($assetmaintenance->name) : null, // legacy to not change the shape of the API
-            'location' => (($assetmaintenance->asset) && ($assetmaintenance->asset->location)) ? e($assetmaintenance->asset->location->name) : null,
+            'location' => $locationName ? e($locationName) : null,
             'notes' => ($assetmaintenance->notes) ? Helper::parseEscapedMarkedownInline($assetmaintenance->notes) : null,
-            'supplier' => ($assetmaintenance->supplier) ? e($assetmaintenance->supplier?->name) : null,
+            'supplier' => $supplierName ? e($supplierName) : null,
             'url' => ($assetmaintenance->url) ? e($assetmaintenance->url) : null,
             'cost' => Helper::formatCurrencyOutput($assetmaintenance->cost),
             // DEPRECATED: bare-string maintenance_type. Kept for API

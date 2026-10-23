@@ -53,8 +53,8 @@
               <x-form.error name="asset_tags.1" />
           </div>
           <div class="col-md-2 col-sm-12">
-              <button type="button" class="add_field_button btn btn-sm btn-theme" name="add_field_button" onclick="Livewire.dispatch('addTagRow', { firstTag: document.getElementById('asset_tag').value })">
-                  <x-icon type="plus" />
+              <button type="button" class="add_field_button btn btn-theme" name="add_field_button" onclick="Livewire.dispatch('addTagRow', { firstTag: document.getElementById('asset_tag').value })">
+                  <x-icon type="plus" class="fa-fw"/>
                   <span class="sr-only">
                       {{ trans('general.new') }}
                   </span>
@@ -98,7 +98,8 @@
 
     @include ('partials.forms.edit.status', [ 'required' => 'true'])
     @if (!$item->id)
-        @include ('partials.forms.checkout-selector', ['user_select' => 'true','asset_select' => 'true', 'location_select' => 'true', 'style' => 'display:none;'])
+        
+                    @include ('partials.forms.checkout-selector', ['user_select' => 'true','asset_select' => 'true', 'location_select' => 'true', 'style' => 'display:none;', 'optional' => true])
         <x-input.user-select
             :label="trans('general.user')"
             name="assigned_user"
@@ -383,6 +384,10 @@
                     // this, the pickers would just be plain text inputs
                     // until page reload.
                     window.snipeitInitDatetimepickers('#custom_fields_content');
+                    // Same for the MAC-address input mask on any format=MAC
+                    // custom fields in the fresh partial. See
+                    // resources/assets/js/snipeit.js for the mask logic.
+                    window.snipeitInitMacAddressMask('#custom_fields_content');
                     //now re-populate the custom fields based on the previously saved values
                     $('#custom_fields_content').find('input,select,textarea').each(function (index,elem) {
                         if(transformed_oldvals[elem.name]) {

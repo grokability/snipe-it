@@ -5,15 +5,17 @@ namespace App\Http\Controllers;
 use App\Actions\CheckoutRequests\CancelCheckoutRequestAction;
 use App\Actions\CheckoutRequests\CreateCheckoutRequestAction;
 use App\Enums\ActionType;
-use App\Exceptions\AssetNotRequestable;
+use App\Exceptions\ItemNotRequestable;
 use App\Models\Accessory;
 use App\Models\Actionlog;
 use App\Models\Asset;
 use App\Models\AssetModel;
+use App\Models\Component;
+use App\Models\Consumable;
+use App\Models\License;
 use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\RequestAssetCancelation;
-use App\Notifications\RequestAssetNotification;
 use Exception;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\View\View;
@@ -148,31 +150,37 @@ class ViewAssetsController extends Controller
      */
     public function getRequestableIndex(): View
     {
-        $assets = Asset::with('model', 'defaultLoc', 'location', 'assignedTo', 'requests')->Hardware()->RequestableAssets();
-        $models = AssetModel::with([
-            'category',
-            'requests',
-            'assets' => function ($q) {
-                $q->where('requestable', 1)
-                    ->whereHas('status', fn ($s) => $s->where('archived', 0)
-                        ->where(fn ($s) => $s->where('deployable', 1)->orWhere('pending', 1)
-                        )
-                    );
-            },
-        ])->RequestableModels()->get();
+        // Every tab on /account/requestable is API-backed now, so the
+        // server-rendered page is a pure shell. All the controller
+        // needs is the reachable-count per type - drives the tab
+        // badge + "is this tab visible at all" gate. The API endpoint
+        // that hydrates each tab re-applies the same
+        // Requestable<Foo>() scope + CompanyableTrait global scope
+        // filters, so the counts here stay consistent with what the
+        // AJAX call will render.
+        $counts = [
+            'assets' => Asset::Hardware()->Requestable()->count(),
+            'models' => AssetModel::Requestable()->count(),
+            'accessories' => Accessory::Requestable()->count(),
+            'consumables' => Consumable::Requestable()->count(),
+            'components' => Component::Requestable()->count(),
+            'licenses' => License::Requestable()->count(),
+        ];
 
-        $accessories = Accessory::with('category', 'location', 'requests')
-            ->withCount('checkouts as checkouts_count')
-            ->RequestableAccessories()
-            ->get();
-
-        return view('account/requestable-assets', compact('assets', 'models', 'accessories'));
+        return view('account/requestable-assets', compact('counts'));
     }
 
-    public function getRequestItem(Request $request, $itemType, $itemId = null, $cancel_by_admin = false, $requestingUser = null): RedirectResponse
+    public function getRequestItem(Request $request, $itemType, $itemId = null, $requestingUser = null): RedirectResponse
     {
-        $data = [];
-        $item = null;
+        // Cancel-by-admin is inferred from the presence of a
+        // requestingUser segment that doesn't match the caller.
+        // The old URL shape carried a trusted `cancel_by_admin`
+        // flag, which was safe (server-side is_admin re-check
+        // blocked forgery) but redundant now that the same
+        // information falls out of comparing $requestingUser to
+        // the auth id.
+        $cancel_by_admin = $requestingUser !== null
+            && (int) $requestingUser !== (int) auth()->id();
         $fullItemType = 'App\\Models\\'.studly_case($itemType);
 
         if ($itemType == 'asset_model') {
@@ -180,93 +188,197 @@ class ViewAssetsController extends Controller
         }
         $item = call_user_func([$fullItemType, 'find'], $itemId);
 
-        $user = auth()->user();
-
-        $logaction = new Actionlog;
-        $logaction->item_id = $data['asset_id'] = $item->id;
-        $logaction->item_type = $fullItemType;
-        $logaction->created_at = $data['requested_date'] = date('Y-m-d H:i:s');
-
-        if ($user->location_id) {
-            $logaction->location_id = $user->location_id;
+        // Null $item covers two cases: a straight bad id, and a
+        // cross-company id that the CompanyableTrait's global scope
+        // hid from the current caller. Either way, return the same
+        // "not requestable" error so we don't leak the existence of
+        // items in other companies AND don't 500 on the null-deref
+        // that would otherwise land two lines below.
+        if ($item === null) {
+            return redirect()->back()->with('error', trans('admin/hardware/message.requests.error'));
         }
 
-        $logaction->target_id = $data['user_id'] = auth()->id();
-        $logaction->target_type = User::class;
-
-        $data['item_quantity'] = $request->has('request-quantity') ? e($request->input('request-quantity')) : 1;
-        $data['requested_by'] = $user->display_name;
-        $data['item'] = $item;
-        $data['item_type'] = $itemType;
-        $data['target'] = auth()->user();
-
-        $data['item_url'] = match ($fullItemType) {
-            Asset::class => route('hardware.show', $item->id),
-            AssetModel::class => route('view/model', $item->id),
-            Accessory::class => route('accessories.show', $item->id),
-            default => route("view/{$itemType}", $item->id),
-        };
-
-        $settings = Setting::getSettings();
-
+        $user = auth()->user();
         $is_admin = $user->isSuperUser() || $user->isAdmin();
 
         if ($cancel_by_admin && ! $is_admin) {
             return redirect()->back()->with('error', trans('general.insufficient_permissions'));
         }
 
-        if (($item_request = $item->isRequestedBy($user)) || ($is_admin && $cancel_by_admin)) {
-            $item->cancelRequest($is_admin && $cancel_by_admin ? $requestingUser : null);
-            $data['item_quantity'] = ($item_request) ? $item_request->quantity : 1;
-            $logaction->logaction(ActionType::RequestCanceled);
+        $item_request = $item->isRequestedBy($user);
 
-            if (($settings->alert_email != '') && ($settings->alerts_enabled == '1') && (! config('app.lock_passwords'))) {
-                try {
-                    $settings->notify((new RequestAssetCancelation($data))->locale($settings->locale));
-                } catch (Exception $e) {
-                    Log::warning('Could not send request cancellation notification: '.$e->getMessage());
-                }
-            }
-
-            return redirect()->back()->with('success')->with('success', trans('admin/hardware/message.requests.canceled'));
-        } else {
-            // AssetModel was previously missing from this gate, so a
-            // POST to /account/request/asset_model/{id} would bypass
-            // the model's `requestable` flag entirely and still
-            // create a request record. Now uses RequestableModels()
-            // to match the Asset / Accessory checks above.
-            if (($fullItemType === Asset::class && is_null(Asset::RequestableAssets()->find($item->id)))
-                || ($fullItemType === Accessory::class && is_null(Accessory::RequestableAccessories()->find($item->id)))
-                || ($fullItemType === AssetModel::class && is_null(AssetModel::RequestableModels()->find($item->id)))) {
-                return redirect()->back()->with('error', trans('admin/hardware/message.requests.error'));
-            }
-
-            $item->request($data['item_quantity']);
-            if (($settings->alert_email != '') && ($settings->alerts_enabled == '1') && (! config('app.lock_passwords'))) {
-                $logaction->logaction('requested');
-                try {
-                    $settings->notify((new RequestAssetNotification($data))->locale($settings->locale));
-                } catch (Exception $e) {
-                    Log::warning('Could not send asset request notification: '.$e->getMessage());
-                }
-            }
-
-            return redirect()->route('requestable-assets')->with('success')->with('success', trans('admin/hardware/message.requests.success'));
+        if ($item_request || ($is_admin && $cancel_by_admin)) {
+            return $this->handleCancelRequest(
+                $request,
+                $item,
+                $fullItemType,
+                $itemType,
+                $item_request ?: null,
+                $is_admin && $cancel_by_admin ? $requestingUser : null,
+            );
         }
+
+        return $this->handleSubmitRequest($request, $item);
+    }
+
+    /**
+     * Assemble the shared notification/actionlog payload used by both
+     * the submit and cancel paths. Kept as a helper so the request
+     * dispatcher can stay focused on routing.
+     *
+     * @return array{0: Actionlog, 1: array<string, mixed>}
+     */
+    private function buildRequestContext(Request $request, $item, string $fullItemType, string $itemType): array
+    {
+        $user = auth()->user();
+
+        $logaction = new Actionlog;
+        $logaction->item_id = $item->id;
+        $logaction->item_type = $fullItemType;
+        $logaction->created_at = date('Y-m-d H:i:s');
+        $logaction->created_by = auth()->id();
+        if ($user->location_id) {
+            $logaction->location_id = $user->location_id;
+        }
+        $logaction->target_id = auth()->id();
+        $logaction->target_type = User::class;
+
+        $data = [
+            'asset_id' => $item->id,
+            'requested_date' => $logaction->created_at,
+            'user_id' => auth()->id(),
+            'item_quantity' => $request->has('request-quantity') ? e($request->input('request-quantity')) : 1,
+            'requested_by' => $user->display_name,
+            'item' => $item,
+            'item_type' => $itemType,
+            'target' => $user,
+            'item_url' => $this->resolveItemUrl($fullItemType, $item, $itemType),
+        ];
+
+        return [$logaction, $data];
+    }
+
+    private function resolveItemUrl(string $fullItemType, $item, string $itemType): string
+    {
+        return match ($fullItemType) {
+            Asset::class => route('hardware.show', $item->id),
+            AssetModel::class => route('view/model', $item->id),
+            Accessory::class => route('accessories.show', $item->id),
+            Consumable::class => route('consumables.show', $item->id),
+            Component::class => route('components.show', $item->id),
+            License::class => route('licenses.show', $item->id),
+            default => route("view/{$itemType}", $item->id),
+        };
+    }
+
+    /**
+     * Prefer an explicit active_tab hint over a plain back() so the
+     * requester lands on the tab they submitted from. Falls back to
+     * back() for callers that don't carry the hint (e.g. admin
+     * cancel from /requests).
+     */
+    private function redirectAfterRequestAction(Request $request, string $successKey): RedirectResponse
+    {
+        if ($tab = $this->safeActiveTab($request->input('active_tab'))) {
+            return redirect()->route('account.requestable')
+                ->withFragment($tab)
+                ->with('success', trans($successKey));
+        }
+
+        return redirect()->back()->with('success', trans($successKey));
+    }
+
+    private function handleCancelRequest(Request $request, $item, string $fullItemType, string $itemType, $item_request, $requestingUser): RedirectResponse
+    {
+        [$logaction, $data] = $this->buildRequestContext($request, $item, $fullItemType, $itemType);
+
+        $item->cancelRequest($requestingUser);
+        $data['item_quantity'] = $item_request ? $item_request->quantity : 1;
+
+        if ($item_request) {
+            $data['start_date'] = $item_request->start_date;
+            $data['end_date'] = $item_request->end_date;
+            $data['note'] = $item_request->notes;
+        }
+
+        $logaction->logaction(ActionType::RequestCanceled);
+
+        $settings = Setting::getSettings();
+        if (($settings->alert_email != '') && ($settings->alerts_enabled == '1') && (! config('app.lock_passwords'))) {
+            try {
+                $settings->notify((new RequestAssetCancelation($data))->locale($settings->locale));
+            } catch (Exception $e) {
+                Log::warning('Could not send request cancellation notification: '.$e->getMessage());
+            }
+        }
+
+        return $this->redirectAfterRequestAction($request, 'admin/hardware/message.requests.canceled');
+    }
+
+    private function handleSubmitRequest(Request $request, $item): RedirectResponse
+    {
+        // Optional reservation window. Empty strings from the
+        // request-modal date pickers coerce to null so an "I need
+        // this whenever" request doesn't accidentally persist today's
+        // date as the start. Uses Laravel's built-in validation
+        // strings so a bad range gets the framework's localized
+        // "after or equal to" message rather than a hand-rolled key
+        // we'd have to translate ourselves.
+        $reservationValidator = validator($request->only(['start_date', 'end_date']), [
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date|after_or_equal:start_date',
+        ]);
+        if ($reservationValidator->fails()) {
+            return redirect()->back()->withInput()->withErrors($reservationValidator);
+        }
+
+        $startDate = $request->filled('start_date') ? $request->input('start_date') : null;
+        $endDate = $request->filled('end_date') ? $request->input('end_date') : null;
+        // Optional free-text notes the requester attaches to explain
+        // what they need. Empty string coerces to null so an untouched
+        // textarea doesn't persist a blank row and then leak an empty
+        // "Additional Notes" block into the admin's mail.
+        $notes = $request->filled('notes') ? $request->input('notes') : null;
+        $qty = $request->has('request-quantity')
+            ? max(1, (int) $request->input('request-quantity'))
+            : 1;
+
+        try {
+            CreateCheckoutRequestAction::run(
+                $item,
+                auth()->user(),
+                $qty,
+                $startDate,
+                $endDate,
+                $notes,
+            );
+        } catch (\App\Exceptions\ItemNotRequestable $e) {
+            return redirect()->back()->with('error', trans('admin/hardware/message.requests.error'));
+        } catch (AuthorizationException $e) {
+            return redirect()->back()->with('error', trans('general.insufficient_permissions'));
+        } catch (\App\Exceptions\DuplicateCheckoutRequest $e) {
+            return redirect()->back()->with('error', trans('admin/hardware/message.requests.duplicate'));
+        }
+
+        return $this->redirectAfterRequestAction($request, 'admin/hardware/message.requests.success');
     }
 
     /**
      * Process a specific requested asset
-     *
-     * @param  null  $assetId
      */
-    public function store(Asset $asset): RedirectResponse
+    public function store(Request $request, Asset $asset): RedirectResponse
     {
         try {
             CreateCheckoutRequestAction::run($asset, auth()->user());
 
-            return redirect()->route('requestable-assets')->with('success')->with('success', trans('admin/hardware/message.requests.success'));
-        } catch (AssetNotRequestable $e) {
+            $redirect = redirect()->route('account.requestable')
+                ->with('success', trans('admin/hardware/message.requests.success'));
+            if ($tab = $this->safeActiveTab($request->input('active_tab'))) {
+                $redirect->withFragment($tab);
+            }
+
+            return $redirect;
+        } catch (ItemNotRequestable $e) {
             return redirect()->back()->with('error', 'Asset is not requestable');
         } catch (\App\Exceptions\DuplicateCheckoutRequest $e) {
             return redirect()->back()->with('error', trans('admin/hardware/message.requests.duplicate'));
@@ -279,12 +391,18 @@ class ViewAssetsController extends Controller
         }
     }
 
-    public function destroy(Asset $asset): RedirectResponse
+    public function destroy(Request $request, Asset $asset): RedirectResponse
     {
         try {
             CancelCheckoutRequestAction::run($asset, auth()->user());
 
-            return redirect()->route('requestable-assets')->with('success')->with('success', trans('admin/hardware/message.requests.canceled'));
+            $redirect = redirect()->route('account.requestable')
+                ->with('success', trans('admin/hardware/message.requests.canceled'));
+            if ($tab = $this->safeActiveTab($request->input('active_tab'))) {
+                $redirect->withFragment($tab);
+            }
+
+            return $redirect;
         } catch (\App\Exceptions\NoActiveCheckoutRequest $e) {
             return redirect()->back()->with('error', trans('admin/hardware/message.requests.no_active'));
         } catch (Exception $e) {
@@ -297,5 +415,23 @@ class ViewAssetsController extends Controller
     public function getRequestedAssets(): View
     {
         return view('account/requested');
+    }
+
+    /**
+     * Validate the client-supplied `active_tab` hint against the
+     * known tab ids on /account/requestable. Returns the tab
+     * id when it's on the allowlist, null otherwise. Bootstrap 3
+     * doesn't restore tab state on a full-page navigation, so the
+     * caller passes this into RedirectResponse::withFragment() plus
+     * a small hash->tab activator on the destination view keeps
+     * the requester on the tab they submitted from. Only known tab
+     * ids are honored so an arbitrary `active_tab` value can't
+     * inject something unexpected into the redirect fragment.
+     */
+    private function safeActiveTab(?string $tab): ?string
+    {
+        $allowed = ['assets', 'models', 'accessories', 'consumables', 'components', 'licenses'];
+
+        return in_array($tab, $allowed, true) ? $tab : null;
     }
 }
