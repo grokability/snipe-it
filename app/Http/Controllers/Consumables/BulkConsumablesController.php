@@ -325,13 +325,13 @@ class BulkConsumablesController extends Controller
      */
     protected function doRestore($consumables): RedirectResponse
     {
-        $this->authorize('delete', Consumable::class);
+        $this->authorize('restore', Consumable::class);
 
         $restored = 0;
         $errors = [];
 
         foreach ($consumables as $consumable) {
-            if (! Gate::allows('delete', $consumable)) {
+            if (! Gate::allows('restore', $consumable)) {
                 $errors[] = trans('general.unauthorized');
 
                 continue;

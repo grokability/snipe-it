@@ -364,9 +364,9 @@ class ConsumablesController extends Controller
      */
     public function restore($id): JsonResponse
     {
-        $this->authorize('delete', Consumable::class);
+        $this->authorize('restore', Consumable::class);
         $consumable = Consumable::withTrashed()->findOrFail($id);
-        $this->authorize('delete', $consumable);
+        $this->authorize('restore', $consumable);
 
         if ($consumable->deleted_at === null) {
             return response()->json(Helper::formatStandardApiResponse(
@@ -919,7 +919,7 @@ class ConsumablesController extends Controller
      */
     public function bulkRestore(Request $request): JsonResponse
     {
-        $this->authorize('delete', Consumable::class);
+        $this->authorize('restore', Consumable::class);
 
         $ids = (array) $request->input('ids', []);
         if ($ids === []) {
@@ -932,7 +932,7 @@ class ConsumablesController extends Controller
         $errors = [];
 
         foreach ($consumables as $consumable) {
-            if (! Gate::allows('delete', $consumable)) {
+            if (! Gate::allows('restore', $consumable)) {
                 $errors[] = trans('general.unauthorized');
 
                 continue;

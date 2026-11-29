@@ -474,13 +474,13 @@ class BulkAccessoriesController extends Controller
      */
     protected function doRestore($accessories): RedirectResponse
     {
-        $this->authorize('delete', Accessory::class);
+        $this->authorize('restore', Accessory::class);
 
         $restored = 0;
         $errors = [];
 
         foreach ($accessories as $accessory) {
-            if (! Gate::allows('delete', $accessory)) {
+            if (! Gate::allows('restore', $accessory)) {
                 $errors[] = trans('general.unauthorized');
 
                 continue;

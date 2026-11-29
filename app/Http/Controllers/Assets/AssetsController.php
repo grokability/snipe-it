@@ -790,7 +790,7 @@ class AssetsController extends Controller
     public function getRestore($assetId = null)
     {
         if ($asset = Asset::withTrashed()->find($assetId)) {
-            $this->authorize('delete', $asset);
+            $this->authorize('restore', $asset);
 
             if ($asset->deleted_at == '') {
                 return redirect()->back()->with('error', trans('general.not_deleted', ['item_type' => trans('general.asset')]));
