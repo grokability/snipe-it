@@ -251,4 +251,36 @@ class UpdateAccessoryTest extends TestCase implements TestsFullMultipleCompanies
 
         $this->assertEquals($before, $after, 'A spurious log entry was created for a no-op update');
     }
+
+    public function test_partial_patch_without_company_id_preserves_existing_company_id(): void
+    {
+        $company = Company::factory()->create();
+        $accessory = Accessory::factory()->for($company)->create(['name' => 'Original Accessory']);
+
+        $this->actingAsForApi(User::factory()->superuser()->withoutCompany()->create())
+            ->patchJson(route('api.accessories.update', $accessory), [
+                'name' => 'Renamed Accessory',
+            ])
+            ->assertOk()
+            ->assertStatusMessageIs('success');
+
+        $accessory->refresh();
+        $this->assertSame('Renamed Accessory', $accessory->name);
+        $this->assertSame($company->id, $accessory->company_id);
+    }
+
+    public function test_explicit_null_company_id_in_patch_clears_company_id_for_superuser(): void
+    {
+        $company = Company::factory()->create();
+        $accessory = Accessory::factory()->for($company)->create();
+
+        $this->actingAsForApi(User::factory()->superuser()->withoutCompany()->create())
+            ->patchJson(route('api.accessories.update', $accessory), [
+                'company_id' => null,
+            ])
+            ->assertOk()
+            ->assertStatusMessageIs('success');
+
+        $this->assertNull($accessory->fresh()->company_id);
+    }
 }

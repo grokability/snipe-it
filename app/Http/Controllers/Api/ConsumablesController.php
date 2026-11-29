@@ -288,7 +288,9 @@ class ConsumablesController extends Controller
             'purchase_date',
             'supplier_id',
         ]));
-        $consumable->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        if ($request->has('company_id')) {
+            $consumable->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        }
         $consumable = $request->handleImages($consumable);
 
         if (! $consumable->save()) {
