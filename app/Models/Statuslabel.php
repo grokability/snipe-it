@@ -219,7 +219,7 @@ class Statuslabel extends SnipeModel
     public function isDeletable()
     {
         return Gate::allows('delete', $this)
-            && (($this->assets_count ?? $this->assets()->count()) === 0)
+            && (($this->assets_count ?? $this->assets()->withoutGlobalScope(CompanyableScope::class)->count()) === 0)
             && ($this->deleted_at == '');
     }
 

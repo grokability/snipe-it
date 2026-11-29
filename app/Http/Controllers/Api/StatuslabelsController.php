@@ -11,6 +11,7 @@ use App\Http\Transformers\PieChartTransformer;
 use App\Http\Transformers\SelectlistTransformer;
 use App\Http\Transformers\StatuslabelsTransformer;
 use App\Models\Asset;
+use App\Models\CompanyableScope;
 use App\Models\Setting;
 use App\Models\Statuslabel;
 use App\Rules\CssColor;
@@ -207,8 +208,8 @@ class StatuslabelsController extends Controller
         $statuslabel = Statuslabel::findOrFail($id);
         $this->authorize('delete', $statuslabel);
 
-        // Check that there are no assets associated
-        if ($statuslabel->assets()->count() == 0) {
+        // Check that there are no assets associated across any company under FMCS
+        if ($statuslabel->assets()->withoutGlobalScope(CompanyableScope::class)->count() == 0) {
             $statuslabel->delete();
 
             return response()->json(Helper::formatStandardApiResponse('success', null, trans('admin/statuslabels/message.delete.success')));

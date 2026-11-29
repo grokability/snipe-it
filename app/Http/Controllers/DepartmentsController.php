@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ImageUploadRequest;
 use App\Models\Company;
+use App\Models\CompanyableScope;
 use App\Models\Department;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -106,7 +107,7 @@ class DepartmentsController extends Controller
     {
         $this->authorize('delete', $department);
 
-        if ($department->users->count() > 0) {
+        if ($department->users()->withoutGlobalScope(CompanyableScope::class)->count() > 0) {
             return redirect()->to(route('departments.index'))->with('error', trans('admin/departments/message.assoc_users'));
         }
 

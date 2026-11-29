@@ -11,6 +11,7 @@ use App\Http\Requests\StoreDepartmentRequest;
 use App\Http\Transformers\DepartmentsTransformer;
 use App\Http\Transformers\SelectlistTransformer;
 use App\Models\Company;
+use App\Models\CompanyableScope;
 use App\Models\Department;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -186,7 +187,7 @@ class DepartmentsController extends Controller
 
         $this->authorize('delete', $department);
 
-        if ($department->users->count() > 0) {
+        if ($department->users()->withoutGlobalScope(CompanyableScope::class)->count() > 0) {
             return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/departments/message.assoc_users')));
         }
 

@@ -72,7 +72,7 @@ class MaintenanceType extends SnipeModel
     {
         return Gate::allows('delete', $this)
             && ($this->deleted_at == '')
-            && $this->maintenances()->doesntExist();
+            && $this->maintenances()->withoutGlobalScope(CompanyableChildScope::class)->doesntExist();
     }
 
     public function maintenances()

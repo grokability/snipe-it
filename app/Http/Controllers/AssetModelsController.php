@@ -10,6 +10,7 @@ use App\Http\Requests\StoreAssetModelRequest;
 use App\Models\Asset;
 use App\Models\AssetModel;
 use App\Models\CheckoutRequest;
+use App\Models\CompanyableScope;
 use App\Models\CustomFieldDefault;
 use App\Models\CustomFieldset;
 use App\Models\User;
@@ -208,7 +209,7 @@ class AssetModelsController extends Controller
     {
         $this->authorize('delete', AssetModel::class);
 
-        if ($model->assets()->count() > 0) {
+        if ($model->assets()->withoutGlobalScope(CompanyableScope::class)->count() > 0) {
             // Throw an error that this model is associated with assets
             return redirect()->route('models.index')->with('error', trans('admin/models/message.assoc_users'));
         }
