@@ -265,7 +265,9 @@ class LicensesController extends Controller
 
         $license = License::findOrFail($id);
         $license->fill($request->all());
-        $license->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        if ($request->has('company_id')) {
+            $license->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        }
 
         if ($license->save()) {
             return response()->json(Helper::formatStandardApiResponse('success', $license, trans('admin/licenses/message.update.success')));

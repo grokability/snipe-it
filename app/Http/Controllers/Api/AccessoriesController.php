@@ -349,7 +349,9 @@ class AccessoriesController extends Controller
             'purchase_date',
             'supplier_id',
         ]));
-        $accessory->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        if ($request->has('company_id')) {
+            $accessory->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        }
         $accessory = $request->handleImages($accessory);
 
         if (! $accessory->save()) {

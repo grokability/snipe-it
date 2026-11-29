@@ -161,7 +161,9 @@ class DepartmentsController extends Controller
         $this->authorize('update', Department::class);
         $department = Department::findOrFail($id);
         $department->fill($request->all());
-        $department->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        if ($request->has('company_id')) {
+            $department->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        }
         $department = $request->handleImages($department);
 
         if ($department->save()) {
