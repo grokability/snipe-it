@@ -4,6 +4,7 @@ namespace Tests\Feature\Locations\Api;
 
 use App\Models\Accessory;
 use App\Models\Asset;
+use App\Models\Company;
 use App\Models\Component;
 use App\Models\Consumable;
 use App\Models\Location;
@@ -185,5 +186,27 @@ class DeleteLocationsTest extends TestCase implements TestsPermissionsRequiremen
             ->assertStatusMessageIs('success');
 
         $this->assertSoftDeleted($location);
+    }
+
+    public function test_company_a_cannot_delete_location_referenced_by_company_b_asset_when_location_scoping_is_off(): void
+    {
+        $this->settings->set([
+            'full_multiple_companies_support' => 1,
+            'scope_locations_fmcs' => 0,
+            'null_company_is_floater' => 1,
+        ]);
+
+        [$companyA, $companyB] = Company::factory()->count(2)->create();
+        $location = Location::factory()->create(['company_id' => null]);
+        Asset::factory()->for($companyB)->create(['rtd_location_id' => $location->id]);
+
+        $actorInA = User::factory()->forCompany($companyA)->deleteLocations()->create();
+
+        $this->actingAsForApi($actorInA)
+            ->deleteJson(route('api.locations.destroy', $location))
+            ->assertOk()
+            ->assertStatusMessageIs('error');
+
+        $this->assertNotSoftDeleted($location);
     }
 }

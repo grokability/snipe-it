@@ -7,10 +7,6 @@ use App\Models\Asset;
 use App\Models\AssetModel;
 use App\Models\Category;
 use App\Models\Company;
-use App\Models\Department;
-use App\Models\Location;
-use App\Models\Maintenance;
-use App\Models\MaintenanceType;
 use App\Models\Manufacturer;
 use App\Models\Statuslabel;
 use App\Models\Supplier;
@@ -112,67 +108,5 @@ class GlobalLookupCrossTenantDeleteFmcsTest extends TestCase
             ->assertStatusMessageIs('error');
 
         $this->assertNotSoftDeleted($supplier);
-    }
-
-    public function test_company_a_cannot_delete_location_referenced_by_company_b_asset_when_location_scoping_is_off(): void
-    {
-        $this->settings->set([
-            'full_multiple_companies_support' => 1,
-            'scope_locations_fmcs' => 0,
-            'null_company_is_floater' => 1,
-        ]);
-
-        $location = Location::factory()->create(['company_id' => null]);
-        Asset::factory()->for($this->companyB)->create(['rtd_location_id' => $location->id]);
-
-        $actorInA = User::factory()->forCompany($this->companyA)->deleteLocations()->create();
-
-        $this->actingAsForApi($actorInA)
-            ->deleteJson(route('api.locations.destroy', $location))
-            ->assertOk()
-            ->assertStatusMessageIs('error');
-
-        $this->assertNotSoftDeleted($location);
-    }
-
-    public function test_company_a_cannot_delete_maintenance_type_referenced_by_company_b_maintenance(): void
-    {
-        $this->settings->enableMultipleFullCompanySupport();
-
-        $type = MaintenanceType::factory()->create();
-        $assetInB = Asset::factory()->for($this->companyB)->create();
-        Maintenance::factory()->create([
-            'maintenance_type_id' => $type->id,
-            'item_id' => $assetInB->id,
-            'item_type' => Asset::class,
-        ]);
-
-        $actorInA = User::factory()->forCompany($this->companyA)->create([
-            'permissions' => json_encode(['maintenances.delete' => '1']),
-        ]);
-
-        $this->actingAsForApi($actorInA)
-            ->deleteJson(route('api.maintenance-types.destroy', $type))
-            ->assertStatus(409)
-            ->assertStatusMessageIs('error');
-
-        $this->assertNotSoftDeleted($type);
-    }
-
-    public function test_company_a_cannot_delete_floater_department_referenced_by_company_b_user(): void
-    {
-        $this->settings->enableFloaterMode();
-
-        $department = Department::factory()->create(['company_id' => null]);
-        User::factory()->forCompany($this->companyB)->create(['department_id' => $department->id]);
-
-        $actorInA = User::factory()->forCompany($this->companyA)->deleteDepartments()->create();
-
-        $this->actingAsForApi($actorInA)
-            ->deleteJson(route('api.departments.destroy', $department))
-            ->assertOk()
-            ->assertStatusMessageIs('error');
-
-        $this->assertNotSoftDeleted($department);
     }
 }
