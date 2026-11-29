@@ -188,7 +188,7 @@ abstract class SnipePermissionsPolicy
      * deletable). Policy `before()` still enforces FMCS company access on
      * model instances.
      */
-    public function restore(User $user, $item = null): bool
+    public function restore(User $user): bool
     {
         return $user->hasAccess($this->columnName().'.delete');
     }
