@@ -240,7 +240,7 @@ class ComponentsController extends Controller
     {
         if ($component = Component::withTrashed()->find($id)) {
            
-            $this->authorize('delete', $component);
+            $this->authorize('restore', $component);
 
             if ($component->deleted_at == '') {
                 return redirect()->back()->with('error', trans('general.not_deleted', ['item_type' => trans('general.component')]));

@@ -275,7 +275,7 @@ class AccessoriesController extends Controller
             // Per-instance authorize so the policy's before() hook runs
             // its FMCS isCurrentUserHasAccess check against the actual
             // row, not just the class.
-            $this->authorize('delete', $accessory);
+            $this->authorize('restore', $accessory);
 
             if ($accessory->deleted_at == '') {
                 return redirect()->back()->with('error', trans('general.not_deleted', ['item_type' => trans('general.accessory')]));
