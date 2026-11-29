@@ -234,4 +234,28 @@ class SendRemindersApiTest extends TestCase
 
         Notification::assertSentTimes(UnacceptedAssetReminderNotification::class, 1);
     }
+
+    #[Test]
+    public function malformed_ids_payloads_are_rejected_without_triggering_send_all(): void
+    {
+        Notification::fake();
+
+        $assignee = User::factory()->create(['email' => 'unrelated@example.test']);
+        CheckoutAcceptance::factory()
+            ->pending()
+            ->for(Asset::factory(), 'checkoutable')
+            ->for($assignee, 'assignedTo')
+            ->create();
+
+        $actor = User::factory()->superuser()->create();
+
+        foreach ([['abc'], [0], [-1], [null], 'abc', [1, 'abc']] as $malformedIds) {
+            $this->actingAsForApi($actor)
+                ->postJson(route('api.unaccepted-acceptances.send-reminders'), ['ids' => $malformedIds])
+                ->assertOk()
+                ->assertStatusMessageIs('error');
+        }
+
+        Notification::assertNothingSent();
+    }
 }
