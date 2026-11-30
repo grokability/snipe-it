@@ -3,7 +3,6 @@
 namespace Tests\Feature\Scim;
 
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 class ReplaceUserWithFilterKeyTest extends TestCase
@@ -26,7 +25,7 @@ class ReplaceUserWithFilterKeyTest extends TestCase
      */
     public function test_put_with_filter_expression_key_returns_400_not_500()
     {
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
         $target = User::factory()->create();
 
         $response = $this->putJson('/scim/v2/Users/'.$target->id, [

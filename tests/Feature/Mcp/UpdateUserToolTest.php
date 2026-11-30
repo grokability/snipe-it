@@ -210,6 +210,40 @@ class UpdateUserToolTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $target->id, 'email' => 'superchanged@example.com']);
     }
 
+    public function test_non_admin_cannot_set_ldap_import_on_admin_target()
+    {
+        // ldap_import is an authentication attribute: once set, the target
+        // can no longer rotate their password through the web form and
+        // forgot-password silently drops. It belongs behind the same gate
+        // as password / activated / permissions.
+        $admin = User::factory()->admin()->create(['ldap_import' => false]);
+
+        $response = $this->handle([
+            'id' => $admin->id,
+            'ldap_import' => 1,
+        ]);
+
+        $this->assertTrue($response->responses()->first()->isError());
+        $this->assertFalse((bool) $admin->fresh()->ldap_import);
+    }
+
+    public function test_non_admin_can_set_ldap_import_on_same_tier_target()
+    {
+        // User-manager workflow: a non-admin with users.edit must still
+        // be able to toggle ldap_import on another non-admin so the user
+        // can reset their password through the web form. The gate only
+        // triggers when the target is above the actor's tier.
+        $target = User::factory()->create(['ldap_import' => true]);
+
+        $content = $this->handle([
+            'id' => $target->id,
+            'ldap_import' => 0,
+        ])->getStructuredContent();
+
+        $this->assertTrue($content['success']);
+        $this->assertFalse((bool) $target->fresh()->ldap_import);
+    }
+
     public function test_non_auth_fields_are_still_updated_even_without_can_edit_auth_fields()
     {
         // A non-admin updating an admin's non-sensitive fields (jobtitle etc.) should still work

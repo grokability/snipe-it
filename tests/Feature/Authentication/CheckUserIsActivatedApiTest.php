@@ -3,7 +3,6 @@
 namespace Tests\Feature\Authentication;
 
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
@@ -21,21 +20,21 @@ class CheckUserIsActivatedApiTest extends TestCase
 {
     public function test_activated_user_can_use_api(): void
     {
-        Passport::actingAs(User::factory()->create(['activated' => 1]));
+        $this->actingAsForApi(User::factory()->create(['activated' => 1]));
 
         $this->getJson(route('api.users.me'))->assertOk();
     }
 
     public function test_deactivated_user_api_token_is_refused(): void
     {
-        Passport::actingAs(User::factory()->create(['activated' => 0]));
+        $this->actingAsForApi(User::factory()->create(['activated' => 0]));
 
         $this->getJson(route('api.users.me'))->assertUnauthorized();
     }
 
     public function test_deactivated_user_cannot_write_via_api(): void
     {
-        Passport::actingAs(User::factory()->superuser()->create(['activated' => 0]));
+        $this->actingAsForApi(User::factory()->superuser()->create(['activated' => 0]));
 
         $this->postJson(route('api.users.store'), [
             'first_name' => 'Should',
@@ -59,7 +58,7 @@ class CheckUserIsActivatedApiTest extends TestCase
     {
         $user = User::factory()->admin()->create(['activated' => 0]);
 
-        Passport::actingAs($user);
+        $this->actingAsForApi($user);
 
         $this->patchJson(route('api.users.update', $user), [
             'activated' => 1,
@@ -77,7 +76,7 @@ class CheckUserIsActivatedApiTest extends TestCase
      */
     public function test_deactivated_response_is_generic_unauthorized(): void
     {
-        Passport::actingAs(User::factory()->create(['activated' => 0]));
+        $this->actingAsForApi(User::factory()->create(['activated' => 0]));
 
         $response = $this->getJson(route('api.users.me'))->assertUnauthorized();
 
@@ -103,7 +102,7 @@ class CheckUserIsActivatedApiTest extends TestCase
      */
     public function test_bearer_authenticated_request_without_accept_header_returns_json_not_500(): void
     {
-        Passport::actingAs(User::factory()->create(['activated' => 0]));
+        $this->actingAsForApi(User::factory()->create(['activated' => 0]));
 
         $response = $this
             ->withHeader('Authorization', 'Bearer fake-token-value')

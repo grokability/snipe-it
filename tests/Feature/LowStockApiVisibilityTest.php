@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Accessory;
 use App\Models\Consumable;
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
@@ -38,7 +37,7 @@ class LowStockApiVisibilityTest extends TestCase
             'min_amt' => 5,
         ]);
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $response = $this->getJson(route('api.low-stock.index'))
             ->assertOk();
@@ -52,7 +51,7 @@ class LowStockApiVisibilityTest extends TestCase
 
     public function test_viewer_with_no_source_permissions_is_forbidden(): void
     {
-        Passport::actingAs(User::factory()->create());
+        $this->actingAsForApi(User::factory()->create());
 
         $this->getJson(route('api.low-stock.index'))
             ->assertForbidden();

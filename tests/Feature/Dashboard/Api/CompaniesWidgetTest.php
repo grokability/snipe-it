@@ -4,7 +4,6 @@ namespace Tests\Feature\Dashboard\Api;
 
 use App\Models\Company;
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
@@ -16,7 +15,7 @@ class CompaniesWidgetTest extends TestCase
 {
     public function test_user_without_any_view_permission_is_forbidden()
     {
-        Passport::actingAs(User::factory()->create());
+        $this->actingAsForApi(User::factory()->create());
 
         $this->getJson(route('api.dashboard.companies'))
             ->assertForbidden();
@@ -26,7 +25,7 @@ class CompaniesWidgetTest extends TestCase
     {
         Company::factory()->create();
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $row = $this->getJson(route('api.dashboard.companies'))
             ->assertOk()
@@ -44,7 +43,7 @@ class CompaniesWidgetTest extends TestCase
     {
         Company::factory()->create();
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $row = $this->getJson(route('api.dashboard.companies'))
             ->assertOk()
@@ -65,7 +64,7 @@ class CompaniesWidgetTest extends TestCase
     {
         Company::factory()->create();
 
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $row = $this->getJson(route('api.dashboard.companies'))
             ->assertOk()
@@ -79,7 +78,7 @@ class CompaniesWidgetTest extends TestCase
         // See LocationsWidgetTest for full rationale.
         Company::factory()->count(2)->create();
 
-        Passport::actingAs(User::factory()->viewComponents()->create());
+        $this->actingAsForApi(User::factory()->viewComponents()->create());
 
         $this->getJson(route('api.dashboard.companies', ['sort' => 'accessories_count', 'order' => 'desc']))
             ->assertOk();
@@ -93,7 +92,7 @@ class CompaniesWidgetTest extends TestCase
         // only wires the free-text search field).
         Company::factory()->count(3)->create();
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $unfilteredTotal = $this->getJson(route('api.dashboard.companies'))
             ->assertOk()

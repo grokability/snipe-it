@@ -80,6 +80,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
         'activated',
         'permissions',
         'two_factor_optin',
+        'ldap_import',
     ];
 
     protected $hidden = [

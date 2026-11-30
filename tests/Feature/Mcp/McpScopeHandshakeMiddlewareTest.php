@@ -42,7 +42,7 @@ class McpScopeHandshakeMiddlewareTest extends TestCase
 
     public function test_token_with_mcp_scope_passes_through(): void
     {
-        Passport::actingAs(User::factory()->create(), [McpScope::Read->value]);
+        $this->actingAsForApi(User::factory()->create(), [McpScope::Read->value]);
 
         $request = Request::create('/mcp/snipe-it', 'POST');
         $request->setUserResolver(fn () => auth()->user());
@@ -54,7 +54,7 @@ class McpScopeHandshakeMiddlewareTest extends TestCase
 
     public function test_token_with_wildcard_scope_passes_through(): void
     {
-        Passport::actingAs(User::factory()->create(), ['*']);
+        $this->actingAsForApi(User::factory()->create(), ['*']);
 
         $request = Request::create('/mcp/snipe-it', 'POST');
         $request->setUserResolver(fn () => auth()->user());
@@ -72,7 +72,7 @@ class McpScopeHandshakeMiddlewareTest extends TestCase
         // scopes it needs to elevate to. Per-tool enforcement in
         // SnipeMcpTool still blocks capability calls on a session-
         // only token.
-        Passport::actingAs(User::factory()->create(), [McpScope::Session->value]);
+        $this->actingAsForApi(User::factory()->create(), [McpScope::Session->value]);
 
         $request = Request::create('/mcp/snipe-it', 'POST');
         $request->setUserResolver(fn () => auth()->user());
@@ -84,7 +84,7 @@ class McpScopeHandshakeMiddlewareTest extends TestCase
 
     public function test_token_with_no_mcp_scopes_is_refused_with_401_and_www_authenticate(): void
     {
-        Passport::actingAs(User::factory()->create(), []);
+        $this->actingAsForApi(User::factory()->create(), []);
 
         $request = Request::create('/mcp/snipe-it', 'POST');
         $request->setUserResolver(fn () => auth()->user());
@@ -107,7 +107,7 @@ class McpScopeHandshakeMiddlewareTest extends TestCase
 
     public function test_token_with_only_non_mcp_scopes_is_refused(): void
     {
-        Passport::actingAs(User::factory()->create(), ['some:other:scope', 'another:one']);
+        $this->actingAsForApi(User::factory()->create(), ['some:other:scope', 'another:one']);
 
         $request = Request::create('/mcp/snipe-it', 'POST');
         $request->setUserResolver(fn () => auth()->user());
@@ -120,7 +120,7 @@ class McpScopeHandshakeMiddlewareTest extends TestCase
 
     public function test_401_body_is_structured_json_with_scope_advertisement(): void
     {
-        Passport::actingAs(User::factory()->create(), []);
+        $this->actingAsForApi(User::factory()->create(), []);
 
         $request = Request::create('/mcp/snipe-it', 'POST');
         $request->setUserResolver(fn () => auth()->user());

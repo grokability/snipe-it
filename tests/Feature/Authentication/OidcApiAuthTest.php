@@ -200,7 +200,7 @@ class OidcApiAuthTest extends TestCase
         // The oidc guard must not break the existing Passport path: a route
         // under auth:oidc,api still authenticates a Passport-acting user.
         $user = User::factory()->create(['activated' => 1]);
-        Passport::actingAs($user);
+        $this->actingAsForApi($user);
 
         $this->getJson('/_test/oidc-whoami')
             ->assertOk()

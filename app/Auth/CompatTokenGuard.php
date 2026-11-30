@@ -7,6 +7,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\DB;
 use Laravel\Passport\AccessToken;
 use Laravel\Passport\Guards\TokenGuard;
+use Laravel\Passport\Passport;
 
 /**
  * Pre-upgrade PAT compat shim for the Passport v12 -> v13 UUID migration.
@@ -21,7 +22,13 @@ class CompatTokenGuard extends TokenGuard
         }
 
         $clientId = $psr->getAttribute('oauth_client_id');
-        $client = $this->clients->findActive($clientId);
+        // ClientRepository::find wraps the lookup in once(), which
+        // caches by call-site, not by argument. Within a single
+        // request, that returns the first-seen client regardless of
+        // the id. Hit the model directly here so the fallback below
+        // actually fires when the aud is stale.
+        $client = Passport::client()->newQuery()->find($clientId);
+        $client = ($client && ! $client->revoked) ? $client : null;
 
         if ($client === null) {
             $jti = $psr->getAttribute('oauth_access_token_id');
@@ -31,7 +38,12 @@ class CompatTokenGuard extends TokenGuard
                 ->value('client_id');
 
             if ($resolvedClientId !== null) {
-                $client = $this->clients->findActive($resolvedClientId);
+                $client = Passport::client()->newQuery()->find($resolvedClientId);
+                $client = ($client && ! $client->revoked) ? $client : null;
+                // Rewrite the client id on the PSR request so the
+                // AccessToken built below carries the resolved id,
+                // not the stale pre-migration one from `aud`.
+                $psr = $psr->withAttribute('oauth_client_id', $resolvedClientId);
             }
         }
 

@@ -8,7 +8,6 @@ use App\Models\Asset;
 use App\Models\Company;
 use App\Models\Location;
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
@@ -31,7 +30,7 @@ class DashboardWidgetVisibilityTest extends TestCase
     {
         Company::factory()->count(2)->create();
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $this->getJson(route('api.dashboard.companies'))->assertOk();
     }
@@ -40,14 +39,14 @@ class DashboardWidgetVisibilityTest extends TestCase
     {
         Location::factory()->count(2)->create();
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $this->getJson(route('api.dashboard.locations'))->assertOk();
     }
 
     public function test_scoped_viewer_can_reach_categories_widget(): void
     {
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $this->getJson(route('api.dashboard.categories'))->assertOk();
     }
@@ -59,7 +58,7 @@ class DashboardWidgetVisibilityTest extends TestCase
         // per-domain indexes, whose query surface exposes far more
         // than the widget renders. Regression guard for the widen
         // that used to live on these endpoints.
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $this->getJson(route('api.companies.index'))->assertForbidden();
         $this->getJson(route('api.locations.index'))->assertForbidden();
@@ -72,7 +71,7 @@ class DashboardWidgetVisibilityTest extends TestCase
         // A base user without any view grants still fails
         // canViewUsersAndCheckoutables and gets 403 on each widget
         // endpoint. Keeps the coarse gate meaningful.
-        Passport::actingAs(User::factory()->create());
+        $this->actingAsForApi(User::factory()->create());
 
         $this->getJson(route('api.dashboard.companies'))->assertForbidden();
         $this->getJson(route('api.dashboard.locations'))->assertForbidden();
@@ -101,7 +100,7 @@ class DashboardWidgetVisibilityTest extends TestCase
             'note' => 'FULL_ACCESSORY_ROW',
         ]);
 
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $response = $this->getJson(route('api.activity.index'))->assertOk();
         $body = $response->getContent();

@@ -62,11 +62,14 @@ class UpdateUserTool extends Tool
         }
 
         // Gate auth-field edits BEFORE building input, so an attempt to
-        // change username/email/password/activated without permission
-        // fails cleanly rather than silently dropping the fields.
+        // change any User::GATED_AUTH_FIELDS without permission fails
+        // cleanly rather than silently dropping (or worse, persisting)
+        // the field. Keep the MCP-side aliases that map to gated keys
+        // (new_username -> username, new_email -> email) in sync.
         $canEditAuthFields = Gate::allows('canEditAuthFields', $user);
-        $wantsAuthEdit = $request->filled('new_username') || $request->filled('new_email')
-            || $request->filled('password') || $request->has('activated');
+        $gatedAliases = ['new_username', 'new_email'];
+        $wantsAuthEdit = count(array_intersect(User::GATED_AUTH_FIELDS, array_keys($request->all()))) > 0
+            || collect($gatedAliases)->contains(fn ($alias) => $request->filled($alias));
 
         if ($wantsAuthEdit && ! $canEditAuthFields) {
             return Response::make(Response::error(trans('mcp.cannot_edit_auth_fields')));

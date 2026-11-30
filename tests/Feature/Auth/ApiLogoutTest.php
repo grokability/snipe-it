@@ -27,11 +27,11 @@ class ApiLogoutTest extends TestCase
         DB::table('oauth_clients')->insert([
             'id' => $clientId,
             'user_id' => null,
-            'name' => 'Test OAuth Client',
+            'name' => 'Test Personal Access Client',
             'secret' => 'secret',
             'redirect' => 'http://localhost/callback',
-            'personal_access_client' => 0,
-            'password_client' => 1,
+            'personal_access_client' => 1,
+            'password_client' => 0,
             'revoked' => 0,
             'created_at' => now(),
             'updated_at' => now(),
@@ -65,17 +65,18 @@ class ApiLogoutTest extends TestCase
         ]);
     }
 
-    private function actAsUserWithAccessToken(User $user, string $accessTokenId): void
+    private function actAsUserWithAccessToken(User $user, string $accessTokenId, string $clientId): void
     {
         // Passport::actingAs stubs a fresh (unsaved) AccessToken onto
         // the user, which would leave token()->id null in the
         // controller. Build an AccessToken pointing at the seeded row
         // so revocation targets an actual DB record (AccessToken::__get
         // resolves properties through the underlying Token model).
-        Passport::actingAs($user);
+        $this->actingAsForApi($user);
         auth('api')->user()->withAccessToken(new AccessToken([
             'oauth_access_token_id' => $accessTokenId,
             'oauth_user_id' => $user->getAuthIdentifier(),
+            'oauth_client_id' => $clientId,
             'oauth_scopes' => [],
         ]));
     }
@@ -86,7 +87,7 @@ class ApiLogoutTest extends TestCase
         $clientId = $this->seedOAuthClient();
         $this->seedAccessToken('logout-token-1', $user, $clientId);
 
-        $this->actAsUserWithAccessToken($user, 'logout-token-1');
+        $this->actAsUserWithAccessToken($user, 'logout-token-1', $clientId);
 
         $this->postJson(route('api.logout'))->assertNoContent();
 
@@ -103,7 +104,7 @@ class ApiLogoutTest extends TestCase
         $this->seedAccessToken('logout-token-2', $user, $clientId);
         $this->seedRefreshToken('logout-refresh-2', 'logout-token-2');
 
-        $this->actAsUserWithAccessToken($user, 'logout-token-2');
+        $this->actAsUserWithAccessToken($user, 'logout-token-2', $clientId);
 
         $this->postJson(route('api.logout'))->assertNoContent();
 
@@ -122,7 +123,7 @@ class ApiLogoutTest extends TestCase
         $this->seedAccessToken('current-session-token', $user, $clientId);
         $this->seedAccessToken('other-device-token', $user, $clientId);
 
-        $this->actAsUserWithAccessToken($user, 'current-session-token');
+        $this->actAsUserWithAccessToken($user, 'current-session-token', $clientId);
 
         $this->postJson(route('api.logout'))->assertNoContent();
 
