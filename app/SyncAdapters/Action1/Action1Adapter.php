@@ -134,8 +134,8 @@ class Action1Adapter extends SyncAdapter
     public function presetExtraFields(): array
     {
         return [
-            'action1_status' => ['label_key' => 'admin/settings/sync_adapters.action1_extra_status'],
-            'action1_reboot_required' => ['label_key' => 'admin/settings/sync_adapters.action1_extra_reboot_required'],
+            'action1_status' => ['label_key' => 'admin/settings/sync_adapters.extra_status'],
+            'action1_reboot_required' => ['label_key' => 'admin/settings/sync_adapters.extra_reboot_required'],
             'action1_comment' => ['label_key' => 'admin/settings/sync_adapters.action1_extra_comment'],
         ];
     }

@@ -83,15 +83,15 @@ class OneViewAdapter extends SyncAdapter
             'oneview_ilo_firmware' => ['label_key' => 'admin/settings/sync_adapters.oneview_extra_ilo_firmware'],
             'oneview_rom_version' => ['label_key' => 'admin/settings/sync_adapters.oneview_extra_rom_version'],
             'oneview_power_state' => ['label_key' => 'admin/settings/sync_adapters.oneview_extra_power_state'],
-            'oneview_status' => ['label_key' => 'admin/settings/sync_adapters.oneview_extra_status'],
+            'oneview_status' => ['label_key' => 'admin/settings/sync_adapters.extra_status'],
             'oneview_state' => ['label_key' => 'admin/settings/sync_adapters.oneview_extra_state'],
-            'oneview_cpu_type' => ['label_key' => 'admin/settings/sync_adapters.oneview_extra_cpu_type'],
+            'oneview_cpu_type' => ['label_key' => 'admin/settings/sync_adapters.extra_cpu_type'],
             'oneview_cpu_count' => ['label_key' => 'admin/settings/sync_adapters.oneview_extra_cpu_count'],
             'oneview_cpu_cores' => ['label_key' => 'admin/settings/sync_adapters.oneview_extra_cpu_cores'],
             'oneview_cpu_speed_mhz' => ['label_key' => 'admin/settings/sync_adapters.oneview_extra_cpu_speed_mhz'],
             'oneview_memory_mb' => ['label_key' => 'admin/settings/sync_adapters.oneview_extra_memory_mb'],
             'oneview_form_factor' => ['label_key' => 'admin/settings/sync_adapters.oneview_extra_form_factor'],
-            'oneview_uuid' => ['label_key' => 'admin/settings/sync_adapters.oneview_extra_uuid'],
+            'oneview_uuid' => ['label_key' => 'admin/settings/sync_adapters.extra_uuid'],
         ];
     }
 
@@ -162,13 +162,13 @@ class OneViewAdapter extends SyncAdapter
     private static function buildAssetName(?string $shortModel, ?string $serial, string $uuid): string
     {
         if ($shortModel !== null && $serial !== null) {
-            return $shortModel . ' ' . $serial;
+            return $shortModel.' '.$serial;
         }
         if ($serial !== null) {
             return $serial;
         }
         if ($shortModel !== null) {
-            return $shortModel . ' ' . $uuid;
+            return $shortModel.' '.$uuid;
         }
 
         return $uuid;
@@ -189,13 +189,13 @@ class OneViewAdapter extends SyncAdapter
      */
     private static function firstEthernetMac($deviceSlots): ?string
     {
-        if (!is_array($deviceSlots)) {
+        if (! is_array($deviceSlots)) {
             return null;
         }
 
         foreach ($deviceSlots as $slot) {
             $ports = Arr::get($slot, 'physicalPorts');
-            if (!is_array($ports)) {
+            if (! is_array($ports)) {
                 continue;
             }
             foreach ($ports as $port) {
@@ -203,7 +203,7 @@ class OneViewAdapter extends SyncAdapter
                     continue;
                 }
                 $mac = Arr::get($port, 'mac');
-                if (!is_string($mac) || $mac === '' || $mac === '00:00:00:00:00:00') {
+                if (! is_string($mac) || $mac === '' || $mac === '00:00:00:00:00:00') {
                     continue;
                 }
 
@@ -249,7 +249,7 @@ class OneViewAdapter extends SyncAdapter
 
     private static function nullIfEmpty(mixed $value): ?string
     {
-        if (!is_string($value) && !is_numeric($value)) {
+        if (! is_string($value) && ! is_numeric($value)) {
             return null;
         }
         $str = (string) $value;
@@ -269,7 +269,7 @@ class OneViewAdapter extends SyncAdapter
         if ($value === null || $value === '') {
             return null;
         }
-        if (!is_numeric($value)) {
+        if (! is_numeric($value)) {
             return null;
         }
         $int = (int) $value;
@@ -286,7 +286,7 @@ class OneViewAdapter extends SyncAdapter
             return Carbon::parse($value);
         } catch (\Throwable $e) {
             Log::channel('sync-adapters')->warning(
-                'oneview: skipped unparseable modified timestamp (' . var_export($value, true) . '): ' . $e->getMessage()
+                'oneview: skipped unparseable modified timestamp ('.var_export($value, true).'): '.$e->getMessage()
             );
 
             return null;

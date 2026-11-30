@@ -70,9 +70,9 @@ class NetBoxAdapter extends PushableSyncAdapter
         return [
             'netbox_device_id' => ['label_key' => 'admin/settings/sync_adapters.netbox_extra_device_id'],
             'netbox_url' => ['label_key' => 'admin/settings/sync_adapters.netbox_extra_url'],
-            'netbox_role' => ['label_key' => 'admin/settings/sync_adapters.netbox_extra_role'],
+            'netbox_role' => ['label_key' => 'admin/settings/sync_adapters.extra_role'],
             'netbox_platform' => ['label_key' => 'admin/settings/sync_adapters.netbox_extra_platform'],
-            'netbox_status' => ['label_key' => 'admin/settings/sync_adapters.netbox_extra_status'],
+            'netbox_status' => ['label_key' => 'admin/settings/sync_adapters.extra_status'],
             'netbox_rack' => ['label_key' => 'admin/settings/sync_adapters.netbox_extra_rack'],
             'netbox_site' => ['label_key' => 'admin/settings/sync_adapters.netbox_extra_site'],
         ];
