@@ -1804,19 +1804,22 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
             ->whereBetween('asset_eol_date', [$now, $end])
             ->get();
 
-        $assets_with_warranties = self::query()
+        // Chunk the assets rather than loading every row into memory at once.
+        $expired_warranties = collect();
+        self::query()
             ->where('archived', '=', '0')
             ->NotArchived()
             ->whereNull('deleted_at')
             ->whereNotNull('purchase_date')
             ->whereNotNull('warranty_months')
-            ->get();
-
-        $expired_warranties = $assets_with_warranties->filter(function ($asset) use ($now, $end) {
-            $expiration_window = Carbon::parse($asset->purchase_date)->addMonthsNoOverflow((int) $asset->warranty_months);
-
-            return $expiration_window->betweenIncluded($now, $end);
-        });
+            ->chunkById(500, function ($chunk) use ($expired_warranties, $now, $end) {
+                foreach ($chunk as $asset) {
+                    $expiration = Carbon::parse($asset->purchase_date)->addMonthsNoOverflow((int) $asset->warranty_months);
+                    if ($expiration->betweenIncluded($now, $end)) {
+                        $expired_warranties->push($asset);
+                    }
+                }
+            });
 
         return $expired_assets->concat($expired_warranties)
             ->unique('id')
