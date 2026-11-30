@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
+use Laravel\Passport\TransientToken;
 use Tests\TestCase;
 
 /**
@@ -75,6 +76,20 @@ class RejectMcpOnlyTokensOnRestApiTest extends TestCase
         $this->getJson(route('api.users.me'))
             ->assertForbidden()
             ->assertJsonPath('status', 'error');
+    }
+
+    public function test_session_bound_transient_token_is_allowed(): void
+    {
+        // A web-authenticated user calling /api/v1/* via the
+        // `snipeit_passport_token` cookie attaches a TransientToken
+        // on the user, which implements ScopeAuthorizable but carries
+        // empty scopes and no client. The middleware must not treat
+        // that shape as an unauthorized OAuth-flow token.
+        $user = User::factory()->superuser()->create();
+        $this->actingAs($user, 'api');
+        auth('api')->user()->withAccessToken(new TransientToken);
+
+        $this->getJson(route('api.users.me'))->assertOk();
     }
 
     private function seedOauthClient(bool $personalAccess): Client

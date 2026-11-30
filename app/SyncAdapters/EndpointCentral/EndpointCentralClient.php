@@ -26,12 +26,11 @@ use Illuminate\Support\Facades\Http;
  *   On-prem (self-hosted): the admin generates an API Key /
  *   AuthToken in the Admin -> Integrations area of the on-prem
  *   console and pastes it into Snipe-IT. We send it as a
- *   `Authorization: Zoho-authtoken {token}` header, which is the
- *   historical ME header shape still used by current on-prem
- *   releases per the vendor docs. FIXME: this needs confirmation
- *   against a modern on-prem tenant since the ME docs on the auth
- *   shape have some gaps in public cloud docs. Admins seeing 401 should
- *   file an issue so we can switch to Bearer / Basic as needed.
+ *   `Authorization: Zoho-authtoken {token}` header, and the on-prem
+ *   console requires the vendor-namespaced media type
+ *   `application/somComputersInfo.v1+json` on Accept + Content-Type
+ *   rather than plain application/json. Confirmed against Endpoint
+ *   Central 11.5.x via issue #20174.
  *
  * ME API reference: https://www.manageengine.com/products/desktop-central/help/api/cloud/api-index.html
  */
@@ -192,10 +191,13 @@ class EndpointCentralClient
                 'Authorization' => 'Zoho-oauthtoken '.$this->bearer(),
             ]);
         } else {
-            // On-prem AuthToken header per ME's historical scheme.
-            // FIXME: confirm against a modern on-prem tenant.
+            // On-prem console wants the vendor-namespaced media type on
+            // both headers, not plain application/json, plus the
+            // AuthToken auth scheme.
             $request = $request->withHeaders([
                 'Authorization' => 'Zoho-authtoken '.$this->authToken,
+                'Accept' => 'application/somComputersInfo.v1+json',
+                'Content-Type' => 'application/somComputersInfo.v1+json',
             ]);
         }
 

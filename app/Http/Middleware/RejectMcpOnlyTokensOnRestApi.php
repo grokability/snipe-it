@@ -8,6 +8,7 @@ use Laravel\Passport\AccessToken;
 use Laravel\Passport\Contracts\ScopeAuthorizable;
 use Laravel\Passport\Passport;
 use Laravel\Passport\Token;
+use Laravel\Passport\TransientToken;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -41,8 +42,17 @@ class RejectMcpOnlyTokensOnRestApi
         // shared ScopeAuthorizable contract so we're not tied to either.
         $token = $user->token();
         if (! $token instanceof ScopeAuthorizable) {
-            // Not a Passport-issued token (session cookie, OIDC bearer,
-            // etc.). Nothing to scope-check here.
+            // Not a Passport-issued token (OIDC bearer, etc.).
+            // Nothing to scope-check here.
+            return $next($request);
+        }
+
+        if ($token instanceof TransientToken) {
+            // Session-bound token from the `snipeit_passport_token`
+            // cookie. The caller is a web-authenticated user and the
+            // controller-level permission checks already authorize the
+            // request. This middleware exists to keep OAuth-flow tokens
+            // off the REST API, not to second-guess session calls.
             return $next($request);
         }
 
