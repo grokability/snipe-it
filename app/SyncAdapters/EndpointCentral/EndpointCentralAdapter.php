@@ -29,8 +29,9 @@ use Illuminate\Support\Facades\Log;
  *
  *   On-prem: admin issues an API Key / AuthToken from Admin ->
  *   Integrations in the on-prem console and pastes it in. Snipe-IT
- *   sends it as a Zoho-authtoken header per ME's historical scheme.
- *   FIXME: unverified against a modern on-prem tenant.
+ *   sends it as a Zoho-authtoken header and uses the vendor-namespaced
+ *   `application/somComputersInfo.v1+json` media type on Accept +
+ *   Content-Type. Confirmed against Endpoint Central 11.5.x via #20174.
  *
  * Serial resolution: the list endpoint omits hardware serial. An
  * opt-in setting enables a per-device detail fetch at pull time

@@ -154,7 +154,9 @@ class EndpointCentralAdapterTest extends TestCase
 
         Http::assertNotSent(fn ($request) => str_contains($request->url(), 'accounts.zoho'));
         Http::assertSent(function ($request) {
-            return $request->hasHeader('Authorization', 'Zoho-authtoken fake-onprem-token');
+            return $request->hasHeader('Authorization', 'Zoho-authtoken fake-onprem-token')
+                && $request->hasHeader('Accept', 'application/somComputersInfo.v1+json')
+                && $request->hasHeader('Content-Type', 'application/somComputersInfo.v1+json');
         });
     }
 
