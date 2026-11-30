@@ -3613,7 +3613,7 @@
         }
 
         var esc = function (v) {
-            return $('<div/>').text(v == null ? '' : v).html();
+            return $('<div/>').text(v == null ? '' : v).html().replace(/"/g, '&quot;');
         };
 
         if (value.length === 1) {
