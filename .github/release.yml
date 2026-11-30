@@ -25,6 +25,9 @@ changelog:
     - title: ⚠️ Breaking Changes
       labels:
         - breaking-change
+    - title: 🏎💨️ Speed and Performance
+      labels:
+        - performance
     - title: 💖 UX/UI Improvements
       labels:
         - ux-ui

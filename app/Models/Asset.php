@@ -1804,7 +1804,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
             ->whereBetween('asset_eol_date', [$now, $end])
             ->get();
 
-        // Chunk the assets rather than loading every row into memory at once. 
+        // Chunk the assets rather than loading every row into memory at once.
         $expired_warranties = collect();
         self::query()
             ->where('archived', '=', '0')
