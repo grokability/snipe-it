@@ -149,4 +149,22 @@ class McpDynamicClientRegistrationTest extends TestCase
 
         $this->assertSame(implode(' ', McpScope::values()), $response->json('scope'));
     }
+
+    public function test_dcr_endpoint_is_rate_limited_per_ip(): void
+    {
+        // DCR is unauth by spec, so the per-IP throttle is the only
+        // brake against a registration flood. Under the limit succeeds,
+        // the first request past it returns 429.
+        for ($i = 0; $i < 10; $i++) {
+            $this->postJson('/oauth/register', [
+                'client_name' => "Burst {$i}",
+                'redirect_uris' => ['http://127.0.0.1:5050/cb'],
+            ])->assertCreated();
+        }
+
+        $this->postJson('/oauth/register', [
+            'client_name' => 'One Too Many',
+            'redirect_uris' => ['http://127.0.0.1:5050/cb'],
+        ])->assertStatus(429);
+    }
 }

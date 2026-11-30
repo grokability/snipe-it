@@ -863,6 +863,9 @@ class UsersController extends Controller
      */
     public function sendPasswordReset($id)
     {
+        // `view` is deliberate. Sending a reset link does not mutate
+        // the user record, the target must click their own link to
+        // actually reset.
         $this->authorize('view', User::class);
 
         $user = User::find($id);

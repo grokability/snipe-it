@@ -78,7 +78,12 @@ Mcp::oauthRoutes();
 // but sets status=pending for off-allow-list redirect URIs instead of
 // rejecting them outright, so admins can approve third-party mobile
 // apps + hosted MCP clients from the admin UI.
+//
+// DCR is spec'd to be unauthenticated (RFC 7591), so per-IP throttle
+// is the only brake against a registration flood. Legit integrations
+// register once per install.
 Route::post('/oauth/register', McpOAuthRegisterController::class)
+    ->middleware('throttle:10,1')
     ->name('mcp.oauth.register');
 
 Route::get('/.well-known/oauth-authorization-server', fn () => response()->json($authServerMetadata()))

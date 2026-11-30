@@ -96,7 +96,10 @@ class BulkUsersController extends Controller
                     return redirect()->back()->with('error', trans('general.not_enough_users_selected', ['count' => 2]));
                 }
 
-                // bulk password reset, just do the thing
+                // bulk password reset, just do the thing. The class-level
+                // `view` gate above is deliberate for this branch: sending
+                // a reset link does not mutate the user record, the target
+                // must click their own link to actually reset.
             } elseif ($request->input('bulk_actions') == 'bulkpasswordreset') {
                 foreach ($users as $user) {
                     if (($user->activated == '1') && ($user->email != '') && ($user->ldap_import != '1')) {
@@ -503,7 +506,7 @@ class BulkUsersController extends Controller
         $scopedAcceptanceIds = CheckoutAcceptance::pending()
             ->whereIn('assigned_to_id', $user_raw_array)
             ->get(['id', 'checkoutable_type', 'checkoutable_id'])
-            ->filter(fn($acceptance) => match ($acceptance->checkoutable_type) {
+            ->filter(fn ($acceptance) => match ($acceptance->checkoutable_type) {
                 Asset::class => $assets->pluck('id')->contains($acceptance->checkoutable_id),
                 Accessory::class => $scopedAccessoryUserRows->pluck('accessory_id')->contains($acceptance->checkoutable_id),
                 LicenseSeat::class => $scopedLicenseSeats->pluck('id')->contains($acceptance->checkoutable_id),
@@ -667,13 +670,13 @@ class BulkUsersController extends Controller
                 DB::table('company_user')
                     ->where('user_id', $user_to_merge->id)
                     ->pluck('company_id')
-                    ->map(fn($id) => (int) $id)
+                    ->map(fn ($id) => (int) $id)
                     ->all()
             );
             if (! empty($mergedCompanyIds)) {
                 $now = now();
                 DB::table('company_user')->insertOrIgnore(
-                    array_map(fn($companyId) => [
+                    array_map(fn ($companyId) => [
                         'company_id' => $companyId,
                         'user_id' => $merge_into_user->id,
                         'created_at' => $now,

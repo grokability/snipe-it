@@ -23,7 +23,7 @@ class DeleteMaintenanceTool extends Tool
 
     public function handle(Request $request): ResponseFactory
     {
-        if ($denied = $this->scopeDenied(McpScope::Write)) {
+        if ($denied = $this->scopeDenied(McpScope::Delete)) {
             return $denied;
         }
 

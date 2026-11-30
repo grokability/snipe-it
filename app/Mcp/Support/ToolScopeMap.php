@@ -92,8 +92,6 @@ class ToolScopeMap
         Tools\UpdateMaintenanceTool::class => McpScope::Write,
         Tools\UpdateMaintenanceTypeTool::class => McpScope::Write,
         Tools\CompleteMaintenanceTool::class => McpScope::Write,
-        Tools\DeleteMaintenanceTool::class => McpScope::Write,
-        Tools\DeleteMaintenanceTypeTool::class => McpScope::Write,
         Tools\CreateManufacturerTool::class => McpScope::Write,
         Tools\CreateStatusLabelTool::class => McpScope::Write,
         Tools\CreateSupplierTool::class => McpScope::Write,

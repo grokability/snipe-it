@@ -102,7 +102,13 @@ class ProfileController extends Controller
                 ];
 
                 foreach ($showable_fields as $showable_field_name) {
-                    $show_field['custom_fields.'.$showable_field_name] = $checkoutRequest->itemRequested()->{$showable_field_name};
+                    // Escape at the source. The /account/requested table
+                    // declares these columns without a bs-table formatter,
+                    // so cell values render as HTML. Sibling surfaces that
+                    // show custom fields go through CustomFieldValuesTransformer,
+                    // which already e()s each value. This payload bypasses that path.
+                    $raw = $checkoutRequest->itemRequested()->{$showable_field_name};
+                    $show_field['custom_fields.'.$showable_field_name] = is_string($raw) ? e($raw) : $raw;
                 }
 
                 // Merge the plain asset data and the custom fields data
