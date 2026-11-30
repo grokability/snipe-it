@@ -120,6 +120,29 @@ class TransferUserItemsBehaviorTest extends TestCase
         $this->assertSame($source->id, $seat->assigned_to);
     }
 
+    public function test_transfer_moves_license_seats_on_asset_to_target(): void
+    {
+        $source = User::factory()->create();
+        $target = User::factory()->create();
+        $asset = Asset::factory()->create([
+            'assigned_to' => $source->id,
+            'assigned_type' => User::class,
+        ]);
+        $seat = LicenseSeat::factory()->assignedToAsset($asset)->assignedToUser($source)->create();
+
+        $this->actingAs($this->transferActor())
+            ->post(route('users.transfer.store', $source), [
+                'target_user_id' => $target->id,
+                'asset_ids' => [$asset->id],
+                'note' => 'employee offboarding',
+            ])
+            ->assertRedirect(route('users.show', $target));
+
+        $seat->refresh();
+        $this->assertSame($asset->id, $seat->asset_id);
+        $this->assertSame($target->id, $seat->assigned_to);
+    }
+
     public function test_transfer_leaves_unselected_items_alone(): void
     {
         $source = User::factory()->create();

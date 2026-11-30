@@ -124,6 +124,9 @@ class UserItemTransferController extends Controller
 
             $this->checkInAsset($asset, $source, $note);
             $asset->checkOut($target, auth()->user(), date('Y-m-d H:i:s'), null, $note, $asset->name);
+            $asset->licenseseats->each(function (LicenseSeat $seat) use ($target) {
+                $seat->update(['assigned_to' => $target->id]);
+            });
             $count++;
         }
 
