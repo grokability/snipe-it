@@ -25,18 +25,6 @@ parameters:
 			path: app/Actions/CheckoutRequests/CreateCheckoutRequestAction.php
 
 		-
-			message: '#^Access to an undefined property League\\OAuth2\\Server\\Entities\\ClientEntityInterface\:\:\$provider\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Auth/Passport/BridgeUserRepository.php
-
-		-
-			message: '#^Cannot call method getAuthIdentifier\(\) on class\-string\|object\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Auth/Passport/BridgeUserRepository.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$asset_tag\.$#'
 			identifier: property.notFound
 			count: 7
@@ -1635,25 +1623,25 @@ parameters:
 		-
 			message: '#^Method App\\Http\\Controllers\\Kits\\PredefinedKitsController\:\:detachAccessory\(\) should return Illuminate\\Contracts\\View\\View but returns Illuminate\\Http\\RedirectResponse\.$#'
 			identifier: return.type
-			count: 2
+			count: 3
 			path: app/Http/Controllers/Kits/PredefinedKitsController.php
 
 		-
 			message: '#^Method App\\Http\\Controllers\\Kits\\PredefinedKitsController\:\:detachConsumable\(\) should return Illuminate\\Contracts\\View\\View but returns Illuminate\\Http\\RedirectResponse\.$#'
 			identifier: return.type
-			count: 2
+			count: 3
 			path: app/Http/Controllers/Kits/PredefinedKitsController.php
 
 		-
 			message: '#^Method App\\Http\\Controllers\\Kits\\PredefinedKitsController\:\:detachLicense\(\) should return Illuminate\\Contracts\\View\\View but returns Illuminate\\Http\\RedirectResponse\.$#'
 			identifier: return.type
-			count: 2
+			count: 3
 			path: app/Http/Controllers/Kits/PredefinedKitsController.php
 
 		-
 			message: '#^Method App\\Http\\Controllers\\Kits\\PredefinedKitsController\:\:detachModel\(\) should return Illuminate\\Contracts\\View\\View but returns Illuminate\\Http\\RedirectResponse\.$#'
 			identifier: return.type
-			count: 2
+			count: 3
 			path: app/Http/Controllers/Kits/PredefinedKitsController.php
 
 		-
@@ -2915,12 +2903,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Livewire/Importer.php
-
-		-
-			message: '#^Access to an undefined property Laravel\\Passport\\Client\:\:\$created_by\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Livewire/OauthClients.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\Asset\:\:\$eula\.$#'
