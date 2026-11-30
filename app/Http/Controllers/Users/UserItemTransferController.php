@@ -122,8 +122,20 @@ class UserItemTransferController extends Controller
                 continue;
             }
 
+            $seatsMovable = $asset->licenseseats->every(fn (LicenseSeat $seat) => ! $seat->unreassignable_seat
+                && $seat->license?->reassignable
+                && $seat->license->canCheckoutTo($target));
+            if (! $seatsMovable) {
+                $skipped[] = 'asset:'.$assetId;
+
+                continue;
+            }
+
             $this->checkInAsset($asset, $source, $note);
             $asset->checkOut($target, auth()->user(), date('Y-m-d H:i:s'), null, $note, $asset->name);
+            $asset->licenseseats->each(function (LicenseSeat $seat) use ($target) {
+                $seat->update(['assigned_to' => $target->id]);
+            });
             $count++;
         }
 
