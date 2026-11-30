@@ -94,6 +94,39 @@ class TransferAssetsToolTest extends TestCase
         $this->assertSame($from->id, $seat->fresh()->assigned_to);
     }
 
+    public function test_execute_skips_asset_when_target_cannot_hold_attached_license_under_fmcs()
+    {
+        // License is scoped to companyB. Target is in companyA only, so
+        // $seat->license->canCheckoutTo($target) is false and the whole
+        // asset should be skipped with a specific failure message.
+        $this->settings->enableMultipleFullCompanySupport();
+        [$companyA, $companyB] = Company::factory()->count(2)->create();
+
+        $from = User::factory()->forCompany($companyA->id)->create(['username' => 'leaver']);
+        $to = User::factory()->forCompany($companyA->id)->create(['username' => 'receiver']);
+        // Asset stays global so asset->canCheckoutTo($to) passes and the
+        // seat-level canCheckoutTo guard is the one we're pinning.
+        $asset = Asset::factory()->assignedToUser($from)->create();
+        $license = License::factory()->for($companyB, 'company')->create(['reassignable' => true, 'name' => 'Acme Pro']);
+        $seat = LicenseSeat::factory()->assignedToAsset($asset)->assignedToUser($from)->create([
+            'license_id' => $license->id,
+        ]);
+
+        $response = $this->handle([
+            'from_username' => 'leaver',
+            'to_username' => 'receiver',
+            'dry_run' => false,
+            'checkin_non_reassignable_seats' => false,
+        ]);
+
+        $this->assertSame($from->id, $asset->fresh()->assigned_to);
+        $this->assertSame($from->id, $seat->fresh()->assigned_to);
+
+        $content = $response->getStructuredContent();
+        $this->assertNotEmpty($content['failures']);
+        $this->assertStringContainsString('Acme Pro', implode(' ', $content['failures']));
+    }
+
     public function test_execute_moves_license_seats()
     {
         $from = User::factory()->create(['username' => 'leaver']);
@@ -328,8 +361,9 @@ class TransferAssetsToolTest extends TestCase
 
         $response = $this->handle(['from_username' => 'leaver', 'to_username' => 'receiver', 'dry_run' => false]);
 
-        $this->assertTrue($response->responses()->first()->isError());
         $this->assertSame($from->id, (int) $checkout->fresh()->assigned_to);
+        $this->assertNotEmpty($response->getStructuredContent()['failures']);
+        $this->assertStringContainsString('permission denied', implode(' ', $response->getStructuredContent()['failures']));
     }
 
     public function test_checkout_only_actor_cannot_transfer_license_seat(): void
@@ -350,8 +384,9 @@ class TransferAssetsToolTest extends TestCase
 
         $response = $this->handle(['from_username' => 'leaver', 'to_username' => 'receiver', 'dry_run' => false]);
 
-        $this->assertTrue($response->responses()->first()->isError());
         $this->assertSame($from->id, (int) $seat->fresh()->assigned_to);
+        $this->assertNotEmpty($response->getStructuredContent()['failures']);
+        $this->assertStringContainsString('permission denied', implode(' ', $response->getStructuredContent()['failures']));
     }
 
     public function test_accessory_transfer_fires_checkin_and_checkout_events(): void

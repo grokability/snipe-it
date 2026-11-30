@@ -75,8 +75,8 @@ class LevelioAdapter extends PushableSyncAdapter
         return [
             ...$this->appleDbExtraFieldsDeclaration(),
             'levelio_online' => ['label_key' => 'admin/settings/sync_adapters.levelio_extra_online', 'type' => 'boolean'],
-            'levelio_role' => ['label_key' => 'admin/settings/sync_adapters.levelio_extra_role'],
-            'levelio_tags' => ['label_key' => 'admin/settings/sync_adapters.levelio_extra_tags'],
+            'levelio_role' => ['label_key' => 'admin/settings/sync_adapters.extra_role'],
+            'levelio_tags' => ['label_key' => 'admin/settings/sync_adapters.extra_tags'],
             'levelio_security_score' => ['label_key' => 'admin/settings/sync_adapters.levelio_extra_security_score'],
             'levelio_security_risk' => ['label_key' => 'admin/settings/sync_adapters.levelio_extra_security_risk'],
             'levelio_cpu_model' => ['label_key' => 'admin/settings/sync_adapters.levelio_extra_cpu_model'],

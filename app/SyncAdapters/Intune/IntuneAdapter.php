@@ -120,7 +120,7 @@ class IntuneAdapter extends PushableSyncAdapter
             'intune_enrolled_at' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_enrolled_at', 'type' => 'date'],
             'intune_management_agent' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_management_agent'],
             'intune_ownership' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_ownership'],
-            'intune_wifi_mac' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_wifi_mac'],
+            'intune_wifi_mac' => ['label_key' => 'admin/settings/sync_adapters.extra_wifi_mac'],
             'intune_total_storage_gb' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_total_storage_gb'],
             'intune_free_storage_gb' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_free_storage_gb'],
             'intune_is_encrypted' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_is_encrypted', 'type' => 'boolean'],
@@ -128,8 +128,8 @@ class IntuneAdapter extends PushableSyncAdapter
             'intune_is_supervised' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_is_supervised', 'type' => 'boolean'],
             'intune_azure_ad_device_id' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_azure_ad_device_id'],
             'intune_azure_ad_registered' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_azure_ad_registered', 'type' => 'boolean'],
-            'intune_imei' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_imei'],
-            'intune_meid' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_meid'],
+            'intune_imei' => ['label_key' => 'admin/settings/sync_adapters.extra_imei'],
+            'intune_meid' => ['label_key' => 'admin/settings/sync_adapters.extra_meid'],
             'intune_exchange_access_state' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_exchange_access_state'],
             // Additional v1.0 LIST-populated fields.
             'intune_user_display_name' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_user_display_name'],
@@ -153,7 +153,7 @@ class IntuneAdapter extends PushableSyncAdapter
             // Per-device enrichment fields. Populated only when the
             // "Fetch per-device details" opt-in is on - Graph's LIST
             // endpoint returns null for these regardless of $select.
-            'intune_ethernet_mac' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_ethernet_mac'],
+            'intune_ethernet_mac' => ['label_key' => 'admin/settings/sync_adapters.extra_ethernet_mac'],
             'intune_physical_memory_gb' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_physical_memory_gb'],
         ];
     }

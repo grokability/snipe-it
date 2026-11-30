@@ -27,7 +27,10 @@ changelog:
         - breaking-change
     - title: 💖 UX/UI Improvements
       labels:
-        - ux-ui  
+        - ux-ui
+    - title: 🌍️ Translations
+      labels:
+        - translations
     - title: 🖨️ Label Printing
       labels:
         - labels 
