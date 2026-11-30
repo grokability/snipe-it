@@ -129,6 +129,15 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton('ArieTimmerman\Laravel\SCIMServer\SCIMConfig', SnipeSCIMConfig::class); // this overrides the default SCIM configuration with our own
 
+        // Default StatefulGuard binding so any resolver outside
+        // Passport's contextual binding (RB-22490) still gets a
+        // guard instead of 500ing with something like:
+        // "Illuminate\Contracts\Container\BindingResolutionException:
+        // Target [Illuminate\Contracts\Auth\StatefulGuard] is not instantiable while building
+        // [00000000000001030000000000000000, App\Auth\Passport\AuthorizationController]".
+        $this->app->bind(\Illuminate\Contracts\Auth\StatefulGuard::class, function ($app) {
+            return $app['auth']->guard(config('passport.guard') ?: config('auth.defaults.guard'));
+        });
     }
 
     /**
