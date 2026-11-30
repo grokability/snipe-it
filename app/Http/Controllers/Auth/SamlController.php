@@ -106,13 +106,28 @@ class SamlController extends Controller
             session()->put('url.intended', $relayState);
         }
 
+        // Short-circuit empty payloads before handing off to the SAML
+        // library (onelogin/php-saml, the SAML2 package we use,
+        // not OneLogin IdP specifically). A POST to /saml/acs with no SAMLResponse
+        // (common from bots/scanners hitting the endpoint blind) ends up in
+        // DOMDocument::loadXML('').
+        if (empty($request->input('SAMLResponse'))) {
+            return redirect()->route('login')->with('error', trans('auth/message.signin.error'));
+        }
+
         $saml = $this->saml;
         $auth = $saml->getAuth();
         $saml_exception = false;
         try {
             $auth->processResponse();
-        } catch (\Exception $e) {
-            Log::warning('Exception caught in SAML login: '.$e->getMessage());
+        } catch (\Throwable $e) {
+            // Catch Throwable, not Exception. The SAML library
+            // (onelogin/php-saml, used against every IdP, not the
+            // OneLogin IdP specifically) sits on top of DOMDocument
+            // and other XML parsers whose PHP 8+ validation throws
+            // ValueError / TypeError, neither of which extends
+            // Exception.
+            Log::warning('Throwable caught in SAML login: ' . $e->getMessage());
             $saml_exception = true;
         }
         $errors = $auth->getErrors();
