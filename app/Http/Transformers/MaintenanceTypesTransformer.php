@@ -48,7 +48,7 @@ class MaintenanceTypesTransformer
                 // a live row could be "restored" back to itself).
                 // Match the ManufacturersTransformer / LocationsTransformer
                 // pattern: gate on trashed-and-permitted.
-                'restore' => $type->trashed() && Gate::allows('delete', $type),
+                'restore' => $type->trashed() && Gate::allows('restore', $type),
             ],
         ];
     }

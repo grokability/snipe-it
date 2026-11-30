@@ -128,7 +128,7 @@ class ConsumablesTransformer
             // Top-level so genericActionsFormatter renders the per-row
             // restore button on the Deleted index. The bulk_selectable
             // mirror below drives the bulk-actions dropdown.
-            'restore' => $isDeleted && Gate::allows('delete', $consumable),
+            'restore' => $isDeleted && Gate::allows('restore', $consumable),
             'request' => (bool) $consumable->requestable && ! $isDeleted && ! $userHasOpenRequest,
             'cancel' => (bool) $consumable->requestable && $userHasOpenRequest,
             'bulk_selectable' => [
@@ -138,7 +138,7 @@ class ConsumablesTransformer
                 'delete' => $canDelete && ! $isDeleted,
                 // Restore is only meaningful on the Deleted index.
                 // Delete-tier action (matches postRestore pattern).
-                'restore' => $isDeleted && Gate::allows('delete', $consumable),
+                'restore' => $isDeleted && Gate::allows('restore', $consumable),
             ],
         ];
         $array += $permissions_array;

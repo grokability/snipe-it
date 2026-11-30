@@ -349,7 +349,9 @@ class AccessoriesController extends Controller
             'purchase_date',
             'supplier_id',
         ]));
-        $accessory->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        if ($request->has('company_id')) {
+            $accessory->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        }
         $accessory = $request->handleImages($accessory);
 
         if (! $accessory->save()) {
@@ -429,9 +431,9 @@ class AccessoriesController extends Controller
      */
     public function restore($id): JsonResponse
     {
-        $this->authorize('delete', Accessory::class);
+        $this->authorize('restore', Accessory::class);
         $accessory = Accessory::withTrashed()->findOrFail($id);
-        $this->authorize('delete', $accessory);
+        $this->authorize('restore', $accessory);
 
         if ($accessory->deleted_at === null) {
             return response()->json(Helper::formatStandardApiResponse(
@@ -628,7 +630,7 @@ class AccessoriesController extends Controller
      */
     public function bulkRestore(Request $request): JsonResponse
     {
-        $this->authorize('delete', Accessory::class);
+        $this->authorize('restore', Accessory::class);
 
         $ids = (array) $request->input('ids', []);
         if ($ids === []) {
@@ -641,7 +643,7 @@ class AccessoriesController extends Controller
         $errors = [];
 
         foreach ($accessories as $accessory) {
-            if (! Gate::allows('delete', $accessory)) {
+            if (! Gate::allows('restore', $accessory)) {
                 $errors[] = trans('general.unauthorized');
 
                 continue;

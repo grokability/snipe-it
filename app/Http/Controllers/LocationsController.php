@@ -9,6 +9,8 @@ use App\Models\Accessory;
 use App\Models\Actionlog;
 use App\Models\Asset;
 use App\Models\Company;
+use App\Models\CompanyableChildScope;
+use App\Models\CompanyableScope;
 use App\Models\Component;
 use App\Models\Consumable;
 use App\Models\Location;
@@ -233,16 +235,20 @@ class LocationsController extends Controller
     {
         $this->authorize('delete', Location::class);
 
-        $location = Location::withCount('assignedAssets as assigned_assets_count')
-            ->withCount('assets as assets_count')
-            ->withCount('assignedAccessories as assigned_accessories_count')
-            ->withCount('accessories as accessories_count')
-            ->withCount('rtd_assets as rtd_assets_count')
-            ->withCount('children as children_count')
-            ->withCount('users as users_count')
-            ->withCount('consumables as consumables_count')
-            ->withCount('components as components_count')
-            ->find($locationId);
+        $withoutCompanyScope = static fn ($query) => $query->withoutGlobalScope(CompanyableScope::class);
+        $withoutCompanyChildScope = static fn ($query) => $query->withoutGlobalScope(CompanyableChildScope::class);
+
+        $location = Location::withCount([
+            'assignedAssets as assigned_assets_count' => $withoutCompanyScope,
+            'assets as assets_count' => $withoutCompanyScope,
+            'assignedAccessories as assigned_accessories_count' => $withoutCompanyChildScope,
+            'accessories as accessories_count' => $withoutCompanyScope,
+            'rtd_assets as rtd_assets_count' => $withoutCompanyScope,
+            'children as children_count' => $withoutCompanyScope,
+            'users as users_count' => $withoutCompanyScope,
+            'consumables as consumables_count' => $withoutCompanyScope,
+            'components as components_count' => $withoutCompanyScope,
+        ])->find($locationId);
 
         if (! $location) {
             return redirect()->to(route('locations.index'))->with('error', trans('admin/locations/message.does_not_exist'));

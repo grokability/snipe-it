@@ -80,6 +80,37 @@ class AdjustConsumableQuantityTest extends TestCase
             ->assertSessionHasErrors('note');
     }
 
+    public function test_blank_note_is_accepted_when_setting_does_not_require_notes()
+    {
+        // Admins can toggle require_adjust_quantity_notes off, which
+        // makes AdjustQuantityRequest declare the note field as
+        // nullable. The caller used to pass $request->input('note')
+        // (null in this case) straight into
+        // adjustQuantity(int $delta, string $note, ...), which
+        // 500'd with a TypeError. Rollbar 2026-11-30.
+        $this->settings->set(['require_adjust_quantity_notes' => 0]);
+
+        $actor = User::factory()->editConsumables()->create();
+        $consumable = Consumable::factory()->create(['qty' => 20]);
+
+        $this->actingAs($actor)
+            ->post(route('consumables.adjust-quantity', $consumable), [
+                'amount' => 5,
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(25, (int) $consumable->fresh()->qty);
+
+        $log = Actionlog::where('item_type', Consumable::class)
+            ->where('item_id', $consumable->id)
+            ->where('action_type', ActionType::QuantityAdjust->value)
+            ->latest('id')
+            ->first();
+
+        $this->assertNotNull($log);
+        $this->assertNull($log->note);
+    }
+
     public function test_uploaded_receipt_attaches_to_the_same_log_row_and_surfaces_in_files_tab()
     {
         Storage::fake();

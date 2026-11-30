@@ -1093,11 +1093,15 @@ class UsersController extends Controller
      */
     public function restore($userId): JsonResponse
     {
-        $this->authorize('delete', User::class);
+        $this->authorize('restore', User::class);
 
         if ($user = User::withTrashed()->find($userId)) {
 
-            $this->authorize('delete', $user);
+            $this->authorize('restore', $user);
+
+            if (! auth()->user()->can('canEditAuthFields', $user) || ! auth()->user()->can('editableOnDemo')) {
+                return response()->json(Helper::formatStandardApiResponse('error', null, trans('general.unauthorized')), 403);
+            }
 
             if ($user->deleted_at == '') {
                 return response()->json(Helper::formatStandardApiResponse('error', trans('general.not_deleted', ['item_type' => trans('general.user')])), 200);

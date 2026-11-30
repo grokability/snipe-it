@@ -278,7 +278,9 @@ class ComponentsController extends Controller
             'purchase_date',
             'supplier_id',
         ]));
-        $component->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        if ($request->has('company_id')) {
+            $component->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        }
         $component = $request->handleImages($component);
 
         if (! $component->save()) {
@@ -353,9 +355,9 @@ class ComponentsController extends Controller
      */
     public function restore($id): JsonResponse
     {
-        $this->authorize('delete', Component::class);
+        $this->authorize('restore', Component::class);
         $component = Component::withTrashed()->findOrFail($id);
-        $this->authorize('delete', $component);
+        $this->authorize('restore', $component);
 
         if ($component->deleted_at === null) {
             return response()->json(Helper::formatStandardApiResponse(
@@ -554,7 +556,7 @@ class ComponentsController extends Controller
      */
     public function bulkRestore(Request $request): JsonResponse
     {
-        $this->authorize('delete', Component::class);
+        $this->authorize('restore', Component::class);
 
         $ids = (array) $request->input('ids', []);
         if ($ids === []) {
@@ -567,7 +569,7 @@ class ComponentsController extends Controller
         $errors = [];
 
         foreach ($components as $component) {
-            if (! Gate::allows('delete', $component)) {
+            if (! Gate::allows('restore', $component)) {
                 $errors[] = trans('general.unauthorized');
 
                 continue;

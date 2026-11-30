@@ -11,6 +11,7 @@ use App\Http\Requests\StoreDepartmentRequest;
 use App\Http\Transformers\DepartmentsTransformer;
 use App\Http\Transformers\SelectlistTransformer;
 use App\Models\Company;
+use App\Models\CompanyableScope;
 use App\Models\Department;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -161,7 +162,9 @@ class DepartmentsController extends Controller
         $this->authorize('update', Department::class);
         $department = Department::findOrFail($id);
         $department->fill($request->all());
-        $department->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        if ($request->has('company_id')) {
+            $department->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        }
         $department = $request->handleImages($department);
 
         if ($department->save()) {
@@ -184,7 +187,7 @@ class DepartmentsController extends Controller
 
         $this->authorize('delete', $department);
 
-        if ($department->users->count() > 0) {
+        if ($department->users()->withoutGlobalScope(CompanyableScope::class)->count() > 0) {
             return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/departments/message.assoc_users')));
         }
 

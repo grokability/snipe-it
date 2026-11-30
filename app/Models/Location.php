@@ -223,15 +223,15 @@ class Location extends SnipeModel implements Importable
     {
         return Gate::allows('delete', $this)
             && ($this->deleted_at == '')
-            && (($this->assets_count ?? $this->assets()->count()) === 0)
-            && (($this->assigned_assets_count ?? $this->assignedAssets()->count()) === 0)
-            && (($this->accessories_count ?? $this->accessories()->count()) === 0)
-            && (($this->assigned_accessories_count ?? $this->assignedAccessories()->count()) === 0)
-            && (($this->children_count ?? $this->children()->count()) === 0)
-            && (($this->components_count ?? $this->components()->count()) === 0)
-            && (($this->consumables_count ?? $this->consumables()->count()) === 0)
-            && (($this->rtd_assets_count ?? $this->rtd_assets()->count()) === 0)
-            && (($this->users_count ?? $this->users()->count()) === 0);
+            && (($this->assets_count ?? $this->assets()->withoutGlobalScope(CompanyableScope::class)->count()) === 0)
+            && (($this->assigned_assets_count ?? $this->assignedAssets()->withoutGlobalScope(CompanyableScope::class)->count()) === 0)
+            && (($this->accessories_count ?? $this->accessories()->withoutGlobalScope(CompanyableScope::class)->count()) === 0)
+            && (($this->assigned_accessories_count ?? $this->assignedAccessories()->withoutGlobalScope(CompanyableChildScope::class)->count()) === 0)
+            && (($this->children_count ?? $this->children()->withoutGlobalScope(CompanyableScope::class)->count()) === 0)
+            && (($this->components_count ?? $this->components()->withoutGlobalScope(CompanyableScope::class)->count()) === 0)
+            && (($this->consumables_count ?? $this->consumables()->withoutGlobalScope(CompanyableScope::class)->count()) === 0)
+            && (($this->rtd_assets_count ?? $this->rtd_assets()->withoutGlobalScope(CompanyableScope::class)->count()) === 0)
+            && (($this->users_count ?? $this->users()->withoutGlobalScope(CompanyableScope::class)->count()) === 0);
     }
 
     /**

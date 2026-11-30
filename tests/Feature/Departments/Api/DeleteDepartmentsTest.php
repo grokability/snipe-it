@@ -74,4 +74,22 @@ class DeleteDepartmentsTest extends TestCase implements TestsFullMultipleCompani
 
         $this->assertSoftDeleted($department);
     }
+
+    public function test_company_a_cannot_delete_floater_department_referenced_by_company_b_user(): void
+    {
+        $this->settings->enableFloaterMode();
+
+        [$companyA, $companyB] = Company::factory()->count(2)->create();
+        $department = Department::factory()->create(['company_id' => null]);
+        User::factory()->forCompany($companyB)->create(['department_id' => $department->id]);
+
+        $actorInA = User::factory()->forCompany($companyA)->deleteDepartments()->create();
+
+        $this->actingAsForApi($actorInA)
+            ->deleteJson(route('api.departments.destroy', $department))
+            ->assertOk()
+            ->assertStatusMessageIs('error');
+
+        $this->assertNotSoftDeleted($department);
+    }
 }

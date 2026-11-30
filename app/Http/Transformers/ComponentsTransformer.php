@@ -120,7 +120,7 @@ class ComponentsTransformer
             // Top-level so genericActionsFormatter renders the per-row
             // restore button on the Deleted index. The bulk_selectable
             // mirror below drives the bulk-actions dropdown.
-            'restore' => $isDeleted && Gate::allows('delete', $component),
+            'restore' => $isDeleted && Gate::allows('restore', $component),
             'request' => (bool) $component->requestable && ! $isDeleted && ! $userHasOpenRequest,
             'cancel' => (bool) $component->requestable && $userHasOpenRequest,
             // Dropdown-action gating: the bulk-actions dropdown asks
@@ -139,7 +139,7 @@ class ComponentsTransformer
                 // Restore is only meaningful on the Deleted index.
                 // Treating it as a delete-tier action (same policy
                 // choice as postRestore / AssetModelsController).
-                'restore' => $isDeleted && Gate::allows('delete', $component),
+                'restore' => $isDeleted && Gate::allows('restore', $component),
             ],
         ];
         $array += $permissions_array;

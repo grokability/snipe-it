@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\StatusLabelType;
 use App\Helpers\Helper;
+use App\Models\CompanyableScope;
 use App\Models\Statuslabel;
 use App\Rules\CssColor;
 use Illuminate\Contracts\View\View;
@@ -143,8 +144,8 @@ class StatuslabelsController extends Controller
             return redirect()->route('statuslabels.index')->with('error', trans('admin/statuslabels/message.not_found'));
         }
 
-        // Check that there are no assets associated
-        if ($statuslabel->assets()->count() == 0) {
+        // Check that there are no assets associated across any company under FMCS
+        if ($statuslabel->assets()->withoutGlobalScope(CompanyableScope::class)->count() == 0) {
             $statuslabel->delete();
 
             return redirect()->route('statuslabels.index')->with('success', trans('admin/statuslabels/message.delete.success'));

@@ -277,13 +277,13 @@ class BulkComponentsController extends Controller
      */
     protected function doRestore($components): RedirectResponse
     {
-        $this->authorize('delete', Component::class);
+        $this->authorize('restore', Component::class);
 
         $restored = 0;
         $errors = [];
 
         foreach ($components as $component) {
-            if (! Gate::allows('delete', $component)) {
+            if (! Gate::allows('restore', $component)) {
                 $errors[] = trans('general.unauthorized');
 
                 continue;

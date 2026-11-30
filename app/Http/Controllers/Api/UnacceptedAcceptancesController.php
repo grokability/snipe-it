@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Console\Commands\SendAcceptanceReminder;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SendAcceptanceRemindersRequest;
 use App\Http\Transformers\AcceptancesTransformer;
 use App\Models\CheckoutAcceptance;
 use App\Notifications\UnacceptedAssetReminderNotification;
@@ -59,11 +60,9 @@ class UnacceptedAcceptancesController extends Controller
      * routes through UnacceptedAssetReminderNotification::dispatchForAcceptanceIds
      * which dedupes by assignee and surfaces a skip tally.
      */
-    public function sendReminders(Request $request): JsonResponse
+    public function sendReminders(SendAcceptanceRemindersRequest $request): JsonResponse
     {
-        $this->authorize('canCheckoutAtLeastOneItemType');
-
-        $ids = array_values(array_unique(array_filter(array_map('intval', (array) $request->input('ids', [])))));
+        $ids = array_values(array_unique(array_map('intval', $request->validated('ids') ?? [])));
 
         if ($ids === []) {
             $result = SendAcceptanceReminder::dispatchAll();
