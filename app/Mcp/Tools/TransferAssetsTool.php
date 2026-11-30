@@ -222,7 +222,12 @@ class TransferAssetsTool extends Tool
                     }
                     if (! $asset->checkOut($to, $actor, date('Y-m-d H:i:s'), null, $note, null, $asset->location_id)) {
                         $failures[] = "asset {$asset->asset_tag}: checkout to target failed";
+
+                        continue;
                     }
+                    $asset->licenseseats->each(function (LicenseSeat $seat) use ($to) {
+                        $seat->update(['assigned_to' => $to->id]);
+                    });
                 }
 
                 foreach ($accessoryCheckouts as $previewed) {
