@@ -78,6 +78,22 @@ class TransferAssetsToolTest extends TestCase
         $this->assertSame($to->id, $seat->fresh()->assigned_to);
     }
 
+    public function test_execute_skips_asset_with_non_reassignable_license_seat()
+    {
+        $from = User::factory()->create(['username' => 'leaver']);
+        $to = User::factory()->create(['username' => 'receiver']);
+        $asset = Asset::factory()->assignedToUser($from)->create();
+        $license = License::factory()->create(['reassignable' => false]);
+        $seat = LicenseSeat::factory()->assignedToAsset($asset)->assignedToUser($from)->create([
+            'license_id' => $license->id,
+        ]);
+
+        $this->handle(['from_username' => 'leaver', 'to_username' => 'receiver', 'dry_run' => false, 'checkin_non_reassignable_seats' => false]);
+
+        $this->assertSame($from->id, $asset->fresh()->assigned_to);
+        $this->assertSame($from->id, $seat->fresh()->assigned_to);
+    }
+
     public function test_execute_moves_license_seats()
     {
         $from = User::factory()->create(['username' => 'leaver']);

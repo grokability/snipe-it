@@ -215,6 +215,14 @@ class TransferAssetsTool extends Tool
 
                         continue;
                     }
+                    $seatsMovable = $asset->licenseseats->every(fn (LicenseSeat $seat) => ! $seat->unreassignable_seat
+                        && $seat->license?->reassignable
+                        && $seat->license->canCheckoutTo($to));
+                    if (! $seatsMovable) {
+                        $failures[] = "asset {$asset->asset_tag}: has license seats that cannot be reassigned to the target user";
+
+                        continue;
+                    }
                     if (! $asset->checkIn($actor, $note)) {
                         $failures[] = "asset {$asset->asset_tag}: checkin from source failed";
 
