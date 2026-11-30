@@ -68,7 +68,7 @@ class NetBoxAdapter extends PushableSyncAdapter
     public function extraFields(): array
     {
         return [
-            'netbox_device_id' => ['label_key' => 'admin/settings/sync_adapters.netbox_extra_device_id'],
+            'netbox_device_id' => ['label_key' => 'admin/settings/sync_adapters.extra_device_id'],
             'netbox_url' => ['label_key' => 'admin/settings/sync_adapters.netbox_extra_url'],
             'netbox_role' => ['label_key' => 'admin/settings/sync_adapters.extra_role'],
             'netbox_platform' => ['label_key' => 'admin/settings/sync_adapters.netbox_extra_platform'],

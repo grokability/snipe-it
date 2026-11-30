@@ -208,7 +208,7 @@ class MosyleAdapter extends PushableSyncAdapter
         return [
             ...$this->appleDbExtraFieldsDeclaration(),
             // Hardware / inventory
-            'mosyle_battery' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_battery'],
+            'mosyle_battery' => ['label_key' => 'admin/settings/sync_adapters.extra_battery'],
             'mosyle_total_disk' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_total_disk'],
             'mosyle_available_disk' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_available_disk'],
             'mosyle_bluetooth_mac' => ['label_key' => 'admin/settings/sync_adapters.extra_bluetooth_mac'],

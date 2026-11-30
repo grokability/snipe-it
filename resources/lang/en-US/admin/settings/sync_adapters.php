@@ -211,7 +211,6 @@ return [
     // Mosyle Manager v2 extra fields. One label per Manager v2 device
     // attribute surfaced for custom-field mapping. Dual-SIM cellular
     // (imeiOne/Two, PhoneNumberOne/Two, etc.) is intentionally omitted.
-    'mosyle_extra_battery' => 'Mosyle Battery',
     'mosyle_extra_total_disk' => 'Mosyle Total Disk',
     'mosyle_extra_available_disk' => 'Mosyle Available Disk',
     'mosyle_extra_build_version' => 'Mosyle Build Version',
@@ -474,6 +473,8 @@ return [
     'extra_imei' => ':vendor IMEI',
     'extra_meid' => ':vendor MEID',
     'extra_role' => ':vendor Role',
+    'extra_battery' => ':vendor Battery',
+    'extra_device_id' => ':vendor Device ID',
 
     // Shared label strings for adapter settings schemas. Adapters
     // reach for these via trans() so the labels localize alongside
@@ -643,10 +644,22 @@ return [
     'oneview_extra_cpu_speed_mhz' => 'OneView CPU Speed (MHz)',
     'oneview_extra_memory_mb' => 'OneView Memory (MB)',
     'oneview_extra_form_factor' => 'OneView Form Factor',
+    'soti_mobicontrol_client_id_help' => 'Register an API client on the MobiControl server with <code>MCAdmin.exe APIClientAdd</code> (Windows admin tool, run on the MobiControl host). Paste the generated Client ID here.',
+    'soti_mobicontrol_client_secret_help' => 'Paired with the Client ID above. Shown once at API client creation time.',
+    'soti_mobicontrol_label_service_account_username' => 'Service Account Username',
+    'soti_mobicontrol_service_account_username_help' => 'Username of a MobiControl admin account with read access to Devices and Device Groups (and write access on custom attributes if you plan to push asset tags). A dedicated service account is recommended over reusing a human admin login.',
+    'soti_mobicontrol_label_service_account_password' => 'Service Account Password',
+    'soti_mobicontrol_service_account_password_help' => 'Password for the service account above. Stored encrypted at rest but reversible by design (SOTI\'s OAuth2 Resource Owner Password grant requires sending the plain password to <code>/token</code> on every token exchange).',
+    'soti_mobicontrol_label_push_custom_attribute' => 'Push Custom Attribute Name',
+    'soti_mobicontrol_push_custom_attribute_help' => 'SOTI MobiControl has no first-class per-device asset_tag field, so Snipe-IT writes the asset tag into a named custom attribute slot instead. Create a custom attribute in your SOTI tenant\'s attribute schema (e.g. <code>SnipeAssetTag</code>) and paste its name here. Leave blank to disable push.',
+    'soti_mobicontrol_vendor_group_device_group' => 'Device Group',
+    'soti_mobicontrol_extra_imei_meid_esn' => 'SOTI IMEI / MEID / ESN',
+    'soti_mobicontrol_extra_cellular_carrier' => 'SOTI Cellular Carrier',
+    'soti_mobicontrol_extra_compliance_status' => 'SOTI Compliance Status',
+    'soti_mobicontrol_extra_group_path' => 'SOTI Device Group Path',
     'netbox_label_api_token' => 'API Token',
     'netbox_api_token_help' => 'Create under your NetBox user profile at /user/api-tokens/. Needs read access on devices (and write access on devices if you plan to push asset tags back to NetBox).',
     'netbox_vendor_group_site' => 'Site',
-    'netbox_extra_device_id' => 'NetBox Device ID',
     'netbox_extra_url' => 'NetBox URL',
     'netbox_extra_platform' => 'NetBox Platform',
     'netbox_extra_rack' => 'NetBox Rack',
