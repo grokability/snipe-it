@@ -216,7 +216,7 @@ class TransferAssetsTool extends Tool
                     }
                     $seatBlocker = null;
                     foreach ($asset->licenseseats as $seat) {
-                        $licenseName = $seat->license?->name ?? "#{$seat->license_id}";
+                        $licenseName = $seat->license->name ?? "#{$seat->license_id}";
                         if ($seat->unreassignable_seat) {
                             $seatBlocker = "license seat {$seat->id} (license \"{$licenseName}\") is marked unreassignable";
                             break;
