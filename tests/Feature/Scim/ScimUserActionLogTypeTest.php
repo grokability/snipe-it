@@ -6,7 +6,6 @@ use App\Models\Actionlog;
 use App\Models\SCIMUser;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Laravel\Passport\Passport;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -25,7 +24,7 @@ class ScimUserActionLogTypeTest extends TestCase
     #[Test]
     public function creating_a_scim_user_logs_item_type_as_user_not_scim_user(): void
     {
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $scimUser = new SCIMUser;
         $scimUser->first_name = 'Alex';
@@ -51,7 +50,7 @@ class ScimUserActionLogTypeTest extends TestCase
     #[Test]
     public function updating_a_scim_user_logs_item_type_as_user_not_scim_user(): void
     {
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         // Save through the SCIM subclass so the Loggable observer
         // records `$this::class` as SCIMUser without the fix.

@@ -4,7 +4,6 @@ namespace Tests\Feature\Scim;
 
 use App\Models\Group;
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
@@ -23,7 +22,7 @@ class ScimGroupValueStringTypeTest extends TestCase
 {
     public function test_users_resource_returns_groups_value_as_string(): void
     {
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $group = Group::factory()->create();
         $user = User::factory()->create();
@@ -41,7 +40,7 @@ class ScimGroupValueStringTypeTest extends TestCase
 
     public function test_groups_resource_returns_members_value_as_string(): void
     {
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $group = Group::factory()->create();
         $user = User::factory()->create();

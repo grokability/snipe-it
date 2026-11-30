@@ -717,6 +717,10 @@ class UsersController extends Controller
                 $user->activated = $request->input('activated');
             }
 
+            if ($request->has('ldap_import')) {
+                $user->ldap_import = $request->input('ldap_import');
+            }
+
             if ($request->has('permissions')) {
                 // This is going to update the whole thing, not just what was passed.
                 $user->permissions = json_encode(PreserveUnauthorizedPrivilegedPermissionsAction::run(

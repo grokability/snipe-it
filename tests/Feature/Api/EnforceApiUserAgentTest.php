@@ -7,7 +7,6 @@ use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 class EnforceApiUserAgentTest extends TestCase
@@ -22,7 +21,7 @@ class EnforceApiUserAgentTest extends TestCase
             'block_blank_api_user_agents' => '1',
         ]);
 
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $this->withHeader('User-Agent', 'curl/8.5.0')
             ->getJson(route('api.users.selectlist'))
@@ -41,7 +40,7 @@ class EnforceApiUserAgentTest extends TestCase
             'block_blank_api_user_agents' => '0',
         ]);
 
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $this->withHeader('User-Agent', 'curl/8.5.0')
             ->getJson(route('api.users.selectlist'))
@@ -60,7 +59,7 @@ class EnforceApiUserAgentTest extends TestCase
             'block_blank_api_user_agents' => '0',
         ]);
 
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $this->withHeader('User-Agent', 'CURL/8.5.0')
             ->getJson(route('api.users.selectlist'))
@@ -75,7 +74,7 @@ class EnforceApiUserAgentTest extends TestCase
             'block_blank_api_user_agents' => '0',
         ]);
 
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $this->withHeader('User-Agent', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120.0.0.0')
             ->getJson(route('api.users.selectlist'))
@@ -92,7 +91,7 @@ class EnforceApiUserAgentTest extends TestCase
             'block_blank_api_user_agents' => '0',
         ]);
 
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $this->withHeader('User-Agent', '')
             ->getJson(route('api.users.selectlist'))
@@ -107,7 +106,7 @@ class EnforceApiUserAgentTest extends TestCase
             'block_blank_api_user_agents' => '1',
         ]);
 
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $this->withHeader('User-Agent', '')
             ->getJson(route('api.users.selectlist'))
@@ -125,7 +124,7 @@ class EnforceApiUserAgentTest extends TestCase
             'block_blank_api_user_agents' => '0',
         ]);
 
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $this->withHeader('User-Agent', 'MyWrapper/1.0 (uses curl/8.5.0 internally)')
             ->getJson(route('api.users.selectlist'))
@@ -145,7 +144,7 @@ class EnforceApiUserAgentTest extends TestCase
             'block_blank_api_user_agents' => '0',
         ]);
 
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $this->withHeader('User-Agent', 'Mozilla/5.0 (Windows NT 10.0) Chrome/120.0.0.0')
             ->getJson(route('api.users.selectlist'))
@@ -160,7 +159,7 @@ class EnforceApiUserAgentTest extends TestCase
             'block_blank_api_user_agents' => '0',
         ]);
 
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $this->withHeader('User-Agent', 'curl/8.5.0')
             ->getJson('/scim/v2/Users')
@@ -180,7 +179,7 @@ class EnforceApiUserAgentTest extends TestCase
             'block_blank_api_user_agents' => '1',
         ]);
 
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $response = $this->withHeader('User-Agent', '')
             ->getJson('/scim/v2/Users');
@@ -200,7 +199,7 @@ class EnforceApiUserAgentTest extends TestCase
             'block_blank_api_user_agents' => '0',
         ]);
 
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $this->withHeader('User-Agent', 'Curl/8.7.1')
             ->getJson(route('api.users.selectlist'))
@@ -223,7 +222,7 @@ class EnforceApiUserAgentTest extends TestCase
             'block_blank_api_user_agents' => '0',
         ]);
 
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         // Real curl client — blocked.
         $this->withHeader('User-Agent', 'Curl/8.7.1')

@@ -72,7 +72,7 @@ class ApiLogoutTest extends TestCase
         // controller. Build an AccessToken pointing at the seeded row
         // so revocation targets an actual DB record (AccessToken::__get
         // resolves properties through the underlying Token model).
-        Passport::actingAs($user);
+        $this->actingAsForApi($user);
         auth('api')->user()->withAccessToken(new AccessToken([
             'oauth_access_token_id' => $accessTokenId,
             'oauth_user_id' => $user->getAuthIdentifier(),

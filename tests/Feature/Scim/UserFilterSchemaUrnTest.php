@@ -3,7 +3,6 @@
 namespace Tests\Feature\Scim;
 
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
@@ -35,7 +34,7 @@ class UserFilterSchemaUrnTest extends TestCase
 
     public function test_filter_by_enterprise_employee_number_with_urn_prefix_finds_user(): void
     {
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
         $target = User::factory()->create(['employee_num' => 'EMP-19347']);
         User::factory()->create(['employee_num' => 'other']);
 
@@ -52,7 +51,7 @@ class UserFilterSchemaUrnTest extends TestCase
     {
         // Sanity check that we haven't regressed the ordinary (no-URN,
         // core-schema-implicit) filter path.
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
         $target = User::factory()->create(['username' => 'scim-filter-target']);
         User::factory()->create();
 
@@ -67,7 +66,7 @@ class UserFilterSchemaUrnTest extends TestCase
     {
         // Some clients qualify core-schema attributes with the core URN.
         // Route via the same code path as enterprise.
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
         $target = User::factory()->create(['username' => 'scim-core-target']);
         User::factory()->create();
 
