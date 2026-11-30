@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Laravel\Passport\AccessToken;
 use Laravel\Passport\Contracts\ScopeAuthorizable;
+use Laravel\Passport\Passport;
 use Laravel\Passport\Token;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -20,7 +21,8 @@ use Symfony\Component\HttpFoundation\Response;
  * under /api is covered, not just /api/v1. Short-circuits for:
  *   - Unauthenticated requests (auth middleware already handles them)
  *   - OIDC-token requests (not Passport, no scope concept)
- *   - Personal access tokens (no scopes = full-power by design)
+ *   - Personal access tokens (no scopes = full-power by design,
+ *     identified by the issuing client, not by an empty scope list)
  *   - Tokens that carry any non-mcp:* scope (hybrid tokens stay usable
  *     against the scopes they legitimately hold)
  */
@@ -49,9 +51,15 @@ class RejectMcpOnlyTokensOnRestApi
             : ($token->scopes ?? []);
 
         if (! is_array($scopes) || $scopes === []) {
-            // Empty scopes = full-power token (personal access tokens
-            // and legacy pre-scope tokens). Allow.
-            return $next($request);
+            // Empty scopes arrive from two places.
+            // PATs carry no scopes by design and are the regular
+            // REST credential. Authorization-code tokens issued
+            // with no scope parameter arrive with an empty list too
+            // and are not REST credentials. The issuing client
+            // tells them apart.
+            return $this->isPersonalAccessToken($token)
+                ? $next($request)
+                : $this->reject();
         }
 
         $onlyMcp = true;
@@ -66,6 +74,26 @@ class RejectMcpOnlyTokensOnRestApi
             return $next($request);
         }
 
+        return $this->reject();
+    }
+
+    private function isPersonalAccessToken(ScopeAuthorizable $token): bool
+    {
+        $clientId = $token instanceof AccessToken
+            ? ($token->oauth_client_id ?? null)
+            : ($token->client_id ?? null);
+
+        if ($clientId === null) {
+            return false;
+        }
+
+        $client = Passport::client()->newQuery()->find($clientId);
+
+        return $client !== null && $client->personal_access_client;
+    }
+
+    private function reject(): Response
+    {
         return response()->json([
             'status' => 'error',
             'messages' => trans('admin/settings/mcp.rest_api_rejects_mcp_only_token'),
