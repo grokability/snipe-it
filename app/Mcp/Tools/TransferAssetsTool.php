@@ -22,7 +22,6 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
-use RuntimeException;
 use Throwable;
 
 /**
@@ -215,11 +214,24 @@ class TransferAssetsTool extends Tool
 
                         continue;
                     }
-                    $seatsMovable = $asset->licenseseats->every(fn (LicenseSeat $seat) => ! $seat->unreassignable_seat
-                        && $seat->license?->reassignable
-                        && $seat->license->canCheckoutTo($to));
-                    if (! $seatsMovable) {
-                        $failures[] = "asset {$asset->asset_tag}: has license seats that cannot be reassigned to the target user";
+                    $seatBlocker = null;
+                    foreach ($asset->licenseseats as $seat) {
+                        $licenseName = $seat->license?->name ?? "#{$seat->license_id}";
+                        if ($seat->unreassignable_seat) {
+                            $seatBlocker = "license seat {$seat->id} (license \"{$licenseName}\") is marked unreassignable";
+                            break;
+                        }
+                        if (! $seat->license?->reassignable) {
+                            $seatBlocker = "license \"{$licenseName}\" is marked non-reassignable";
+                            break;
+                        }
+                        if (! $seat->license->canCheckoutTo($to)) {
+                            $seatBlocker = "target user is not allowed to receive license \"{$licenseName}\"";
+                            break;
+                        }
+                    }
+                    if ($seatBlocker !== null) {
+                        $failures[] = "asset {$asset->asset_tag}: {$seatBlocker}";
 
                         continue;
                     }
@@ -362,11 +374,14 @@ class TransferAssetsTool extends Tool
                     }
                 }
 
-                if (! empty($failures)) {
-                    throw new RuntimeException('transfer partial failure');
-                }
             });
         } catch (Throwable $e) {
+            // Only genuine DB / exception failures land here. Per-item
+            // skip reasons collected in `$failures` are kept and
+            // surfaced on the success-path response below. Matches the
+            // web controller's `transferAssets` shape, which skips
+            // per-asset and keeps the batch going rather than
+            // rolling back every valid move.
             return Response::make(Response::error(trans('mcp.transfer_failed', [
                 'failures' => implode('; ', $failures ?: [$e->getMessage()]),
             ])));
@@ -386,6 +401,9 @@ class TransferAssetsTool extends Tool
                 'names' => $nonReassignableNames,
             ]);
         }
+        if ($failures !== []) {
+            $completedSummary .= ' Skipped '.count($failures).': '.implode('; ', $failures);
+        }
 
         return $this->structuredResponse(
             $completedSummary,
@@ -394,6 +412,7 @@ class TransferAssetsTool extends Tool
                 'dry_run' => false,
                 'message' => trans('mcp.transfer_completed_message', ['from' => $from->username, 'to' => $to->username]),
                 'executed' => $preview,
+                'failures' => $failures,
                 'non_reassignable_license_seats_checked_in' => $checkInNonReassignable ? $preview['license_seats_skipped'] : [],
                 'non_reassignable_license_seats_skipped' => $checkInNonReassignable ? [] : $preview['license_seats_skipped'],
             ]
@@ -490,6 +509,7 @@ class TransferAssetsTool extends Tool
             'message' => $schema->string()->description('Human-readable result message')->required(),
             'preview' => $schema->object()->description('Structured preview of what would move (present when dry_run=true)')->nullable(),
             'executed' => $schema->object()->description('Structured record of what did move (present when dry_run=false)')->nullable(),
+            'failures' => $schema->array()->description('Per-item skip reasons: assets, accessories or license seats the caller asked to move but could not (unreassignable, cross-tenant, permission denied). Empty when everything transferred cleanly.')->nullable(),
             'matches' => $schema->array()->description('When an ambiguous user is encountered, the list of candidate users for the caller to pick from')->nullable(),
         ];
     }
