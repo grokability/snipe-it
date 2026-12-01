@@ -6,7 +6,7 @@
     :action="route('api.users.store')"
     submitToSelect2
 >
-    @if ($user->companies->isNotEmpty())
+    @if ($user?->companies?->isNotEmpty())
         <input type="hidden" name="company_id" value="{{ $user->companies->first()->id }}">
     @endif
 
