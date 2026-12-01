@@ -57,7 +57,7 @@ class ShowGroupTool extends Tool
                 'id' => $group->id,
                 'name' => $group->name,
                 'notes' => $group->notes,
-                'permissions' => $group->decodePermissions() ?: new \stdClass,
+                'permissions' => $group->decodePermissions(),
                 'users_count' => $group->users_count,
             ]
         );

@@ -85,7 +85,7 @@ class UpdateGroupTool extends Tool
                     'message' => trans('mcp.group_updated', ['name' => $group->name]),
                     'id' => $group->id,
                     'name' => $group->name,
-                    'permissions' => $group->decodePermissions() ?: new \stdClass,
+                    'permissions' => $group->decodePermissions(),
                 ]
             );
         }

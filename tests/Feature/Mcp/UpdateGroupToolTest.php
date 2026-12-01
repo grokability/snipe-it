@@ -91,14 +91,4 @@ class UpdateGroupToolTest extends TestCase
 
         $this->assertEquals($original, $group->fresh()->permissions);
     }
-
-    public function test_permissions_encodes_as_json_object_when_group_has_none()
-    {
-        $group = Group::factory()->create(['permissions' => json_encode([])]);
-
-        $content = $this->handle(['id' => $group->id, 'notes' => 'updated'])->getStructuredContent();
-
-        // Must encode as {} to match the object type in outputSchema().
-        $this->assertSame('{}', json_encode($content['permissions']));
-    }
 }
