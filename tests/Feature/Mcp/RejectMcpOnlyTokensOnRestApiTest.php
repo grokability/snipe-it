@@ -66,16 +66,39 @@ class RejectMcpOnlyTokensOnRestApiTest extends TestCase
         $this->getJson(route('api.users.me'))->assertOk();
     }
 
-    public function test_empty_scope_authorization_code_token_is_refused(): void
+    public function test_empty_scope_loopback_oauth_token_is_refused(): void
     {
+        // A self.api-denied user could still register their own
+        // loopback OAuth client (auto-approved at DCR time as a dev
+        // convenience), consent to themselves, and get an empty-scope
+        // bearer. Loopback is deliberately NOT treated as first-party
+        // trust at REST time, so this stays refused.
         $user = User::factory()->superuser()->create();
-        $client = $this->seedOauthClient(personalAccess: false);
+        $client = $this->seedOauthClient(personalAccess: false, redirect: 'http://localhost/callback');
 
         Passport::actingAs($user, [], 'api', $client);
 
         $this->getJson(route('api.users.me'))
             ->assertForbidden()
             ->assertJsonPath('status', 'error');
+    }
+
+    public function test_empty_scope_first_party_oauth_token_is_allowed(): void
+    {
+        // The Snipe-IT mobile app does authorization_code with no
+        // scope parameter and lands at /api/v1/* with an empty-scope
+        // bearer. Its com.grokability.snipeitmobile:// redirect is in
+        // the hardcoded trusted schemes list, so the middleware
+        // recognizes it as first-party and lets the token through.
+        $user = User::factory()->superuser()->create();
+        $client = $this->seedOauthClient(
+            personalAccess: false,
+            redirect: 'com.grokability.snipeitmobile://oauth/callback',
+        );
+
+        Passport::actingAs($user, [], 'api', $client);
+
+        $this->getJson(route('api.users.me'))->assertOk();
     }
 
     public function test_session_bound_transient_token_is_allowed(): void
@@ -92,7 +115,7 @@ class RejectMcpOnlyTokensOnRestApiTest extends TestCase
         $this->getJson(route('api.users.me'))->assertOk();
     }
 
-    private function seedOauthClient(bool $personalAccess): Client
+    private function seedOauthClient(bool $personalAccess, string $redirect = 'http://localhost/callback'): Client
     {
         $id = (string) Str::uuid();
 
@@ -101,7 +124,7 @@ class RejectMcpOnlyTokensOnRestApiTest extends TestCase
             'user_id' => null,
             'name' => $personalAccess ? 'PAT Client' : 'OAuth Client',
             'secret' => 'secret',
-            'redirect' => 'http://localhost/callback',
+            'redirect' => $redirect,
             'personal_access_client' => $personalAccess,
             'password_client' => false,
             'revoked' => false,
