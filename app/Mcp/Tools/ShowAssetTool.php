@@ -97,7 +97,7 @@ class ShowAssetTool extends Tool
             'maintenance_count' => (int) ($asset->maintenance_count ?? 0),
             'open_maintenance_count' => (int) ($asset->open_maintenance_count ?? 0),
             'maintenance_cost_total' => (float) ($asset->getAttribute('maintenance_cost_total') ?? 0),
-            'custom_fields' => $this->buildCustomFields($asset),
+            'custom_fields' => $this->buildCustomFields($asset) ?: new \stdClass,
         ];
     }
 

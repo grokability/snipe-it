@@ -348,6 +348,14 @@ class Setting extends Model
                     return '';
                 }
 
+                // Reject any url() value containing an ASCII control
+                // byte. Browsers strip leading C0 bytes during URL
+                // parsing, so a scheme hidden behind a control byte
+                // cloaks itself past the scheme regex below.
+                if (preg_match('/[\x00-\x1F\x7F]/', $value)) {
+                    return '';
+                }
+
                 // Defense in depth against the custom-property stash path
                 // caught above. If a later edit relaxes the --* declaration
                 // guard, we still refuse any url() value that resolves

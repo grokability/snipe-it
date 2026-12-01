@@ -37,6 +37,8 @@ class SettingsSeeder extends Seeder
         $settings->ldap_enabled = '1';
         $settings->ldap_server = 'ldap://ldap.forumsys.com';
         $settings->is_ad = false;
+        $settings->label2_enable = 1;
+        $settings->label2_template = 'DefaultLabel';
         $settings->ldap_tls = false;
         $settings->ldap_server_cert_ignore = false;
         $settings->ldap_client_tls_cert = null;
