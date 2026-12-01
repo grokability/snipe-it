@@ -3,7 +3,6 @@
 namespace App\Mcp\Tools;
 
 use App\Enums\McpScope;
-use App\Events\CheckoutableCheckedIn;
 use App\Mcp\Traits\ResolvesForeignKeyByName;
 use App\Mcp\Traits\SnipeMcpTool;
 use App\Models\Asset;
@@ -391,11 +390,7 @@ class DeleteAssetTool extends Tool
             return;
         }
 
-        $target = $asset->assignedTo;
-        $originalValues = $asset->getRawOriginal();
-        $note = $reason ?: 'Checked in on delete';
-        event(new CheckoutableCheckedIn($asset, $target, auth()->user(), $note, date('Y-m-d H:i:s'), $originalValues));
-        DB::table('assets')->where('id', $asset->id)->update(['assigned_to' => null]);
+        $asset->checkIn(auth()->user(), $reason ?: 'Checked in on delete');
     }
 
     public function schema(JsonSchema $schema): array

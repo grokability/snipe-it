@@ -20,6 +20,7 @@ use App\Models\Traits\HasImageUpload;
 use App\Models\Traits\HasOrders;
 use App\Models\Traits\HasUploads;
 use App\Models\Traits\Loggable;
+use App\Models\Traits\NormalizesPolymorphicAssignee;
 use App\Models\Traits\Requestable;
 use App\Models\Traits\Searchable;
 use App\Presenters\AssetPresenter;
@@ -75,6 +76,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
     use HasOrders;
     use HasUploads;
     use Loggable;
+    use NormalizesPolymorphicAssignee;
     use Presentable;
     use Requestable;
     use SoftDeletes;
