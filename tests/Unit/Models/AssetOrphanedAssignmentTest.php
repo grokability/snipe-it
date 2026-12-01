@@ -5,6 +5,7 @@ namespace Tests\Unit\Models;
 use App\Models\Asset;
 use App\Models\Location;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class AssetOrphanedAssignmentTest extends TestCase
@@ -12,9 +13,14 @@ class AssetOrphanedAssignmentTest extends TestCase
     public function test_has_orphaned_assignment_returns_true_when_assigned_to_set_but_type_missing()
     {
         $asset = Asset::factory()->create();
-        $asset->assigned_to = 999;
-        $asset->assigned_type = null;
-        $asset->forceSave();
+        // Raw write to simulate historical data corruption. The Asset
+        // model's NormalizesPolymorphicAssignee mutator prevents new
+        // writes from producing this half-cleared shape, but rows
+        // already in this state from pre-fix code paths are what
+        // hasOrphanedAssignment() is designed to detect.
+        DB::table('assets')
+            ->where('id', $asset->id)
+            ->update(['assigned_to' => 999, 'assigned_type' => null]);
 
         $asset->refresh();
 

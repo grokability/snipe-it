@@ -559,14 +559,7 @@ class AssetsController extends Controller
     {
         $this->authorize('delete', $asset);
         if ($asset->assignedTo) {
-
-            $target = $asset->assignedTo;
-            $checkin_at = date('Y-m-d H:i:s');
-            $originalValues = $asset->getRawOriginal();
-            event(new CheckoutableCheckedIn($asset, $target, auth()->user(), 'Checkin on delete', $checkin_at, $originalValues));
-            DB::table('assets')
-                ->where('id', $asset->id)
-                ->update(['assigned_to' => null, 'assigned_type' => null]);
+            $asset->checkIn(auth()->user(), 'Checkin on delete');
         }
 
         // Note: the image file is deliberately preserved across this
