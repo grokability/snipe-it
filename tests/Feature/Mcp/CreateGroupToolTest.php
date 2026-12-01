@@ -106,4 +106,12 @@ class CreateGroupToolTest extends TestCase
 
         $this->assertTrue($response->responses()->first()->isError());
     }
+
+    public function test_permissions_encodes_as_json_object_when_none_provided()
+    {
+        $content = $this->handle(['name' => 'Test MCP Group '.uniqid()])->getStructuredContent();
+
+        // Must encode as {} to match the object type in outputSchema().
+        $this->assertSame('{}', json_encode($content['permissions']));
+    }
 }
