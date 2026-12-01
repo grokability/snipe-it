@@ -21,7 +21,7 @@ class AssetQueryBuilder extends Builder
 {
     public function hardware(): self
     {
-        return $this->where('physical', '=', '1');
+        return $this->where('assets.physical', '=', '1');
     }
 
     public function pending(): self
@@ -175,7 +175,7 @@ class AssetQueryBuilder extends Builder
 
     public function deployed(): self
     {
-        return $this->where('assigned_to', '>', '0');
+        return $this->where('assets.assigned_to', '>', '0');
     }
 
     public function requestable(): self
@@ -201,17 +201,17 @@ class AssetQueryBuilder extends Builder
 
     public function notYetAccepted(): self
     {
-        return $this->where('accepted', '=', 'pending');
+        return $this->where('assets.accepted', '=', 'pending');
     }
 
     public function rejected(): self
     {
-        return $this->where('accepted', '=', 'rejected');
+        return $this->where('assets.accepted', '=', 'rejected');
     }
 
     public function accepted(): self
     {
-        return $this->where('accepted', '=', 'accepted');
+        return $this->where('assets.accepted', '=', 'accepted');
     }
 
     public function assignedSearch(string $search): self
@@ -334,7 +334,6 @@ class AssetQueryBuilder extends Builder
             ->leftJoin('companies as company_sort', 'assets.company_id', '=', 'company_sort.id')
             ->orderBy('company_sort.name', $order);
     }
-
 
     /*
      * Sort by the number of license seats currently assigned
