@@ -41,7 +41,6 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Foundation\Bus\DispatchesJobs;
 use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Routing\Controller as BaseController;
-use Illuminate\Support\Facades\Auth;
 
 abstract class Controller extends BaseController
 {
@@ -101,12 +100,6 @@ abstract class Controller extends BaseController
 
     // Activity-report class allowlist lives on App\Enums\ActivityItemType.
     // Access via getActivityReportClassAllowlist() below.
-
-    public function __construct()
-    {
-        view()->share('signedIn', Auth::check());
-        view()->share('user', auth()->user());
-    }
 
     /**
      * Accessor for the object-type map. The public static array above is

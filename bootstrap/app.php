@@ -18,6 +18,7 @@ use App\Http\Middleware\RejectMcpOnlyTokensOnRestApi;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetAPIResponseHeaders;
 use App\Http\Middleware\SetPaginationDefaults;
+use App\Http\Middleware\ShareAuthenticatedUserWithViews;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Session\Middleware\StartSession;
@@ -55,6 +56,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 CheckForTwoFactor::class,
                 IssueFreshApiTokenIfTwoFactorComplete::class,
                 CheckColorSettings::class,
+                ShareAuthenticatedUserWithViews::class,
             ],
             replace: [
                 StartSession::class => RecoverLegacyPassportSession::class,
