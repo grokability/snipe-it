@@ -78,6 +78,7 @@ class ResetDemoSettings extends Command
         $settings->labels_fontsize = 9;
         $settings->labels_pagewidth = 8.50000;
         $settings->labels_pageheight = 11.00000;
+        $settings->label2_fields = 'name=name;serial=serial;model=model.name';
         $settings->email_domain = 'snipeitapp.com';
         $settings->email_format = 'filastname';
         $settings->username_format = 'filastname';
