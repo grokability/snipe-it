@@ -64,7 +64,7 @@ class CreateGroupTool extends Tool
                     'message' => trans('mcp.group_created', ['name' => $group->name]),
                     'id' => $group->id,
                     'name' => $group->name,
-                    'permissions' => $group->decodePermissions() ?: new \stdClass,
+                    'permissions' => $group->decodePermissions(),
                 ]
             );
         }
