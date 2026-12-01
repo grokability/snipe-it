@@ -66,7 +66,6 @@ class Department extends SnipeModel
      * @var list<string>
      */
     protected $fillable = [
-        'created_by',
         'name',
         'phone',
         'fax',
