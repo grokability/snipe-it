@@ -92,6 +92,7 @@ return [
     'link_light_color_help' => 'Select a color that will provide enough contrast for people that use Snipe-IT in light mode.',
     'info' => 'These settings let you customize certain aspects of your installation.',
     'label_logo_size' => 'Square logos look best - will be displayed in the top right of each asset label. ',
+    'label_template_orphaned' => 'The previously selected label template no longer exists. Your label settings have been saved using the <code>Default Label</code> template instead.',
     'laravel' => 'Laravel Version',
     'ldap' => 'LDAP',
     'ldap_wizard' => [

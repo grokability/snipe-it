@@ -20,7 +20,6 @@ use Watson\Validating\ValidatingTrait;
  * Model for Accessories.
  *
  * @version v1.0
- *
  * @mixin IdeHelperAccessoryCheckout
  */
 class AccessoryCheckout extends Model implements Checkoutable
