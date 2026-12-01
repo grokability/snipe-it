@@ -6,10 +6,8 @@
     :action="route('api.users.store')"
     submitToSelect2
 >
-    {{-- If the admin creating the new user belongs to a company,
-         inherit it as the new user's default company_id. --}}
-    @if (auth()->user()?->companies?->isNotEmpty())
-        <input type="hidden" name="company_id" value="{{ auth()->user()->companies->first()->id }}">
+    @if ($user->companies->isNotEmpty())
+        <input type="hidden" name="company_id" value="{{ $user->companies->first()->id }}">
     @endif
 
     <x-input.company-select
