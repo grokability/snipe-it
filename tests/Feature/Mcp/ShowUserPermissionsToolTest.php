@@ -115,4 +115,16 @@ class ShowUserPermissionsToolTest extends TestCase
 
         $this->assertEquals($user->id, $content['id']);
     }
+
+    public function test_permissions_by_section_encodes_as_json_object_when_user_has_no_permissions()
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $content = $this->handle()->getStructuredContent();
+
+        $this->assertSame([], $content['allowed_permissions']);
+        // Must encode as {} to match the object type in outputSchema().
+        $this->assertSame('{}', json_encode($content['permissions_by_section']));
+    }
 }

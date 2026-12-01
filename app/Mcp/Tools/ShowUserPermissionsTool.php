@@ -80,7 +80,7 @@ class ShowUserPermissionsTool extends Tool
                     'name' => $group->name,
                 ])->values()->all(),
                 'allowed_permissions' => array_values(array_unique($allowedKeys)),
-                'permissions_by_section' => $effectiveBySection,
+                'permissions_by_section' => $effectiveBySection ?: new \stdClass,
             ]
         );
     }
