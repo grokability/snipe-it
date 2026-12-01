@@ -3,6 +3,7 @@
 namespace Tests\Unit\Models;
 
 use App\Models\Setting;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class SettingCustomCssTest extends TestCase
@@ -401,5 +402,25 @@ class SettingCustomCssTest extends TestCase
         // Non-stripped CSS after the function should still be present
         // and well-formed.
         $this->assertStringContainsString('color: red', $out);
+    }
+
+    public static function controlByteUrlPayloads(): array
+    {
+        return [
+            'vertical tab before scheme' => ["body { background: url(\"\x0Bhttps://attacker.example/x\"); }"],
+            'null byte before scheme' => ["body { background: url(\"\x00https://attacker.example/x\"); }"],
+            'SOH before scheme' => ["body { background: url(\"\x01https://attacker.example/x\"); }"],
+            'unit separator before scheme' => ["body { background: url(\"\x1Fhttps://attacker.example/x\"); }"],
+            'DEL before scheme' => ["body { background: url(\"\x7Fhttps://attacker.example/x\"); }"],
+            'control byte inside path' => ["body { background: url(\"https://attacker.example/\x0Bexfil\"); }"],
+        ];
+    }
+
+    #[DataProvider('controlByteUrlPayloads')]
+    public function test_control_bytes_in_url_argument_are_rejected(string $payload): void
+    {
+        $out = $this->withCustomCss($payload);
+
+        $this->assertStringNotContainsString('attacker.example', $out);
     }
 }
