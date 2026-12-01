@@ -1,26 +1,18 @@
 <?php
 
-namespace Tests\Unit\Presenters;
-
 use App\Presenters\UploadedFilesPresenter;
-use Tests\TestCase;
 
-class UploadedFilesPresenterTest extends TestCase
-{
-    public function test_layout_includes_actions_column_by_default()
-    {
-        $layout = json_decode(UploadedFilesPresenter::dataTableLayout(), true);
+test('layout includes actions column by default', function () {
+    $layout = json_decode(UploadedFilesPresenter::dataTableLayout(), true);
 
-        $this->assertContains('available_actions', array_column($layout, 'field'));
-    }
+    expect(array_column($layout, 'field'))->toContain('available_actions');
+});
 
-    public function test_layout_omits_actions_column_when_hidden()
-    {
-        $layout = json_decode(
-            UploadedFilesPresenter::dataTableLayout(['available_actions']),
-            true
-        );
+test('layout omits actions column when hidden', function () {
+    $layout = json_decode(
+        UploadedFilesPresenter::dataTableLayout(['available_actions']),
+        true
+    );
 
-        $this->assertNotContains('available_actions', array_column($layout, 'field'));
-    }
-}
+    expect(array_column($layout, 'field'))->not->toContain('available_actions');
+});
