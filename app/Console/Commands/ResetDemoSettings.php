@@ -64,6 +64,8 @@ class ResetDemoSettings extends Command
         $settings->ldap_enabled = '1';
         $settings->full_multiple_companies_support = 0;
         $settings->label2_1d_type = 'C128';
+        $settings->label2_enable = 1;
+        $settings->label2_template = 'DefaultLabel';
         $settings->email_domain = 'snipeitapp.com';
         $settings->email_format = 'filastname';
         $settings->username_format = 'filastname';

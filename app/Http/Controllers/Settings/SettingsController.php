@@ -620,8 +620,13 @@ class SettingsController extends Controller
         if (str_starts_with($setting->label2_template, 'custom:')) {
             $customLabelId = (int) str_replace('custom:', '', $setting->label2_template);
 
-            $setting->label2_template_name = CustomUserLabel::find($customLabelId)?->name
-                ?? $setting->label2_template;
+            $customLabel = CustomUserLabel::find($customLabelId);
+
+            if ($customLabel) {
+                $setting->label2_template = $customLabel->name;
+            } else {
+                $setting->label2_template = 'DefaultLabel';
+            }
         }
 
         return view('settings.labels')
@@ -722,8 +727,16 @@ class SettingsController extends Controller
                 ]);
             }
 
-            return redirect()->route('settings.labels.index')
+            $redirect = redirect()->route('settings.labels.index')
                 ->with('success', trans('admin/settings/message.update.success'));
+           
+            if ($request->orphanedTemplate) {
+                $redirect->with('warning-unescaped', trans(
+                    'admin/settings/general.label_template_orphaned'
+                ));
+            }
+
+            return $redirect;
         }
 
         return redirect()->back()->withInput()->withErrors($setting->getErrors());

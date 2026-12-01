@@ -16,7 +16,6 @@ use Watson\Validating\ValidatingTrait;
  * Model for Accessories.
  *
  * @version v1.0
- *
  * @mixin IdeHelperComponentAssignment
  */
 class ComponentAssignment extends Model implements Checkoutable

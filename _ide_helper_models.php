@@ -807,6 +807,8 @@ namespace App\Models{
  * @property-write mixed $status_id
  * @property-write mixed $supplier_id
  * @property-write mixed $warranty_months
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Asset> $showableAssets
+ * @property-read int|null $showable_assets_count
  * @method static \App\Models\Builders\CategoryQueryBuilder<static>|Category applyOffsetAndLimit(int $total)
  * @method static \Database\Factories\CategoryFactory factory($count = null, $state = [])
  * @method static \App\Models\Builders\CategoryQueryBuilder<static>|Category newModelQuery()
@@ -1258,6 +1260,7 @@ namespace App\Models{
  * @property string|null $legacy_order_number
  * @property int|null $company_id
  * @property int|null $min_amt
+ * @property bool $auto_consume_on_checkout
  * @property string|null $model_number
  * @property int|null $manufacturer_id
  * @property string|null $item_no
@@ -1339,6 +1342,7 @@ namespace App\Models{
  * @method static \App\Models\Builders\ConsumableQueryBuilder<static>|Consumable requestedBy(\App\Models\User $user)
  * @method static \App\Models\Builders\ConsumableQueryBuilder<static>|Consumable textSearch($search)
  * @method static \App\Models\Builders\ConsumableQueryBuilder<static>|Consumable whereArchived($value)
+ * @method static \App\Models\Builders\ConsumableQueryBuilder<static>|Consumable whereAutoConsumeOnCheckout($value)
  * @method static \App\Models\Builders\ConsumableQueryBuilder<static>|Consumable whereCategoryId($value)
  * @method static \App\Models\Builders\ConsumableQueryBuilder<static>|Consumable whereCompanyId($value)
  * @method static \App\Models\Builders\ConsumableQueryBuilder<static>|Consumable whereCreatedAt($value)
@@ -2107,6 +2111,8 @@ namespace App\Models{
  * @property-read int|null $assets_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\AccessoryCheckout> $assignedAccessories
  * @property-read int|null $assigned_accessories_count
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Asset> $assignedAssets
+ * @property-read int|null $assigned_assets_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, Location> $children
  * @property-read int|null $children_count
  * @property-read \App\Models\Company|null $company
@@ -2456,6 +2462,71 @@ namespace App\Models{
  */
 	#[\AllowDynamicProperties]
 	class IdeHelperManufacturer {}
+}
+
+namespace App\Models{
+/**
+ * Snipe-IT OAuth client with an approval workflow on top of Passport's
+ * base Client. The status + metadata columns are populated by the DCR
+ * handler and read by the authorize/token middleware so a pending or
+ * rejected client can't complete an OAuth exchange.
+ *
+ * Registered in AuthServiceProvider via Passport::useClientModel() so
+ * every Passport code path (ClientRepository::createAuthorizationCodeGrantClient,
+ * legacy client:create artisan commands, laravel/mcp DCR) reads and
+ * writes through this subclass.
+ *
+ * @property string $status
+ * @property ?\Carbon\Carbon $approved_at
+ * @property ?string $approved_by_id
+ * @property ?string $registered_ip
+ * @property ?string $rejected_reason
+ * @property string $id
+ * @property int|null $user_id
+ * @property string $name
+ * @property string|null $secret
+ * @property string|null $provider
+ * @property string $redirect
+ * @property bool $personal_access_client
+ * @property bool $password_client
+ * @property bool $revoked
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \Laravel\Passport\AuthCode> $authCodes
+ * @property-read int|null $auth_codes_count
+ * @property-read array $grant_types
+ * @property-read \Illuminate\Foundation\Auth\User $owner
+ * @property-read string|null $plain_secret
+ * @property-read string|null $primary_redirect_uri
+ * @property-read array $redirect_uris
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \Laravel\Passport\Token> $tokens
+ * @property-read int|null $tokens_count
+ * @property-read \App\Models\User|null $user
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient existsIn(array $haystack)
+ * @method static \Laravel\Passport\Database\Factories\ClientFactory factory($count = null, $state = [])
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereApprovedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereApprovedById($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereName($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient wherePasswordClient($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient wherePersonalAccessClient($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereProvider($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereRedirect($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereRegisteredIp($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereRejectedReason($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereRevoked($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereSecret($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereStatus($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereUserId($value)
+ * @mixin \Eloquent
+ */
+	#[\AllowDynamicProperties]
+	class IdeHelperOAuthClient {}
 }
 
 namespace App\Models{
@@ -2813,7 +2884,7 @@ namespace App\Models{
  * @property-read int|null $calendar_events_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Asset> $checkoutRequests
  * @property-read int|null $checkout_requests_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \Laravel\Passport\Client> $clients
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\OAuthClient> $clients
  * @property-read int|null $clients_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Company> $companies
  * @property-read int|null $companies_count
@@ -2848,7 +2919,7 @@ namespace App\Models{
  * @property-read int|null $manages_users_count
  * @property-read \Illuminate\Notifications\DatabaseNotificationCollection<int, \Illuminate\Notifications\DatabaseNotification> $notifications
  * @property-read int|null $notifications_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \Laravel\Passport\Client> $oauthApps
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\OAuthClient> $oauthApps
  * @property-read int|null $oauth_apps_count
  * @property-read mixed $purchase_date_formatted
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ReportTemplate> $reportTemplates
@@ -3137,6 +3208,8 @@ namespace App\Models{
  * @property int $admin_cc_always
  * @property int $labels_display_model
  * @property string|null $privacy_policy_link
+ * @property string|null $mcp_trusted_custom_schemes
+ * @property string|null $mcp_trusted_redirect_domains
  * @property string|null $version_footer
  * @property int $unique_serial
  * @property int $logo_print_assets
@@ -3312,6 +3385,8 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereLogo($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereLogoPrintAssets($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereManagerViewEnabled($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereMcpTrustedCustomSchemes($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereMcpTrustedRedirectDomains($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereModellistDisplays($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereNameDisplayFormat($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereNavLinkColor($value)
@@ -3703,7 +3778,7 @@ namespace App\Models{
  * @property-read int|null $calendar_events_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Asset> $checkoutRequests
  * @property-read int|null $checkout_requests_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \Laravel\Passport\Client> $clients
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\OAuthClient> $clients
  * @property-read int|null $clients_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Company> $companies
  * @property-read int|null $companies_count
@@ -3738,7 +3813,7 @@ namespace App\Models{
  * @property-read int|null $manages_users_count
  * @property-read \Illuminate\Notifications\DatabaseNotificationCollection<int, \Illuminate\Notifications\DatabaseNotification> $notifications
  * @property-read int|null $notifications_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \Laravel\Passport\Client> $oauthApps
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\OAuthClient> $oauthApps
  * @property-read int|null $oauth_apps_count
  * @property-read mixed $purchase_date_formatted
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ReportTemplate> $reportTemplates
