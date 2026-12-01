@@ -1,13 +1,9 @@
 <?php
 
-namespace Tests\Unit\Transformers;
-
 use App\Http\Transformers\CustomFieldsTransformer;
 use App\Models\AssetModel;
 use App\Models\CustomField;
 use App\Models\CustomFieldset;
-use PHPUnit\Framework\Attributes\DataProvider;
-use Tests\TestCase;
 
 /**
  * Regression for #19965. The /fields API's field_values_array split on
@@ -17,91 +13,81 @@ use Tests\TestCase;
  * Mirrors #19429's fix for the Livewire default-values wizard, which
  * handled the same bug class in a different code path.
  */
-class CustomFieldsTransformerLineEndingsTest extends TestCase
-{
-    /** @return array<string, array{string}> */
-    public static function lineEndingProvider(): array
-    {
-        return [
-            'LF' => ["Red\nGreen\nBlue"],
-            'CRLF' => ["Red\r\nGreen\r\nBlue"],
-            'CR' => ["Red\rGreen\rBlue"],
-        ];
-    }
 
-    #[DataProvider('lineEndingProvider')]
-    public function test_transform_custom_field_splits_values_regardless_of_line_endings(string $fieldValues): void
-    {
-        $field = CustomField::factory()->create([
-            'element' => 'listbox',
-            'field_values' => $fieldValues,
-        ]);
+/** @return array<string, array{string}> */
+dataset('lineEndingProvider', function () {
+    return [
+        'LF' => ["Red\nGreen\nBlue"],
+        'CRLF' => ["Red\r\nGreen\r\nBlue"],
+        'CR' => ["Red\rGreen\rBlue"],
+    ];
+});
 
-        $result = (new CustomFieldsTransformer)->transformCustomField($field);
+test('transform custom field splits values regardless of line endings', function (string $fieldValues) {
+    $field = CustomField::factory()->create([
+        'element' => 'listbox',
+        'field_values' => $fieldValues,
+    ]);
 
-        $this->assertSame(['Red', 'Green', 'Blue'], $result['field_values_array']);
-    }
+    $result = (new CustomFieldsTransformer)->transformCustomField($field);
 
-    #[DataProvider('lineEndingProvider')]
-    public function test_transform_custom_field_with_default_value_splits_values_regardless_of_line_endings(string $fieldValues): void
-    {
-        $field = CustomField::factory()->create([
-            'element' => 'listbox',
-            'field_values' => $fieldValues,
-        ]);
+    expect($result['field_values_array'])->toBe(['Red', 'Green', 'Blue']);
+})->with('lineEndingProvider');
 
-        $fieldset = CustomFieldset::factory()->create();
-        $fieldset->fields()->attach($field, ['order' => 1, 'required' => false]);
-        $model = AssetModel::factory()->create(['fieldset_id' => $fieldset->id]);
+test('transform custom field with default value splits values regardless of line endings', function (string $fieldValues) {
+    $field = CustomField::factory()->create([
+        'element' => 'listbox',
+        'field_values' => $fieldValues,
+    ]);
 
-        $result = (new CustomFieldsTransformer)->transformCustomField($field, $model);
+    $fieldset = CustomFieldset::factory()->create();
+    $fieldset->fields()->attach($field, ['order' => 1, 'required' => false]);
+    $model = AssetModel::factory()->create(['fieldset_id' => $fieldset->id]);
 
-        $this->assertSame(['Red', 'Green', 'Blue'], $result['field_values_array']);
-    }
+    $result = (new CustomFieldsTransformer)->transformCustomField($field, $model);
 
-    public function test_transform_custom_field_returns_null_values_array_when_field_values_is_empty(): void
-    {
-        $field = CustomField::factory()->create([
-            'element' => 'text',
-            'field_values' => null,
-        ]);
+    expect($result['field_values_array'])->toBe(['Red', 'Green', 'Blue']);
+})->with('lineEndingProvider');
 
-        $result = (new CustomFieldsTransformer)->transformCustomField($field);
+test('transform custom field returns null values array when field values is empty', function () {
+    $field = CustomField::factory()->create([
+        'element' => 'text',
+        'field_values' => null,
+    ]);
 
-        $this->assertNull($result['field_values_array']);
-    }
+    $result = (new CustomFieldsTransformer)->transformCustomField($field);
 
-    public function test_field_metadata_is_preserved_when_an_owner_adds_a_default_value(): void
-    {
-        $field = CustomField::factory()->create(['name' => 'Support <email>', 'field_values' => null]);
-        $owner = AssetModel::factory()->hasMultipleCustomFields([$field])->create();
-        $owner->defaultValues()->attach($field, ['default_value' => 'reply@example.org']);
-        $transformer = new CustomFieldsTransformer;
+    expect($result['field_values_array'])->toBeNull();
+});
 
-        $withoutDefault = $transformer->transformCustomField($field);
-        $withDefault = $transformer->transformCustomField($field, $owner);
+test('field metadata is preserved when an owner adds a default value', function () {
+    $field = CustomField::factory()->create(['name' => 'Support <email>', 'field_values' => null]);
+    $owner = AssetModel::factory()->hasMultipleCustomFields([$field])->create();
+    $owner->defaultValues()->attach($field, ['default_value' => 'reply@example.org']);
+    $transformer = new CustomFieldsTransformer;
 
-        $this->assertSame('Support &lt;email&gt;', $withoutDefault['name']);
-        $this->assertArrayNotHasKey('default_value', $withoutDefault);
-        $this->assertSame($withoutDefault + ['default_value' => 'reply@example.org'], $withDefault);
-    }
+    $withoutDefault = $transformer->transformCustomField($field);
+    $withDefault = $transformer->transformCustomField($field, $owner);
 
-    public function test_lists_with_and_without_defaults_return_sequential_rows_for_keyed_collections(): void
-    {
-        $this->app->instance('api_current_page', 1);
-        $this->app->instance('api_limit_value', 50);
-        $fields = CustomField::factory()->count(2)->create()->keyBy('id');
-        $owner = AssetModel::factory()->hasMultipleCustomFields($fields->all())->create();
-        $transformer = new CustomFieldsTransformer;
+    expect($withoutDefault['name'])->toBe('Support &lt;email&gt;');
+    $this->assertArrayNotHasKey('default_value', $withoutDefault);
+    expect($withDefault)->toBe($withoutDefault + ['default_value' => 'reply@example.org']);
+});
 
-        $withoutDefaults = $transformer->transformCustomFields($fields, 2);
-        $withDefaults = $transformer->transformCustomFields($fields, 2, $owner);
+test('lists with and without defaults return sequential rows for keyed collections', function () {
+    $this->app->instance('api_current_page', 1);
+    $this->app->instance('api_limit_value', 50);
+    $fields = CustomField::factory()->count(2)->create()->keyBy('id');
+    $owner = AssetModel::factory()->hasMultipleCustomFields($fields->all())->create();
+    $transformer = new CustomFieldsTransformer;
 
-        $this->assertSame([0, 1], array_keys($withoutDefaults['rows']));
-        $this->assertSame([0, 1], array_keys($withDefaults['rows']));
-        $this->assertArrayNotHasKey('default_value', $withoutDefaults['rows'][0]);
-        $this->assertArrayHasKey('available_actions', $withDefaults['rows'][0]);
-        $this->assertArrayHasKey('default_value', $withDefaults['rows'][0]);
-        $this->assertNull($withDefaults['rows'][0]['default_value']);
-    }
-}
+    $withoutDefaults = $transformer->transformCustomFields($fields, 2);
+    $withDefaults = $transformer->transformCustomFields($fields, 2, $owner);
+
+    expect(array_keys($withoutDefaults['rows']))->toBe([0, 1]);
+    expect(array_keys($withDefaults['rows']))->toBe([0, 1]);
+    $this->assertArrayNotHasKey('default_value', $withoutDefaults['rows'][0]);
+    expect($withDefaults['rows'][0])->toHaveKey('available_actions');
+    expect($withDefaults['rows'][0])->toHaveKey('default_value');
+    expect($withDefaults['rows'][0]['default_value'])->toBeNull();
+});
