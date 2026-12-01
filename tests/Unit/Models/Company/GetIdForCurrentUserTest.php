@@ -1,45 +1,35 @@
 <?php
 
-namespace Tests\Unit\Models\Company;
-
 use App\Models\Company;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
-use Tests\TestCase;
 
-class GetIdForCurrentUserTest extends TestCase
-{
-    public function test_returns_provided_value_when_full_company_support_disabled()
-    {
-        $this->settings->disableMultipleFullCompanySupport();
+test('returns provided value when full company support disabled', function () {
+    $this->settings->disableMultipleFullCompanySupport();
 
-        $this->actingAs(User::factory()->create());
-        $this->assertEquals(1000, Company::getIdForCurrentUser(1000));
-    }
+    $this->actingAs(User::factory()->create());
+    expect(Company::getIdForCurrentUser(1000))->toEqual(1000);
+});
 
-    public function test_returns_provided_value_for_super_users_when_full_company_support_enabled()
-    {
-        $this->settings->enableMultipleFullCompanySupport();
+test('returns provided value for super users when full company support enabled', function () {
+    $this->settings->enableMultipleFullCompanySupport();
 
-        $this->actingAs(User::factory()->superuser()->create());
-        $this->assertEquals(2000, Company::getIdForCurrentUser(2000));
-    }
+    $this->actingAs(User::factory()->superuser()->create());
+    expect(Company::getIdForCurrentUser(2000))->toEqual(2000);
+});
 
-    public function test_throws_when_non_super_user_submits_company_they_do_not_belong_to()
-    {
-        $this->settings->enableMultipleFullCompanySupport();
+test('throws when non super user submits company they do not belong to', function () {
+    $this->settings->enableMultipleFullCompanySupport();
 
-        $company = Company::factory()->create(['id' => 2000]);
-        $this->actingAs(User::factory()->forCompany($company)->create());
-        $this->expectException(ValidationException::class);
-        Company::getIdForCurrentUser(1000);
-    }
+    $company = Company::factory()->create(['id' => 2000]);
+    $this->actingAs(User::factory()->forCompany($company)->create());
+    $this->expectException(ValidationException::class);
+    Company::getIdForCurrentUser(1000);
+});
 
-    public function test_returns_null_for_non_super_user_without_company_id_when_full_company_support_enabled()
-    {
-        $this->settings->enableMultipleFullCompanySupport();
+test('returns null for non super user without company id when full company support enabled', function () {
+    $this->settings->enableMultipleFullCompanySupport();
 
-        $this->actingAs(User::factory()->withoutCompany()->create());
-        $this->assertNull(Company::getIdForCurrentUser(1000));
-    }
-}
+    $this->actingAs(User::factory()->withoutCompany()->create());
+    expect(Company::getIdForCurrentUser(1000))->toBeNull();
+});

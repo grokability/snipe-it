@@ -1,9 +1,6 @@
 <?php
 
-namespace Tests\Unit\Models\User;
-
 use App\Models\User;
-use Tests\TestCase;
 
 /**
  * Coverage for User::verifyExactUsernameMatch, the SSO/federated-auth ATO
@@ -23,130 +20,113 @@ use Tests\TestCase;
  * Original vulnerability report: whale120 (@whale120_tw), DEVCORE Internship
  * Program.
  */
-class VerifyExactUsernameMatchTest extends TestCase
-{
-    public function test_null_user_returns_null()
-    {
-        $this->assertNull(User::verifyExactUsernameMatch(null, 'anything'));
-    }
+test('null user returns null', function () {
+    expect(User::verifyExactUsernameMatch(null, 'anything'))->toBeNull();
+});
 
-    public function test_null_user_returns_null_even_when_expected_is_empty()
-    {
-        $this->assertNull(User::verifyExactUsernameMatch(null, ''));
-    }
+test('null user returns null even when expected is empty', function () {
+    expect(User::verifyExactUsernameMatch(null, ''))->toBeNull();
+});
 
-    public function test_exact_byte_match_returns_the_user()
-    {
-        $user = new User(['username' => 'snipeitreport3']);
+test('exact byte match returns the user', function () {
+    $user = new User(['username' => 'snipeitreport3']);
 
-        $this->assertSame($user, User::verifyExactUsernameMatch($user, 'snipeitreport3'));
-    }
+    expect(User::verifyExactUsernameMatch($user, 'snipeitreport3'))->toBe($user);
+});
 
-    /**
-     * The literal customer-report scenario: MySQL's utf8mb4_unicode_ci returns
-     * the snipeitreport3 row when the query is snípeitreport3 (accented i).
-     * The helper must reject that row so SAML/LDAP/etc. cannot log in as it.
-     */
-    public function test_accented_variant_is_rejected()
-    {
-        $user = new User(['username' => 'snipeitreport3']);
+/**
+ * The literal customer-report scenario: MySQL's utf8mb4_unicode_ci returns
+ * the snipeitreport3 row when the query is snípeitreport3 (accented i).
+ * The helper must reject that row so SAML/LDAP/etc. cannot log in as it.
+ */
+test('accented variant is rejected', function () {
+    $user = new User(['username' => 'snipeitreport3']);
 
-        $this->assertNull(User::verifyExactUsernameMatch($user, 'snípeitreport3'));
-    }
+    expect(User::verifyExactUsernameMatch($user, 'snípeitreport3'))->toBeNull();
+});
 
-    /**
-     * Deliberate compromise: most IdPs treat usernames case-insensitively,
-     * and admins were locking themselves out when the case in their IdP
-     * didn't match the case in their Snipe-IT user row. The helper now
-     * lowercases both sides before comparing, so `Admin` and `ADMIN` from
-     * a SAML/LDAP assertion resolve to the local `admin` row. Accent-,
-     * whitespace-, and lookalike-character folding are still rejected
-     * because those aren't handled by strtolower.
-     */
-    public function test_case_variant_matches()
-    {
-        $user = new User(['username' => 'admin']);
+/**
+ * Deliberate compromise: most IdPs treat usernames case-insensitively,
+ * and admins were locking themselves out when the case in their IdP
+ * didn't match the case in their Snipe-IT user row. The helper now
+ * lowercases both sides before comparing, so `Admin` and `ADMIN` from
+ * a SAML/LDAP assertion resolve to the local `admin` row. Accent-,
+ * whitespace-, and lookalike-character folding are still rejected
+ * because those aren't handled by strtolower.
+ */
+test('case variant matches', function () {
+    $user = new User(['username' => 'admin']);
 
-        $this->assertSame($user, User::verifyExactUsernameMatch($user, 'Admin'));
-    }
+    expect(User::verifyExactUsernameMatch($user, 'Admin'))->toBe($user);
+});
 
-    public function test_uppercase_variant_matches()
-    {
-        $user = new User(['username' => 'admin']);
+test('uppercase variant matches', function () {
+    $user = new User(['username' => 'admin']);
 
-        $this->assertSame($user, User::verifyExactUsernameMatch($user, 'ADMIN'));
-    }
+    expect(User::verifyExactUsernameMatch($user, 'ADMIN'))->toBe($user);
+});
 
-    /**
-     * Trailing/leading whitespace is a known family of collation-adjacent
-     * traps (PADSPACE semantics for CHAR columns, though users.username is
-     * VARCHAR); pin the behavior here so a future refactor can't drop into
-     * a trim()-based comparison and reintroduce a folding side channel.
-     */
-    public function test_trailing_whitespace_variant_is_rejected()
-    {
-        $user = new User(['username' => 'snipeitreport3']);
+/**
+ * Trailing/leading whitespace is a known family of collation-adjacent
+ * traps (PADSPACE semantics for CHAR columns, though users.username is
+ * VARCHAR); pin the behavior here so a future refactor can't drop into
+ * a trim()-based comparison and reintroduce a folding side channel.
+ */
+test('trailing whitespace variant is rejected', function () {
+    $user = new User(['username' => 'snipeitreport3']);
 
-        $this->assertNull(User::verifyExactUsernameMatch($user, 'snipeitreport3 '));
-    }
+    expect(User::verifyExactUsernameMatch($user, 'snipeitreport3 '))->toBeNull();
+});
 
-    public function test_leading_whitespace_variant_is_rejected()
-    {
-        $user = new User(['username' => 'snipeitreport3']);
+test('leading whitespace variant is rejected', function () {
+    $user = new User(['username' => 'snipeitreport3']);
 
-        $this->assertNull(User::verifyExactUsernameMatch($user, ' snipeitreport3'));
-    }
+    expect(User::verifyExactUsernameMatch($user, ' snipeitreport3'))->toBeNull();
+});
 
-    public function test_different_length_variant_is_rejected()
-    {
-        $user = new User(['username' => 'admin']);
+test('different length variant is rejected', function () {
+    $user = new User(['username' => 'admin']);
 
-        $this->assertNull(User::verifyExactUsernameMatch($user, 'administrator'));
-    }
+    expect(User::verifyExactUsernameMatch($user, 'administrator'))->toBeNull();
+});
 
-    public function test_prefix_variant_is_rejected()
-    {
-        $user = new User(['username' => 'administrator']);
+test('prefix variant is rejected', function () {
+    $user = new User(['username' => 'administrator']);
 
-        $this->assertNull(User::verifyExactUsernameMatch($user, 'admin'));
-    }
+    expect(User::verifyExactUsernameMatch($user, 'admin'))->toBeNull();
+});
 
-    public function test_empty_expected_string_against_stored_username_is_rejected()
-    {
-        $user = new User(['username' => 'admin']);
+test('empty expected string against stored username is rejected', function () {
+    $user = new User(['username' => 'admin']);
 
-        $this->assertNull(User::verifyExactUsernameMatch($user, ''));
-    }
+    expect(User::verifyExactUsernameMatch($user, ''))->toBeNull();
+});
 
-    public function test_empty_stored_username_against_empty_expected_returns_the_user()
-    {
-        // Not a realistic identity but the helper must not throw on empty
-        // strings; hash_equals accepts them as long as both sides match.
-        $user = new User(['username' => '']);
+test('empty stored username against empty expected returns the user', function () {
+    // Not a realistic identity but the helper must not throw on empty
+    // strings; hash_equals accepts them as long as both sides match.
+    $user = new User(['username' => '']);
 
-        $this->assertSame($user, User::verifyExactUsernameMatch($user, ''));
-    }
+    expect(User::verifyExactUsernameMatch($user, ''))->toBe($user);
+});
 
-    public function test_null_stored_username_is_rejected()
-    {
-        // users.username is nullable in the schema. Cast to string inside the
-        // helper coerces null to '' before comparing, so a stored null must
-        // never match any non-empty external identifier.
-        $user = new User(['username' => null]);
+test('null stored username is rejected', function () {
+    // users.username is nullable in the schema. Cast to string inside the
+    // helper coerces null to '' before comparing, so a stored null must
+    // never match any non-empty external identifier.
+    $user = new User(['username' => null]);
 
-        $this->assertNull(User::verifyExactUsernameMatch($user, 'anything'));
-    }
+    expect(User::verifyExactUsernameMatch($user, 'anything'))->toBeNull();
+});
 
-    /**
-     * Cyrillic а (U+0430) is a common lookalike for Latin a (U+0061). Some
-     * collation configurations fold Cyrillic to Latin for confusable-detection
-     * purposes; the byte-exact guard must reject regardless.
-     */
-    public function test_cyrillic_lookalike_variant_is_rejected()
-    {
-        $user = new User(['username' => 'admin']);
+/**
+ * Cyrillic а (U+0430) is a common lookalike for Latin a (U+0061). Some
+ * collation configurations fold Cyrillic to Latin for confusable-detection
+ * purposes; the byte-exact guard must reject regardless.
+ */
+test('cyrillic lookalike variant is rejected', function () {
+    $user = new User(['username' => 'admin']);
 
-        // First 'а' is Cyrillic U+0430, not Latin U+0061.
-        $this->assertNull(User::verifyExactUsernameMatch($user, 'аdmin'));
-    }
-}
+    // First 'а' is Cyrillic U+0430, not Latin U+0061.
+    expect(User::verifyExactUsernameMatch($user, 'аdmin'))->toBeNull();
+});
