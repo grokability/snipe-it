@@ -86,15 +86,4 @@ class StoreLabelSettings extends FormRequest
             ],
         ];
     }
-
-    protected function failedValidation(Validator $validator)
-    {
-        dd([
-            'errors' => $validator->errors()->toArray(),
-            'submitted_template' => $this->input('label2_template'),
-            'stored_template' => Setting::getSettings()?->label2_template,
-            'orphaned_template' => $this->orphanedTemplate,
-        ]);
-    }
-
 }
