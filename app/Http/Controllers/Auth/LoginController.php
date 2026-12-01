@@ -56,7 +56,6 @@ class LoginController extends Controller
      */
     public function __construct(Saml $saml)
     {
-        parent::__construct();
         $this->middleware('guest', ['except' => ['logout', 'postTwoFactorAuth', 'getTwoFactorAuth', 'getTwoFactorEnroll']]);
 
         // backUrl feeds redirectTo(), which Laravel hands to the
