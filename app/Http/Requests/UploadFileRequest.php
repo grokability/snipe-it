@@ -3,9 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Helpers\Helper;
+use App\Helpers\SvgHelper;
 use App\Http\Traits\ConvertsBase64ToFiles;
 use App\Rules\AllowedUploadExtension;
-use enshrined\svgSanitize\Sanitizer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -120,10 +120,9 @@ class UploadFileRequest extends Request
 
     public function handleSVG($file)
     {
-        $sanitizer = new Sanitizer;
         $dirtySVG = file_get_contents($file->getRealPath());
 
-        return $sanitizer->sanitize($dirtySVG);
+        return SvgHelper::cleanForStorage($dirtySVG);
     }
 
     /**
