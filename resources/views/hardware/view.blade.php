@@ -70,7 +70,7 @@
                     <x-tabs.note-tab :item="$asset" count="{{ $asset->journal->count() }}"/>
                     <x-tabs.files-tab :item="$asset" count="{{ $asset->uploads()->count() }}"/>
                     <x-tabs.model-files-tab :item="$asset->model" count="{{ $asset->model?->uploads()->count() }}"/>
-                    <x-tabs.history-tab count="{{ $asset->history()->count() }}" :model="$asset"/>
+                    <x-tabs.history-tab count="{{ $asset->historyCount() }}" :model="$asset"/>
                     <x-tabs.upload-tab :item="$asset"/>
                 </x-slot:tabnav>
 
@@ -252,6 +252,8 @@
                             </x-page-data>
                             <!-- ./ definition list content -->
 
+                            <x-timeline :item="$asset"/>
+
                         </x-page-column>
                         <!-- ./ definition list column -->
 
@@ -300,7 +302,7 @@
                                 </x-well>
                             @endif
 
-                            <x-well class="well-sm">
+                            <x-well class="well-sm" data-hideable="cost">
                                 <div class="well-display">
                                     <x-data-row icon_type="money" :label="trans('general.purchase_cost')" align="right">
                                         {{ Helper::formatCurrencyOutput($asset->purchase_cost) }}
@@ -364,6 +366,8 @@
 
                         </x-page-column>
                         <!-- end side stats  column -->
+
+                        <x-visibility-toggles :toggles="['timeline', 'null-fields', 'cost']"/>
 
                     </x-tabs.pane>
 

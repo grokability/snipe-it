@@ -35,7 +35,7 @@
                     @endcan
 
                     <x-tabs.files-tab :item="$license" count="{{ $license->uploads()->count() }}"/>
-                    <x-tabs.history-tab count="{{ $license->history()->count() }}" :model="$license"/>
+                    <x-tabs.history-tab count="{{ $license->historyCount() }}" :model="$license"/>
                     <x-tabs.upload-tab :item="$license"/>
                 </x-slot:tabnav>
 

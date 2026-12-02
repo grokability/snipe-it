@@ -4513,3 +4513,40 @@ mark {
   padding: 0 !important;
 }
 
+
+.timeline-header, .time-label, .timeline {
+  font-size: 13px !important;
+}
+
+.timeline > .time-label > span {
+  font-size: 11px !important;
+}
+
+// AdminLTE 2's .timeline component hardcodes white card backgrounds and
+// grey mid-tone text that both become invisible against the dark-theme
+// box. Route the surfaces through the same CSS variables as the rest of
+// the dark-mode layer.
+.timeline > li > .timeline-item {
+  background: var(--box-bg);
+  color: var(--color-fg);
+  box-shadow: none;
+  
+}
+
+
+.timeline > li > .timeline-item > .timeline-header {
+  color: var(--color-fg);
+  border-bottom: 1px solid var(--box-header-bottom-border-color);
+}
+
+.timeline > li > .timeline-item > .time {
+  color: var(--text-help);
+}
+
+.timeline:before {
+  background: var(--box-header-bottom-border-color);
+}
+
+.timeline-heading {
+  margin-bottom: 30px !important;
+}

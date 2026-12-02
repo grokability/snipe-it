@@ -89,6 +89,44 @@ class UserAccessoriesListTest extends TestCase
         $this->assertSame(1, $byNote['total']);
     }
 
+    public function test_sort_by_accessory_column_sorts_by_accessory_name(): void
+    {
+        // The datatable layout uses field='accessory' for the name column
+        // (the transformer emits a nested {id, name} object for the link
+        // formatter), so bootstrap-table sends sort=accessory on header
+        // clicks. Regression: controller used to check for sort === 'name',
+        // which never matched and silently fell through to the default
+        // created_at ordering (issue #20202).
+        $user = User::factory()->create();
+        $charlie = Accessory::factory()->create(['name' => 'Charlie']);
+        $alice = Accessory::factory()->create(['name' => 'Alice']);
+        $bob = Accessory::factory()->create(['name' => 'Bob']);
+
+        // Insert pivot rows in creation-time order opposite to name order
+        // so a default sort by created_at would NOT produce alphabetical.
+        DB::table('accessories_checkout')->insert([
+            ['accessory_id' => $charlie->id, 'assigned_to' => $user->id, 'assigned_type' => User::class, 'created_at' => now()->subMinutes(3)],
+            ['accessory_id' => $alice->id, 'assigned_to' => $user->id, 'assigned_type' => User::class, 'created_at' => now()->subMinutes(2)],
+            ['accessory_id' => $bob->id, 'assigned_to' => $user->id, 'assigned_type' => User::class, 'created_at' => now()->subMinutes(1)],
+        ]);
+
+        $caller = User::factory()->viewUsers()->viewAccessories()->create();
+
+        $asc = $this->actingAsForApi($caller)
+            ->getJson(route('api.users.accessorieslist', ['user' => $user->id, 'sort' => 'accessory', 'order' => 'asc']))
+            ->assertOk()
+            ->json();
+
+        $this->assertSame(['Alice', 'Bob', 'Charlie'], array_map(fn ($row) => $row['accessory']['name'], $asc['rows']));
+
+        $desc = $this->actingAsForApi($caller)
+            ->getJson(route('api.users.accessorieslist', ['user' => $user->id, 'sort' => 'accessory', 'order' => 'desc']))
+            ->assertOk()
+            ->json();
+
+        $this->assertSame(['Charlie', 'Bob', 'Alice'], array_map(fn ($row) => $row['accessory']['name'], $desc['rows']));
+    }
+
     public function test_endpoint_resolves_last_unit_cost_in_one_grouped_query(): void
     {
         $user = User::factory()->create();

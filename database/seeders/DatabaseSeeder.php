@@ -127,6 +127,8 @@ class DatabaseSeeder extends Seeder
 
         $this->call(ImportSeeder::class);
         $this->reportMemory('after ImportSeeder');
+        $this->call(OAuthClientSeeder::class);
+        $this->reportMemory('after OAuthClientSeeder');
         DB::table('requested_assets')->truncate();
 
         // advanced-search saved presets

@@ -196,6 +196,7 @@ class IconHelper
                 return 'fa-solid fa-timeline';
             case 'more-files':
                 return 'fa-solid fa-laptop-file';
+            case 'maintenance':
             case 'maintenances':
                 return 'fa-solid fa-screwdriver-wrench';
             case 'seats':
