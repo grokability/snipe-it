@@ -62,13 +62,13 @@ class GoogleAuthController extends Controller
 
         if ($user) {
             if (! $user->activated) {
-                Log::debug('Google user '.$socialUser->getEmail().' is deactivated in Snipe-IT');
+                Log::debug('Google user '.$user->id.' is deactivated in Snipe-IT');
 
                 return redirect()->route('login')
                     ->withErrors(['username' => [trans('auth/message.account_not_activated')]]);
             }
 
-            Log::debug('Google user '.$socialUser->getEmail().' found in Snipe-IT');
+            Log::debug('Google user '.$user->id.' found in Snipe-IT');
 
             $user->avatar = $socialUser->avatar;
             $user->last_login = \Carbon::now();
@@ -79,7 +79,7 @@ class GoogleAuthController extends Controller
             return redirect()->route('home');
         }
 
-        Log::debug('Google user '.$socialUser->getEmail().' NOT found in Snipe-IT');
+        Log::debug('Google user NOT found in Snipe-IT');
 
         return redirect()->route('login')
             ->withErrors(

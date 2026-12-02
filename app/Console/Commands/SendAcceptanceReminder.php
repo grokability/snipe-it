@@ -100,7 +100,7 @@ class SendAcceptanceReminder extends Command
                 $sent++;
             } catch (TransportException $e) {
                 $failed++;
-                Log::warning('Failed to send acceptance reminder to '.$user->email.': '.$e->getMessage());
+                Log::warning('Failed to send acceptance reminder to user '.$user->id.': '.$e->getMessage());
             }
         }
 
