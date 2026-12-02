@@ -148,6 +148,51 @@ class ActionlogPresenter extends Presenter
 
     }
 
+    /**
+     * Human-readable labels of fields that changed in this log entry, for
+     * the Recent Activity timeline's inline summary. Returns only field
+     * names. For custom fields encrypted at the column level the name is
+     * still returned (the viewer learns which field changed) but values
+     * are never surfaced here, so no `assets.view.encrypted_custom_fields`
+     * gate is required at this layer. Any future variant that reveals
+     * old/new values must gate the value with that permission - see
+     * ActionlogsTransformer::transformActionlog() for the masking pattern.
+     */
+    public function changedFieldLabels(): array
+    {
+        if (empty($this->model->log_meta)) {
+            return [];
+        }
+
+        $meta = json_decode($this->model->log_meta, true);
+        if (! is_array($meta)) {
+            return [];
+        }
+
+        static $customFields = null;
+        if ($customFields === null) {
+            $customFields = \App\Models\CustomField::pluck('name', 'db_column');
+        }
+
+        $labels = [];
+        foreach ($meta as $key => $diff) {
+            // Skip audit-only snapshot payloads and scalar metadata.
+            if ($key === '_audit_snapshot' || ! is_array($diff) || ! array_key_exists('old', $diff)) {
+                continue;
+            }
+
+            if (str_starts_with($key, '_snipeit_')) {
+                $labels[] = $customFields[$key] ?? $key;
+
+                continue;
+            }
+
+            $labels[] = $key;
+        }
+
+        return $labels;
+    }
+
     public function actionType()
     {
         // Zero-delta QuantityAdjust entries are audit-only submissions.

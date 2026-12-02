@@ -56,8 +56,17 @@
                                 $logItem = $entry->item;
                                 $showItem = $logItem && ! $logItem->is($item);
                                 $logTarget = $entry->target;
+                                // Lifecycle events on the host (create/update/delete/restore
+                                // of this very item) record the host's parent as "target"
+                                // for cross-page history linking. On the host's own detail
+                                // page that parent is already the page context, so suppress it.
+                                $isHostLifecycle = in_array($entry->action_type, ['create', 'update', 'delete', 'restore'], true)
+                                    && $logItem
+                                    && method_exists($logItem, 'is')
+                                    && $logItem->is($item);
                                 $showTarget = $entry->action_type === 'uploaded'
-                                    || ($logTarget
+                                    || (! $isHostLifecycle
+                                        && $logTarget
                                         && method_exists($logTarget, 'is')
                                         && ! $logTarget->is($item)
                                         && (! $entry->adminuser || ! $logTarget->is($entry->adminuser)));
@@ -69,6 +78,14 @@
                                 {!! $entry->present()->target() !!}
                             @endif
                         </h3>
+                        @if ($entry->action_type === 'update')
+                            @php $changedLabels = $entry->present()->changedFieldLabels(); @endphp
+                            @if (! empty($changedLabels))
+                                <div class="timeline-body text-muted">
+                                    {{ trans('general.changed') }}: {{ implode(', ', $changedLabels) }}
+                                </div>
+                            @endif
+                        @endif
                         @if ($entry->note)
                             <div class="timeline-body">
                                 {{ $entry->note }}
