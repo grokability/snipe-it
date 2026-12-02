@@ -4,11 +4,15 @@ namespace Tests\Feature\Checkins\Api;
 
 use App\Mail\CheckinAccessoryMail;
 use App\Models\Accessory;
+use App\Models\AccessoryCheckout;
+use App\Models\Actionlog;
 use App\Models\CheckoutAcceptance;
 use App\Models\Company;
 use App\Models\Location;
 use App\Models\User;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
+use RuntimeException;
 use Tests\Concerns\TestsFullMultipleCompaniesSupport;
 use Tests\Concerns\TestsPermissionsRequirement;
 use Tests\TestCase;
@@ -172,5 +176,47 @@ class AccessoryCheckinTest extends TestCase implements TestsFullMultipleCompanie
             CheckoutAcceptance::withTrashed()->findOrFail($acceptance->id)->deleted_at,
             'Pending acceptance survived accessory check-in.'
         );
+    }
+
+    public function test_refused_checkout_deletion_does_not_create_a_checkin_log(): void
+    {
+        $accessory = Accessory::factory()->checkedOutToUser()->create();
+        $checkout = $accessory->checkouts->first();
+        Event::listen('eloquent.deleting: '.AccessoryCheckout::class, fn () => false);
+
+        $this->actingAsForApi(User::factory()->checkinAccessories()->create())
+            ->postJson(route('api.accessories.checkin', $checkout))
+            ->assertStatusMessageIs('error');
+
+        $this->assertDatabaseHas('accessories_checkout', ['id' => $checkout->id]);
+        $this->assertDatabaseMissing('action_logs', [
+            'item_type' => Accessory::class,
+            'item_id' => $accessory->id,
+            'action_type' => 'checkin from',
+        ]);
+    }
+
+    public function test_log_failure_rolls_back_the_checkin(): void
+    {
+        $accessory = Accessory::factory()->checkedOutToUser()->create();
+        $checkout = $accessory->checkouts->first();
+        $this->actingAsForApi(User::factory()->checkinAccessories()->create());
+        Event::fake([\App\Events\CheckoutableCheckedIn::class]);
+        Actionlog::saving(function (Actionlog $log): void {
+            if ($log->action_type === 'checkin from') {
+                throw new RuntimeException('Checkin log failed.');
+            }
+        });
+        $this->withoutExceptionHandling();
+
+        try {
+            $this->postJson(route('api.accessories.checkin', $checkout));
+            $this->fail('The log failure must propagate.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Checkin log failed.', $exception->getMessage());
+        }
+
+        $this->assertDatabaseHas('accessories_checkout', ['id' => $checkout->id]);
+        Event::assertNotDispatched(\App\Events\CheckoutableCheckedIn::class);
     }
 }

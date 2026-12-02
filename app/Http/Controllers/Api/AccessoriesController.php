@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ActionType;
 use App\Events\CheckoutableCheckedIn;
 use App\Events\CheckoutableCheckedOut;
 use App\Helpers\Helper;
@@ -684,7 +685,6 @@ class AccessoriesController extends Controller
             return response()->json(Helper::formatStandardApiResponse('error', null, trans('general.error_user_company')));
         }
 
-        $accessory->checkout_qty = $request->input('checkout_qty', 1);
         $payload = null;
         $overAllocated = false;
 
@@ -698,17 +698,19 @@ class AccessoriesController extends Controller
         // pattern.
         DB::transaction(function () use ($accessory, $request, $target, &$payload, &$overAllocated): void {
             $locked = Accessory::whereKey($accessory->id)->lockForUpdate()->first();
+            $checkoutQty = (int) $request->input('checkout_qty', 1);
 
-            if (! $locked || $locked->numRemaining() < $accessory->checkout_qty) {
+            if (! $locked || $locked->numRemaining() < $checkoutQty) {
                 $overAllocated = true;
 
                 return;
             }
 
-            for ($i = 0; $i < $accessory->checkout_qty; $i++) {
+
+            for ($i = 0; $i < $checkoutQty; $i++) {
 
                 $accessory_checkout = new AccessoryCheckout([
-                    'accessory_id' => $accessory->id,
+                    'accessory_id' => $locked->id,
                     'created_at' => Carbon::now(),
                     'assigned_to' => $target->id,
                     'assigned_type' => $target::class,
@@ -719,7 +721,7 @@ class AccessoriesController extends Controller
                 $accessory_checkout->save();
 
                 $payload = [
-                    'accessory_id' => $accessory->id,
+                    'accessory_id' => $locked->id,
                     'assigned_to' => $target->id,
                     'assigned_type' => $target::class,
                     'note' => $request->input('note'),
@@ -728,15 +730,14 @@ class AccessoriesController extends Controller
                 ];
             }
 
-            // Set this value to be able to pass the qty through to the event.
-            event(new CheckoutableCheckedOut(
-                $accessory,
+            $locked->logCheckout($request->input('note'), $target, null, $checkoutQty);
+            DB::afterCommit(fn() => event(new CheckoutableCheckedOut(
+                $locked,
                 $target,
                 auth()->user(),
                 $request->input('note'),
-                [],
-                $accessory->checkout_qty,
-            ));
+                $checkoutQty,
+            )));
         });
 
         if ($overAllocated) {
@@ -761,28 +762,38 @@ class AccessoriesController extends Controller
      */
     public function checkin(Request $request, $accessoryUserId = null)
     {
-        if (is_null($accessory_checkout = AccessoryCheckout::find($accessoryUserId))) {
+        $accessory_checkout = AccessoryCheckout::find($accessoryUserId);
+        if (is_null($accessory_checkout)) {
             return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/accessories/message.does_not_exist', ['id' => $accessoryUserId])));
         }
 
         $accessory = Accessory::find($accessory_checkout->accessory_id);
         $this->authorize('checkin', $accessory);
 
-        if ($accessory_checkout->delete()) {
-            event(new CheckoutableCheckedIn($accessory, $accessory_checkout->assignedTo, auth()->user(), $request->input('note')));
-
-            $payload = [
-                'accessory_id' => $accessory->id,
-                'note' => $request->input('note'),
-                'created_by' => auth()->id(),
-                'pivot' => $accessory_checkout->id,
-            ];
-
-            return response()->json(Helper::formatStandardApiResponse('success', $payload, trans('admin/accessories/message.checkin.success')));
+        try {
+            $accessory->logAndSave(ActionType::CheckinFrom, function (Accessory $locked) use ($accessory_checkout, $request): void {
+                if (! $accessory_checkout->delete()) {
+                    throw new DomainException('Accessory checkout could not be deleted.');
+                }
+                $locked->setLogTarget($accessory_checkout->assignedTo);
+                $locked->setLogNote($request->input('note'));
+                $locked->setLogLocation(null);
+                $locked->setLogActionDate(null);
+            });
+        } catch (DomainException) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/accessories/message.checkin.error')));
         }
 
-        return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/accessories/message.checkin.error')));
+        event(new CheckoutableCheckedIn($accessory, $accessory_checkout->assignedTo, auth()->user(), $request->input('note')));
 
+        $payload = [
+            'accessory_id' => $accessory->id,
+            'note' => $request->input('note'),
+            'created_by' => auth()->id(),
+            'pivot' => $accessory_checkout->id,
+        ];
+
+        return response()->json(Helper::formatStandardApiResponse('success', $payload, trans('admin/accessories/message.checkin.success')));
     }
 
     /**

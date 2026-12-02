@@ -45,7 +45,6 @@ class AuditAssetTool extends Tool
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.asset')])));
         }
 
-        $originalValues = $asset->getRawOriginal();
         $settings = Setting::getSettings();
 
         $asset->last_audit_date = date('Y-m-d H:i:s');
@@ -60,12 +59,8 @@ class AuditAssetTool extends Tool
             $asset->location_id = $request->get('location_id');
         }
 
-        // Bypass the observer to avoid logging a spurious asset-update entry
-        // alongside the audit log entry created by logAudit() below
-        $asset->unsetEventDispatcher();
-
-        if ($asset->isValid() && $asset->save()) {
-            $asset->logAudit($request->get('note'), $request->get('location_id'), null, $originalValues);
+        if ($asset->isValid()) {
+            $asset->logAudit($request->get('note'), $request->get('location_id'), null);
 
             return $this->structuredResponse(
                 trans('mcp.asset_audited', ['asset_tag' => $asset->asset_tag]),

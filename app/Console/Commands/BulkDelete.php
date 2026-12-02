@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\ActionType;
 use App\Enums\FileStorage;
 use App\Events\CheckoutableCheckedIn;
 use App\Mail\BulkDeleteReportMail;
@@ -23,6 +24,7 @@ use App\Models\OrderItem;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -406,7 +408,13 @@ class BulkDelete extends Command
         return $counts;
     }
 
-    private function buildCompanyQuery(Builder $query, array $companyIds, bool $includeNull): Builder
+    /**
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
+    protected function buildCompanyQuery(Builder $query, array $companyIds, bool $includeNull): Builder
     {
         return $query->where(function (Builder $q) use ($companyIds, $includeNull) {
             if (! empty($companyIds)) {
@@ -434,7 +442,7 @@ class BulkDelete extends Command
             });
     }
 
-    private function processAssets(
+    protected function processAssets(
         array $companyIds,
         bool $includeNull,
         bool $sendNotifications,
@@ -457,24 +465,28 @@ class BulkDelete extends Command
                 } else {
                     $target = $asset->assignedTo;
                     $checkinAt = now()->format('Y-m-d H:i:s');
-                    $originalValues = $asset->getRawOriginal();
 
+                    $asset->logAndSave(ActionType::CheckinFrom, function (Asset $lockedAsset) use (&$asset, &$target, $checkinAt): void {
+                        $target = $lockedAsset->assignedTo;
+                        $lockedAsset->assignedTo()->dissociate();
+                        $lockedAsset->checkin_counter++;
+                        $lockedAsset->setLogTarget($target);
+                        $lockedAsset->setLogNote(self::CHECKIN_NOTE);
+                        $lockedAsset->setLogActionDate($checkinAt);
+
+                        $lockedAsset->licenseseats()->update(['assigned_to' => null]);
+
+                        CheckoutAcceptance::where('checkoutable_type', Asset::class)
+                            ->where('checkoutable_id', $lockedAsset->id)
+                            ->whereNull('accepted_at')
+                            ->whereNull('declined_at')
+                            ->forceDelete();
+
+                        $asset = $lockedAsset;
+                    });
                     if ($sendNotifications) {
-                        event(new CheckoutableCheckedIn($asset, $target, $admin, self::CHECKIN_NOTE, $checkinAt, $originalValues));
-                        DB::table('assets')->where('id', $asset->id)->update(['assigned_to' => null, 'assigned_type' => null]);
-                    } else {
-                        DB::table('assets')->where('id', $asset->id)->update(['assigned_to' => null, 'assigned_type' => null]);
-                        $asset->logCheckin($target, self::CHECKIN_NOTE, $checkinAt, $originalValues);
+                        event(new CheckoutableCheckedIn($asset, $target, $admin, self::CHECKIN_NOTE, $checkinAt));
                     }
-
-                    $this->reportLines[] = "Checked in asset {$asset->asset_tag} from {$target->name}";
-                    $asset->licenseseats()->update(['assigned_to' => null]);
-
-                    CheckoutAcceptance::where('checkoutable_type', Asset::class)
-                        ->where('checkoutable_id', $asset->id)
-                        ->whereNull('accepted_at')
-                        ->whereNull('declined_at')
-                        ->forceDelete();
                 }
             }
 
@@ -600,12 +612,9 @@ class BulkDelete extends Command
 
                     $this->reportLines[] = "Checked in license seat for {$license->name} from ".($target?->name ?? $target?->asset_tag ?? 'unknown');
 
-                    if ($target) {
-                        if ($sendNotifications) {
-                            event(new CheckoutableCheckedIn($seat, $target, $admin, self::CHECKIN_NOTE));
-                        } else {
-                            $seat->logCheckin($target, self::CHECKIN_NOTE);
-                        }
+                    $seat->logCheckin($target, self::CHECKIN_NOTE);
+                    if ($target && $sendNotifications) {
+                        event(new CheckoutableCheckedIn($seat, $target, $admin, self::CHECKIN_NOTE));
                     }
                 }
             }
@@ -690,12 +699,9 @@ class BulkDelete extends Command
 
                     $this->reportLines[] = "Checked in accessory {$accessory->name} from ".($target?->name ?? 'unknown');
 
-                    if ($target) {
-                        if ($sendNotifications) {
-                            event(new CheckoutableCheckedIn($accessory, $target, $admin, self::CHECKIN_NOTE, $checkinAt));
-                        } else {
-                            $accessory->logCheckin($target, self::CHECKIN_NOTE, $checkinAt);
-                        }
+                    $accessory->logCheckin($target, self::CHECKIN_NOTE, $checkinAt);
+                    if ($target && $sendNotifications) {
+                        event(new CheckoutableCheckedIn($accessory, $target, $admin, self::CHECKIN_NOTE, $checkinAt));
                     }
                 }
             }
@@ -788,12 +794,9 @@ class BulkDelete extends Command
 
                     $this->reportLines[] = "Checked in component {$component->name} from asset ".($asset?->asset_tag ?? 'unknown');
 
-                    if ($asset) {
-                        if ($sendNotifications) {
-                            event(new CheckoutableCheckedIn($component, $asset, $admin, self::CHECKIN_NOTE, $checkinAt));
-                        } else {
-                            $component->logCheckin($asset, self::CHECKIN_NOTE, $checkinAt);
-                        }
+                    $component->logCheckin($asset, self::CHECKIN_NOTE, $checkinAt);
+                    if ($asset && $sendNotifications) {
+                        event(new CheckoutableCheckedIn($component, $asset, $admin, self::CHECKIN_NOTE, $checkinAt));
                     }
                 }
             }

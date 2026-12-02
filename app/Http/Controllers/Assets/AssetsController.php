@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Assets;
 
+use App\Enums\ActionType;
 use App\Enums\FileStorage;
 use App\Events\CheckoutableCheckedIn;
 use App\Helpers\Helper;
@@ -20,7 +21,6 @@ use App\Models\Location;
 use App\Models\Setting;
 use App\Models\Statuslabel;
 use App\Models\User;
-use App\Observers\AssetObserver;
 use App\View\Label;
 use Carbon\Carbon;
 use Com\Tecnick\Barcode\Barcode;
@@ -476,16 +476,22 @@ class AssetsController extends Controller
         $asset->byod = $request->input('byod', 0);
 
         $status = Statuslabel::find($request->input('status_id'));
+        $target = $asset->assignedTo;
+        $checkinEvent = null;
 
         // This is an archived or undeployable - we should check the asset back in.
         // Pending is allowed here
-        if (($status) && (($status->getStatuslabelType() != 'pending') && ($status->getStatuslabelType() != 'deployable')) && ($target = $asset->assignedTo)) {
-            $originalValues = $asset->getRawOriginal();
+        if (($status) && (($status->getStatuslabelType() != 'pending') && ($status->getStatuslabelType() != 'deployable')) && $target) {
+
             $asset->assigned_to = null;
             $asset->assigned_type = null;
             $asset->accepted = null;
             $asset->last_checkin = now();
-            event(new CheckoutableCheckedIn($asset, $target, auth()->user(), 'Checkin on asset update with '.$status->getStatuslabelType().' status', date('Y-m-d H:i:s'), $originalValues));
+            $asset->setLogActionType(ActionType::CheckinFrom);
+            $asset->setLogTarget($target);
+            $asset->setLogNote('Checkin on asset update with '.$status->getStatuslabelType().' status');
+            $asset->checkin_counter++;
+            $checkinEvent = new CheckoutableCheckedIn($asset, $target, auth()->user(), 'Checkin on asset update with '.$status->getStatuslabelType().' status', date('Y-m-d H:i:s'));
         }
 
         if ($request->filled('image_delete')) {
@@ -541,6 +547,10 @@ class AssetsController extends Controller
                 ]));
         }
         if ($asset->save()) {
+            if ($checkinEvent !== null) {
+                event($checkinEvent);
+            }
+
             return Helper::getRedirectOption($request, $asset->id, 'Assets')
                 ->with('success', trans('admin/hardware/message.update.success'));
         }
@@ -867,8 +877,6 @@ class AssetsController extends Controller
         session()->put('redirect_option', $request->input('redirect_option'));
         session()->put('other_redirect', 'audit');
 
-        $originalValues = $asset->getRawOriginal();
-
         $asset->next_audit_date = $request->input('next_audit_date');
         $asset->last_audit_date = date('Y-m-d H:i:s');
 
@@ -885,29 +893,7 @@ class AssetsController extends Controller
             return redirect()->back()->withInput()->withErrors($asset->getErrors());
         }
 
-        /**
-         * Even though we do a save() further down, we don't want to log this as a "normal" asset update,
-         * which would trigger the Asset Observer and would log an asset *update* log entry (because the
-         * de-normed fields like next_audit_date on the asset itself will change on save()) *in addition* to
-         * the audit log entry we're creating through this controller.
-         *
-         * To prevent this double-logging (one for update and one for audit), we skip the observer and bypass
-         * that de-normed update log entry by using unsetEventDispatcher(), BUT invoking unsetEventDispatcher()
-         * will bypass normal model-level validation that's usually handled at the observer )
-         *
-         * We handle validation on the save() by checking if the asset is valid via the ->isValid() method,
-         * which manually invokes Watson Validating to make sure the asset's model is valid.
-         *
-         * @see AssetObserver::updating()
-         * @see Asset::save()
-         */
-        $asset->unsetEventDispatcher();
-
-        /**
-         * Invoke Watson Validating to check the asset itself and check to make sure it saved correctly.
-         * We have to invoke this manually because of the unsetEventDispatcher() above.)
-         */
-        if ($asset->isValid() && $asset->save()) {
+        if ($asset->isValid()) {
 
             $file_name = null;
             // Field name changed from `image` to the `file[]` shape UploadFileRequest actually validates.
@@ -915,7 +901,8 @@ class AssetsController extends Controller
                 $file_name = $request->handleFile(FileStorage::Audits->privateStorageKey(), 'audit-'.$asset->id, $request->file('file.0'));
             }
 
-            $asset->logAudit($request->input('note'), $request->input('location_id'), $file_name, $originalValues);
+            // Note: this saves the asset
+            $asset->logAudit($request->input('note'), $request->input('location_id'), $file_name);
 
             return Helper::getRedirectOption($request, $asset->id, 'Assets')->with('success', trans('admin/hardware/message.audit.success'));
         }

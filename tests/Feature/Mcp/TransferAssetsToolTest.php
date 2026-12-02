@@ -420,6 +420,22 @@ class TransferAssetsToolTest extends TestCase
 
         \Illuminate\Support\Facades\Event::assertDispatched(\App\Events\CheckoutableCheckedIn::class);
         \Illuminate\Support\Facades\Event::assertDispatched(\App\Events\CheckoutableCheckedOut::class);
+        $this->assertDatabaseHas('action_logs', [
+            'item_type' => Accessory::class,
+            'item_id' => $accessory->id,
+            'action_type' => 'checkin from',
+            'target_type' => User::class,
+            'target_id' => $from->id,
+        ]);
+
+        $this->assertDatabaseHas('action_logs', [
+            'item_type' => Accessory::class,
+            'item_id' => $accessory->id,
+            'action_type' => 'checkout',
+            'target_type' => User::class,
+            'target_id' => $to->id,
+        ]);
+
     }
 
     public function test_license_seat_transfer_fires_checkin_and_checkout_events(): void
@@ -441,6 +457,22 @@ class TransferAssetsToolTest extends TestCase
 
         \Illuminate\Support\Facades\Event::assertDispatched(\App\Events\CheckoutableCheckedIn::class);
         \Illuminate\Support\Facades\Event::assertDispatched(\App\Events\CheckoutableCheckedOut::class);
+        $this->assertDatabaseHas('action_logs', [
+            'item_type' => License::class,
+            'item_id' => $license->id,
+            'action_type' => 'checkin from',
+            'target_type' => User::class,
+            'target_id' => $from->id,
+        ]);
+
+        $this->assertDatabaseHas('action_logs', [
+            'item_type' => License::class,
+            'item_id' => $license->id,
+            'action_type' => 'checkout',
+            'target_type' => User::class,
+            'target_id' => $to->id,
+        ]);
+
     }
 
     public function test_non_reassignable_seats_without_decision_returns_a_prompt_and_makes_no_changes(): void

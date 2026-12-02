@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Users;
 
+use App\Enums\ActionType;
 use App\Events\CheckoutableCheckedIn;
 use App\Events\CheckoutableCheckedOut;
 use App\Http\Controllers\Controller;
@@ -234,7 +235,7 @@ class UserItemTransferController extends Controller
 
     private function checkInAsset(Asset $asset, User $source, ?string $note): void
     {
-        $originalValues = $asset->getRawOriginal();
+
         $checkinAt = date('Y-m-d H:i:s');
 
         $asset->expected_checkin = null;
@@ -246,9 +247,14 @@ class UserItemTransferController extends Controller
             $seat->update(['assigned_to' => null]);
         });
 
-        $asset->save();
+        $asset->setLogActionType(ActionType::CheckinFrom);
+        $asset->setLogTarget($source);
+        $asset->setLogNote($note);
+        $asset->setLogActionDate($checkinAt);
+        $asset->checkin_counter++;
+        $asset->saveOrFail();
 
-        event(new CheckoutableCheckedIn($asset, $source, auth()->user(), $note, $checkinAt, $originalValues));
+        event(new CheckoutableCheckedIn($asset, $source, auth()->user(), $note, $checkinAt));
     }
 
     private function checkInAccessory(AccessoryCheckout $checkout, Accessory $accessory, ?string $note): void
@@ -260,6 +266,7 @@ class UserItemTransferController extends Controller
         // is run when the event below is fired.
         $checkout->delete();
 
+        $accessory->logCheckin($source, $note);
         event(new CheckoutableCheckedIn($accessory, $source, auth()->user(), $note, date('Y-m-d H:i:s')));
     }
 
@@ -274,7 +281,8 @@ class UserItemTransferController extends Controller
         $newCheckout->created_by = auth()->id();
         $newCheckout->save();
 
-        event(new CheckoutableCheckedOut($accessory, $target, auth()->user(), $note, [], 1, false));
+        $accessory->logCheckout($note, $target);
+        event(new CheckoutableCheckedOut($accessory, $target, auth()->user(), $note, 1, false));
     }
 
     private function transferLicenseSeat(LicenseSeat $seat, User $source, User $target, ?string $note): void
@@ -287,11 +295,18 @@ class UserItemTransferController extends Controller
             ->each(fn ($a) => $a->delete());
 
         $seat->assigned_to = null;
-        $seat->save();
+        $seat->setLogActionType(ActionType::CheckinFrom);
+        $seat->setLogTarget($source);
+        $seat->setLogNote($note);
+        $seat->saveOrFail();
         event(new CheckoutableCheckedIn($seat, $source, auth()->user(), $note));
 
         $seat->assigned_to = $target->id;
-        $seat->save();
-        event(new CheckoutableCheckedOut($seat, $target, auth()->user(), $note, [], 1, false));
+        $seat->setLogActionType(ActionType::Checkout);
+        $seat->setLogTarget($target);
+        $seat->setLogNote($note);
+        $seat->setLogQuantity(1);
+        $seat->saveOrFail();
+        event(new CheckoutableCheckedOut($seat, $target, auth()->user(), $note, 1, false));
     }
 }

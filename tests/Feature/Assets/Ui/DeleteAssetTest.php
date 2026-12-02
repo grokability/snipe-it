@@ -77,7 +77,7 @@ class DeleteAssetTest extends TestCase
 
     public function test_asset_is_checked_in_when_deleted()
     {
-        Event::fake();
+        Event::fake([CheckoutableCheckedIn::class]);
 
         $assignedUser = User::factory()->create();
         $asset = Asset::factory()->assignedToUser($assignedUser)->create();

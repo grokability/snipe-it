@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Licenses;
 
 use App\Actions\Acceptances\CreateCheckoutAcceptanceAction;
+use App\Enums\ActionType;
 use App\Events\CheckoutableCheckedOut;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
@@ -239,8 +240,12 @@ class LicenseCheckoutController extends Controller
         if ($target->checkedOutToUser()) {
             $licenseSeat->assigned_to = $target->assigned_to;
         }
+        $licenseSeat->setLogActionType(ActionType::Checkout);
+        $licenseSeat->setLogTarget($target);
+        $licenseSeat->setLogNote(request('notes'));
+        $licenseSeat->setLogQuantity(1);
         if ($licenseSeat->save()) {
-            event(new CheckoutableCheckedOut($licenseSeat, $target, auth()->user(), request('notes'), [], 1, request()->boolean('sign_in_place')));
+            event(new CheckoutableCheckedOut($licenseSeat, $target, auth()->user(), request('notes'), 1, request()->boolean('sign_in_place')));
 
             return $target;
         }
@@ -256,8 +261,12 @@ class LicenseCheckoutController extends Controller
         }
         $licenseSeat->assigned_to = request('assigned_user');
 
+        $licenseSeat->setLogActionType(ActionType::Checkout);
+        $licenseSeat->setLogTarget($target);
+        $licenseSeat->setLogNote(request('notes'));
+        $licenseSeat->setLogQuantity(1);
         if ($licenseSeat->save()) {
-            event(new CheckoutableCheckedOut($licenseSeat, $target, auth()->user(), request('notes'), [], 1, request()->boolean('sign_in_place')));
+            event(new CheckoutableCheckedOut($licenseSeat, $target, auth()->user(), request('notes'), 1, request()->boolean('sign_in_place')));
 
             return $target;
         }
@@ -339,12 +348,15 @@ class LicenseCheckoutController extends Controller
                     return false;
                 }
                 $licenseSeat->assigned_to = $user->id;
+                $licenseSeat->setLogActionType(ActionType::Checkout);
+                $licenseSeat->setLogTarget($user);
+                $licenseSeat->setLogNote(trans('admin/licenses/general.bulk.checkout_all.log_msg'));
+                $licenseSeat->setLogQuantity(1);
                 if (! $licenseSeat->save()) {
                     return false;
                 }
                 $avail_count--;
                 $assigned_count++;
-                $licenseSeat->logCheckout(trans('admin/licenses/general.bulk.checkout_all.log_msg'), $user);
                 Log::debug('License '.$license->name.' seat '.$licenseSeat->id.' checked out to '.$user->username);
 
                 return true;
@@ -505,6 +517,10 @@ class LicenseCheckoutController extends Controller
                     $seat->assigned_to = $targetUser->id;
                     $seat->created_by = auth()->id();
                     $seat->notes = $note;
+                    $seat->setLogActionType(ActionType::Checkout);
+                    $seat->setLogTarget($targetUser);
+                    $seat->setLogNote($note);
+                    $seat->setLogQuantity(1);
                     if (! $seat->save()) {
                         return null;
                     }
@@ -522,7 +538,6 @@ class LicenseCheckoutController extends Controller
                         $targetUser,
                         $adminUser,
                         $note,
-                        [],
                         1,
                         false,
                     ));

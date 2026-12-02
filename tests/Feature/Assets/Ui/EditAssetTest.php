@@ -10,6 +10,8 @@ use App\Models\StatusLabel;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class EditAssetTest extends TestCase
@@ -104,6 +106,57 @@ class EditAssetTest extends TestCase
         Event::assertDispatched(function (CheckoutableCheckedIn $event) use ($currentTimestamp) {
             return (int) Carbon::parse($event->action_date)->diffInSeconds($currentTimestamp, true) < 2;
         }, 1);
+    }
+
+    public function test_status_checkin_event_observes_the_saved_asset_and_log(): void
+    {
+        Mail::fake();
+        Notification::fake();
+        $asset = Asset::factory()->assignedToUser()->create([
+            'status_id' => StatusLabel::factory()->rtd()->create()->id,
+        ]);
+        $archivedStatus = StatusLabel::factory()->archived()->create();
+        $observedStates = [];
+        Event::listen(CheckoutableCheckedIn::class, function (CheckoutableCheckedIn $event) use ($asset, &$observedStates): void {
+            if ($event->checkoutable->is($asset)) {
+                $observedStates[] = [
+                    'assigned_to' => $asset->fresh()->assigned_to,
+                    'checkin_logged' => $asset->assetlog()->where('action_type', 'checkin from')->exists(),
+                ];
+            }
+        });
+
+        $this->actingAs(User::factory()->viewAssets()->editAssets()->create())
+            ->put(route('hardware.update', $asset), [
+                'status_id' => $archivedStatus->id,
+                'model_id' => $asset->model_id,
+                'asset_tags' => $asset->asset_tag,
+            ])
+            ->assertRedirect();
+
+        $this->assertSame([['assigned_to' => null, 'checkin_logged' => true]], $observedStates);
+    }
+
+    public function test_invalid_status_update_does_not_dispatch_a_checkin_event(): void
+    {
+        Event::fake([CheckoutableCheckedIn::class]);
+        $user = User::factory()->create();
+        $deployableStatus = StatusLabel::factory()->rtd()->create();
+        $asset = Asset::factory()->assignedToUser($user)->create(['status_id' => $deployableStatus->id]);
+        $otherAsset = Asset::factory()->create();
+
+        $this->actingAs(User::factory()->viewAssets()->editAssets()->create())
+            ->put(route('hardware.update', $asset), [
+                'status_id' => StatusLabel::factory()->archived()->create()->id,
+                'model_id' => $asset->model_id,
+                'asset_tags' => $otherAsset->asset_tag,
+            ])
+            ->assertSessionHasErrors('asset_tag');
+
+        $this->assertSame($user->id, $asset->fresh()->assigned_to);
+        $this->assertSame($deployableStatus->id, $asset->fresh()->status_id);
+        $this->assertHasTheseActionLogs($asset, ['create']);
+        Event::assertNotDispatched(CheckoutableCheckedIn::class);
     }
 
     public function test_current_location_is_not_updated_on_edit()

@@ -5,6 +5,7 @@ namespace Tests\Feature\Checkins\Ui;
 use App\Events\CheckoutableCheckedIn;
 use App\Mail\CheckinAccessoryMail;
 use App\Models\Accessory;
+use App\Models\AccessoryCheckout;
 use App\Models\Asset;
 use App\Models\CheckoutAcceptance;
 use App\Models\User;
@@ -248,5 +249,23 @@ class AccessoryCheckinTest extends TestCase
             CheckoutAcceptance::withTrashed()->findOrFail($acceptance->id)->deleted_at,
             $message
         );
+    }
+
+    public function test_refused_checkout_deletion_does_not_create_a_checkin_log(): void
+    {
+        $accessory = Accessory::factory()->checkedOutToUser()->create();
+        $checkout = $accessory->checkouts->first();
+        Event::listen('eloquent.deleting: '.AccessoryCheckout::class, fn () => false);
+
+        $this->actingAs(User::factory()->checkinAccessories()->create())
+            ->post(route('accessories.checkin.store', $checkout->id))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('accessories_checkout', ['id' => $checkout->id]);
+        $this->assertDatabaseMissing('action_logs', [
+            'item_type' => Accessory::class,
+            'item_id' => $accessory->id,
+            'action_type' => 'checkin from',
+        ]);
     }
 }
