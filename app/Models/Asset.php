@@ -30,6 +30,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -1864,12 +1865,51 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
      * Sync-adapter side row: identity (source + external_id) plus
      * last-known network / OS inventory (primary MAC / IP / OS /
      * OS version / last seen). Nullable relation: only assets that
-     * have been synced from an adapter have a row. Detail view +
-     * assets table render these fields when the relation is present.
+     * have been synced from an adapter have a row. Kept as a hasOne
+     * for whereHas / searchable-relation query paths. The
+     * display-side accessor below merges across adapter rows for
+     * views that need all fields in one shape.
      */
     public function externalSource()
     {
         return $this->hasOne(AssetExternalSource::class);
+    }
+
+    /**
+     * All sync-adapter rows for the asset. An asset synced by more
+     * than one adapter (ABM creates it, Kandji adopts by serial and
+     * reports heartbeats) has one row per source.
+     */
+    public function externalSources(): HasMany
+    {
+        return $this->hasMany(AssetExternalSource::class);
+    }
+
+    /**
+     * Display view of adapter inventory, merged across every adapter
+     * row attached to the asset. Per field, prefers the most-
+     * recently-updated non-null value. Different adapters populate
+     * different subsets (Kandji writes last_seen / OS but not MAC,
+     * ABM writes MAC but no heartbeat), so a single-row pick would
+     * always lose one side.
+     *
+     * Returns null when the asset has no adapter rows.
+     */
+    public function getDisplayExternalSourceAttribute(): ?object
+    {
+        if ($this->externalSources->isEmpty()) {
+            return null;
+        }
+
+        $sorted = $this->externalSources->sortByDesc('updated_at');
+
+        return (object) [
+            'primary_mac' => $sorted->pluck('primary_mac')->filter()->first(),
+            'primary_ip' => $sorted->pluck('primary_ip')->filter()->first(),
+            'os' => $sorted->pluck('os')->filter()->first(),
+            'os_version' => $sorted->pluck('os_version')->filter()->first(),
+            'last_seen' => $sorted->pluck('last_seen')->filter()->first(),
+        ];
     }
 
     /**

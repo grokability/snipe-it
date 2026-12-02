@@ -359,8 +359,8 @@ class AssetsController extends Controller
         $this->authorize('view', $asset);
         $settings = Setting::getSettings();
 
-        // Eager-load the sync-adapter side row
-        $asset->loadMissing('externalSource');
+        // Eager-load the sync-adapter side rows for the merged display accessor.
+        $asset->loadMissing('externalSources');
 
         $audit_log = Actionlog::where('action_type', '=', 'audit')
             ->where('item_id', '=', $asset->id)

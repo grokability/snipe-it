@@ -175,7 +175,7 @@ class AssetsController extends Controller
                 'custom_fieldset',
                 'model.depreciation',
                 'supplier',
-                'externalSource',
+                'externalSources',
             ) // it might be tempting to add 'assetlog' here, but don't. It blows up update-heavy users.
             ->withCount([
                 'licenses as licenses_count',
