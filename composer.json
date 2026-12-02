@@ -148,7 +148,12 @@
     "analyse:phpstan": "phpstan analyse --memory-limit=2G",
     "analyse:phpstan:baseline": "phpstan analyse --memory-limit=2G --generate-baseline=phpstan-baseline.neon",
     "analyse:phpmd": "phpmd analyze app --format text --ruleset phpmd-ruleset.yml --baseline-file phpmd.baseline.xml",
-    "analyse:phpmd:baseline": "phpmd analyze app --format xml --ruleset phpmd-ruleset.yml --generate-baseline"
+    "analyse:phpmd:baseline": "phpmd analyze app --format xml --ruleset phpmd-ruleset.yml --generate-baseline",
+    "ide-helper": [
+      "@php artisan ide-helper:models --write --reset",
+      "sed -i.bak -E '/\\* @property.*\\$_snipeit_/d' _ide_helper_models.php",
+      "rm -f _ide_helper_models.php.bak"
+    ]
   },
   "config": {
     "preferred-install": "dist",
