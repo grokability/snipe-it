@@ -237,7 +237,7 @@ abstract class TestCase extends BaseTestCase
      * tempUploadedFile() covers. The path does not need to exist at
      * registration time (tearDown unlink is noop safe).
      */
-    protected function trackTempFile(string $path): string
+    public function trackTempFile(string $path): string
     {
         $this->uploadedTempPaths[] = $path;
 
