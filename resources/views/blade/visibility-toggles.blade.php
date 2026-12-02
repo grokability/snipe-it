@@ -15,8 +15,9 @@
     ];
 @endphp
 
+<div class="hidden-print" style="clear: both; height: 60px;" aria-hidden="true"></div>
 <div class="snipe-box-footer-visibility-toggles box-footer hidden-print"
-     style="clear: both; margin: 20px -10px -10px; padding: 10px; display: flex; flex-wrap: wrap; gap: 15px; font-size: 12px; color: var(--text-help);">
+     style="margin: 0 -10px -10px; padding: 10px; display: flex; flex-wrap: wrap; gap: 15px; font-size: 12px; color: var(--text-help);">
     @foreach ($toggles as $toggle)
         @if (isset($labels[$toggle]))
             <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: normal; margin: 0; cursor: pointer; white-space: nowrap; color: inherit;">
