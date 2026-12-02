@@ -95,7 +95,7 @@
 
                     <x-tabs.files-tab :item="$consumable" count="{{ $consumable->uploads()->count() }}"/>
                     <x-tabs.orders-tab count="{{ $consumable->orderItemsCount() }}"/>
-                    <x-tabs.history-tab count="{{ $consumable->history()->count() }}" :model="$consumable"/>
+                    <x-tabs.history-tab count="{{ $consumable->historyCount() }}" :model="$consumable"/>
                     <x-tabs.upload-tab :item="$consumable"/>
 
                 </x-slot:tabnav>

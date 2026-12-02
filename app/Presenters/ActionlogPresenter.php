@@ -72,7 +72,7 @@ class ActionlogPresenter extends Presenter
 
         // Everything else
         if ($this->action_type == 'create') {
-            return 'fa-solid fa-plus';
+            return \App\Helpers\IconHelper::icon($this->itemType()) ?? 'fa-solid fa-plus';
         }
 
         if ($this->action_type == 'merged') {
@@ -91,8 +91,12 @@ class ActionlogPresenter extends Presenter
             return 'fa-solid fa-trash-arrow-up';
         }
 
-        if ($this->action_type == 'upload') {
-            return 'fas fa-paperclip';
+        if ($this->action_type == 'uploaded') {
+            if ($this->model->filename != '') {
+                return \App\Helpers\Helper::filetype_icon($this->model->filename);
+            }
+
+            return \App\Helpers\IconHelper::icon('upload') ?? 'fas fa-paperclip';
         }
 
         if ($this->action_type == 'checkout') {
@@ -162,10 +166,15 @@ class ActionlogPresenter extends Presenter
     public function target()
     {
         $target = null;
-        // Target is messy.
-        // On an upload, the target is the item we are uploading to, stored as the "item" in the log.
+        // On an upload, the "thing acted on" from the viewer's perspective
+        // is the file, not the asset the file was uploaded to. Render the
+        // filename as a link to the download endpoint when one is available.
         if ($this->action_type == 'uploaded') {
-            $target = $this->model->item;
+            if ($this->model->filename != '') {
+                return '<a href="'.e($this->model->uploads_file_url()).'">'.e($this->model->filename).'</a>';
+            }
+
+            return '';
         } elseif (($this->action_type == 'accepted') || ($this->action_type == 'declined')) {
             // If we are logging an accept/reject, the target is not stored directly,
             // so we access it through who the item is assigned to.

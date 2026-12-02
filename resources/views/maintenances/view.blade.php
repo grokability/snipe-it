@@ -22,7 +22,7 @@
                     <x-tabs.details-tab/>
                     <x-tabs.note-tab :item="$maintenance" count="{{ $maintenance->journal->count() }}"/>
                     <x-tabs.files-tab :item="$maintenance" count="{{ $maintenance->uploads()->count() }}"/>
-                    <x-tabs.history-tab count="{{ $maintenance->history()->count() }}" :model="$maintenance"/>
+                    <x-tabs.history-tab count="{{ $maintenance->historyCount() }}" :model="$maintenance"/>
                     <x-tabs.upload-tab :item="$maintenance"/>
                 </x-slot:tabnav>
 
@@ -144,6 +144,9 @@
                             </x-page-data>
                             <!-- ./ definition list content -->
                             <div class="clearfix"></div>
+
+                            <x-timeline :item="$maintenance"/>
+
                         </x-page-column>
                         <!-- ./ definition list column -->
 
