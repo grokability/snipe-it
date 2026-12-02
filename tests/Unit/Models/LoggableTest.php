@@ -1,7 +1,5 @@
 <?php
 
-namespace Tests\Unit\Models;
-
 use App\Exceptions\MissingLogTarget;
 use App\Models\Accessory;
 use App\Models\Actionlog;
@@ -12,8 +10,6 @@ use App\Models\Consumable;
 use App\Models\Group;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
-use PHPUnit\Framework\Attributes\DataProvider;
-use Tests\TestCase;
 
 /**
  * The Loggable trait provides the logCheckout() / logCheckin() helpers used by
@@ -22,152 +18,137 @@ use Tests\TestCase;
  * DB::transaction can catch it specifically, roll back cleanly, and return a
  * proper 4xx response body instead of leaking an unhandled 500.
  */
-class LoggableTest extends TestCase
-{
-    public function test_user_password_changes_are_masked_in_the_log(): void
-    {
-        $user = User::factory()->make();
-        $user->syncOriginal();
-        $user->password = 'changed-password';
+test('user password changes are masked in the log', function () {
+    $user = User::factory()->make();
+    $user->syncOriginal();
+    $user->password = 'changed-password';
 
-        $this->assertSame([
-            'password' => ['old' => '*************', 'new' => '*************'],
-        ], $user->get_changes());
-    }
+    expect($user->get_changes())->toBe([
+        'password' => ['old' => '*************', 'new' => '*************'],
+    ]);
+});
 
-    public function test_user_changes_only_include_allowed_log_fields(): void
-    {
-        $user = User::factory()->make(['first_name' => 'Original', 'remember_token' => 'original-token']);
-        $user->syncOriginal();
-        $user->first_name = 'Updated';
-        $user->remember_token = 'changed-token';
+test('user changes only include allowed log fields', function () {
+    $user = User::factory()->make(['first_name' => 'Original', 'remember_token' => 'original-token']);
+    $user->syncOriginal();
+    $user->first_name = 'Updated';
+    $user->remember_token = 'changed-token';
 
-        $this->assertSame([
-            'first_name' => ['old' => 'Original', 'new' => 'Updated'],
-        ], $user->get_changes());
-    }
+    expect($user->get_changes())->toBe([
+        'first_name' => ['old' => 'Original', 'new' => 'Updated'],
+    ]);
+});
 
-    /**
-     * @param  class-string<Model>  $modelClass
-     */
-    #[DataProvider('inventoryModels')]
-    public function test_initial_inventory_has_one_create_log_and_does_not_leak_metadata_into_updates(string $modelClass, int $quantity): void
-    {
-        $creator = User::factory()->create();
-        $item = $modelClass::factory()->make(['qty' => $quantity, 'created_by' => $creator->id]);
-        $item->setImported(true);
+/**
+ * @param  class-string<Model>  $modelClass
+ */
+test('initial inventory has one create log and does not leak metadata into updates', function (string $modelClass, int $quantity) {
+    $creator = User::factory()->create();
+    $item = $modelClass::factory()->make(['qty' => $quantity, 'created_by' => $creator->id]);
+    $item->setImported(true);
 
-        $this->assertTrue($item->save());
+    expect($item->save())->toBeTrue();
 
-        $log = Actionlog::where('item_type', $modelClass)->where('item_id', $item->id)->sole();
-        $line = $item->orderItems()->first();
+    $log = Actionlog::where('item_type', $modelClass)->where('item_id', $item->id)->sole();
+    $line = $item->orderItems()->first();
 
-        $this->assertSame('create', $log->action_type);
-        $this->assertSame($quantity, (int) $log->quantity);
-        $this->assertSame($line?->id, $log->order_item_id);
-        $this->assertSame($quantity > 0 ? 1 : 0, $item->orderItems()->count());
-        $this->assertSame($creator->id, $log->created_by);
-        $this->assertSame('importer', $log->action_source);
+    expect($log->action_type)->toBe('create');
+    expect((int) $log->quantity)->toBe($quantity);
+    expect($log->order_item_id)->toBe($line?->id);
+    expect($item->orderItems()->count())->toBe($quantity > 0 ? 1 : 0);
+    expect($log->created_by)->toBe($creator->id);
+    expect($log->action_source)->toBe('importer');
 
-        $item->name = 'Renamed inventory';
-        $this->assertTrue($item->save());
+    $item->name = 'Renamed inventory';
+    expect($item->save())->toBeTrue();
 
-        $update = Actionlog::where('item_type', $modelClass)
-            ->where('item_id', $item->id)
-            ->where('action_type', 'update')
-            ->sole();
+    $update = Actionlog::where('item_type', $modelClass)
+        ->where('item_id', $item->id)
+        ->where('action_type', 'update')
+        ->sole();
 
-        $this->assertNull($update->order_item_id);
-        $this->assertSame(1, (int) $update->quantity);
-    }
+    expect($update->order_item_id)->toBeNull();
+    expect((int) $update->quantity)->toBe(1);
+})->with('inventoryModels');
 
-    /**
-     * @return array<string, array{class-string<Model>, int}>
-     */
-    public static function inventoryModels(): array
-    {
-        return [
-            'stocked accessory' => [Accessory::class, 4],
-            'empty accessory' => [Accessory::class, 0],
-            'stocked component' => [Component::class, 4],
-            'stocked consumable' => [Consumable::class, 4],
-            'empty consumable' => [Consumable::class, 0],
-        ];
-    }
+/**
+ * @return array<string, array{class-string<Model>, int}>
+ */
+dataset('inventoryModels', function () {
+    return [
+        'stocked accessory' => [Accessory::class, 4],
+        'empty accessory' => [Accessory::class, 0],
+        'stocked component' => [Component::class, 4],
+        'stocked consumable' => [Consumable::class, 4],
+        'empty consumable' => [Consumable::class, 0],
+    ];
+});
 
-    /**
-     * @param  class-string<Model>  $membershipClass
-     */
-    #[DataProvider('membershipSyncs')]
-    public function test_membership_changes_do_not_merge_into_a_create_log(string $syncMethod, string $membershipClass): void
-    {
-        $user = User::factory()->create();
-        $membership = $membershipClass::factory()->create();
+/**
+ * @param  class-string<Model>  $membershipClass
+ */
+test('membership changes do not merge into a create log', function (string $syncMethod, string $membershipClass) {
+    $user = User::factory()->create();
+    $membership = $membershipClass::factory()->create();
 
-        $user->{$syncMethod}([$membership->id]);
+    $user->{$syncMethod}([$membership->id]);
 
-        $logs = Actionlog::where('item_type', User::class)->where('item_id', $user->id)->orderBy('id')->get();
+    $logs = Actionlog::where('item_type', User::class)->where('item_id', $user->id)->orderBy('id')->get();
 
-        $this->assertSame(['create', 'update'], $logs->pluck('action_type')->all());
-        $this->assertSame([], json_decode($logs->first()->log_meta, true));
-    }
+    expect($logs->pluck('action_type')->all())->toBe(['create', 'update']);
+    expect(json_decode($logs->first()->log_meta, true))->toBe([]);
+})->with('membershipSyncs');
 
-    /**
-     * @param  class-string<Model>  $membershipClass
-     */
-    #[DataProvider('membershipSyncs')]
-    public function test_a_save_without_changes_clears_the_previous_log_reference(string $syncMethod, string $membershipClass): void
-    {
-        $user = User::factory()->create(['jobtitle' => 'Engineer']);
-        $membership = $membershipClass::factory()->create();
-        $user->jobtitle = 'Senior Engineer';
-        $this->assertTrue($user->save());
-        $this->assertTrue($user->save());
+/**
+ * @param  class-string<Model>  $membershipClass
+ */
+test('a save without changes clears the previous log reference', function (string $syncMethod, string $membershipClass) {
+    $user = User::factory()->create(['jobtitle' => 'Engineer']);
+    $membership = $membershipClass::factory()->create();
+    $user->jobtitle = 'Senior Engineer';
+    expect($user->save())->toBeTrue();
+    expect($user->save())->toBeTrue();
 
-        $user->{$syncMethod}([$membership->id]);
+    $user->{$syncMethod}([$membership->id]);
 
-        $logs = Actionlog::where('item_type', User::class)
-            ->where('item_id', $user->id)
-            ->where('action_type', 'update')
-            ->orderBy('id')
-            ->get();
+    $logs = Actionlog::where('item_type', User::class)
+        ->where('item_id', $user->id)
+        ->where('action_type', 'update')
+        ->orderBy('id')
+        ->get();
 
-        $this->assertCount(2, $logs);
-        $this->assertSame(['jobtitle'], array_keys(json_decode($logs->first()->log_meta, true)));
-    }
+    expect($logs)->toHaveCount(2);
+    expect(array_keys(json_decode($logs->first()->log_meta, true)))->toBe(['jobtitle']);
+})->with('membershipSyncs');
 
-    /**
-     * @return array<string, array{string, class-string<Model>}>
-     */
-    public static function membershipSyncs(): array
-    {
-        return [
-            'companies' => ['syncCompaniesWithLogging', Company::class],
-            'groups' => ['syncGroupsWithLogging', Group::class],
-        ];
-    }
+/**
+ * @return array<string, array{string, class-string<Model>}>
+ */
+dataset('membershipSyncs', function () {
+    return [
+        'companies' => ['syncCompaniesWithLogging', Company::class],
+        'groups' => ['syncGroupsWithLogging', Group::class],
+    ];
+});
 
-    public function test_log_checkout_throws_missing_log_target_when_target_is_missing()
-    {
-        $this->actingAs(User::factory()->create());
-        $asset = Asset::factory()->create();
+test('log checkout throws missing log target when target is missing', function () {
+    $this->actingAs(User::factory()->create());
+    $asset = Asset::factory()->create();
 
-        $this->expectException(MissingLogTarget::class);
+    $this->expectException(MissingLogTarget::class);
 
-        $asset->logCheckout('some note', null);
-    }
+    $asset->logCheckout('some note', null);
+});
 
-    public function test_log_checkout_throws_missing_log_target_when_target_has_no_id()
-    {
-        $this->actingAs(User::factory()->create());
-        $asset = Asset::factory()->create();
+test('log checkout throws missing log target when target has no id', function () {
+    $this->actingAs(User::factory()->create());
+    $asset = Asset::factory()->create();
 
-        // Fresh, unsaved model: a real object but its id is null, so the
-        // shape check should refuse to log against it.
-        $badTarget = new User;
+    // Fresh, unsaved model: a real object but its id is null, so the
+    // shape check should refuse to log against it.
+    $badTarget = new User;
 
-        $this->expectException(MissingLogTarget::class);
+    $this->expectException(MissingLogTarget::class);
 
-        $asset->logCheckout('some note', $badTarget);
-    }
-}
+    $asset->logCheckout('some note', $badTarget);
+});

@@ -1,11 +1,8 @@
 <?php
 
-namespace Tests\Unit\Models;
-
 use App\Models\Asset;
 use App\Models\Company;
 use App\Models\User;
-use Tests\TestCase;
 
 /**
  * GHSA-6hxf-hqrc-wfrp regression coverage for CompanyableTrait::canCheckoutTo.
@@ -27,87 +24,68 @@ use Tests\TestCase;
  * same assertions without actingAs() would pass even against the vulnerable
  * code because there is no actor scope to recurse through.
  */
-class CanCheckoutToEmptyPivotActorTest extends TestCase
-{
-    public function test_empty_pivot_actor_strict_fmcs_blocks_uncompanied_asset_to_companied_user(): void
-    {
-        $this->settings->enableMultipleFullCompanySupport();
-        $this->settings->disableFloaterMode();
+test('empty pivot actor strict fmcs blocks uncompanied asset to companied user', function () {
+    $this->settings->enableMultipleFullCompanySupport();
+    $this->settings->disableFloaterMode();
 
-        $company = Company::factory()->create();
-        $companiedTarget = $company->users()->save(User::factory()->create());
-        $emptyPivotActor = User::factory()->create();
-        $emptyPivotActor->companies()->sync([]);
+    $company = Company::factory()->create();
+    $companiedTarget = $company->users()->save(User::factory()->create());
+    $emptyPivotActor = User::factory()->create();
+    $emptyPivotActor->companies()->sync([]);
 
-        $uncompaniedAsset = Asset::factory()->create(['company_id' => null]);
+    $uncompaniedAsset = Asset::factory()->create(['company_id' => null]);
 
-        $this->actingAs($emptyPivotActor);
+    $this->actingAs($emptyPivotActor);
 
-        $this->assertFalse(
-            $uncompaniedAsset->canCheckoutTo($companiedTarget),
-            'GHSA-6hxf-hqrc-wfrp: strict FMCS must reject a null-company asset being checked out to a companied user by an empty-pivot actor. The vulnerable code returned true here.'
-        );
-    }
+    expect($uncompaniedAsset->canCheckoutTo($companiedTarget))->toBeFalse('GHSA-6hxf-hqrc-wfrp: strict FMCS must reject a null-company asset being checked out to a companied user by an empty-pivot actor. The vulnerable code returned true here.');
+});
 
-    public function test_empty_pivot_actor_floater_mode_allows_uncompanied_asset_to_companied_user(): void
-    {
-        $this->settings->enableFloaterMode();
+test('empty pivot actor floater mode allows uncompanied asset to companied user', function () {
+    $this->settings->enableFloaterMode();
 
-        $company = Company::factory()->create();
-        $companiedTarget = $company->users()->save(User::factory()->create());
-        $emptyPivotActor = User::factory()->create();
-        $emptyPivotActor->companies()->sync([]);
+    $company = Company::factory()->create();
+    $companiedTarget = $company->users()->save(User::factory()->create());
+    $emptyPivotActor = User::factory()->create();
+    $emptyPivotActor->companies()->sync([]);
 
-        $uncompaniedAsset = Asset::factory()->create(['company_id' => null]);
+    $uncompaniedAsset = Asset::factory()->create(['company_id' => null]);
 
-        $this->actingAs($emptyPivotActor);
+    $this->actingAs($emptyPivotActor);
 
-        $this->assertTrue(
-            $uncompaniedAsset->canCheckoutTo($companiedTarget),
-            'Floater mode is the setting that legitimately opens null-company items to companied users. The rule must still allow this.'
-        );
-    }
+    expect($uncompaniedAsset->canCheckoutTo($companiedTarget))->toBeTrue('Floater mode is the setting that legitimately opens null-company items to companied users. The rule must still allow this.');
+});
 
-    public function test_empty_pivot_actor_strict_fmcs_allows_uncompanied_asset_to_empty_pivot_user(): void
-    {
-        $this->settings->enableMultipleFullCompanySupport();
-        $this->settings->disableFloaterMode();
+test('empty pivot actor strict fmcs allows uncompanied asset to empty pivot user', function () {
+    $this->settings->enableMultipleFullCompanySupport();
+    $this->settings->disableFloaterMode();
 
-        $emptyPivotActor = User::factory()->create();
-        $emptyPivotActor->companies()->sync([]);
-        $emptyPivotTarget = User::factory()->create();
-        $emptyPivotTarget->companies()->sync([]);
+    $emptyPivotActor = User::factory()->create();
+    $emptyPivotActor->companies()->sync([]);
+    $emptyPivotTarget = User::factory()->create();
+    $emptyPivotTarget->companies()->sync([]);
 
-        $uncompaniedAsset = Asset::factory()->create(['company_id' => null]);
+    $uncompaniedAsset = Asset::factory()->create(['company_id' => null]);
 
-        $this->actingAs($emptyPivotActor);
+    $this->actingAs($emptyPivotActor);
 
-        $this->assertTrue(
-            $uncompaniedAsset->canCheckoutTo($emptyPivotTarget),
-            'Both sides pivot-less is the "null pseudo-company" case that strict FMCS legitimately allows.'
-        );
-    }
+    expect($uncompaniedAsset->canCheckoutTo($emptyPivotTarget))->toBeTrue('Both sides pivot-less is the "null pseudo-company" case that strict FMCS legitimately allows.');
+});
 
-    public function test_companied_actor_strict_fmcs_blocks_uncompanied_asset_to_companied_user_in_other_company(): void
-    {
-        // Control: the same reject should fire for a companied actor too,
-        // and did on the vulnerable code because a companied actor's scope
-        // does not degenerate to whereNull('companies.id'). This test is
-        // here to guard the fix from over-correcting in the other direction.
-        $this->settings->enableMultipleFullCompanySupport();
-        $this->settings->disableFloaterMode();
+test('companied actor strict fmcs blocks uncompanied asset to companied user in other company', function () {
+    // Control: the same reject should fire for a companied actor too,
+    // and did on the vulnerable code because a companied actor's scope
+    // does not degenerate to whereNull('companies.id'). This test is
+    // here to guard the fix from over-correcting in the other direction.
+    $this->settings->enableMultipleFullCompanySupport();
+    $this->settings->disableFloaterMode();
 
-        [$acme, $globex] = Company::factory()->count(2)->create();
-        $actor = $acme->users()->save(User::factory()->create());
-        $companiedTarget = $globex->users()->save(User::factory()->create());
+    [$acme, $globex] = Company::factory()->count(2)->create();
+    $actor = $acme->users()->save(User::factory()->create());
+    $companiedTarget = $globex->users()->save(User::factory()->create());
 
-        $uncompaniedAsset = Asset::factory()->create(['company_id' => null]);
+    $uncompaniedAsset = Asset::factory()->create(['company_id' => null]);
 
-        $this->actingAs($actor);
+    $this->actingAs($actor);
 
-        $this->assertFalse(
-            $uncompaniedAsset->canCheckoutTo($companiedTarget),
-            'Strict FMCS must still reject a null-company asset to a companied user when the actor is companied too.'
-        );
-    }
-}
+    expect($uncompaniedAsset->canCheckoutTo($companiedTarget))->toBeFalse('Strict FMCS must still reject a null-company asset to a companied user when the actor is companied too.');
+});
