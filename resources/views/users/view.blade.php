@@ -194,7 +194,7 @@
 
 
                             @if ($user->getUserTotalCost()->total_user_cost > 0)
-                                <x-well class="well-sm" id="cost-summary">
+                                <x-well class="well-sm" id="cost-summary" data-hideable="cost">
 
                                     <div class="well-display">
 
@@ -322,6 +322,8 @@
 
                         </x-page-column>
                         <!-- end side stats well column-->
+
+                        <x-visibility-toggles :toggles="['timeline', 'null-fields', 'cost']"/>
 
                     </x-tabs.pane>
 

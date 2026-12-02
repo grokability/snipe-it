@@ -302,7 +302,7 @@
                                 </x-well>
                             @endif
 
-                            <x-well class="well-sm">
+                            <x-well class="well-sm" data-hideable="cost">
                                 <div class="well-display">
                                     <x-data-row icon_type="money" :label="trans('general.purchase_cost')" align="right">
                                         {{ Helper::formatCurrencyOutput($asset->purchase_cost) }}
@@ -366,6 +366,8 @@
 
                         </x-page-column>
                         <!-- end side stats  column -->
+
+                        <x-visibility-toggles :toggles="['timeline', 'null-fields', 'cost']"/>
 
                     </x-tabs.pane>
 
