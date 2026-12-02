@@ -354,8 +354,14 @@ class TransferAssetsToolTest extends TestCase
             'assigned_to' => $from->id,
         ]);
 
+        // viewAccessories so the preview loads the row and the per-
+        // item checkin gate is what denies the transfer. Without view
+        // the accessory section would collapse to empty under the
+        // GHSA-9w6m per-section gating and the per-item defense would
+        // never run.
         $this->actingAs(User::factory()
             ->viewUsers()
+            ->viewAccessories()
             ->checkoutAccessories()
             ->create());
 
@@ -379,6 +385,7 @@ class TransferAssetsToolTest extends TestCase
 
         $this->actingAs(User::factory()
             ->viewUsers()
+            ->viewLicenses()
             ->checkoutLicenses()
             ->create());
 
