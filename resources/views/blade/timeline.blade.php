@@ -5,26 +5,19 @@
      which AdminLTE's circle styling does not match on its own. --}}
 @props([
     'item',
-    'limit' => 8,
-    'viewAllRoute' => null,
+    'limit' => 5,
 ])
 
-@php
-    $entries = $item->history()->latest()->limit($limit)->get();
-@endphp
-
-@if ($entries->isNotEmpty())
-    <x-well class="hidden-print">
+@can('history', $item)
+    @if (($entries = $item->recentHistory($limit))->isNotEmpty())
+        <x-well class="hidden-print" id="timeline">
         <div class="timeline-heading">
-            <h3 class="box-title" style="margin: 0;">
-                <i class="fa-solid fa-clock-rotate-left fa-fw" aria-hidden="true"></i>
+            <h4>
+                <x-icon type="history"/>
                 {{ trans('general.recent_activity') }}
-            </h3>
-            @if ($viewAllRoute)
-                <a href="{{ $viewAllRoute }}" class="pull-right">{{ trans('general.view_all') }}</a>
-            @endif
+            </h4>
         </div>
-        <hr style="margin: 10px 0 20px;">
+
 
         <ul class="timeline">
             @php $lastDate = null; @endphp
@@ -33,7 +26,7 @@
                 @if ($entryDate !== $lastDate)
                     @php $lastDate = $entryDate; @endphp
                     <li class="time-label">
-                        <span class="bg-aqua">
+                        <span class="bg-aqua" style="background-color: var(--main-theme-color) !important">
                             @if ($entry->created_at?->isToday())
                                 {{ trans('datepicker.today') }}
                             @else
@@ -45,7 +38,7 @@
                 <li>
                     <i class="fa {{ $entry->present()->icon() }}" aria-hidden="true"></i>
                     <div class="timeline-item">
-                        <span class="time" title="{{ Helper::getFormattedDateObject($entry->created_at, 'datetime', false) }}">
+                        <span class="time" data-tooltip="true" title="{{ Helper::getFormattedDateObject($entry->created_at, 'datetime', false) }}">
                             <i class="fa fa-regular fa-clock" aria-hidden="true"></i>
                             {{ $entry->created_at?->diffForHumans(['parts' => 1]) }}
                         </span>
@@ -56,11 +49,24 @@
                                 @else
                                     <del>{{ $entry->adminuser->display_name }}</del>
                                 @endif
+                                    -
                             @endif
                             {{ $entry->present()->actionType() }}
-                            @php $target = $entry->present()->target(); @endphp
-                            @if ($target)
-                                {!! $target !!}
+                            @php
+                                $logItem = $entry->item;
+                                $showItem = $logItem && ! $logItem->is($item);
+                                $logTarget = $entry->target;
+                                $showTarget = $entry->action_type === 'uploaded'
+                                    || ($logTarget
+                                        && method_exists($logTarget, 'is')
+                                        && ! $logTarget->is($item)
+                                        && (! $entry->adminuser || ! $logTarget->is($entry->adminuser)));
+                            @endphp
+                            @if ($showItem)
+                                {!! $entry->present()->item() !!}
+                            @endif
+                            @if ($showTarget)
+                                {!! $entry->present()->target() !!}
                             @endif
                         </h3>
                         @if ($entry->note)
@@ -71,7 +77,21 @@
                     </div>
                 </li>
             @endforeach
-            <li><i class="fa fa-regular fa-clock" aria-hidden="true"></i></li>
+            @if (($remaining = $item->additionalHistoryCount($limit)) > 0)
+                <li><i class="fa fa-regular fa-clock" aria-hidden="true"></i>
+                    <div class="timeline-item">
+                        <h3 class="timeline-header" style="border-bottom: 0px">
+                            <a href="#history"
+                               class="timeline-footer"
+                               onclick="event.preventDefault(); jQuery('.snipetab > a[href=\'#history\']').click();">
+                                {{ trans('general.count_more', ['count' => $remaining]) }}
+                            </a>
+                        </h3>
+                    </div>
+                </li>
+            @endif
+
         </ul>
     </x-well>
 @endif
+@endcan

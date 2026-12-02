@@ -34,7 +34,7 @@
 
                     <x-tabs.files-tab :item="$snipe_component" count="{{ $snipe_component->uploads()->count() }}"/>
                     <x-tabs.orders-tab count="{{ $snipe_component->orderItemsCount() }}"/>
-                    <x-tabs.history-tab count="{{ $snipe_component->history()->count() }}" :model="$snipe_component"/>
+                    <x-tabs.history-tab count="{{ $snipe_component->historyCount() }}" :model="$snipe_component"/>
                     @if ($snipe_component->deleted_at == '')
                         <x-tabs.upload-tab :item="$snipe_component"/>
                     @endif
