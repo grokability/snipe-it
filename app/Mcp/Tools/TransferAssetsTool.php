@@ -6,9 +6,11 @@ use App\Enums\McpScope;
 use App\Events\CheckoutableCheckedIn;
 use App\Events\CheckoutableCheckedOut;
 use App\Mcp\Traits\SnipeMcpTool;
+use App\Models\Accessory;
 use App\Models\AccessoryCheckout;
 use App\Models\Asset;
 use App\Models\CheckoutAcceptance;
+use App\Models\License;
 use App\Models\LicenseSeat;
 use App\Models\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -94,20 +96,27 @@ class TransferAssetsTool extends Tool
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.user')])));
         }
 
-        // Query Asset directly instead of via $from->assets() so
-        // the collection is typed as Collection<int, Asset> for the
-        // downstream loop. The relation method on User has no return
-        // type and loses Asset narrowing.
-        $assets = Asset::where('assigned_type', User::class)
-            ->where('assigned_to', $from->id)
-            ->withTrashed()
-            ->orderBy('id')
-            ->get();
-        $accessoryCheckouts = AccessoryCheckout::with('accessory')
-            ->where('assigned_type', User::class)
-            ->where('assigned_to', $from->id)
-            ->get();
-        $allLicenseSeats = LicenseSeat::with('license')->where('assigned_to', $from->id)->get();
+        // Each resource section of the preview is gated by the
+        // class-level permission the web UserItemTransferController
+        // uses. A caller who can transfer assets but can't see
+        // accessories or licenses gets a usable asset preview
+        // without the other sections leaking metadata. 
+        $assets = Gate::allows('checkin', Asset::class) && Gate::allows('checkout', Asset::class)
+            ? Asset::where('assigned_type', User::class)
+                ->where('assigned_to', $from->id)
+                ->withTrashed()
+                ->orderBy('id')
+                ->get()
+            : collect();
+        $accessoryCheckouts = Gate::allows('view', Accessory::class)
+            ? AccessoryCheckout::with('accessory')
+                ->where('assigned_type', User::class)
+                ->where('assigned_to', $from->id)
+                ->get()
+            : collect();
+        $allLicenseSeats = Gate::allows('view', License::class)
+            ? LicenseSeat::with('license')->where('assigned_to', $from->id)->get()
+            : collect();
         // Non-reassignable seats stay with the source user by design
         // (matches UserItemTransferController::transferLicenseSeats skip
         // response). Put them in a dedicated skipped list so the caller
