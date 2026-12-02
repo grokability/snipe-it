@@ -4358,16 +4358,16 @@
         },
         {
             "name": "livewire/livewire",
-            "version": "v4.4.10",
+            "version": "v4.4.11",
             "source": {
                 "type": "git",
                 "url": "https://github.com/livewire/livewire.git",
-                "reference": "33bd7d18b52d787b107bb7da9911be3c392b88c3"
+                "reference": "53f6c77b796cd7eb310300875afa877cfdf86bf5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/livewire/livewire/zipball/33bd7d18b52d787b107bb7da9911be3c392b88c3",
-                "reference": "33bd7d18b52d787b107bb7da9911be3c392b88c3",
+                "url": "https://api.github.com/repos/livewire/livewire/zipball/53f6c77b796cd7eb310300875afa877cfdf86bf5",
+                "reference": "53f6c77b796cd7eb310300875afa877cfdf86bf5",
                 "shasum": ""
             },
             "require": {
@@ -4422,7 +4422,7 @@
             "description": "A front-end framework for Laravel.",
             "support": {
                 "issues": "https://github.com/livewire/livewire/issues",
-                "source": "https://github.com/livewire/livewire/tree/v4.4.10"
+                "source": "https://github.com/livewire/livewire/tree/v4.4.11"
             },
             "funding": [
                 {
@@ -4430,8 +4430,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-24T13:59:35+00:00",
-            "published-time": "2026-11-24T14:27:22+00:00"
+            "time": "2026-12-01T16:01:54+00:00",
+            "published-time": "2026-12-02T16:37:23+00:00"
         },
         {
             "name": "masterminds/html5",
