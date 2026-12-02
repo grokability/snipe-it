@@ -42,6 +42,31 @@ class SvgHelper
      */
     private static function stripDanglingReferences(string $svg): string
     {
+        $dom = self::parseSvg($svg);
+        if ($dom === null) {
+            return $svg;
+        }
+
+        $xpath = new DOMXPath($dom);
+        $definedIds = self::collectDefinedIds($xpath);
+        $stripped = self::removeDanglingRefAttributes($xpath, $definedIds);
+
+        if ($stripped === 0) {
+            return $svg;
+        }
+
+        $out = $dom->saveXML();
+
+        return $out === false ? $svg : $out;
+    }
+
+    /**
+     * Parse an SVG blob into a DOMDocument with libxml errors suppressed.
+     * Returns null on parse failure so the caller can short-circuit
+     * cleanly without triggering further DOM operations on an empty tree.
+     */
+    private static function parseSvg(string $svg): ?DOMDocument
+    {
         $dom = new DOMDocument;
         $previous = libxml_use_internal_errors(true);
         try {
@@ -52,11 +77,20 @@ class SvgHelper
         }
 
         if ($loaded === false || $dom->documentElement === null) {
-            return $svg;
+            return null;
         }
 
-        $xpath = new DOMXPath($dom);
+        return $dom;
+    }
 
+    /**
+     * Gather every id attribute defined in the document into a map
+     * keyed by id value for O(1) membership checks when scanning refs.
+     *
+     * @return array<string, true>
+     */
+    private static function collectDefinedIds(DOMXPath $xpath): array
+    {
         $definedIds = [];
         foreach ($xpath->query('//*[@id]') as $node) {
             if ($node instanceof DOMElement) {
@@ -64,43 +98,80 @@ class SvgHelper
             }
         }
 
-        // SVG presentation attributes that can carry a `url(#id)` ref.
-        $refAttributes = [
-            'clip-path',
-            'mask',
-            'filter',
-            'fill',
-            'stroke',
-            'marker',
-            'marker-start',
-            'marker-mid',
-            'marker-end',
-        ];
+        return $definedIds;
+    }
 
+    /**
+     * Walk every element and drop any presentation attribute whose
+     * `url(#id)` payload points at an id missing from $definedIds.
+     * Returns the count of attributes stripped so the caller can skip
+     * the DOMDocument round-trip when nothing changed.
+     *
+     * @param  array<string, true>  $definedIds
+     */
+    private static function removeDanglingRefAttributes(DOMXPath $xpath, array $definedIds): int
+    {
         $stripped = 0;
         foreach ($xpath->query('//*') as $node) {
-            if (! $node instanceof DOMElement) {
-                continue;
-            }
-            foreach ($refAttributes as $attr) {
-                if (! $node->hasAttribute($attr)) {
-                    continue;
-                }
-                $value = $node->getAttribute($attr);
-                if (preg_match('/url\(\s*#([^)\s]+)\s*\)/', $value, $m) === 1
-                    && ! isset($definedIds[$m[1]])) {
-                    $node->removeAttribute($attr);
-                    $stripped++;
-                }
+            if ($node instanceof DOMElement) {
+                $stripped += self::stripDanglingOn($node, $definedIds);
             }
         }
 
-        if ($stripped === 0) {
-            return $svg;
+        return $stripped;
+    }
+
+    /**
+     * SVG presentation attributes that can carry a `url(#id)` reference.
+     */
+    private const URL_REF_ATTRIBUTES = [
+        'clip-path',
+        'mask',
+        'filter',
+        'fill',
+        'stroke',
+        'marker',
+        'marker-start',
+        'marker-mid',
+        'marker-end',
+    ];
+
+    /**
+     * Remove any `url(#id)` attributes on a single element whose id is
+     * not defined in the document. Returns how many were removed.
+     *
+     * @param  array<string, true>  $definedIds
+     */
+    private static function stripDanglingOn(DOMElement $node, array $definedIds): int
+    {
+        $removed = 0;
+        foreach (self::URL_REF_ATTRIBUTES as $attr) {
+            if (self::attributeHasDanglingUrlRef($node, $attr, $definedIds)) {
+                $node->removeAttribute($attr);
+                $removed++;
+            }
         }
 
-        $out = $dom->saveXML();
+        return $removed;
+    }
 
-        return $out === false ? $svg : $out;
+    /**
+     * True when an element has the given attribute AND the attribute's
+     * value is a `url(#id)` reference to an id that is not in the
+     * provided defined-ids map.
+     *
+     * @param  array<string, true>  $definedIds
+     */
+    private static function attributeHasDanglingUrlRef(DOMElement $node, string $attr, array $definedIds): bool
+    {
+        if (! $node->hasAttribute($attr)) {
+            return false;
+        }
+
+        if (preg_match('/url\(\s*#([^)\s]+)\s*\)/', $node->getAttribute($attr), $m) !== 1) {
+            return false;
+        }
+
+        return ! isset($definedIds[$m[1]]);
     }
 }
