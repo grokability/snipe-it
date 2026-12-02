@@ -10,7 +10,7 @@
 
 @can('history', $item)
     @if (($entries = $item->recentHistory($limit))->isNotEmpty())
-        <x-well class="hidden-print" id="timeline">
+        <x-well class="hidden-print" id="timeline" data-hideable="timeline">
         <div class="timeline-heading">
             <h4>
                 <x-icon type="history"/>

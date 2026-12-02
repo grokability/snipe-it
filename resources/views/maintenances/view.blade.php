@@ -167,6 +167,7 @@
                             </x-page-column>
                             <div class="clearfix"></div>
 
+                        <x-visibility-toggles :toggles="['timeline', 'null-fields']"/>
 
                     </x-tabs.pane>
 
