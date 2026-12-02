@@ -31,24 +31,14 @@ class UnacceptedAcceptancesController extends Controller
             ->orderByDesc('checkout_acceptances.created_at');
 
         if ($request->boolean('deleted')) {
-            // "Show deleted" toggle. Flips the default pending-only
-            // scope to deleted-only (not with-trashed) so the view
-            // actually surfaces the stale rows for audit without
-            // mixing them in with the live pending set.
             $query->onlyTrashed();
         }
 
-        $acceptances = $query->get()
-            ->filter(fn (CheckoutAcceptance $acceptance) => $acceptance->checkoutable !== null)
-            ->values();
 
-        // Pagination lives in PHP because bs-table-client-side wants
-        // the whole page body in one fetch anyway (data-side-pagination
-        // was "client" on the old /reports/unaccepted_assets view too).
-        $total = $acceptances->count();
-        $offset = max(0, (int) $request->input('offset', 0));
-        $limit = min(max(1, (int) $request->input('limit', $total ?: 1)), 500);
-        $page = $acceptances->slice($offset, $limit)->values();
+        $total = (clone $query)->count();
+        $offset = ($request->input('offset') > $total) ? $total : app('api_offset_value');
+        $limit = app('api_limit_value');
+        $page = $query->skip($offset)->take($limit)->get();
 
         return (new AcceptancesTransformer)->transformAcceptances($page, $total);
     }
