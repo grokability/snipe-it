@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Enums\ActionType;
 use App\Enums\McpScope;
 use App\Events\CheckoutableCheckedIn;
 use App\Mcp\Traits\SnipeMcpTool;
@@ -65,6 +66,9 @@ class CheckinLicenseTool extends Tool
             $seat->unreassignable_seat = true;
         }
 
+        $seat->setLogActionType(ActionType::CheckinFrom);
+        $seat->setLogTarget($returnTo);
+        $seat->setLogNote($note);
         if ($seat->save()) {
             event(new CheckoutableCheckedIn($seat, $returnTo, auth()->user(), $note));
 

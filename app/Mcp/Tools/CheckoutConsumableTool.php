@@ -27,7 +27,8 @@ class CheckoutConsumableTool extends Tool
 
     public function handle(Request $request): ResponseFactory
     {
-        if ($denied = $this->scopeDenied(McpScope::Checkout)) {
+        $denied = $this->scopeDenied(McpScope::Checkout);
+        if ($denied) {
             return $denied;
         }
 
@@ -71,7 +72,7 @@ class CheckoutConsumableTool extends Tool
                 return Response::make(Response::error(trans('mcp.no_units_remaining')));
             }
 
-            $consumable->users()->attach($consumable->id, [
+            $locked->users()->attach($locked->id, [
                 'consumable_id' => $consumable->id,
                 'created_by' => auth()->id(),
                 'assigned_to' => $user->id,
@@ -79,12 +80,13 @@ class CheckoutConsumableTool extends Tool
                 'consumed_at' => $consumable->auto_consume_on_checkout ? now() : null,
             ]);
 
+            $locked->logCheckout($request->get('note'), $user, null, 1);
+
             event(new CheckoutableCheckedOut(
-                $consumable,
+                $locked,
                 $user,
                 auth()->user(),
                 $request->get('note'),
-                [],
                 1,
             ));
 

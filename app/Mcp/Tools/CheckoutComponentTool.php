@@ -28,7 +28,8 @@ class CheckoutComponentTool extends Tool
 
     public function handle(Request $request): ResponseFactory
     {
-        if ($denied = $this->scopeDenied(McpScope::Checkout)) {
+        $denied = $this->scopeDenied(McpScope::Checkout);
+        if ($denied) {
             return $denied;
         }
 
@@ -84,7 +85,7 @@ class CheckoutComponentTool extends Tool
                 ));
             }
 
-            $component->assets()->attach($component->id, [
+            $locked->assets()->attach($locked->id, [
                 'component_id' => $component->id,
                 'created_at' => Carbon::now(),
                 'assigned_qty' => $qty,
@@ -95,7 +96,7 @@ class CheckoutComponentTool extends Tool
 
             $pivotId = $component->assets()->wherePivot('asset_id', $asset->id)->latest('components_assets.created_at')->first()?->pivot->id;
 
-            $component->logCheckout($request->get('note'), $asset, null, [], $qty);
+            $locked->logCheckout($request->get('note'), $asset, null, $qty);
 
             return $this->structuredResponse(
                 trans('mcp.component_checked_out', ['name' => $component->name, 'asset_tag' => $asset->asset_tag]),

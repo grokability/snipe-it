@@ -372,6 +372,8 @@ class AssetImporter extends ItemImporter
                     // Skip duplicate checkout noise when update mode keeps the same assignment target.
                     if (! $alreadyCheckedOutToTarget) {
                         if (! is_null($asset->assigned_to)) {
+                            $asset->checkin_counter++;
+                            $asset->logCheckin($asset->assigned, 'Checkin from CSV Importer', $checkin_date);
                             event(new CheckoutableCheckedIn($asset, $asset->assigned, auth()->user(), 'Checkin from CSV Importer', $checkin_date));
                         }
 

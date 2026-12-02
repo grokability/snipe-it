@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Enums\ActionType;
 use App\Enums\McpScope;
 use App\Events\CheckoutableCheckedOut;
 use App\Mcp\Traits\SnipeMcpTool;
@@ -28,7 +29,8 @@ class CheckoutLicenseTool extends Tool
 
     public function handle(Request $request): ResponseFactory
     {
-        if ($denied = $this->scopeDenied(McpScope::Checkout)) {
+        $denied = $this->scopeDenied(McpScope::Checkout);
+        if ($denied) {
             return $denied;
         }
 
@@ -84,8 +86,12 @@ class CheckoutLicenseTool extends Tool
                 $seat->assigned_to = $target->id;
                 $seat->notes = $note;
 
+                $seat->setLogActionType(ActionType::Checkout);
+                $seat->setLogTarget($target);
+                $seat->setLogNote($note);
+                $seat->setLogQuantity(1);
                 if ($seat->save()) {
-                    event(new CheckoutableCheckedOut($seat, $target, auth()->user(), $note, [], 1));
+                    event(new CheckoutableCheckedOut($seat, $target, auth()->user(), $note, 1));
 
                     return $this->structuredResponse(
                         trans('mcp.license_seat_checked_out_user', ['username' => $target->username]),
@@ -120,8 +126,12 @@ class CheckoutLicenseTool extends Tool
                 }
                 $seat->notes = $note;
 
+                $seat->setLogActionType(ActionType::Checkout);
+                $seat->setLogTarget($target);
+                $seat->setLogNote($note);
+                $seat->setLogQuantity(1);
                 if ($seat->save()) {
-                    event(new CheckoutableCheckedOut($seat, $target, auth()->user(), $note, [], 1));
+                    event(new CheckoutableCheckedOut($seat, $target, auth()->user(), $note, 1));
 
                     return $this->structuredResponse(
                         trans('mcp.license_seat_checked_out_asset', ['asset_tag' => $target->asset_tag]),

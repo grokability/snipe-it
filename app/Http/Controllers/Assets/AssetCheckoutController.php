@@ -193,12 +193,13 @@ class AssetCheckoutController extends Controller
                                     ->get()
                                     ->each(fn($a) => $a->delete());
 
+                                $seat->logCheckin($displaced, null);
                                 event(new CheckoutableCheckedIn($seat, $displaced, auth()->user(), null));
                             }
                         }
 
                         $seat->assigned_to = $target->id;
-                        $seat->save();
+                        $seat->saveOrFail();
                     }
                 }
             }

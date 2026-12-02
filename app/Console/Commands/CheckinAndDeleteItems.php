@@ -120,17 +120,12 @@ class CheckinAndDeleteItems extends Command
                 } else {
                     $target = $asset->assignedTo;
                     $checkin_at = now()->format('Y-m-d H:i:s');
-                    $originalValues = $asset->getRawOriginal();
 
-                    if ($noNotifications) {
-                        DB::table('assets')->where('id', $asset->id)
-                            ->update(['assigned_to' => null, 'assigned_type' => null]);
-                        $asset->logCheckin($target, $note, $checkin_at, $originalValues);
-                    } else {
-                        // Fire event before clearing so the log captures the original state
-                        event(new CheckoutableCheckedIn($asset, $target, $admin, $note, $checkin_at, $originalValues));
-                        DB::table('assets')->where('id', $asset->id)
-                            ->update(['assigned_to' => null, 'assigned_type' => null]);
+                    $asset->assignedTo()->disassociate();
+                    $asset->checkin_counter++;
+                    $asset->logCheckin($target, $note, $checkin_at);
+                    if (! $noNotifications) {
+                        event(new CheckoutableCheckedIn($asset, $target, $admin, $note, $checkin_at));
                     }
 
                     $asset->licenseseats()->update(['assigned_to' => null]);
@@ -182,12 +177,9 @@ class CheckinAndDeleteItems extends Command
                     $seat->asset_id = null;
                     $seat->save();
 
-                    if ($target) {
-                        if ($noNotifications) {
-                            $seat->logCheckin($target, $note);
-                        } else {
-                            event(new CheckoutableCheckedIn($seat, $target, $admin, $note));
-                        }
+                    $seat->logCheckin($target, $note);
+                    if ($target && ! $noNotifications) {
+                        event(new CheckoutableCheckedIn($seat, $target, $admin, $note));
                     }
                 }
 
@@ -231,12 +223,9 @@ class CheckinAndDeleteItems extends Command
                     $checkin_at = now()->format('Y-m-d H:i:s');
                     $checkout->delete();
 
-                    if ($target) {
-                        if ($noNotifications) {
-                            $accessory->logCheckin($target, $note, $checkin_at);
-                        } else {
-                            event(new CheckoutableCheckedIn($accessory, $target, $admin, $note, $checkin_at));
-                        }
+                    $accessory->logCheckin($target, $note, $checkin_at);
+                    if ($target && ! $noNotifications) {
+                        event(new CheckoutableCheckedIn($accessory, $target, $admin, $note, $checkin_at));
                     }
                 }
 
@@ -281,12 +270,9 @@ class CheckinAndDeleteItems extends Command
                     $checkin_at = now()->format('Y-m-d H:i:s');
                     DB::table('components_assets')->where('id', $assignment->id)->delete();
 
-                    if ($asset) {
-                        if ($noNotifications) {
-                            $component->logCheckin($asset, $note, $checkin_at);
-                        } else {
-                            event(new CheckoutableCheckedIn($component, $asset, $admin, $note, $checkin_at));
-                        }
+                    $component->logCheckin($asset, $note, $checkin_at);
+                    if ($asset && ! $noNotifications) {
+                        event(new CheckoutableCheckedIn($component, $asset, $admin, $note, $checkin_at));
                     }
                 }
 

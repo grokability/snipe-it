@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ActionType;
 use App\Exceptions\MissingLogTarget;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
@@ -256,28 +257,26 @@ class LicenseSeatsController extends Controller
                     }
                 }
 
-                if (! $licenseSeat->save()) {
-                    $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, $licenseSeat->getErrors()));
-
-                    return;
-                }
-
                 if ($assignmentTouched) {
                     if ($is_checkin) {
                         if (! $licenseSeat->license->reassignable) {
                             $licenseSeat->unreassignable_seat = true;
-
-                            if (! $licenseSeat->save()) {
-                                $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, $licenseSeat->getErrors()));
-
-                                return;
-                            }
                         }
-
-                        $licenseSeat->logCheckin($target, $licenseSeat->notes);
+                        $licenseSeat->setLogActionType(ActionType::CheckinFrom);
+                        $licenseSeat->setLogTarget($target);
+                        $licenseSeat->setLogNote($licenseSeat->notes);
                     } else {
-                        $licenseSeat->logCheckout($request->input('notes'), $target);
+                        $licenseSeat->setLogActionType(ActionType::Checkout);
+                        $licenseSeat->setLogTarget($target);
+                        $licenseSeat->setLogNote($request->input('notes'));
+                        $licenseSeat->setLogQuantity(1);
                     }
+                }
+
+                if (! $licenseSeat->save()) {
+                    $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, $licenseSeat->getErrors()));
+
+                    return;
                 }
 
                 $updatedSeat = $licenseSeat;

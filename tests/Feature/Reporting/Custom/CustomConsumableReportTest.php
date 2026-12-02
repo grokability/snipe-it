@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Reporting\Custom;
 
-use App\Events\CheckoutableCheckedOut;
 use App\Models\Asset;
 use App\Models\Category;
 use App\Models\Company;
@@ -484,25 +483,11 @@ class CustomConsumableReportTest extends TestCase
         $consumableB = Consumable::factory()->checkedOutToUser($userB)->create(['name' => 'Consumable B']);
 
         $this->travel(-30)->days(
-            fn () => event(new CheckoutableCheckedOut(
-                $consumableA,
-                $userA,
-                $userA,
-                '',
-                [],
-                1,
-            ))
+            fn () => $consumableA->logCheckout('', $userA, now())
         );
 
         $this->travel(-15)->days(
-            fn () => event(new CheckoutableCheckedOut(
-                $consumableB,
-                $userB,
-                $userB,
-                '',
-                [],
-                1,
-            ))
+            fn () => $consumableB->logCheckout('', $userB, now())
         );
 
         $this->sendRequest([

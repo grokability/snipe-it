@@ -13,11 +13,11 @@ class CheckoutableCheckedInLogCheckin
 {
     public function handle(CheckoutableCheckedIn $event): void
     {
+        //TODO - I wonder if there's a way to put this into the Acceptable Trait or something?
         if ($event->checkedOutTo instanceof User && $event->checkoutable) {
             $this->retirePendingAcceptances($event->checkoutable, $event->checkedOutTo);
         }
 
-        $event->checkoutable->logCheckin($event->checkedOutTo, $event->note, $event->action_date, $event->originalValues);
     }
 
     /**

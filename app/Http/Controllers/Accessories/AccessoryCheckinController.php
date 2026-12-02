@@ -2,15 +2,18 @@
 
 namespace App\Http\Controllers\Accessories;
 
+use App\Enums\ActionType;
 use App\Events\CheckoutableCheckedIn;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Models\Accessory;
 use App\Models\AccessoryCheckout;
+use DomainException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 
@@ -59,7 +62,8 @@ class AccessoryCheckinController extends Controller
      */
     public function store(Request $request, $accessoryCheckoutId = null, $backto = null): RedirectResponse
     {
-        if (is_null($accessory_checkout = AccessoryCheckout::find($accessoryCheckoutId))) {
+        $accessory_checkout = AccessoryCheckout::find($accessoryCheckoutId);
+        if (is_null($accessory_checkout)) {
             return redirect()->route('accessories.index')->with('error', trans('admin/accessories/message.does_not_exist'));
         }
 
@@ -80,18 +84,27 @@ class AccessoryCheckinController extends Controller
             $checkin_at = $request->input('checkin_at').' '.$checkin_hours;
         }
 
-        // Was the accessory updated?
-        if ($accessory_checkout->delete()) {
-            event(new CheckoutableCheckedIn($accessory, $accessory_checkout->assignedTo, auth()->user(), $request->input('note'), $checkin_at));
-
-            session()->put(['redirect_option' => $request->input('redirect_option')]);
-
-            return Helper::getRedirectOption($request, $accessory->id, 'Accessories')
-                ->with('success', trans('admin/accessories/message.checkin.success'));
+        try {
+            $accessory->logAndSave(ActionType::CheckinFrom, function (Accessory $locked) use ($accessory_checkout, $request, $checkin_at): void {
+                if (! $accessory_checkout->delete()) {
+                    throw new DomainException('Accessory checkout could not be deleted.');
+                }
+                $locked->setLogTarget($accessory_checkout->assignedTo);
+                $locked->setLogNote($request->input('note'));
+                $locked->setLogLocation(null);
+                $locked->setLogActionDate($checkin_at);
+            });
+        } catch (DomainException) {
+            // Redirect to the accessory management page with error
+            return redirect()->route('accessories.index')->with('error', trans('admin/accessories/message.checkin.error'));
         }
 
-        // Redirect to the accessory management page with error
-        return redirect()->route('accessories.index')->with('error', trans('admin/accessories/message.checkin.error'));
+        event(new CheckoutableCheckedIn($accessory, $accessory_checkout->assignedTo, auth()->user(), $request->input('note'), $checkin_at));
+
+        session()->put(['redirect_option' => $request->input('redirect_option')]);
+
+        return Helper::getRedirectOption($request, $accessory->id, 'Accessories')
+            ->with('success', trans('admin/accessories/message.checkin.success'));
     }
 
     /**
@@ -128,9 +141,9 @@ class AccessoryCheckinController extends Controller
 
     /**
      * Apply the bulk checkin after the admin confirms on the
-     * interstitial. The shared `note` from the form flows into every
-     * CheckoutableCheckedIn event, so a single operator note lands on
-     * each per-row action_log entry.
+     * interstitial. Each checkout deletion and its action log share a
+     * transaction. The shared note also flows into the checkin event,
+     * which is dispatched after the transaction commits.
      */
     public function bulkCheckinStore(Request $request): RedirectResponse
     {
@@ -154,17 +167,37 @@ class AccessoryCheckinController extends Controller
             if (! $accessory || ! Gate::allows('checkin', $accessory)) {
                 continue;
             }
+            try {
+                $accessory->logAndSave(ActionType::CheckinFrom, function ($locked) use ($checkout, $note): void {
+                    $lockedCheckout = AccessoryCheckout::whereKey($checkout->id)->lockForUpdate()->first();
+                    if (! $lockedCheckout) {
+                        throw new DomainException('Accessory checkout is no longer available.');
+                    }
 
-            if ($checkout->delete()) {
-                event(new CheckoutableCheckedIn(
-                    $accessory,
-                    $checkout->assignedTo,
-                    auth()->user(),
-                    $note,
-                    Carbon::now(),
-                ));
-                $count++;
+                    $target = $lockedCheckout->assignedTo;
+                    if (! $lockedCheckout->delete()) {
+                        throw new DomainException('Accessory checkout could not be deleted.');
+                    }
+
+                    $checkinAt = Carbon::now();
+                    $locked->setLogTarget($target);
+                    $locked->setLogNote($note);
+                    $locked->setLogQuantity(1);
+                    $locked->setLogLocation(null);
+
+                    DB::afterCommit(fn () => event(new CheckoutableCheckedIn(
+                        $locked,
+                        $target,
+                        auth()->user(),
+                        $note,
+                        $checkinAt,
+                    )));
+                });
+            } catch (DomainException) {
+                continue;
             }
+
+            $count++;
         }
 
         return redirect($redirectTo)

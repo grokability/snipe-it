@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Assets;
 
+use App\Enums\ActionType;
 use App\Enums\FileStorage;
 use App\Events\CheckoutableCheckedIn;
 use App\Events\CheckoutablesCheckedOutInBulk;
@@ -887,7 +888,6 @@ class BulkAssetsController extends Controller
                 }
 
                 $target = $asset->assignedTo;
-                $originalValues = $asset->getRawOriginal();
 
                 $asset->expected_checkin = null;
                 $asset->assignedTo()->disassociate($asset);
@@ -924,6 +924,11 @@ class BulkAssetsController extends Controller
                     $query->where('id', $asset->id);
                 })->get()->each->delete();
 
+                $asset->setLogActionType(ActionType::CheckinFrom);
+                $asset->setLogTarget($target);
+                $asset->setLogNote($request->input('note'));
+                $asset->setLogActionDate($checkin_at);
+                $asset->checkin_counter++;
                 if ($asset->save()) {
                     if ($request->boolean('checkin_child_assets')) {
                         Asset::where('assigned_type', Asset::class)
@@ -931,7 +936,7 @@ class BulkAssetsController extends Controller
                             ->update(['location_id' => $asset->location_id]);
                     }
 
-                    event(new CheckoutableCheckedIn($asset, $target, $admin, $request->input('note'), $checkin_at, $originalValues));
+                    event(new CheckoutableCheckedIn($asset, $target, $admin, $request->input('note'), $checkin_at));
                 } else {
                     $errors = array_merge_recursive($errors, $asset->getErrors()->toArray());
                 }
@@ -1028,10 +1033,8 @@ class BulkAssetsController extends Controller
     }
 
     /**
-     * Apply the audit to every selected asset. Same skip-observer
-     * pattern the single-asset audit uses (AssetsController::auditStore)
-     * so the assets table update doesn't fire an extra Actionlog
-     * 'update' entry alongside the 'audit' entry logAudit() writes.
+     * Apply the audit to every selected asset. logAudit() saves the asset
+     * and its audit metadata together through the lifecycle hooks.
      */
     public function storeAudit(UploadFileRequest $request): RedirectResponse
     {
@@ -1076,7 +1079,8 @@ class BulkAssetsController extends Controller
 
         DB::transaction(function () use ($assets, $request, $submittedLocation, &$errors, &$succeeded) {
             foreach ($assets as $asset) {
-                $rowError = $this->auditSingleAsset($asset, $request, $submittedLocation);
+                $lockedAsset = Asset::whereKey($asset->id)->lockForUpdate()->firstOrFail();
+                $rowError = $this->auditSingleAsset($lockedAsset, $request, $submittedLocation);
                 if ($rowError === null) {
                     $succeeded++;
                 } else {
@@ -1109,16 +1113,13 @@ class BulkAssetsController extends Controller
      *   location_id (matches single-audit + API semantics).
      * - The audit log always records the submitted location as
      *   "where the audit happened" regardless of update_location.
-     * - unsetEventDispatcher + manual isValid() skips the observer's
-     *   redundant "update" log entry alongside the "audit" entry.
+     * - logAudit() owns the save, producing one audit entry with its changes.
      * - A single uploaded image is copied per-asset (per-row filename
      *   avoids collisions when two audits fire in the same second).
      */
     private function auditSingleAsset(Asset $asset, UploadFileRequest $request, ?Location $submittedLocation): ?array
     {
         $this->authorize('audit', $asset);
-
-        $originalValues = $asset->getRawOriginal();
 
         if ($request->filled('next_audit_date')) {
             $asset->next_audit_date = $request->input('next_audit_date');
@@ -1129,9 +1130,7 @@ class BulkAssetsController extends Controller
             $asset->location_id = $submittedLocation->id;
         }
 
-        $asset->unsetEventDispatcher();
-
-        if (! $asset->isValid() || ! $asset->save()) {
+        if (! $asset->isValid()) {
             return $asset->getErrors()->toArray();
         }
 
@@ -1144,7 +1143,6 @@ class BulkAssetsController extends Controller
             $request->input('note'),
             $submittedLocation?->id,
             $file_name,
-            $originalValues,
         );
 
         return null;

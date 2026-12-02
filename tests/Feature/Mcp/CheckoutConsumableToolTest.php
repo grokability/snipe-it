@@ -3,6 +3,7 @@
 namespace Tests\Feature\Mcp;
 
 use App\Mcp\Tools\CheckoutConsumableTool;
+use App\Models\Actionlog;
 use App\Models\Consumable;
 use App\Models\User;
 use Laravel\Mcp\Request;
@@ -99,5 +100,22 @@ class CheckoutConsumableToolTest extends TestCase
             'consumable_id' => $consumable->id,
             'assigned_to' => $user->id,
         ]);
+    }
+
+    public function test_checkout_preserves_auto_consumption_and_writes_one_log(): void
+    {
+        $consumable = Consumable::factory()->create(['qty' => 5, 'auto_consume_on_checkout' => true]);
+        $user = User::factory()->create();
+
+        $content = $this->handle(['id' => $consumable->id, 'assigned_to' => $user->id])->getStructuredContent();
+
+        $this->assertTrue($content['success']);
+        $this->assertNotNull($consumable->consumableAssignments()->firstOrFail()->consumed_at);
+        $logs = Actionlog::where('item_type', Consumable::class)
+            ->where('item_id', $consumable->id)
+            ->where('action_type', 'checkout')->get();
+        $this->assertCount(1, $logs);
+        $this->assertEquals($user->id, $logs->first()->target_id);
+        $this->assertEquals(1, $logs->first()->quantity);
     }
 }

@@ -193,12 +193,12 @@ class ConsumableImporter extends ItemImporter
             'consumed_at' => $consumable->auto_consume_on_checkout ? now() : null,
         ]);
 
+        $consumable->logCheckout('Checkout from CSV Importer', $target);
         event(new CheckoutableCheckedOut(
             $consumable,
             $target,
             auth()->user(),
             'Checkout from CSV Importer',
-            [],
             1,
             false,
         ));
