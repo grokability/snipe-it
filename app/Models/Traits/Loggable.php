@@ -46,6 +46,13 @@ trait Loggable
 
     protected ?OrderItem $order_item = null;
 
+    /**
+     * Per-request memoization slot for historyCount(). Declared on the
+     * trait so Eloquent's attribute-magic path does not intercept
+     * reads/writes to it as a dynamic attribute.
+     */
+    protected ?int $cachedHistoryCount = null;
+
     public function setOrderItem(?OrderItem $order_item): self
     {
         $this->order_item = $order_item;

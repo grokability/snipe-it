@@ -5,7 +5,13 @@ namespace App\Presenters;
 use App\Enums\ActionType;
 
 /**
- * Class CompanyPresenter
+ * ActionlogPresenter.
+ *
+ * @property ?string $filename
+ * @property ?string $log_meta
+ *
+ * @method string uploads_file_url()
+ * @method string itemType()
  */
 class ActionlogPresenter extends Presenter
 {
@@ -17,7 +23,7 @@ class ActionlogPresenter extends Presenter
             }
 
             // The user was deleted
-            return '<del>'.$user->display_name.'</del> (deleted)';
+            return '<del>'.$user->display_name.'</del> ('.trans('general.deleted').')';
         }
 
         return '';
@@ -31,7 +37,7 @@ class ActionlogPresenter extends Presenter
             }
 
             // The item was deleted
-            return '<del>'.$item->name.'</del> (deleted)';
+            return '<del>'.$item->name.'</del> ('.trans('general.deleted').')';
         }
 
         return '';
@@ -92,8 +98,8 @@ class ActionlogPresenter extends Presenter
         }
 
         if ($this->action_type == 'uploaded') {
-            if ($this->model->filename != '') {
-                return \App\Helpers\Helper::filetype_icon($this->model->filename);
+            if ($this->filename != '') {
+                return \App\Helpers\Helper::filetype_icon($this->filename);
             }
 
             return \App\Helpers\IconHelper::icon('upload') ?? 'fas fa-paperclip';
@@ -160,11 +166,11 @@ class ActionlogPresenter extends Presenter
      */
     public function changedFieldLabels(): array
     {
-        if (empty($this->model->log_meta)) {
+        if (empty($this->log_meta)) {
             return [];
         }
 
-        $meta = json_decode($this->model->log_meta, true);
+        $meta = json_decode($this->log_meta, true);
         if (! is_array($meta)) {
             return [];
         }
@@ -215,8 +221,8 @@ class ActionlogPresenter extends Presenter
         // is the file, not the asset the file was uploaded to. Render the
         // filename as a link to the download endpoint when one is available.
         if ($this->action_type == 'uploaded') {
-            if ($this->model->filename != '') {
-                return '<a href="'.e($this->model->uploads_file_url()).'">'.e($this->model->filename).'</a>';
+            if ($this->filename != '') {
+                return '<a href="' . e($this->uploads_file_url()) . '">' . e($this->filename) . '</a>';
             }
 
             return '';
