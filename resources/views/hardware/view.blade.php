@@ -201,31 +201,31 @@
                                      never got synced (or that skipped
                                      these mappings) don't show empty
                                      rows. --}}
-                                @if ($asset->externalSource)
-                                    @if ($asset->externalSource->primary_mac)
+                                @if ($asset->display_external_source)
+                                    @if ($asset->display_external_source->primary_mac)
                                         <x-data-row :label="trans('admin/settings/sync_adapters.field_mac')" copy_what="external_mac">
-                                            {{ $asset->externalSource->primary_mac }}
+                                            {{ $asset->display_external_source->primary_mac }}
                                         </x-data-row>
                                     @endif
-                                    @if ($asset->externalSource->primary_ip)
+                                    @if ($asset->display_external_source->primary_ip)
                                         <x-data-row :label="trans('admin/settings/sync_adapters.field_ip')" copy_what="external_ip">
-                                            {{ $asset->externalSource->primary_ip }}
+                                            {{ $asset->display_external_source->primary_ip }}
                                         </x-data-row>
                                     @endif
-                                    @if ($asset->externalSource->os)
+                                    @if ($asset->display_external_source->os)
                                         <x-data-row :label="trans('admin/settings/sync_adapters.field_os')" copy_what="external_os">
-                                            {{ $asset->externalSource->os }}
+                                            {{ $asset->display_external_source->os }}
                                         </x-data-row>
                                     @endif
-                                    @if ($asset->externalSource->os_version)
+                                    @if ($asset->display_external_source->os_version)
                                         <x-data-row :label="trans('admin/settings/sync_adapters.field_os_version')" copy_what="external_os_version">
-                                            {{ $asset->externalSource->os_version }}
+                                            {{ $asset->display_external_source->os_version }}
                                         </x-data-row>
                                     @endif
-                                    @if ($asset->externalSource->last_seen)
+                                    @if ($asset->display_external_source->last_seen)
                                         <x-data-row :label="trans('admin/settings/sync_adapters.field_last_seen')" copy_what="external_last_seen">
-                                            {{ $asset->externalSource->last_seen->diffForHumans() }}
-                                            <span class="text-muted">({{ Helper::getFormattedDateObject($asset->externalSource->last_seen, 'datetime', false) }})</span>
+                                            {{ $asset->display_external_source->last_seen->diffForHumans() }}
+                                            <span class="text-muted">({{ Helper::getFormattedDateObject($asset->display_external_source->last_seen, 'datetime', false) }})</span>
                                         </x-data-row>
                                     @endif
                                 @endif

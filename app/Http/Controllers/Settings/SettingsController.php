@@ -648,7 +648,7 @@ class SettingsController extends Controller
             return redirect()->to('admin')->with('error', trans('admin/settings/message.update.error'));
         }
         $wasLabel2Enabled = $setting->label2_enable;
-        $setting->label2_enable = $request->input('label2_enable');
+        $setting->label2_enable = config('app.lock_passwords') ? 1 : $request->input('label2_enable');
         $setting->label2_template = $request->input('label2_template');
         $setting->label2_title = $request->input('label2_title');
         $setting->label2_asset_logo = $request->input('label2_asset_logo');
