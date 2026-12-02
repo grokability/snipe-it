@@ -158,11 +158,11 @@ class AssetsTransformer
             // nested object) so bs-table can bind columns to them
             // directly without a subfield formatter. Null when the
             // asset has never been synced.
-            'primary_mac' => ($asset->externalSource?->primary_mac) ? e($asset->externalSource->primary_mac) : null,
-            'primary_ip' => ($asset->externalSource?->primary_ip) ? e($asset->externalSource->primary_ip) : null,
-            'external_os' => ($asset->externalSource?->os) ? e($asset->externalSource->os) : null,
-            'external_os_version' => ($asset->externalSource?->os_version) ? e($asset->externalSource->os_version) : null,
-            'last_seen' => ($asset->externalSource?->last_seen) ? Helper::getFormattedDateObject($asset->externalSource->last_seen, 'datetime') : null,
+            'primary_mac' => ($asset->display_external_source?->primary_mac) ? e($asset->display_external_source->primary_mac) : null,
+            'primary_ip' => ($asset->display_external_source?->primary_ip) ? e($asset->display_external_source->primary_ip) : null,
+            'external_os' => ($asset->display_external_source?->os) ? e($asset->display_external_source->os) : null,
+            'external_os_version' => ($asset->display_external_source?->os_version) ? e($asset->display_external_source->os_version) : null,
+            'last_seen' => ($asset->display_external_source?->last_seen) ? Helper::getFormattedDateObject($asset->display_external_source->last_seen, 'datetime') : null,
         ];
 
         $array['custom_fields'] = (new CustomFieldValuesTransformer)->transform($asset) ?: new \stdClass; // HACK to force generation of empty object instead of empty list
