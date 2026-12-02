@@ -252,6 +252,8 @@
                             </x-page-data>
                             <!-- ./ definition list content -->
 
+                            <x-timeline :item="$asset"/>
+
                         </x-page-column>
                         <!-- ./ definition list column -->
 
