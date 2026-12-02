@@ -21,5 +21,6 @@ class BladeServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Blade::anonymousComponentPath(__DIR__.'/../../resources/views/blade');
+        Blade::component('blade.notifications', 'notifications');
     }
 }

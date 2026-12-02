@@ -7,6 +7,7 @@ use Database\Seeders\Concerns\ReportsMemory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 class DatabaseSeeder extends Seeder
@@ -21,7 +22,7 @@ class DatabaseSeeder extends Seeder
     public function run()
     {
         Model::unguard();
-        DB::statement('SET FOREIGN_KEY_CHECKS=0');
+        Schema::disableForeignKeyConstraints();
 
         $this->reportMemory('DatabaseSeeder start');
 
@@ -116,7 +117,7 @@ class DatabaseSeeder extends Seeder
         // tool for production databases that need drift correction.
 
         Model::reguard();
-        DB::statement('SET FOREIGN_KEY_CHECKS=1');
+        Schema::enableForeignKeyConstraints();
 
         $this->call(ImportSeeder::class);
         $this->reportMemory('after ImportSeeder');
