@@ -31,10 +31,10 @@ abstract class TestCase extends BaseTestCase
     use CustomTestMacros;
     use InitializesSettings;
     use InteractsWithAuthentication;
-    use MocksLdap;
     use LazilyRefreshDatabase {
         migrateDatabases as protected migrateDatabasesUsingMigrations;
     }
+    use MocksLdap;
     use SeedsShippedSyncAdapters;
 
     private array $globallyDisabledMiddleware = [
@@ -78,15 +78,15 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         $this->guardAgainstMissingEnv();
-    
+
         parent::setUp();
 
         $this->isolateFileCache();
 
         $this->registerCustomMacros();
-    
+
         $this->withoutMiddleware($this->globallyDisabledMiddleware);
-    
+
         $this->initializeSettings();
         $this->seedShippedSyncAdapters();
 
@@ -139,7 +139,10 @@ abstract class TestCase extends BaseTestCase
         parent::tearDown();
     }
 
-    protected function migrateDatabases(): void
+    /**
+     * @return void
+     */
+    protected function migrateDatabases()
     {
         $connection = $this->app->make('db')->connection();
 

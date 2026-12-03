@@ -8,6 +8,7 @@ use App\Models\PredefinedFilter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use App\Models\User; 
 use PhpParser\Node\Expr\FuncCall;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class PredefinedFilterFilterAssetsTest extends TestCase
@@ -22,7 +23,7 @@ class PredefinedFilterFilterAssetsTest extends TestCase
         $this->user = User::factory()->create();
     } 
 
-    /** @test */
+    #[Test]
     public function testItReturnsAllAssetsWhenFilterDataIsNull() 
     {
         $a = Asset::factory()->create();
@@ -43,7 +44,7 @@ class PredefinedFilterFilterAssetsTest extends TestCase
         $this->assertCount(2, $resultIds);
     } 
 
-    /** @test */
+    #[Test]
     public function itReturnsAllAssetsWhenFilterDataIsEmptyArray()
     {
         $a = Asset::factory()->create();
@@ -64,7 +65,7 @@ class PredefinedFilterFilterAssetsTest extends TestCase
         $this->assertCount(2, $resultIds);
     }
 
-    /** @test  */
+    #[Test]
     public function itIgnoresEmptyStringsNullsAndEmptyArraysInFilterData()
     {
         $a = Asset::factory()->create();
@@ -91,7 +92,7 @@ class PredefinedFilterFilterAssetsTest extends TestCase
         $this->assertCount(2, $resultIds);
     } 
 
-    /** @test */
+    #[Test]
     public function itIgnoresUnknownFilterKeysWithoutThrowing()
     {
         $a = Asset::factory()->create();
@@ -115,7 +116,7 @@ class PredefinedFilterFilterAssetsTest extends TestCase
         $this->assertCount(2, $resultIds);
     }  
 
-        /** @test */
+        #[Test]
     public function itCastsFilterDataToArray()
     {
         $filter = PredefinedFilter::create([
@@ -129,7 +130,7 @@ class PredefinedFilterFilterAssetsTest extends TestCase
     }
 
     //B
-    /** @test  */
+    #[Test]
     public function itFiltersByCompanyIdScalar()
     {
        $user = User::factory()->create();
@@ -153,7 +154,7 @@ class PredefinedFilterFilterAssetsTest extends TestCase
         $this->assertFalse($ids->contains($drop1->id));
     }  
 
-    /** @test */
+    #[Test]
     public function itFiltersByCompanyIdArray()
     {
         $user = User::factory()->create();
@@ -182,7 +183,7 @@ class PredefinedFilterFilterAssetsTest extends TestCase
              
     } 
     
-    /** @test */
+    #[Test]
     public function itFiltersByStatusIdScalar()
     {
         $user = User::factory()->create();
@@ -207,7 +208,7 @@ class PredefinedFilterFilterAssetsTest extends TestCase
         $this->assertFalse($ids->contains($drop->id));
     }
 
-    /** @test */
+    #[Test]
     public function itFiltersByStatusIdArray()
     {
         $user = User::factory()->create();
@@ -234,7 +235,7 @@ class PredefinedFilterFilterAssetsTest extends TestCase
         $this->assertTrue($ids->contains($keep2->id));
         $this->assertFalse($ids->contains($drop->id));
     }
-    /** @test */   
+    #[Test]
     public function itFiltersByModelIdScalar()
     {
         $user = User::factory()->create();
@@ -262,7 +263,7 @@ class PredefinedFilterFilterAssetsTest extends TestCase
 
 
     } 
-    /** @test */   
+    #[Test]
     public function itFiltersByModelIdArray(){
 
         $user = User::factory()->create();
@@ -289,7 +290,7 @@ class PredefinedFilterFilterAssetsTest extends TestCase
         $this->assertFalse($ids2->contains($dropArr->id));
     }
 
-    /** @test */
+    #[Test]
     public function itCombinesMultipleIdFiltersWithAndLogic()
     {
         $user = User::factory()->create();
@@ -322,7 +323,7 @@ class PredefinedFilterFilterAssetsTest extends TestCase
         $this->assertFalse($ids->contains($dropStatus->id));
     }
 
-    /** @test */
+    #[Test]
     public function itFiltersByManufacturerIdWithJoin()
     {
        $user = User::factory()->create();
@@ -350,7 +351,7 @@ class PredefinedFilterFilterAssetsTest extends TestCase
        $this->assertFalse($ids->contains($drop->id));
     } 
     
-    /** @test */
+    #[Test]
     public function itFiltersByCreatedAtDateRangeInsclusive()
     {
         $user = User::factory()->create();
@@ -377,7 +378,7 @@ class PredefinedFilterFilterAssetsTest extends TestCase
         $this->assertFalse($ids->contains($out2->id));
     }
 
-    /** @test */
+    #[Test]
     public function itFiltersByNameWithLikeOperator() {
 
         $user = User::factory()->create();
@@ -399,7 +400,7 @@ class PredefinedFilterFilterAssetsTest extends TestCase
         $this->assertFalse($ids->contains($drop->id));
     }
     
-    /** @test */
+    #[Test]
     public function itFilterByMultipleCustomFieldsAndLogic()
     {
         $user = User::factory()->create();
