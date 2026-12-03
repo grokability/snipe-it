@@ -81,7 +81,7 @@
                                         name="block_blank_api_user_agents"
                                         :label="trans('admin/settings/general.block_blank_api_user_agents_text')"
                                         :checked="$blockBlankApiUserAgents"
-                                        :help_text="trans('admin/settings/general.block_blank_api_user_agents_help')"
+                                        help_html="{!! trans('admin/settings/general.block_blank_api_user_agents_help') !!}"
                                     />
                                 </fieldset>
 

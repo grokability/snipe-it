@@ -80,4 +80,5 @@ class CheckoutAcceptanceQueryBuilder extends Builder
             ])
             ->whereHasMorph('checkoutable', $viewableTypes);
     }
+
 }
