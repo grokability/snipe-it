@@ -42,8 +42,18 @@ class CompatTokenGuard extends TokenGuard
                 $client = ($client && ! $client->revoked) ? $client : null;
                 // Rewrite the client id on the PSR request so the
                 // AccessToken built below carries the resolved id,
-                // not the stale pre-migration one from `aud`.
+                // not the stale pre-migration one from `aud`. Also
+                // update the local $clientId so the client_credentials
+                // guard below compares against the resolved UUID, not
+                // the stale bigint from `aud`. Without this, any PAT
+                // whose sub string-equals its stale aud (the user id
+                // of the token's owner happens to match the integer
+                // id the personal_access_client row carried before
+                // the UUID migration) trips the sub-equals-aud guard
+                // and 401s even though it is a valid personal_access
+                // grant.
                 $psr = $psr->withAttribute('oauth_client_id', $resolvedClientId);
+                $clientId = $resolvedClientId;
             }
         }
 
