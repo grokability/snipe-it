@@ -173,8 +173,18 @@ class ImageUploadRequest extends Request
                 // XSS surface AND strips dangling url(#id) references left behind
                 // by Figma / Sketch exports, which trip TCPDF's SVG renderer and
                 // silently truncate any PDF that embeds the logo.
+                //
+                // cleanForStorage returns false when the sanitizer cannot safely
+                // process the input (deep nesting, DOCTYPE entities, undeclared
+                // entities, content after </svg>). Reject the upload.
                 $dirtySVG = file_get_contents($image->getRealPath());
                 $cleanSVG = SvgHelper::cleanForStorage($dirtySVG);
+
+                if ($cleanSVG === false) {
+                    throw ValidationException::withMessages([
+                        $form_fieldname => trans('validation.image_svg_sanitize_failed'),
+                    ]);
+                }
 
                 try {
                     $wroteNewFile = (bool) Storage::disk('public')->put($prefix.$file_name, $cleanSVG);

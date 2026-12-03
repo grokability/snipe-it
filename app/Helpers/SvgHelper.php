@@ -24,12 +24,18 @@ class SvgHelper
      *    matching `<clipPath id="clipN">` block as "unused". TCPDF's
      *    SVG renderer donks that up in the acceptance PDFs, so we pull them here.
      */
-    public static function cleanForStorage(string $svg): string
+    /**
+     * Returns the cleaned SVG string, OR false when the sanitizer could
+     * not safely process the input (libxml parse failure: deeply nested
+     * nodes, DOCTYPE entities, undeclared HTML entities, content after
+     * `</svg>`, etc.).
+     */
+    public static function cleanForStorage(string $svg): string|false
     {
         $sanitized = (new Sanitizer)->sanitize($svg);
 
         if ($sanitized === false) {
-            return $svg;
+            return false;
         }
 
         return self::stripDanglingReferences($sanitized);
@@ -67,6 +73,14 @@ class SvgHelper
      */
     private static function parseSvg(string $svg): ?DOMDocument
     {
+        if ($svg === '') {
+            // PHP 8+ DOMDocument::loadXML('') throws a ValueError. Guard
+            // here so an empty / missing upload returns null and the
+            // caller short-circuits without triggering an uncatchable
+            // fatal elsewhere.
+            return null;
+        }
+
         $dom = new DOMDocument;
         $previous = libxml_use_internal_errors(true);
         try {
