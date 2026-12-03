@@ -58,6 +58,11 @@ class CheckoutConsumableTool extends Tool
             return Response::make(Response::error(trans('mcp.user_not_found')));
         }
 
+        // FMCS target-side gate. Mirrors the REST / web paths.
+        if (! $consumable->canCheckoutTo($user)) {
+            return Response::make(Response::error(trans('general.error_user_company')));
+        }
+
         // Re-fetch the parent row under lockForUpdate inside a
         // transaction and revalidate stock against the locked snapshot.
         return DB::transaction(function () use ($consumable, $user, $request) {

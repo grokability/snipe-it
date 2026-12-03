@@ -75,6 +75,12 @@ class CheckoutLicenseTool extends Tool
                 if (! in_array($target::class, License::allowedCheckoutTargetTypes(), true)) {
                     return Response::make(Response::error(trans('mcp.checkout_target_not_found', ['type' => 'user'])));
                 }
+
+                // FMCS target-side gate. Mirrors the REST / web paths.
+                if (! $license->canCheckoutTo($target)) {
+                    return Response::make(Response::error(trans('general.error_user_company')));
+                }
+
                 $seat->assigned_to = $target->id;
                 $seat->notes = $note;
 
@@ -102,6 +108,12 @@ class CheckoutLicenseTool extends Tool
                 if (! in_array($target::class, License::allowedCheckoutTargetTypes(), true)) {
                     return Response::make(Response::error(trans('mcp.checkout_target_not_found', ['type' => 'asset'])));
                 }
+
+                // FMCS target-side gate. Mirrors the REST / web paths.
+                if (! $license->canCheckoutTo($target)) {
+                    return Response::make(Response::error(trans('general.error_user_company')));
+                }
+
                 $seat->asset_id = $target->id;
                 if ($target->checkedOutToUser()) {
                     $seat->assigned_to = $target->assigned_to;

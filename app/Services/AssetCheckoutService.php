@@ -22,6 +22,14 @@ class AssetCheckoutService
         ?string $name = null,
         bool $signInPlace = false,
     ): bool {
+        // Defense-in-depth FMCS target gate. Callers (HTTP API,
+        // web controllers, MCP tools) are expected to have already
+        // checked this, but the service refuses to persist a
+        // cross-company checkout even when a caller forgets.
+        if (! $asset->canCheckoutTo($target)) {
+            throw new CheckoutNotAllowed(trans('general.error_user_company'));
+        }
+
         if ($target instanceof Location) {
             $asset->location_id = $target->id;
         } elseif ($target instanceof Asset) {
@@ -63,8 +71,16 @@ class AssetCheckoutService
             }
 
             $isOccupiedByOther = $seat->assigned_to !== null && (int) $seat->assigned_to !== (int) $target->id;
-            if ($isOccupiedByOther && !$seat->license->reassignable) {
+            if ($isOccupiedByOther && ! $seat->license->reassignable) {
                 throw new CheckoutNotAllowed(trans('admin/licenses/message.checkout.unavailable'));
+            }
+
+            // Defense-in-depth: a seat's license and the propagation
+            // target must share a company under FMCS, otherwise the
+            // seat-follows-asset behavior would silently cross a
+            // tenant boundary the caller never saw.
+            if (! $seat->license->canCheckoutTo($target)) {
+                throw new CheckoutNotAllowed(trans('general.error_user_company'));
             }
         }
 
@@ -79,7 +95,7 @@ class AssetCheckoutService
                         ->where('checkoutable_id', $seat->id)
                         ->where('assigned_to_id', $displaced->id)
                         ->get()
-                        ->each(fn($a) => $a->delete());
+                        ->each(fn ($a) => $a->delete());
 
                     event(new CheckoutableCheckedIn($seat, $displaced, $actor, null));
                 }

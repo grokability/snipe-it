@@ -64,6 +64,15 @@ class CheckoutComponentTool extends Tool
 
         $asset = Asset::find($request->get('asset_id'));
 
+        if (! $asset) {
+            return Response::make(Response::error(trans('mcp.asset_not_found')));
+        }
+
+        // FMCS target-side gate. Mirrors the REST / web paths.
+        if (! $component->canCheckoutTo($asset)) {
+            return Response::make(Response::error(trans('general.error_user_company')));
+        }
+
         // Re-fetch the parent row under lockForUpdate inside a
         // transaction and revalidate stock against the locked snapshot.
         // Matches Api/ComponentsController::checkout.
