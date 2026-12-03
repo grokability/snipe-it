@@ -153,17 +153,26 @@ abstract class Sheet extends Label
      */
     public function writeAll($pdf, $data)
     {
+        $labelsPerPage = (int) $this->getLabelsPerPage();
+
+        if ($labelsPerPage <= 0) {
+            throw new \RuntimeException(
+                'Label template "' . static::class . '" reports ' . $labelsPerPage . ' labels per page. ' .
+                'Check that its rows and columns are both at least 1.'
+            );
+        }
+
         $prevPageNumber = -1;
 
         foreach ($data->toArray() as $recordIndex => $record) {
 
-            $pageNumber = (int) ($recordIndex / $this->getLabelsPerPage());
+            $pageNumber = (int) ($recordIndex / $labelsPerPage);
             if ($pageNumber != $prevPageNumber) {
                 $pdf->AddPage();
                 $prevPageNumber = $pageNumber;
             }
 
-            $pageIndex = $recordIndex - ($this->getLabelsPerPage() * $pageNumber);
+            $pageIndex = $recordIndex - ($labelsPerPage * $pageNumber);
             $position = $this->getLabelPosition($pageIndex);
 
             $pdf->StartTemplate();

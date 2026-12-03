@@ -206,8 +206,13 @@ trait HasCustomLabelContentProperties
 
     protected function hydrateSheetGrid(array $grid): void
     {
-        $this->rows = isset($grid['rows']) ? (int)$grid['rows'] : $this->rows;
-        $this->columns = isset($grid['columns']) ? (int)$grid['columns'] : $this->columns;
+        // Floor rows and columns to 1. Validation requires min:1 on both
+        // when a template is saved or imported, but a template persisted
+        // before those rules existed can still hydrate to 0 and crash
+        // Sheet::writeAll() with a DivisionByZeroError when rows * columns
+        // is used as the per-page divisor.
+        $this->rows = isset($grid['rows']) ? max(1, (int)$grid['rows']) : $this->rows;
+        $this->columns = isset($grid['columns']) ? max(1, (int)$grid['columns']) : $this->columns;
         $this->labelRowSpacing = isset($grid['row_spacing']) ? (float)$grid['row_spacing'] : $this->labelRowSpacing;
         $this->labelColumnSpacing = isset($grid['column_spacing']) ? (float)$grid['column_spacing'] : $this->labelColumnSpacing;
     }
