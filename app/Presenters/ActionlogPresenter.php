@@ -5,7 +5,13 @@ namespace App\Presenters;
 use App\Enums\ActionType;
 
 /**
- * Class CompanyPresenter
+ * ActionlogPresenter.
+ *
+ * @property ?string $filename
+ * @property ?string $log_meta
+ *
+ * @method string uploads_file_url()
+ * @method string itemType()
  */
 class ActionlogPresenter extends Presenter
 {
@@ -17,7 +23,7 @@ class ActionlogPresenter extends Presenter
             }
 
             // The user was deleted
-            return '<del>'.$user->display_name.'</del> (deleted)';
+            return '<del>'.$user->display_name.'</del> ('.trans('general.deleted').')';
         }
 
         return '';
@@ -31,7 +37,7 @@ class ActionlogPresenter extends Presenter
             }
 
             // The item was deleted
-            return '<del>'.$item->name.'</del> (deleted)';
+            return '<del>'.$item->name.'</del> ('.trans('general.deleted').')';
         }
 
         return '';
@@ -72,7 +78,7 @@ class ActionlogPresenter extends Presenter
 
         // Everything else
         if ($this->action_type == 'create') {
-            return 'fa-solid fa-plus';
+            return \App\Helpers\IconHelper::icon($this->itemType()) ?? 'fa-solid fa-plus';
         }
 
         if ($this->action_type == 'merged') {
@@ -91,8 +97,12 @@ class ActionlogPresenter extends Presenter
             return 'fa-solid fa-trash-arrow-up';
         }
 
-        if ($this->action_type == 'upload') {
-            return 'fas fa-paperclip';
+        if ($this->action_type == 'uploaded') {
+            if ($this->filename != '') {
+                return \App\Helpers\Helper::filetype_icon($this->filename);
+            }
+
+            return \App\Helpers\IconHelper::icon('upload') ?? 'fas fa-paperclip';
         }
 
         if ($this->action_type == 'checkout') {
@@ -144,6 +154,51 @@ class ActionlogPresenter extends Presenter
 
     }
 
+    /**
+     * Human-readable labels of fields that changed in this log entry, for
+     * the Recent Activity timeline's inline summary. Returns only field
+     * names. For custom fields encrypted at the column level the name is
+     * still returned (the viewer learns which field changed) but values
+     * are never surfaced here, so no `assets.view.encrypted_custom_fields`
+     * gate is required at this layer. Any future variant that reveals
+     * old/new values must gate the value with that permission - see
+     * ActionlogsTransformer::transformActionlog() for the masking pattern.
+     */
+    public function changedFieldLabels(): array
+    {
+        if (empty($this->log_meta)) {
+            return [];
+        }
+
+        $meta = json_decode($this->log_meta, true);
+        if (! is_array($meta)) {
+            return [];
+        }
+
+        static $customFields = null;
+        if ($customFields === null) {
+            $customFields = \App\Models\CustomField::pluck('name', 'db_column');
+        }
+
+        $labels = [];
+        foreach ($meta as $key => $diff) {
+            // Skip audit-only snapshot payloads and scalar metadata.
+            if ($key === '_audit_snapshot' || ! is_array($diff) || ! array_key_exists('old', $diff)) {
+                continue;
+            }
+
+            if (str_starts_with($key, '_snipeit_')) {
+                $labels[] = $customFields[$key] ?? $key;
+
+                continue;
+            }
+
+            $labels[] = $key;
+        }
+
+        return $labels;
+    }
+
     public function actionType()
     {
         // Zero-delta QuantityAdjust entries are audit-only submissions.
@@ -162,10 +217,15 @@ class ActionlogPresenter extends Presenter
     public function target()
     {
         $target = null;
-        // Target is messy.
-        // On an upload, the target is the item we are uploading to, stored as the "item" in the log.
+        // On an upload, the "thing acted on" from the viewer's perspective
+        // is the file, not the asset the file was uploaded to. Render the
+        // filename as a link to the download endpoint when one is available.
         if ($this->action_type == 'uploaded') {
-            $target = $this->model->item;
+            if ($this->filename != '') {
+                return '<a href="' . e($this->uploads_file_url()) . '">' . e($this->filename) . '</a>';
+            }
+
+            return '';
         } elseif (($this->action_type == 'accepted') || ($this->action_type == 'declined')) {
             // If we are logging an accept/reject, the target is not stored directly,
             // so we access it through who the item is assigned to.

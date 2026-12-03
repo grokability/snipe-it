@@ -263,9 +263,19 @@ class CheckoutAcceptance extends Model
         $pdf->SetPrintFooter(false);
 
         $pdf->AddPage();
+        $renderedLogo = false;
         if ($data['logo'] != null) {
-            $pdf->writeHTML('<img src="@'.$data['logo'].'">', true, 0, true, 0, '');
-        } else {
+            // TCPDF's SVG renderer can raise "Undefined array key" on
+            // clipPath references in exports from Figma / Sketch /
+            // Illustrator.
+            try {
+                $pdf->writeHTML('<img src="@' . $data['logo'] . '">', true, 0, true, 0, '');
+                $renderedLogo = true;
+            } catch (\Throwable $e) {
+                \Log::warning('Failed to render acceptance-PDF logo, falling back to site name: ' . $e->getMessage());
+            }
+        }
+        if (!$renderedLogo) {
             $pdf->writeHTML('<h3>'.e($data['site_name']).'</h3><br /><br />', true, 0, true, 0, 'C');
         }
 

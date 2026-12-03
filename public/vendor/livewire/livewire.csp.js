@@ -3227,7 +3227,7 @@ ${expression ? 'Expression: "' + expression + '"\n\n' : ""}`, el);
             if (staticAttributes.find((attr) => attr.name === attribute2.name)) {
               return {
                 name: `x-bind:${attribute2.name}`,
-                value: `"${attribute2.value}"`
+                value: JSON.stringify(String(attribute2.value))
               };
             }
             return attribute2;
@@ -4329,7 +4329,7 @@ ${expression ? 'Expression: "' + expression + '"\n\n' : ""}`, el);
           if (staticAttributes.find((attr) => attr.name === attribute2.name)) {
             return {
               name: `x-bind:${attribute2.name}`,
-              value: `"${attribute2.value}"`
+              value: JSON.stringify(String(attribute2.value))
             };
           }
           return attribute2;
@@ -4376,7 +4376,7 @@ ${expression ? 'Expression: "' + expression + '"\n\n' : ""}`, el);
         get transaction() {
           return transaction;
         },
-        version: "3.17.5",
+        version: "3.17.6",
         flushAndStopDeferringMutations,
         dontAutoEvaluateFunctions,
         disableEffectScheduling,
@@ -4449,6 +4449,31 @@ ${expression ? 'Expression: "' + expression + '"\n\n' : ""}`, el);
         }
         globals.add(value);
       });
+      var dangerousKeywords = /* @__PURE__ */ new Set([
+        "constructor",
+        "prototype",
+        "__proto__",
+        "__defineGetter__",
+        "__defineSetter__",
+        "__lookupGetter__",
+        "__lookupSetter__",
+        "setHTML",
+        "setHTMLUnsafe",
+        "insertAdjacentHTML",
+        "insertAdjacentElement",
+        "insertAdjacentText",
+        "setAttribute",
+        "setAttributeNS",
+        "setAttributeNode",
+        "setAttributeNodeNS",
+        "createElement",
+        "createElementNS",
+        "createDocumentFragment",
+        "createContextualFragment",
+        "appendChild",
+        "insertBefore",
+        "replaceChild"
+      ]);
       var Token = class {
         constructor(type2, value, start22, end) {
           this.type = type2;
@@ -5029,6 +5054,7 @@ ${expression ? 'Expression: "' + expression + '"\n\n' : ""}`, el);
             case "Literal":
               return node.value;
             case "Identifier":
+              this.checkForDangerousKeywords(node.name);
               if (node.name in scope2) {
                 const value2 = scope2[node.name];
                 this.checkForDangerousValues(value2);
@@ -5049,7 +5075,7 @@ ${expression ? 'Expression: "' + expression + '"\n\n' : ""}`, el);
               } else {
                 property = node.property.name;
               }
-              this.checkForDangerousKeywords(property);
+              property = this.checkForDangerousKeywords(property);
               let memberValue = object[property];
               this.checkForDangerousValues(memberValue);
               if (typeof memberValue === "function") {
@@ -5071,15 +5097,17 @@ ${expression ? 'Expression: "' + expression + '"\n\n' : ""}`, el);
                 } else {
                   prop = node.callee.property.name;
                 }
-                this.checkForDangerousKeywords(prop);
+                prop = this.checkForDangerousKeywords(prop);
                 let func = obj[prop];
                 if (typeof func !== "function") {
                   throw new Error("Value is not a function");
                 }
+                this.checkForDangerousValues(func);
                 returnValue = func.apply(obj, args);
               } else {
                 if (node.callee.type === "Identifier") {
                   const name = node.callee.name;
+                  this.checkForDangerousKeywords(name);
                   let func;
                   if (name in scope2) {
                     func = scope2[name];
@@ -5089,6 +5117,7 @@ ${expression ? 'Expression: "' + expression + '"\n\n' : ""}`, el);
                   if (typeof func !== "function") {
                     throw new Error("Value is not a function");
                   }
+                  this.checkForDangerousValues(func);
                   const thisContext = context !== null ? context : scope2;
                   returnValue = func.apply(thisContext, args);
                 } else {
@@ -5096,6 +5125,7 @@ ${expression ? 'Expression: "' + expression + '"\n\n' : ""}`, el);
                   if (typeof callee !== "function") {
                     throw new Error("Value is not a function");
                   }
+                  this.checkForDangerousValues(callee);
                   returnValue = callee.apply(context, args);
                 }
               }
@@ -5116,6 +5146,7 @@ ${expression ? 'Expression: "' + expression + '"\n\n' : ""}`, el);
             case "UpdateExpression":
               if (node.argument.type === "Identifier") {
                 const name = node.argument.name;
+                this.checkForDangerousKeywords(name);
                 if (!(name in scope2)) {
                   throw new Error(`Undefined variable: ${name}`);
                 }
@@ -5128,11 +5159,11 @@ ${expression ? 'Expression: "' + expression + '"\n\n' : ""}`, el);
                 return node.prefix ? scope2[name] : oldValue;
               } else if (node.argument.type === "MemberExpression") {
                 const obj = this.evaluate({ node: node.argument.object, scope: scope2, context, forceBindingRootScopeToFunctions });
-                const prop = node.argument.computed ? this.evaluate({ node: node.argument.property, scope: scope2, context, forceBindingRootScopeToFunctions }) : node.argument.property.name;
+                let prop = node.argument.computed ? this.evaluate({ node: node.argument.property, scope: scope2, context, forceBindingRootScopeToFunctions }) : node.argument.property.name;
                 if (this.isDOMObject(obj)) {
                   throw new Error("Property assignments on DOM objects are prohibited in the CSP build");
                 }
-                this.checkForDangerousKeywords(prop);
+                prop = this.checkForDangerousKeywords(prop);
                 const oldValue = obj[prop];
                 if (node.operator === "++") {
                   obj[prop] = oldValue + 1;
@@ -5186,15 +5217,16 @@ ${expression ? 'Expression: "' + expression + '"\n\n' : ""}`, el);
             case "AssignmentExpression":
               const value = this.evaluate({ node: node.right, scope: scope2, context, forceBindingRootScopeToFunctions });
               if (node.left.type === "Identifier") {
+                this.checkForDangerousKeywords(node.left.name);
                 scope2[node.left.name] = value;
                 return value;
               } else if (node.left.type === "MemberExpression") {
                 const obj = this.evaluate({ node: node.left.object, scope: scope2, context, forceBindingRootScopeToFunctions });
-                const prop = node.left.computed ? this.evaluate({ node: node.left.property, scope: scope2, context, forceBindingRootScopeToFunctions }) : node.left.property.name;
+                let prop = node.left.computed ? this.evaluate({ node: node.left.property, scope: scope2, context, forceBindingRootScopeToFunctions }) : node.left.property.name;
                 if (this.isDOMObject(obj)) {
                   throw new Error("Property assignments on DOM objects are prohibited in the CSP build");
                 }
-                this.checkForDangerousKeywords(prop);
+                prop = this.checkForDangerousKeywords(prop);
                 obj[prop] = value;
                 return value;
               }
@@ -5230,30 +5262,12 @@ ${expression ? 'Expression: "' + expression + '"\n\n' : ""}`, el);
           return false;
         }
         checkForDangerousKeywords(keyword) {
-          let blacklist = [
-            "constructor",
-            "prototype",
-            "__proto__",
-            "__defineGetter__",
-            "__defineSetter__",
-            "insertAdjacentHTML",
-            "insertAdjacentElement",
-            "insertAdjacentText",
-            "setAttribute",
-            "setAttributeNS",
-            "setAttributeNode",
-            "setAttributeNodeNS",
-            "createElement",
-            "createElementNS",
-            "createDocumentFragment",
-            "createContextualFragment",
-            "appendChild",
-            "insertBefore",
-            "replaceChild"
-          ];
-          if (blacklist.includes(keyword)) {
+          if (typeof keyword !== "symbol")
+            keyword = String(keyword);
+          if (dangerousKeywords.has(keyword)) {
             throw new Error(`Accessing "${keyword}" is prohibited in the CSP build`);
           }
+          return keyword;
         }
         checkForDangerousValues(prop) {
           if (prop === null) {

@@ -46,6 +46,13 @@ trait Loggable
 
     protected ?OrderItem $order_item = null;
 
+    /**
+     * Per-request memoization slot for historyCount(). Declared on the
+     * trait so Eloquent's attribute-magic path does not intercept
+     * reads/writes to it as a dynamic attribute.
+     */
+    protected ?int $cachedHistoryCount = null;
+
     public function setOrderItem(?OrderItem $order_item): self
     {
         $this->order_item = $order_item;
@@ -357,6 +364,55 @@ trait Loggable
                 $query->where('target_type', '=', static::class)
                     ->where('target_id', '=', $this->getKey());
             });
+    }
+
+    /**
+     * Recent history entries for the Timeline blade component, with the
+     * morph relations eager-loaded so rendering does not N+1 on the
+     * item / target / asset-model lookups each presenter triggers.
+     */
+    public function recentHistory(int $limit = 8)
+    {
+        return $this->history()
+            ->with([
+                'item' => function ($morphTo) {
+                    $morphTo->morphWith([
+                        Asset::class => ['model'],
+                        Maintenance::class => ['asset.model'],
+                    ]);
+                },
+                'target' => function ($morphTo) {
+                    $morphTo->morphWith([
+                        Asset::class => ['model'],
+                    ]);
+                },
+            ])
+            ->latest()
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * Total history-entry count, memoized per model instance so the
+     * tab badge, the timeline's "+N more" footer, and anything else
+     * that asks for this count share one SQL query per request.
+     */
+    public function historyCount(): int
+    {
+        if (! isset($this->cachedHistoryCount)) {
+            $this->cachedHistoryCount = $this->history()->count();
+        }
+
+        return $this->cachedHistoryCount;
+    }
+
+    /**
+     * How many history entries exist beyond the timeline's visible
+     * `$limit` window, for the "+N more" footer link.
+     */
+    public function additionalHistoryCount(int $limit): int
+    {
+        return max(0, $this->historyCount() - $limit);
     }
 
     public function getHistory(Request $request)

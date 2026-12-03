@@ -6949,12 +6949,6 @@ parameters:
 			path: app/Presenters/ActionlogPresenter.php
 
 		-
-			message: '#^Call to an undefined method App\\Presenters\\ActionlogPresenter\:\:itemType\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Presenters/ActionlogPresenter.php
-
-		-
 			message: '#^Access to an undefined property \$this\(App\\Presenters\\AssetModelPresenter\)\:\:\$name\.$#'
 			identifier: property.notFound
 			count: 1

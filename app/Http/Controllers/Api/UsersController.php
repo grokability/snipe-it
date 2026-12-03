@@ -975,7 +975,11 @@ class UsersController extends Controller
         $offset = ($request->input('offset') > $total) ? $total : app('api_offset_value');
         $limit = app('api_limit_value');
 
-        $sortColumn = $request->input('sort') === 'name'
+        // Bootstrap-table sends the column's `field` value as `sort`.
+        // The accessory-name column uses field='accessory' because the
+        // transformer emits a nested {id, name} object for the link
+        // formatter, so the match string here is 'accessory', not 'name'.
+        $sortColumn = $request->input('sort') === 'accessory'
             ? 'accessories.name'
             : 'accessories_checkout.created_at';
         $order = $request->input('order') === 'asc' ? 'asc' : 'desc';

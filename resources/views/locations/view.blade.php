@@ -107,7 +107,7 @@
                   />
 
                       <x-tabs.files-tab :item="$location" count="{{ $location->uploads()->count() }}"/>
-                      <x-tabs.history-tab count="{{ $location->history()->count() }}" :model="$location"/>
+                      <x-tabs.history-tab count="{{ $location->historyCount() }}" :model="$location"/>
                       <x-tabs.upload-tab :item="$location"/>
 
               </x-slot:tabnav>

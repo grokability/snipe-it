@@ -3,9 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Helpers\Helper;
+use App\Helpers\SvgHelper;
 use App\Http\Traits\ConvertsBase64ToFiles;
 use App\Models\SnipeModel;
-use enshrined\svgSanitize\Sanitizer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -168,10 +168,13 @@ class ImageUploadRequest extends Request
                 $wroteNewFile = (bool) Storage::disk('public')->put($prefix.$file_name, file_get_contents($image));
 
             } elseif ($image->getMimeType() == 'image/svg+xml') {
-                // If the file is an SVG, we need to clean it and NOT encode it
-                $sanitizer = new Sanitizer;
+                // If the file is an SVG, we need to clean it and NOT encode it.
+                // SvgHelper::cleanForStorage runs enshrined/svg-sanitize for the
+                // XSS surface AND strips dangling url(#id) references left behind
+                // by Figma / Sketch exports, which trip TCPDF's SVG renderer and
+                // silently truncate any PDF that embeds the logo.
                 $dirtySVG = file_get_contents($image->getRealPath());
-                $cleanSVG = $sanitizer->sanitize($dirtySVG);
+                $cleanSVG = SvgHelper::cleanForStorage($dirtySVG);
 
                 try {
                     $wroteNewFile = (bool) Storage::disk('public')->put($prefix.$file_name, $cleanSVG);

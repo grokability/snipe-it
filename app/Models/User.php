@@ -1799,12 +1799,10 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
      */
     public function allAssignedCount(): int
     {
-        $assetsCount = $this->assets()->count();
-        $licensesCount = $this->licenses()->count();
-        $accessoriesCount = $this->accessories()->count();
-        $consumablesCount = $this->consumables()->count();
-
-        return $assetsCount + $licensesCount + $accessoriesCount + $consumablesCount;
+        return (int) ($this->assets_count ?? $this->assets()->count())
+            + (int) ($this->licenses_count ?? $this->licenses()->count())
+            + (int) ($this->accessories_count ?? $this->accessories()->count())
+            + (int) ($this->consumables_count ?? $this->consumables()->count());
     }
 
     /**

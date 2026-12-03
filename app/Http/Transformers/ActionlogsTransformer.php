@@ -57,16 +57,6 @@ class ActionlogsTransformer
 
         $icon = $actionlog->present()->icon();
 
-        // File-type icon only wins for events that are inherently ABOUT
-        // a file (`uploaded`). Other events that happen to carry a
-        // receipt attachment (QuantityAdjust with an invoice PDF,
-        // checkouts with a signed acceptance form, etc.) keep their
-        // semantic icon so the history tab telegraphs what happened, not
-        // that a file was attached.
-        if ($actionlog->action_type === ActionType::Uploaded->value && $actionlog->filename != '') {
-            $icon = Helper::filetype_icon($actionlog->filename);
-        }
-
         static $custom_fields = false;
 
         if ($custom_fields === false) {

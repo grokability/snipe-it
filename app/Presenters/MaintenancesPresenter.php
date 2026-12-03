@@ -491,6 +491,19 @@ class MaintenancesPresenter extends Presenter
     }
 
     /**
+     * Linked display name used by ActionlogPresenter::item() and any
+     * other caller rendering a maintenance reference in-line.
+     */
+    public function nameUrl()
+    {
+        if (auth()->user()->can('view', ['\App\Models\Maintenance', $this])) {
+            return '<a href="'.route('maintenances.show', $this->model->id).'">'.e($this->model->name).'</a>';
+        }
+
+        return e($this->model->name);
+    }
+
+    /**
      * Display name for the unified calendar. Renders as
      * "<maintenance name> - <asset name or unknown>" so the event
      * tile carries enough context to identify what and where without
