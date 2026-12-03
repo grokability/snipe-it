@@ -10,6 +10,7 @@ use App\Models\SnipeSCIMConfig;
 use App\Observers\AssetObserver;
 use App\Observers\MaintenanceObserver;
 use App\Observers\SettingObserver;
+use App\Services\SidebarMenu;
 use App\View\Composers\ImpersonationBannerComposer;
 use App\View\Composers\SidebarComposer;
 use Illuminate\Http\Client\Response as HttpClientResponse;
@@ -128,6 +129,9 @@ class AppServiceProvider extends ServiceProvider
         }
 
         $this->app->singleton('ArieTimmerman\Laravel\SCIMServer\SCIMConfig', SnipeSCIMConfig::class); // this overrides the default SCIM configuration with our own
+
+        // Shared registry so packages/plugins can add entries to the sidebar menu
+        $this->app->singleton(SidebarMenu::class);
 
         // Default StatefulGuard binding so any resolver outside
         // Passport's contextual binding (RB-22490) still gets a
