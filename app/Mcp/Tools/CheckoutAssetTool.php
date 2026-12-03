@@ -80,6 +80,11 @@ class CheckoutAssetTool extends Tool
             return Response::make(Response::error(trans('mcp.checkout_target_not_found', ['type' => $checkoutType])));
         }
 
+        // FMCS target-side gate. Mirrors the REST / web paths.
+        if (! $asset->canCheckoutTo($target)) {
+            return Response::make(Response::error(trans('general.error_user_company')));
+        }
+
         // AssetCheckoutService throws CheckoutNotAllowed when an attached
         // license seat fails the seat-propagation guards (GHSA-9wq4-gp32-rcgj):
         // unreassignable seat, or occupied seat on a non-reassignable

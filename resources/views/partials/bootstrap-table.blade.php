@@ -4736,6 +4736,16 @@
             return  value.formatted;
         }
     }
+    
+    function daysPendingFormatter(value, row) {
+        if (value === null || value === undefined) {
+            return '';
+        }
+        var days = parseInt(value, 10);
+        var label = row && row.days_pending_display ? row.days_pending_display : days;
+        var klass = days > 30 ? 'text-danger' : (days > 7 ? 'text-warning' : '');
+        return klass ? '<span class="' + klass + '">' + label + '</span>' : label;
+    }
 
     function iconFormatter(value) {
         if (value) {

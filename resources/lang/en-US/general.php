@@ -338,6 +338,8 @@ return [
     'page_error' => 'Could not determine previous page. Redirected to homepage.',
     'pagination_info' => 'Showing _START_ to _END_ of _TOTAL_ items',
     'pending' => 'Pending',
+    'pending_for' => 'Pending for',
+    'days_count' => '{0} today|{1} :count day|[2,*] :count days',
     'people' => 'People',
     'preserve_blank_cells_on_update' => 'Skip updating fields with blank cells',
     'preserve_blank_cells_on_update_help' => 'By default, a blank cell in a mapped column overwrites the existing value on update. Turn this on to skip blank cells so the existing value stays put. Columns you leave out of your CSV entirely are always preserved regardless of this setting.',
