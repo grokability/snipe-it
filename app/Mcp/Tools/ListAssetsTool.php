@@ -98,7 +98,23 @@ class ListAssetsTool extends Tool
         // ['field_name' => 'value'] or more complex comparators per
         // Searchable::applySearchFilters). search is free-text keyword.
         if ($request->filled('filter')) {
-            $assets->TextSearch($request->get('filter'));
+            $filter = $request->get('filter');
+
+            // status_type is a derived enum (RTD / Deployed / Archived /
+            // Pending / Undeployable), not an assets column. It's handled
+            // above by the scope-call match block. If a caller also places
+            // it inside the structured filter payload, TextSearch would
+            // treat it as a column and WHERE assets.status_type LIKE ...,
+            // which SQL-errors because the column does not exist. Strip
+            // it defensively so callers echoing the schema example do not
+            // 500 the whole request.
+            if (is_array($filter)) {
+                unset($filter['status_type']);
+            }
+
+            if ($filter !== [] && $filter !== null && $filter !== '') {
+                $assets->TextSearch($filter);
+            }
         } elseif ($request->filled('search')) {
             $assets->TextSearch($request->get('search'));
         }
