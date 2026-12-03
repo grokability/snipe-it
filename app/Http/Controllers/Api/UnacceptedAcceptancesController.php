@@ -33,7 +33,10 @@ class UnacceptedAcceptancesController extends Controller
         if ($request->boolean('deleted')) {
             $query->onlyTrashed();
         }
-
+        
+        if ($request->filled('filter') || $request->filled('search')) {
+            $query->TextSearch($request->input('filter') ?: $request->input('search'));
+        }
 
         $total = (clone $query)->count();
         $offset = ($request->input('offset') > $total) ? $total : app('api_offset_value');
