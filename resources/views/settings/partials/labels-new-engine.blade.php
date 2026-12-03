@@ -83,6 +83,7 @@
                     'C128'  => 'C128',
                     'C39'   => 'C39',
                     'EAN5'  => 'EAN5',
+                    'EAN8'  => 'EAN8',
                     'EAN13' => 'EAN13',
                     'UPCA'  => 'UPCA',
                     'UPCE'  => 'UPCE',
