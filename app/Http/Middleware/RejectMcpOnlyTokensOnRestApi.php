@@ -98,7 +98,8 @@ class RejectMcpOnlyTokensOnRestApi
     {
         $client = $this->resolveClient($token);
 
-        return $client !== null && $client->personal_access_client;
+        return $client !== null
+            && ((bool) $client->personal_access_client || $client->hasGrantType('personal_access'));
     }
 
     /**
