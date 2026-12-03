@@ -78,7 +78,7 @@ have a [Docker image](https://snipe-it.readme.io/docs/docker) available if that'
 </tr>
 </table>
 
-Check out the project's [features]([https://snipeitapp.com/features](https://snipeitapp.com/features)) for a more
+Check out the project's [features](https://snipeitapp.com/features) for a more
 complete
 list!
 
