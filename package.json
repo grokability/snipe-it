@@ -68,7 +68,8 @@
     },
     "overrides": {
         "laravel-mix": {
-            "css-loader": "$css-loader"
+            "css-loader": "$css-loader",
+            "yargs": "^17.7.3"
         },
         "pbkdf2": {
             "sha.js": ">=2.4.12"
