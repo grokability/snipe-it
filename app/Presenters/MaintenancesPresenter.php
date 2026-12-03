@@ -496,7 +496,7 @@ class MaintenancesPresenter extends Presenter
      */
     public function nameUrl()
     {
-        if (auth()->user()->can('view', ['\App\Models\Maintenance', $this])) {
+        if (auth()->user()->can('view', ['\App\Models\Maintenance', $this->model])) {
             return '<a href="'.route('maintenances.show', $this->model->id).'">'.e($this->model->name).'</a>';
         }
 
