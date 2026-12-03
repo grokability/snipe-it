@@ -23,7 +23,7 @@ class ActionlogPresenter extends Presenter
             }
 
             // The user was deleted
-            return '<del>'.$user->display_name.'</del> ('.trans('general.deleted').')';
+            return '<del>'.e($user->display_name).'</del> ('.trans('general.deleted').')';
         }
 
         return '';
@@ -37,7 +37,7 @@ class ActionlogPresenter extends Presenter
             }
 
             // The item was deleted
-            return '<del>'.$item->name.'</del> ('.trans('general.deleted').')';
+            return '<del>'.e($item->name).'</del> ('.trans('general.deleted').')';
         }
 
         return '';
@@ -245,7 +245,7 @@ class ActionlogPresenter extends Presenter
                 return $target->present()->nameUrl();
             }
 
-            return '<del>'.$target->display_name.'</del>';
+            return '<del>'.e($target->display_name).'</del>';
         }
 
         return '';

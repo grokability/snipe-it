@@ -89,6 +89,14 @@ class UploadFileRequest extends Request
         // extension that a future serve path might render.
         if ($extension === 'svg' || $file->getMimeType() === 'image/svg+xml') {
             $uploaded_file = $this->handleSVG($file);
+            // SvgHelper returns false when sanitization cannot safely
+            // process the input. Reject rather than falling back to the
+            // original bytes - the original is what was rejected, and
+            // may contain a <script> payload that fires when the file
+            // is later served inline as image/svg+xml.
+            if ($uploaded_file === false) {
+                throw new RuntimeException('rejected upload: SVG failed sanitization');
+            }
         } else {
             $uploaded_file = file_get_contents($file);
         }
