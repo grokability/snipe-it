@@ -241,6 +241,84 @@ class CheckoutAcceptance extends Model
         return $query->whereNotNull('signature_filename')->orWhereNotNull('stored_eula_file');
     }
 
+    /**
+     * Not routed through the Searchable trait because the trait's
+     * built-in polymorphic handling is hardcoded for Asset's
+     * `assigned_to` shape (User/Asset/Location) via
+     * applyAssignedToRelationFilter, which does not fit
+     * `checkoutable`'s five-type shape with a License fallback for
+     * LicenseSeat.
+     *
+     * FMCS: inherits the outer visibleToCurrentUser() tenant filter.
+     * Each subquery (assignedTo on User, orWhereHasMorph on each
+     * checkoutable type) picks up the respective model's
+     * CompanyableScope, so cross-tenant users / items cannot match
+     * this search as a probe oracle even for viewers who skipped
+     * visibleToCurrentUser.
+     */
+    protected function scopeTextSearch(Builder $query, string $term): Builder
+    {
+        $term = trim($term);
+
+        if ($term === '') {
+            return $query;
+        }
+
+        $like = '%' . $term . '%';
+
+        return $query->where(function (Builder $outer) use ($like) {
+            $outer->whereHas('assignedTo', function (Builder $user) use ($like) {
+                $user->where(function (Builder $u) use ($like) {
+                    $u->where('first_name', 'LIKE', $like)
+                        ->orWhere('last_name', 'LIKE', $like)
+                        ->orWhere('username', 'LIKE', $like)
+                        ->orWhere('email', 'LIKE', $like);
+                });
+            });
+
+            $itemTypes = [Asset::class, Accessory::class, Component::class, Consumable::class, LicenseSeat::class];
+
+            $outer->orWhereHasMorph('checkoutable', $itemTypes, function (Builder $m, string $type) use ($like) {
+                $m->where(function (Builder $w) use ($type, $like) {
+                    if ($type === LicenseSeat::class) {
+                        // LicenseSeat has no user-facing name / company /
+                        // category of its own. Every surface renders the
+                        // parent license's, so walk the relation.
+                        $w->whereHas('license', function (Builder $l) use ($like) {
+                            $l->where('name', 'LIKE', $like)
+                                ->orWhereHas('category', fn(Builder $c) => $c->where('name', 'LIKE', $like))
+                                ->orWhereHas('company', fn(Builder $co) => $co->where('name', 'LIKE', $like));
+                        });
+
+                        return;
+                    }
+
+                    // Asset / Accessory / Component / Consumable share a
+                    // scalar `name` on the row itself.
+                    $w->where('name', 'LIKE', $like);
+
+                    if ($type === Asset::class) {
+                        // Asset carries its category / model indirectly
+                        // via AssetModel. Walk one extra hop for both.
+                        $w->orWhere('asset_tag', 'LIKE', $like)
+                            ->orWhereHas('model', function (Builder $mm) use ($like) {
+                                $mm->where('name', 'LIKE', $like)
+                                    ->orWhereHas('category', fn(Builder $c) => $c->where('name', 'LIKE', $like));
+                            })
+                            ->orWhereHas('company', fn(Builder $co) => $co->where('name', 'LIKE', $like));
+
+                        return;
+                    }
+
+                    // Accessory / Component / Consumable all have direct
+                    // `category` and `company` relations on the row.
+                    $w->orWhereHas('category', fn(Builder $c) => $c->where('name', 'LIKE', $like))
+                        ->orWhereHas('company', fn(Builder $co) => $co->where('name', 'LIKE', $like));
+                });
+            });
+        });
+    }
+
     public function generateAcceptancePdf($data, $pdf_filename)
     {
 
