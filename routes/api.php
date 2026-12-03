@@ -2,6 +2,9 @@
 
 use App\Http\Controllers\Api;
 use App\Http\Controllers\Api\PredefinedFilterController;
+use App\Http\Middleware\EncryptApiSessionCookies;
+use App\Http\Middleware\RecoverLegacyPassportSession;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Support\Facades\Route;
 use Laravel\Passport\Client;
 
@@ -128,12 +131,13 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     });
 
     Route::withoutMiddleware(['api'])->get('/client', function () {
+        // Mobile is a PKCE/public client, so secret MUST be null.
         $client = Client::firstOrCreate(
             ['redirect' => 'com.grokability.snipeitmobile://home'],
             [
                 'name' => 'Snipe-IT Mobile App',
                 'user_id' => null,
-                'secret' => '',
+                'secret' => null,
                 'personal_access_client' => false,
                 'password_client' => false,
                 'revoked' => false,
@@ -238,28 +242,33 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
             [Api\LicensesController::class, 'requestable']
         )->name('api.licenses.requestable');
 
-        Route::post('personal-access-tokens',
-            [
-                Api\ProfileController::class,
-                'createApiToken'
-            ]
-        )->name('api.personal-access-token.create');
+        // Only token management needs the browser session's completed-2FA marker.
+        Route::middleware([
+            EncryptApiSessionCookies::class,
+            AddQueuedCookiesToResponse::class,
+            RecoverLegacyPassportSession::class,
+        ])->group(function () {
+            Route::post('personal-access-tokens',
+                [
+                    Api\ProfileController::class,
+                    'createApiToken',
+                ]
+            )->name('api.personal-access-token.create');
 
-        Route::get(
-            'personal-access-tokens',
-            [
-                Api\ProfileController::class,
-                'showApiTokens'
-            ]
-        )->name('api.personal-access-token.index');
+            Route::get('personal-access-tokens',
+                [
+                    Api\ProfileController::class,
+                    'showApiTokens',
+                ]
+            )->name('api.personal-access-token.index');
 
-        Route::delete(
-            'personal-access-tokens/{tokenId}',
-            [
-                Api\ProfileController::class,
-                'deleteApiToken'
-            ]
-        )->name('api.personal-access-token.delete');
+            Route::delete('personal-access-tokens/{tokenId}',
+                [
+                    Api\ProfileController::class,
+                    'deleteApiToken',
+                ]
+            )->name('api.personal-access-token.delete');
+        });
 
 
 
@@ -960,6 +969,29 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
         ]
     ); // end assets API routes
 
+    /**
+     * Maintenance types API routes
+     */
+    Route::get('maintenance-types/selectlist',
+        [
+            Api\MaintenanceTypesController::class,
+            'selectlist',
+        ]
+    )->name('api.maintenance-types.selectlist');
+
+    Route::resource('maintenance-types',
+        Api\MaintenanceTypesController::class,
+        ['names' => [
+            'index' => 'api.maintenance-types.index',
+            'show' => 'api.maintenance-types.show',
+            'store' => 'api.maintenance-types.store',
+            'update' => 'api.maintenance-types.update',
+            'destroy' => 'api.maintenance-types.destroy',
+        ],
+            'except' => ['create', 'edit'],
+            'parameters' => ['maintenance-type' => 'maintenanceType'],
+        ]
+    );
 
     /**
      * Imports API routes
@@ -1236,7 +1268,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Settings API routes
      */
-    Route::group(['middleware' => ['auth', 'authorize:superuser'], 'prefix' => 'settings'], function () {
+    Route::group(['middleware' => ['auth', 'can:superuser'], 'prefix' => 'settings'], function () {
 
         Route::get(
             'ldaptest',
@@ -1326,6 +1358,27 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
         ]
     ); // end settings API
 
+
+    /**
+     * Saved searches API routes. Private-only CRUD for v1. Each
+     * authenticated user manages their own named filter-presets per
+     * listing table.
+     */
+    Route::get('saved-searches',
+        [Api\SavedSearchesController::class, 'index']
+    )->name('api.saved-searches.index');
+
+    Route::post('saved-searches',
+        [Api\SavedSearchesController::class, 'store']
+    )->name('api.saved-searches.store');
+
+    Route::put('saved-searches/{savedSearch}',
+        [Api\SavedSearchesController::class, 'update']
+    )->name('api.saved-searches.update');
+
+    Route::delete('saved-searches/{savedSearch}',
+        [Api\SavedSearchesController::class, 'destroy']
+    )->name('api.saved-searches.destroy');
 
     /**
      * Status labels API routes

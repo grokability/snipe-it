@@ -65,16 +65,19 @@ class ReportsController extends Controller
 
         if ((! Gate::allows('activity.view')) && (($targetClasses && $request->filled('target_id')) || ($itemClasses && $request->filled('item_id')))) {
 
+            // Authorize EVERY resolved type submitted.
             if ($targetClasses && $request->filled('target_id')) {
-                $primaryTargetClass = $targetClasses[0];
-                $target = $primaryTargetClass::withTrashed()->find(request()->input('target_id'));
-                $this->authorize('view', $target ?? $primaryTargetClass);
+                foreach ($targetClasses as $targetClass) {
+                    $target = $targetClass::withTrashed()->find(request()->input('target_id'));
+                    $this->authorize('view', $target ?? $targetClass);
+                }
             }
 
             if ($itemClasses && $request->filled('item_id')) {
-                $primaryItemClass = $itemClasses[0];
-                $item = $primaryItemClass::withTrashed()->find(request()->input('item_id'));
-                $this->authorize('view', $item ?? $primaryItemClass);
+                foreach ($itemClasses as $itemClass) {
+                    $item = $itemClass::withTrashed()->find(request()->input('item_id'));
+                    $this->authorize('view', $item ?? $itemClass);
+                }
             }
 
         } else {
@@ -113,11 +116,11 @@ class ReportsController extends Controller
         }
 
         if ($request->filled('action_type')) {
-            $actionlogs = $actionlogs->whereIn('action_type', (array) $request->input('action_type'));
+            $actionlogs = $actionlogs->whereIn('action_logs.action_type', (array) $request->input('action_type'));
         }
 
         if ($request->filled('created_by')) {
-            $actionlogs = $actionlogs->whereIn('created_by', (array) $request->input('created_by'));
+            $actionlogs = $actionlogs->whereIn('action_logs.created_by', (array) $request->input('created_by'));
         }
 
         // Toolbar date range on action_logs.created_at. _from gates
@@ -131,15 +134,15 @@ class ReportsController extends Controller
         }
 
         if ($request->filled('action_source')) {
-            $actionlogs = $actionlogs->where('action_source', '=', $request->input('action_source'));
+            $actionlogs = $actionlogs->where('action_logs.action_source', '=', $request->input('action_source'));
         }
 
         if ($request->filled('remote_ip')) {
-            $actionlogs = $actionlogs->where('remote_ip', '=', $request->input('remote_ip'));
+            $actionlogs = $actionlogs->where('action_logs.remote_ip', '=', $request->input('remote_ip'));
         }
 
         if ($request->filled('uploads')) {
-            $actionlogs = $actionlogs->whereNotNull('filename');
+            $actionlogs = $actionlogs->whereNotNull('action_logs.filename');
         }
 
         $allowed_columns = [

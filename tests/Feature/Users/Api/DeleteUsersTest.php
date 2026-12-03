@@ -101,6 +101,18 @@ class DeleteUsersTest extends TestCase implements TestsFullMultipleCompaniesSupp
 
     }
 
+    public function test_users_cannot_delete_themselves_using_leading_zero_route_id(): void
+    {
+        $user = User::factory()->deleteUsers()->create();
+
+        $this->actingAsForApi($user)
+            ->deleteJson(route('api.users.destroy', ['user' => '0'.$user->id]))
+            ->assertOk()
+            ->assertStatusMessageIs('error');
+
+        $this->assertNotSoftDeleted($user);
+    }
+
     public function test_adheres_to_full_multiple_companies_support_scoping()
     {
         $this->settings->enableMultipleFullCompanySupport();
@@ -158,7 +170,9 @@ class DeleteUsersTest extends TestCase implements TestsFullMultipleCompaniesSupp
     {
         $user = User::factory()->create();
 
-        $clientId = DB::table('oauth_clients')->insertGetId([
+        $clientId = (string) \Illuminate\Support\Str::uuid();
+        DB::table('oauth_clients')->insert([
+            'id' => $clientId,
             'user_id' => null,
             'name' => 'Test Personal Client',
             'secret' => 'secret',
@@ -209,7 +223,9 @@ class DeleteUsersTest extends TestCase implements TestsFullMultipleCompaniesSupp
     {
         $user = User::factory()->create();
 
-        $clientId = DB::table('oauth_clients')->insertGetId([
+        $clientId = (string) \Illuminate\Support\Str::uuid();
+        DB::table('oauth_clients')->insert([
+            'id' => $clientId,
             'user_id' => null,
             'name' => 'Test Personal Client',
             'secret' => 'secret',

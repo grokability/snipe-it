@@ -99,7 +99,7 @@
     @include ('partials.forms.edit.status', [ 'required' => 'true'])
     @if (!$item->id)
         
-                    @include ('partials.forms.checkout-selector', ['user_select' => 'true','asset_select' => 'true', 'location_select' => 'true', 'style' => 'display:none;', 'optional' => true])
+                    <x-checkout.target-selector :item="$item" style="display:none;" :optional="true" />
         <x-input.user-select
             :label="trans('general.user')"
             name="assigned_user"
@@ -147,26 +147,16 @@
 
 
 
-    <x-input.image-upload :item="$item" :imagePath="app('assets_upload_path')" />
+    <x-input.image-upload :item="$item" :imagePath="app('assets_upload_path')" :clonedModel="$cloned_model ?? null" />
 
 
     <div id='custom_fields_content'>
         <!-- Custom Fields -->
-        @if ($item->model && $item->model->fieldset)
-        <?php $model = $item->model; ?>
-        @endif
-        @if (old('model_id'))
-            @php
-                $model = \App\Models\AssetModel::find(old('model_id'));
-            @endphp
-        @elseif (isset($selected_model))
-            @php
-                $model = $selected_model;
-            @endphp
-        @endif
-        @if (isset($model) && $model)
-        @include("models/custom_fields_form",["model" => $model])
-        @endif
+        @include('models/custom_fields_form', [
+            'fieldset' => $fieldset,
+            'defaultValues' => $defaultValues,
+            'item' => $item->exists ? $item : null,
+        ])
     </div>
 
 

@@ -3,7 +3,6 @@
 namespace Tests\Feature\Scim;
 
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
@@ -33,13 +32,13 @@ class PatchEmployeeNumberValueFilterTest extends TestCase
 {
     public function test_patch_with_value_filter_on_employee_number_disables_user_and_updates_employee_number(): void
     {
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
         $target = User::factory()->create([
             'activated' => true,
             'employee_num' => 'OLD-123',
         ]);
 
-        $response = $this->patchJson('/scim/v2/Users/' . $target->id, [
+        $response = $this->patchJson('/scim/v2/Users/'.$target->id, [
             'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
             'Operations' => [
                 [
@@ -64,10 +63,10 @@ class PatchEmployeeNumberValueFilterTest extends TestCase
 
     public function test_patch_remove_employee_number_via_value_filter_clears_the_field(): void
     {
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
         $target = User::factory()->create(['employee_num' => 'KEEP-999']);
 
-        $response = $this->patchJson('/scim/v2/Users/' . $target->id, [
+        $response = $this->patchJson('/scim/v2/Users/'.$target->id, [
             'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
             'Operations' => [
                 [
@@ -88,10 +87,10 @@ class PatchEmployeeNumberValueFilterTest extends TestCase
         // filter) uses the attribute-path branch rather than the value-
         // path branch my fix overrides. Pinning it so the override
         // doesn't accidentally regress the already-working case.
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
         $target = User::factory()->create(['employee_num' => null]);
 
-        $response = $this->patchJson('/scim/v2/Users/' . $target->id, [
+        $response = $this->patchJson('/scim/v2/Users/'.$target->id, [
             'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
             'Operations' => [
                 [

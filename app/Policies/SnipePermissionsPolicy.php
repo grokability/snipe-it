@@ -180,6 +180,20 @@ abstract class SnipePermissionsPolicy
     }
 
     /**
+     * Determine whether the user can restore a soft-deleted model.
+     *
+     * Restoring is a delete-tier action gated on `<resource>.delete`, while
+     * permitting soft-deleted instances (unlike `delete()`, which requires
+     * `empty($item->deleted_at)` so already-trashed rows are not marked
+     * deletable). Policy `before()` still enforces FMCS company access on
+     * model instances.
+     */
+    public function restore(User $user): bool
+    {
+        return $user->hasAccess($this->columnName().'.delete');
+    }
+
+    /**
      * Determine whether the user can manage the model.
      *
      * @return mixed

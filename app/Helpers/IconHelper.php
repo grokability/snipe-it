@@ -133,6 +133,7 @@ class IconHelper
             case 'alerts':
                 return 'far fa-flag';
             case 'password':
+            case 'key':
                 return 'fa-solid fa-key';
             case 'api-key':
                 return 'fas fa-user-secret';
@@ -293,6 +294,8 @@ class IconHelper
                 return 'fa-solid fa-box';
             case 'checkedout':
                 return 'fa-solid fa-box-open';
+            case 'consumed':
+                return 'fa-solid fa-clipboard-check';
             case 'purchase_order':
                 return 'fa-solid fa-file-invoice-dollar';
             case 'order':
@@ -315,6 +318,12 @@ class IconHelper
                 return 'fa-solid fa-dungeon';
             case 'min-qty':
                 return 'fa-solid fa-chart-pie';
+            case 'docs':
+                return 'fa-brands fa-readme';
+            case 'mcp':
+                return 'fa-solid fa-robot';
+            case 'code':
+                return 'fa-solid fa-code';
 
         }
     }

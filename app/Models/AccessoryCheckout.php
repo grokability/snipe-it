@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Helpers\Helper;
 use App\Models\Builders\AccessoryCheckoutQueryBuilder;
+use App\Models\Contracts\Checkoutable;
 use App\Models\Traits\CompanyableChildTrait;
 use App\Models\Traits\Searchable;
 use App\Presenters\AccessoryPresenter;
@@ -11,18 +13,46 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Validation\Rule;
+use Watson\Validating\ValidatingTrait;
 
 /**
  * Model for Accessories.
  *
  * @version v1.0
+ *
  * @mixin IdeHelperAccessoryCheckout
  */
-class AccessoryCheckout extends Model
+class AccessoryCheckout extends Model implements Checkoutable
 {
     use CompanyableChildTrait;
     use HasFactory;
     use Searchable;
+    use ValidatingTrait;
+
+    public static function allowedCheckoutTargetTypes(): array
+    {
+        return [User::class, Asset::class, Location::class];
+    }
+
+    /**
+     * Rule::in can't live in a property default (PHP forbids method
+     * calls in property initializers), so the Checkoutable contract's
+     * assigned_type whitelist gets spliced into $rules here.
+     */
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+
+        $this->rules['assigned_type'] = array_merge(
+            $this->rules['assigned_type'] ?? [],
+            [Rule::in(static::allowedCheckoutTargetTypes())],
+        );
+    }
+
+    protected $rules = [
+        'assigned_type' => ['required'],
+    ];
 
     protected $fillable = [
         'accessory_id',
@@ -106,7 +136,7 @@ class AccessoryCheckout extends Model
      */
     public function assignedType()
     {
-        return $this->assigned_type ? strtolower(class_basename($this->assigned_type)) : null;
+        return $this->assigned_type ? Helper::shortTypeName($this->assigned_type) : null;
     }
 
     /**
@@ -143,11 +173,9 @@ class AccessoryCheckout extends Model
      * Run additional, advanced searches.
      *
      * @param  array  $terms  The search terms
-     * @return Builder
      */
-    public function advancedTextSearch(Builder $query, array $terms)
+    public function advancedTextSearch(Builder $outer, Builder $nested, array $terms): void
     {
-
         $userQuery = User::where(
             function ($query) use ($terms) {
                 foreach ($terms as $term) {
@@ -178,30 +206,28 @@ class AccessoryCheckout extends Model
             }
         )->select('id');
 
-        $query->where(
-            function ($query) use ($userQuery) {
-                $query->where('assigned_type', User::class)
+        $nested->orWhere(
+            function ($q) use ($userQuery) {
+                $q->where('assigned_type', User::class)
                     ->whereIn('assigned_to', $userQuery);
             }
         )->orWhere(
-            function ($query) use ($locationQuery) {
-                $query->where('assigned_type', Location::class)
+            function ($q) use ($locationQuery) {
+                $q->where('assigned_type', Location::class)
                     ->whereIn('assigned_to', $locationQuery);
             }
         )->orWhere(
-            function ($query) use ($assetQuery) {
-                $query->where('assigned_type', Asset::class)
+            function ($q) use ($assetQuery) {
+                $q->where('assigned_type', Asset::class)
                     ->whereIn('assigned_to', $assetQuery);
             }
         )->orWhere(
-            function ($query) use ($terms) {
+            function ($q) use ($terms) {
                 foreach ($terms as $term) {
                     $search_str = '%'.$term.'%';
-                    $query->where('note', 'like', $search_str);
+                    $q->where('note', 'like', $search_str);
                 }
             }
         );
-
-        return $query;
     }
 }

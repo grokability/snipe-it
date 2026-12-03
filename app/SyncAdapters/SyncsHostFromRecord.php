@@ -171,7 +171,8 @@ trait SyncsHostFromRecord
         if ($record->hardwareSerial === null || $record->hardwareSerial === '') {
             $modelName = self::resolveModelSourceValue($record, $mapping);
             if ($modelName !== null && $modelName !== '') {
-                $existingModel = AssetModel::where('name', $modelName)->first();
+                $existingModel = AssetModel::where('name', $modelName)->first()
+                    ?? self::uniqueModelByNumber($modelName);
                 if ($existingModel !== null && (string) $existingModel->require_serial === '1') {
                     Log::channel('sync-adapters')->warning(sprintf(
                         '%s sync: skipped %s record %s (no serial, and asset model "%s" requires one)',
@@ -210,9 +211,21 @@ trait SyncsHostFromRecord
      * Look up an existing Snipe-IT asset with a matching serial to
      * adopt into this adapter's external-sources link, when the
      * admin has turned on adopt_by_serial for this adapter instance.
-     * Skips assets that already have an external_sources row for
-     * this source so re-runs are idempotent and multi-adapter
-     * installs don't accidentally re-link.
+     *
+     * Re-enrollment: some vendors rotate the device's external_id
+     * (Intune managedDevice ID, Kandji device UDID, etc)
+     * when the device is reinstalled or re-enrolled. On the
+     * next sync the record's new external_id does not match the
+     * asset's prior asset_external_sources row, so the (source,
+     * external_id) lookup in provisionAsset misses. If the hardware
+     * serial still matches and adopt_by_serial is on, treat the
+     * prior row's external_id as stale and update it to the new one
+     * rather than creating a duplicate asset.
+     *
+     * The genuine case of two actively-enrolled devices
+     * legitimately sharing a serial (vendor cloning bug / BYOD) is
+     * not handled here: the external_id will flap between the two
+     * records across syncs. True fix is pull-level reconciliation :(
      */
     private static function adoptExistingAssetBySerial(HostInventoryRecord $record, ?SyncAdapterInstance $instance): ?Asset
     {
@@ -230,15 +243,30 @@ trait SyncsHostFromRecord
 
         $candidate = Asset::query()
             ->where('serial', $record->hardwareSerial)
-            ->whereNotIn('id', function ($q) use ($record) {
-                $q->select('asset_id')
-                    ->from('asset_external_sources')
-                    ->where('source', $record->sourceKey);
-            })
             ->first();
 
         if ($candidate === null) {
             return null;
+        }
+
+        $existing = DB::table('asset_external_sources')
+            ->where('asset_id', $candidate->id)
+            ->where('source', $record->sourceKey)
+            ->first();
+
+        if ($existing !== null) {
+            DB::table('asset_external_sources')
+                ->where('id', $existing->id)
+                ->update([
+                    'external_id' => $record->sourceId,
+                    'updated_at' => now(),
+                ]);
+
+            Log::channel('sync-adapters')->info(
+                "{$instance->label} re-linked asset #{$candidate->id} (serial {$record->hardwareSerial}): external_id {$existing->external_id} -> {$record->sourceId}. Prior enrollment id appears to have rotated."
+            );
+
+            return $candidate;
         }
 
         DB::table('asset_external_sources')->insert([
@@ -613,6 +641,10 @@ trait SyncsHostFromRecord
         $asset->status_id = self::resolveStatusId($instance);
         $asset->asset_tag = self::resolveAssetTag($record, $instance);
         $asset->company_id = self::resolveCompanyId($record, $instance);
+        // Set serial before save because Asset::save() adds a `required`
+        // rule to the serial field when the resolved model has
+        // require_serial = 1.
+        $asset->serial = $record->hardwareSerial;
         // Asset uses ValidatingTrait, so save() returns false on
         // validation failure without throwing. Without this guard the
         // caller then wrote asset_external_sources with asset_id=null
@@ -913,6 +945,39 @@ trait SyncsHostFromRecord
                     $asset->order_number = (string) $value;
                 }
                 break;
+            case 'eol_date':
+                // Vendor-sourced EOL. Set eol_explicit so the Asset
+                // eolDate accessor honors this value over the derived
+                // "purchase_date + model.eol months" default.
+                if ($value !== null && $value !== '') {
+                    try {
+                        $asset->asset_eol_date = \Carbon\Carbon::parse((string) $value)->timezone(config('app.timezone'))->format('Y-m-d');
+                        $asset->eol_explicit = true;
+                    } catch (\Exception $e) {
+                        Log::channel('sync-adapters')->warning("Skipping unparseable eol_date \"{$value}\" for asset {$asset->id}: ".$e->getMessage());
+                    }
+                }
+                break;
+            case 'model_number':
+                // Writes to the resolved AssetModel row, not the asset.
+                $modelNumber = is_string($value) ? trim($value) : $value;
+                if ($modelNumber === null || $modelNumber === '' || $asset->model_id === null) {
+                    break;
+                }
+                $assetModel = AssetModel::find($asset->model_id);
+                if ($assetModel === null) {
+                    break;
+                }
+                if ($assetModel->model_number === $modelNumber) {
+                    break;
+                }
+                $assetModel->model_number = $modelNumber;
+                try {
+                    $assetModel->save();
+                } catch (\Exception $e) {
+                    Log::channel('sync-adapters')->warning("Skipping model_number update \"{$modelNumber}\" for AssetModel {$assetModel->id}: ".$e->getMessage());
+                }
+                break;
         }
     }
 
@@ -1082,6 +1147,39 @@ trait SyncsHostFromRecord
 
     private static function resolveModelIdByName(string $modelName, ?SyncAdapterInstance $instance = null, ?HostInventoryRecord $record = null): int
     {
+        $canonicalModelNumber = $record?->canonicalModelNumber;
+        $canonicalMarketingName = $record?->canonicalMarketingName;
+
+        // When AppleDB enrichment updated
+        // canonical values on the model record, consolidate rows across
+        // adapters that emit the same hardware under different
+        // vendor name strings (e.g. ABM's long marketing name vs.
+        // Fleet's short osquery name for the same productType).
+        // Primary clause finds-by-name-and-number. Fallback clause
+        // picks up rows a prior sync named differently but tagged
+        // with the same canonical marketing name.
+        if ($canonicalModelNumber !== null) {
+            $query = AssetModel::query()
+                ->where('model_number', $canonicalModelNumber)
+                ->where(function ($q) use ($modelName, $canonicalMarketingName) {
+                    $q->where('name', $modelName);
+                    if ($canonicalMarketingName !== null) {
+                        $q->orWhere('mfg_marketing_name', $canonicalMarketingName);
+                    }
+                });
+
+            $model = $query->first();
+            if ($model !== null) {
+                $perRecordId = self::perRecordCategoryId($instance, $record);
+                if ($perRecordId !== null && $model->category_id !== $perRecordId) {
+                    $model->category_id = $perRecordId;
+                    $model->save();
+                }
+
+                return $model->id;
+            }
+        }
+
         $model = AssetModel::where('name', $modelName)->first();
         if ($model !== null) {
             // Re-sync the category ONLY when the adapter has a
@@ -1100,10 +1198,32 @@ trait SyncsHostFromRecord
             return $model->id;
         }
 
+        // Some vendors report a model number where we expect a name
+        // (Intune's `model` is "20UHCTO1WW" on Lenovo hardware). If the
+        // admin already has exactly one model with that model number,
+        // reuse it instead of creating a duplicate named after the
+        // number. More than one match is ambiguous, so fall through.
+        $model = self::uniqueModelByNumber($modelName);
+        if ($model !== null) {
+            $perRecordId = self::perRecordCategoryId($instance, $record);
+            if ($perRecordId !== null && $model->category_id !== $perRecordId) {
+                $model->category_id = $perRecordId;
+                $model->save();
+            }
+
+            return $model->id;
+        }
+
         $model = new AssetModel;
         $model->name = $modelName;
         $model->category_id = self::categoryIdFor($instance, $record);
         $model->manufacturer_id = self::manufacturerIdFor($record);
+        if ($canonicalModelNumber !== null) {
+            $model->model_number = $canonicalModelNumber;
+        }
+        if ($canonicalMarketingName !== null) {
+            $model->mfg_marketing_name = $canonicalMarketingName;
+        }
         $adapter = $instance?->adapter();
         if ($adapter instanceof SyncAdapter) {
             $model->fieldset_id = $adapter->defaultFieldsetId();
@@ -1111,6 +1231,17 @@ trait SyncsHostFromRecord
         $model->save();
 
         return $model->id;
+    }
+
+    /**
+     * Find the one existing model whose model number equals the
+     * vendor's model string. Returns null when none or several match.
+     */
+    private static function uniqueModelByNumber(string $modelNumber): ?AssetModel
+    {
+        $matches = AssetModel::where('model_number', $modelNumber)->limit(2)->get();
+
+        return $matches->count() === 1 ? $matches->first() : null;
     }
 
     /**
@@ -1314,11 +1445,9 @@ trait SyncsHostFromRecord
      * Commit the assignment. Suppress mode is always silent (direct
      * assignment). Otherwise fall through to Asset::checkOut() which
      * fires the CheckoutableCheckedOut event and its notification
-     * listener. The event constructor requires a non-null admin User.
-     * auth() is null for CLI-triggered sync runs, so silently fall
-     * back to direct assignment when there's no auth context to
-     * attach the event to. Skips when the asset is already assigned
-     * to the resolved user.
+     * listener (EULA acceptance, email, webhooks). Scheduled/CLI runs
+     * have no auth() user, so the event carries a null admin. Skips
+     * when the asset is already assigned to the resolved user.
      */
     private static function applyUserAssignment(
         Asset $asset,
@@ -1331,8 +1460,7 @@ trait SyncsHostFromRecord
             return;
         }
 
-        $admin = auth()->user();
-        if ($adapter->suppressesNotifications() || $admin === null) {
+        if ($adapter->suppressesNotifications()) {
             self::silentAssignToUser($asset, $user);
 
             return;
@@ -1340,11 +1468,15 @@ trait SyncsHostFromRecord
 
         $asset->checkOut(
             target: $user,
-            admin: $admin,
+            admin: auth()->user(),
             checkout_at: now()->toDateTimeString(),
             note: 'Assigned via sync from '.$instance->slug,
             name: $asset->name,
         );
+
+        // checkOut() caches the target under the morph name 'assigned', which has
+        // no matching method, so syncFromRecord()'s $asset->refresh() would throw.
+        $asset->unsetRelation('assigned');
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Console\Commands\SendAcceptanceReminder;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SendAcceptanceRemindersRequest;
 use App\Http\Transformers\AcceptancesTransformer;
 use App\Models\CheckoutAcceptance;
 use App\Notifications\UnacceptedAssetReminderNotification;
@@ -30,24 +31,14 @@ class UnacceptedAcceptancesController extends Controller
             ->orderByDesc('checkout_acceptances.created_at');
 
         if ($request->boolean('deleted')) {
-            // "Show deleted" toggle. Flips the default pending-only
-            // scope to deleted-only (not with-trashed) so the view
-            // actually surfaces the stale rows for audit without
-            // mixing them in with the live pending set.
             $query->onlyTrashed();
         }
 
-        $acceptances = $query->get()
-            ->filter(fn (CheckoutAcceptance $acceptance) => $acceptance->checkoutable !== null)
-            ->values();
 
-        // Pagination lives in PHP because bs-table-client-side wants
-        // the whole page body in one fetch anyway (data-side-pagination
-        // was "client" on the old /reports/unaccepted_assets view too).
-        $total = $acceptances->count();
-        $offset = max(0, (int) $request->input('offset', 0));
-        $limit = min(max(1, (int) $request->input('limit', $total ?: 1)), 500);
-        $page = $acceptances->slice($offset, $limit)->values();
+        $total = (clone $query)->count();
+        $offset = ($request->input('offset') > $total) ? $total : app('api_offset_value');
+        $limit = app('api_limit_value');
+        $page = $query->skip($offset)->take($limit)->get();
 
         return (new AcceptancesTransformer)->transformAcceptances($page, $total);
     }
@@ -59,11 +50,9 @@ class UnacceptedAcceptancesController extends Controller
      * routes through UnacceptedAssetReminderNotification::dispatchForAcceptanceIds
      * which dedupes by assignee and surfaces a skip tally.
      */
-    public function sendReminders(Request $request): JsonResponse
+    public function sendReminders(SendAcceptanceRemindersRequest $request): JsonResponse
     {
-        $this->authorize('canCheckoutAtLeastOneItemType');
-
-        $ids = array_values(array_unique(array_filter(array_map('intval', (array) $request->input('ids', [])))));
+        $ids = array_values(array_unique(array_map('intval', $request->validated('ids') ?? [])));
 
         if ($ids === []) {
             $result = SendAcceptanceReminder::dispatchAll();

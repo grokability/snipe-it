@@ -1,0 +1,176 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Laravel\Passport\AccessToken;
+use Laravel\Passport\Contracts\ScopeAuthorizable;
+use Laravel\Passport\Passport;
+use Laravel\Passport\Token;
+use Laravel\Passport\TransientToken;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Stops OAuth tokens whose only scopes are mcp:* from being used as
+ * full-power REST API credentials. Companion fix for the MCP consent
+ * flow issue where a user approving "Authorize Claude" for mcp:use
+ * would end up with a token that could also call every /api/v1/*
+ * endpoint with their full permissions.
+ *
+ * Runs on the 'api' middleware group so any route Snipe-IT publishes
+ * under /api is covered, not just /api/v1. Short-circuits for:
+ *   - Unauthenticated requests (auth middleware already handles them)
+ *   - OIDC-token requests (not Passport, no scope concept)
+ *   - Personal access tokens (no scopes = full-power by design,
+ *     identified by the issuing client, not by an empty scope list)
+ *   - First-party OAuth clients whose redirect URIs match the trusted
+ *     schemes / redirect-domain lists (the first-party mobile app ships
+ *     under com.grokability.snipeitmobile and does empty-scope
+ *     authorization_code, which this gate would otherwise refuse)
+ *   - Tokens that carry any non-mcp:* scope (hybrid tokens stay usable
+ *     against the scopes they legitimately hold)
+ */
+class RejectMcpOnlyTokensOnRestApi
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = $request->user();
+        if ($user === null) {
+            return $next($request);
+        }
+
+        // Passport 13's bearer guard attaches an AccessToken value object
+        // built from the PSR-7 request. Earlier versions and Passport::actingAs
+        // with a Token model may still attach the eloquent Token. Accept the
+        // shared ScopeAuthorizable contract so we're not tied to either.
+        $token = $user->token();
+        if (! $token instanceof ScopeAuthorizable) {
+            // Not a Passport-issued token (OIDC bearer, etc.).
+            // Nothing to scope-check here.
+            return $next($request);
+        }
+
+        if ($token instanceof TransientToken) {
+            // Session-bound token from the `snipeit_passport_token`
+            // cookie. The caller is a web-authenticated user and the
+            // controller-level permission checks already authorize the
+            // request. This middleware exists to keep OAuth-flow tokens
+            // off the REST API, not to second-guess session calls.
+            return $next($request);
+        }
+
+        $scopes = $token instanceof AccessToken
+            ? ($token->oauth_scopes ?? [])
+            : ($token->scopes ?? []);
+
+        if (! is_array($scopes) || $scopes === []) {
+            // Empty scopes arrive from three places.
+            // PATs carry no scopes by design and are the regular
+            // REST credential. First-party OAuth clients (mobile
+            // app, admin-added trusted schemes / domains) do
+            // authorization_code with no scope parameter and are
+            // also legitimate REST credentials. Everything else
+            // with empty scopes is a self-provisioned OAuth client
+            // trying to bypass the self.api permission fence.
+            return $this->isPersonalAccessToken($token) || $this->isFirstPartyClient($token)
+                ? $next($request)
+                : $this->reject();
+        }
+
+        $onlyMcp = true;
+        foreach ($scopes as $scope) {
+            if (! is_string($scope) || ! str_starts_with($scope, 'mcp:')) {
+                $onlyMcp = false;
+                break;
+            }
+        }
+
+        if (! $onlyMcp) {
+            return $next($request);
+        }
+
+        return $this->reject();
+    }
+
+    private function isPersonalAccessToken(ScopeAuthorizable $token): bool
+    {
+        $client = $this->resolveClient($token);
+
+        return $client !== null && $client->personal_access_client;
+    }
+
+    /**
+     * True when the issuing OAuth client has at least one non-loopback
+     * redirect URI matching the trusted schemes or redirect-domain
+     * lists (shipped first-party schemes merged with admin-added
+     * entries from Settings -> MCP). Loopback redirects are
+     * deliberately ignored even if they appear in the trusted lists.
+     * Their auto-approval at registration is a dev convenience, not
+     * an admin-vetted trust decision, so a self.api-denied user who
+     * registers their own loopback client can't use the resulting
+     * empty-scope token against REST.
+     */
+    private function isFirstPartyClient(ScopeAuthorizable $token): bool
+    {
+        $client = $this->resolveClient($token);
+        if ($client === null) {
+            return false;
+        }
+
+        $redirects = (array) ($client->redirect_uris ?? []);
+        if ($redirects === [] && is_string($client->redirect ?? null)) {
+            $redirects = preg_split('/,\s*/', (string) $client->redirect, -1, PREG_SPLIT_NO_EMPTY);
+        }
+
+        $schemes = (array) config('mcp.custom_schemes', []);
+        $domains = array_map(
+            fn (string $d): string => Str::endsWith($d, '/') ? $d : $d.'/',
+            (array) config('mcp.redirect_domains', []),
+        );
+
+        foreach ($redirects as $uri) {
+            if (! is_string($uri) || $uri === '') {
+                continue;
+            }
+            $scheme = parse_url($uri, PHP_URL_SCHEME);
+            $host = parse_url($uri, PHP_URL_HOST);
+            if ($scheme === 'http' && in_array($host, ['localhost', '127.0.0.1', '[::1]', '::1'], true)) {
+                continue;
+            }
+            if (is_string($scheme) && in_array($scheme, $schemes, true)) {
+                return true;
+            }
+            foreach ($domains as $prefix) {
+                if (Str::startsWith($uri, $prefix)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private function resolveClient(ScopeAuthorizable $token): ?\Laravel\Passport\Client
+    {
+        $clientId = $token instanceof AccessToken
+            ? ($token->oauth_client_id ?? null)
+            : ($token->client_id ?? null);
+
+        if ($clientId === null) {
+            return null;
+        }
+
+        return Passport::client()->newQuery()->find($clientId);
+    }
+
+    private function reject(): Response
+    {
+        return response()->json([
+            'status' => 'error',
+            'messages' => trans('admin/settings/mcp.rest_api_rejects_mcp_only_token'),
+            'payload' => null,
+        ], 403);
+    }
+}

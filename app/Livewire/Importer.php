@@ -10,6 +10,7 @@ use App\Models\Category;
 // Snipe-IT's Component model name clashes with Livewire\Component - alias it.
 use App\Models\Component as ComponentModel;
 use App\Models\Consumable;
+use App\Models\Contracts\Importable;
 use App\Models\CustomField;
 use App\Models\Import;
 use App\Models\License;
@@ -18,14 +19,17 @@ use App\Models\Manufacturer;
 use App\Models\Setting;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Traits\LocksLongRunningOperation;
 use Illuminate\Support\Facades\Storage;
 use League\Csv\Reader;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 class Importer extends Component
 {
+    use LocksLongRunningOperation;
     use WithPagination;
 
     // How many import files to show per page. Not currently user-configurable;
@@ -163,6 +167,10 @@ class Importer extends Component
     // / components / licenses use "item_name" for their name column;
     // asset models / locations / suppliers / manufacturers / categories
     // use "name" directly.
+    // requiredForType() cross-checks each class string against the
+    // Importable marker interface before `new`-ing. Defense in depth
+    // against future Livewire regressions that might bypass Locked.
+    #[Locked]
     public $required_field_model_map = [
         'asset' => [Asset::class, ['item_name' => 'name']],
         'assetModel' => [AssetModel::class, ['name' => 'name']],
@@ -176,7 +184,7 @@ class Importer extends Component
         // (2) update an existing License's capacity, (3) assign a user or
         // asset to one of an existing License's free seats. The importer
         // figures out which path each row takes at process time. seats is
-        // only needed for (1) and (2); (3) doesn't reference it. Since the
+        // only needed for (1) and (2), (3) doesn't reference it. Since the
         // wizard can't know per-row which path a caller intends, we don't
         // enforce seats at the wizard level. Server-side validation still
         // enforces `seats` on the create path per License::$rules. See
@@ -352,9 +360,13 @@ class Importer extends Component
         }
     }
 
-    public function mount()
+    public function boot(): void
     {
         $this->authorize('import');
+    }
+
+    public function mount()
+    {
         $this->refreshExistingImportFiles();
         $this->importTypes = [
             'accessory' => trans('general.accessories'),
@@ -374,7 +386,7 @@ class Importer extends Component
         /**
          * These are the item-type specific columns
          */
-        $this->accessories_fields = [
+        $this->accessories_fields = array_merge([
             'archived' => trans('general.archived'),
             'category' => trans('general.category'),
             'company' => trans('general.company'),
@@ -390,9 +402,9 @@ class Importer extends Component
             'quantity' => trans('general.qty'),
             'requestable' => trans('general.requestable'),
             'supplier' => trans('general.supplier'),
-        ];
+        ], $this->checkoutTargetFields(Accessory::class));
 
-        $this->assets_fields = [
+        $this->assets_fields = array_merge([
             'id' => trans('general.id'),
             'asset_eol_date' => trans('admin/hardware/form.eol_date'),
             'asset_model' => trans('general.model_name'),
@@ -404,6 +416,7 @@ class Importer extends Component
             'image' => trans('general.importer.image_filename'),
             'item_name' => trans('general.item_name_var', ['item' => trans('general.asset')]),
             'location' => trans('general.location'),
+            'default_location' => trans('admin/hardware/form.default_location'),
             'manufacturer' => trans('general.manufacturer'),
             'model_notes' => trans('general.item_notes', ['item' => trans('admin/hardware/form.model')]),
             'model_number' => trans('general.model_no'),
@@ -415,23 +428,7 @@ class Importer extends Component
             'status' => trans('general.status'),
             'supplier' => trans('general.supplier'),
             'warranty_months' => trans('admin/hardware/form.warranty'),
-            /**
-             * Checkout fields. Assets can be checked out to other assets, people, or
-             * locations. Which target the importer picks is inferred from which of the
-             * three target-shape columns has a value on the row (checkout_asset,
-             * checkout_location, or the user-identity columns). checkout_class stays
-             * available as an explicit override when a row has more than one populated
-             * and needs disambiguation, or for backward-compat with pre-inference CSVs.
-             **/
-            'checkout_class' => trans('general.importer.checkout_type'),
-            'first_name' => trans('general.importer.checked_out_to_first_name'),
-            'last_name' => trans('general.importer.checked_out_to_last_name'),
-            'full_name' => trans('general.importer.checked_out_to_fullname'),
-            'email' => trans('general.importer.checked_out_to_email'),
-            'username' => trans('general.importer.checked_out_to_username'),
-            'checkout_location' => trans('general.importer.checkout_location'),
-            'checkout_asset' => trans('general.importer.checkout_asset'),
-            'checkout_user' => trans('general.importer.checkout_user'),
+        ], $this->checkoutTargetFields(Asset::class), [
             /**
              * These are here so users can import history, to replace the dinosaur that
              * was the history importer
@@ -441,11 +438,11 @@ class Importer extends Component
             'expected_checkin' => trans('admin/hardware/form.expected_checkin'),
             'last_audit_date' => trans('general.last_audit'),
             'next_audit_date' => trans('general.next_audit_date'),
-        ];
+        ]);
 
-        $this->consumables_fields = [
+        $this->consumables_fields = array_merge([
+            'auto_consume_on_checkout' => trans('admin/consumables/general.auto_consume_on_checkout'),
             'category' => trans('general.category'),
-            'checkout_class' => trans('general.importer.checkout_type'),
             'company' => trans('general.company'),
             'item_name' => trans('general.item_name_var', ['item' => trans('general.consumable')]),
             'item_no' => trans('admin/consumables/general.item_no'),
@@ -463,7 +460,7 @@ class Importer extends Component
             'quantity' => trans('general.qty'),
             'requestable' => trans('general.requestable'),
             'supplier' => trans('general.supplier'),
-        ];
+        ], $this->checkoutTargetFields(Consumable::class));
 
         $this->components_fields = [
             'archived' => trans('general.archived'),
@@ -959,6 +956,27 @@ class Importer extends Component
             return;
         }
 
+        // Per-file mutex. Two admins (or two tabs) trying to process
+        // the SAME file concurrently would double-insert rows and race
+        // the slice index. Different files stay independent because
+        // the key is scoped by file id. The lock persists across all
+        // per-slice API POSTs until stopProcessing() releases it, or
+        // the 30-min TTL expires if the admin abandons the page
+        // mid-run.
+        $file = Import::find($this->activeFileId);
+        if ($file === null) {
+            $this->message = trans('general.file_not_found');
+            $this->message_type = 'danger';
+
+            return;
+        }
+        if (! $this->acquireOperationLock($file->lockKey())) {
+            $this->message = $this->operationAlreadyRunningMessage('general.import');
+            $this->message_type = 'danger';
+
+            return;
+        }
+
         $this->processing = true;
         $this->progress = 0;
         $this->progress_bar_class = 'progress-bar-warning';
@@ -991,6 +1009,15 @@ class Importer extends Component
     public function stopProcessing(): void
     {
         $this->processing = false;
+
+        // Release the per-file mutex acquired in startProcessing().
+        // Called by the slice-driver JS on either successful completion
+        // or any slice failure, so the lock clears whether the run
+        // finished or bailed early.
+        $file = Import::find($this->activeFileId);
+        if ($file !== null) {
+            $this->releaseOperationLock($file->lockKey());
+        }
     }
 
     /**
@@ -1080,7 +1107,17 @@ class Importer extends Component
         }
 
         [$modelClass, $translation] = $this->required_field_model_map[$type];
-        $rules = (new $modelClass)->getRules() ?? [];
+
+        // Defense in depth for GHSA-r43j-45c3-9vvw. #[Locked] on the
+        // property above should already reject client writes, but if a
+        // Livewire regression ever bypasses Locked, this interface check
+        // keeps the `new $modelClass` dispatch bounded to the set of
+        // models that opt in by implementing the Importable marker.
+        if (! is_string($modelClass) || ! class_exists($modelClass) || ! is_subclass_of($modelClass, Importable::class)) {
+            return [];
+        }
+
+        $rules = (new $modelClass)->getRules();
 
         $required = [];
         foreach ($translation as $importerKey => $modelAttr) {
@@ -1097,7 +1134,7 @@ class Importer extends Component
         // fieldsets, so a field required in Fieldset A may be irrelevant
         // for rows destined for Fieldset B (issue #19468). Server-side
         // validation on Asset::save() enforces the correct per-asset rule
-        // via customFieldValidationRules() -> $model->fieldset->validation_rules(),
+        // via the resolved custom_fieldset validation rules,
         // which reads the pivot->required flag for the specific fieldset
         // attached to the row's model. Rows that legitimately need the
         // field will still fail at save-time and surface in the import
@@ -1225,8 +1262,6 @@ class Importer extends Component
 
     public function destroy($id)
     {
-        $this->authorize('import');
-
         if (config('app.lock_passwords')) {
             $this->message = trans('general.feature_disabled');
             $this->message_type = 'danger';
@@ -1340,13 +1375,56 @@ class Importer extends Component
     }
 
     /**
+     * Mappable checkout-target CSV columns for the given checkoutable
+     * model. Reads the model's Checkoutable contract so the importer's
+     * field list stays in sync. This will hopefully be unnecessary down
+     * the line when we normalize using the full model in the DB and
+     * either full model OR shortname in API/UI/Import, etc.
+     *
+     * It's a little all over the map throughout the system right now. :(
+     *
+     * @param  class-string<\App\Models\Contracts\Checkoutable>  $modelClass
+     * @return array<string, string>
+     */
+    private function checkoutTargetFields(string $modelClass): array
+    {
+        $allowed = $modelClass::allowedCheckoutTargetTypes();
+        $fields = [];
+
+        if (in_array(User::class, $allowed, true)) {
+            $fields += [
+                'checkout_user' => trans('general.importer.checkout_user'),
+                'email' => trans('general.importer.checked_out_to_email'),
+                'first_name' => trans('general.importer.checked_out_to_first_name'),
+                'full_name' => trans('general.importer.checked_out_to_fullname'),
+                'last_name' => trans('general.importer.checked_out_to_last_name'),
+                'username' => trans('general.importer.checked_out_to_username'),
+            ];
+        }
+
+        if (in_array(Asset::class, $allowed, true)) {
+            $fields += ['checkout_asset' => trans('general.importer.checkout_asset')];
+        }
+
+        if (in_array(Location::class, $allowed, true)) {
+            $fields += ['checkout_location' => trans('general.importer.checkout_location')];
+        }
+
+        if (count($allowed) > 1) {
+            $fields += ['checkout_class' => trans('general.importer.checkout_type')];
+        }
+
+        return $fields;
+    }
+
+    /**
      * True when the current field_map maps any user-identifying column
      * (username, email, first/last/full/display name, or checkout_user).
-     * Asset / accessory / consumable / license imports may check items
+     * Asset/accessory/consumable/license imports may check items
      * out to users, in which case the wizard should surface the
      * send-welcome checkbox even though the import type isn't 'user'.
      * The welcome email itself only fires when a new user is actually
-     * created; existing-user matches don't retrigger it.
+     * created.
      */
     #[Computed]
     public function hasUserCheckoutMapping(): bool
@@ -1516,8 +1594,6 @@ class Importer extends Component
      */
     public function bulkDestroy()
     {
-        $this->authorize('import');
-
         if (config('app.lock_passwords')) {
             $this->message = trans('general.feature_disabled');
             $this->message_type = 'danger';

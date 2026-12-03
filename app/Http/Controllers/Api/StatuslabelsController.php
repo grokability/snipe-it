@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\StatusLabelType;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FilterRequest;
@@ -10,12 +11,14 @@ use App\Http\Transformers\PieChartTransformer;
 use App\Http\Transformers\SelectlistTransformer;
 use App\Http\Transformers\StatuslabelsTransformer;
 use App\Models\Asset;
+use App\Models\CompanyableScope;
 use App\Models\Setting;
 use App\Models\Statuslabel;
 use App\Rules\CssColor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class StatuslabelsController extends Controller
 {
@@ -51,17 +54,17 @@ class StatuslabelsController extends Controller
             $statuslabels->where('name', '=', $request->input('name'));
         }
 
-        // if a status_type is passed, filter by that
+        // Filter by the semantic status_type (StatusLabelType enum
+        // value). Unknown values fall through to the full list rather
+        // than erroring, matching pre-enum behavior.
         if ($request->filled('status_type')) {
-            if (strtolower($request->input('status_type')) == 'pending') {
-                $statuslabels = $statuslabels->Pending();
-            } elseif (strtolower($request->input('status_type')) == 'archived') {
-                $statuslabels = $statuslabels->Archived();
-            } elseif (strtolower($request->input('status_type')) == 'deployable') {
-                $statuslabels = $statuslabels->Deployable();
-            } elseif (strtolower($request->input('status_type')) == 'undeployable') {
-                $statuslabels = $statuslabels->Undeployable();
-            }
+            match (StatusLabelType::tryFrom(strtolower((string) $request->input('status_type')))) {
+                StatusLabelType::Pending => $statuslabels->Pending(),
+                StatusLabelType::Archived => $statuslabels->Archived(),
+                StatusLabelType::Deployable => $statuslabels->Deployable(),
+                StatusLabelType::Undeployable => $statuslabels->Undeployable(),
+                default => null,
+            };
         }
 
         // Make sure the offset and limit are actually integers and do not exceed system limits
@@ -98,12 +101,10 @@ class StatuslabelsController extends Controller
         $this->authorize('create', Statuslabel::class);
         $request->except('deployable', 'pending', 'archived');
 
-        if (! $request->filled('type')) {
-
-            return response()->json(Helper::formatStandardApiResponse('error', null, ['type' => ['Status label type is required.']]));
-        }
-
-        $request->validate(['color' => ['nullable', new CssColor]]);
+        $request->validate([
+            'type' => ['required', 'string', Rule::enum(StatusLabelType::class)],
+            'color' => ['nullable', new CssColor],
+        ]);
 
         $statuslabel = new Statuslabel;
         $statuslabel->fill($request->all());
@@ -165,12 +166,10 @@ class StatuslabelsController extends Controller
 
         $request->except('deployable', 'pending', 'archived');
 
-        if (! $request->filled('type')) {
-            return response()->json(Helper::formatStandardApiResponse('error', null, 'Status label type is required.'));
-        }
-
-        // See color-validation comment in store() above.
-        $request->validate(['color' => ['nullable', new CssColor]]);
+        $request->validate([
+            'type' => ['required', 'string', Rule::enum(StatusLabelType::class)],
+            'color' => ['nullable', new CssColor],
+        ]);
 
         $statuslabel->fill($request->all());
 
@@ -209,8 +208,8 @@ class StatuslabelsController extends Controller
         $statuslabel = Statuslabel::findOrFail($id);
         $this->authorize('delete', $statuslabel);
 
-        // Check that there are no assets associated
-        if ($statuslabel->assets()->count() == 0) {
+        // Check that there are no assets associated across any company under FMCS
+        if ($statuslabel->assets()->withoutGlobalScope(CompanyableScope::class)->count() == 0) {
             $statuslabel->delete();
 
             return response()->json(Helper::formatStandardApiResponse('success', null, trans('admin/statuslabels/message.delete.success')));
@@ -228,7 +227,7 @@ class StatuslabelsController extends Controller
      */
     public function getAssetCountByStatuslabel(): array
     {
-        
+
         abort_unless(Gate::allows('view', Statuslabel::class) || Gate::allows('view', Asset::class), 403);
 
         if (Setting::getSettings()->show_archived_in_list == 0) {
@@ -372,13 +371,13 @@ class StatuslabelsController extends Controller
             $statuslabels = $statuslabels->where('archived', '=', '1');
         }
 
-        $statuslabels = $statuslabels->orderBy('name', 'ASC')->paginate(50);
+        $statuslabels = Helper::paginateBuilderOrAll($statuslabels->orderBy('name', 'ASC'));
 
         // Loop through and set some custom properties for the transformer to use.
         // This lets us have more flexibility in special cases like assets, where
         // they may not have a ->name value but we want to display something anyway
         foreach ($statuslabels as $statuslabel) {
-            $statuslabels->use_text = $statuslabel->name;
+            $statuslabel->use_text = $statuslabel->name;
         }
 
         return (new SelectlistTransformer)->transformSelectlist($statuslabels);

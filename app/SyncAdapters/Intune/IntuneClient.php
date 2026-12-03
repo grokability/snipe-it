@@ -74,16 +74,18 @@ class IntuneClient
     {
         $graphOrigin = $this->origin($this->graphBaseUrl);
         $url = rtrim($this->graphBaseUrl, '/').'/v1.0/deviceManagement/managedDevices';
-        $query = [];
 
         do {
-            $response = $this->request()->get($url, $query)->throw()->json();
+            // Pass no second argument. Laravel forwards it as Guzzle's
+            // `query` option, which replaces the URL's query string even
+            // when empty, stripping the $skiptoken off `@odata.nextLink`.
+            // Tenants with more than one page would loop on page 1 forever.
+            // See #19916.
+            $response = $this->request()->get($url)->throw()->json();
 
             foreach (($response['value'] ?? []) as $device) {
                 yield $device;
             }
-
-            $query = [];
 
             $url = $this->rebasedCursor($response['@odata.nextLink'] ?? null, $graphOrigin);
         } while ($url !== null);
@@ -224,6 +226,14 @@ class IntuneClient
 
         $tokenUrl = rtrim($this->loginBaseUrl, '/').'/'.$this->tenantId.'/oauth2/v2.0/token';
 
+        // Microsoft Graph's client-credentials scope must be the
+        // Graph service-principal identifier URI, which is the
+        // Graph origin only (`https://graph.microsoft.com/.default`)
+        // regardless of which endpoint the caller plans to hit.
+        // Entra rejects a scope that carries a path with AADSTS500011
+        // ("resource principal not found in tenant"). Sovereign
+        // clouds swap the host but are still origin-only.
+        // See https://learn.microsoft.com/en-us/graph/auth-v2-service.
         $response = Http::asForm()
             ->withOptions(['allow_redirects' => false])
             ->timeout(30)
@@ -231,7 +241,7 @@ class IntuneClient
                 'grant_type' => 'client_credentials',
                 'client_id' => $this->clientId,
                 'client_secret' => $this->clientSecret,
-                'scope' => rtrim($this->graphBaseUrl, '/').'/.default',
+                'scope' => ($this->origin($this->graphBaseUrl) ?? rtrim($this->graphBaseUrl, '/')) . '/.default',
             ])
             ->throw()
             ->json();

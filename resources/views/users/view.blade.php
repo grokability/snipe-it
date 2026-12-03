@@ -35,7 +35,9 @@
                     <x-tabs.maintenance-tab count="{{ $user->assignedMaintenances()->count() }}"/>
                     <x-tabs.files-tab :item="$user" count="{{ $user->uploads()->count() }}"/>
                     <x-tabs.eula-tab count="{{ $user->eulas()->count() }}"/>
-                    <x-tabs.location-tab count="{{ $user->managedLocations()->count() }}"/>
+                    @can('view', \App\Models\Location::class)
+                        <x-tabs.location-tab count="{{ $user->managedLocations()->count() }}"/>
+                    @endcan
                     <x-tabs.user-tab count="{{ $user->managesUsers()->count() }}" name="managed-users" icon_type="manager" :label="trans('admin/users/table.managed_users')"/>
                     <x-tabs.history-tab count="{{ $user->history->count() }}" :model="$user"/>
                     <x-tabs.upload-tab :item="$user"/>
@@ -402,25 +404,7 @@
                     </x-tabs.pane>
 
                     <x-tabs.pane name="managed-users" :count="$user->managesUsers()->count()">
-                        @include('partials.users-bulk-actions')
-
-                        <table
-                            data-columns="{{ \App\Presenters\UserPresenter::dataTableLayout() }}"
-                            data-cookie-id-table="managedUsersTable"
-                            data-id-table="managedUsersTable"
-                            data-toolbar="#usersBulkEditToolbar"
-                            data-bulk-button-id="#bulkUserEditButton"
-                            data-bulk-form-id="#usersBulkForm"
-                            data-side-pagination="server"
-                            id="managedUsersTable"
-                            data-buttons="userButtons"
-                            class="table table-striped snipe-table"
-                            data-url="{{ route('api.users.index', ['manager_id' => $user->id]) }}"
-                            data-export-options='{
-              "fileName": "export-users-{{ date('Y-m-d') }}",
-              "ignoreColumn": ["actions","image","change","checkbox","checkincheckout","icon"]
-              }'>
-                        </table>
+                        <x-table.users name="managedUsers" :route="route('api.users.index', ['manager_id' => $user->id])"/>
                     </x-tabs.pane>
 
 
@@ -463,6 +447,12 @@
 
 
                     <!-- start locations tab pane -->
+                    {{-- Gate both the tab link (above) and this pane on
+                         locations.view: the api_url below hits
+                         /api/v1/locations which 403s callers without the
+                         permission. Showing the tab for a viewer who
+                         cannot populate it is an empty-state footgun. --}}
+                    @can('view', \App\Models\Location::class)
                     <x-tabs.pane name="locations">
 
                         <x-slot:table_header>
@@ -477,6 +467,7 @@
                         />
 
                     </x-tabs.pane>
+                    @endcan
 
 
                     <!-- start history tab pane -->
@@ -577,6 +568,26 @@
     @endcan
 
     @include ('partials.bootstrap-table', ['simple_view' => true])
+
+    <x-table.advanced-search
+        tableId="userAssetsListingTable"
+        :model="\App\Models\Asset::class"
+    />
+    <x-table.advanced-search
+        tableId="userMaintenancesListingTable"
+        :model="\App\Models\Maintenance::class"
+    />
+    @can('view', \App\Models\Location::class)
+        <x-table.advanced-search
+            tableId="userLocations_{{ $user->id }}ListingTable"
+            :model="\App\Models\Location::class"
+        />
+    @endcan
+    <x-table.advanced-search
+        tableId="managedUsersListingTable"
+        :model="\App\Models\User::class"
+    />
+
 <script nonce="{{ csrf_token() }}">
 $(function () {
 

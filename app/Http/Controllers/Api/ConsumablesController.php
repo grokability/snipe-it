@@ -63,6 +63,7 @@ class ConsumablesController extends Controller
             'id',
             'name',
             'min_amt',
+            'auto_consume_on_checkout',
             'purchase_date',
             'purchase_cost',
             'company',
@@ -287,7 +288,9 @@ class ConsumablesController extends Controller
             'purchase_date',
             'supplier_id',
         ]));
-        $consumable->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        if ($request->has('company_id')) {
+            $consumable->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        }
         $consumable = $request->handleImages($consumable);
 
         if (! $consumable->save()) {
@@ -361,9 +364,9 @@ class ConsumablesController extends Controller
      */
     public function restore($id): JsonResponse
     {
-        $this->authorize('delete', Consumable::class);
+        $this->authorize('restore', Consumable::class);
         $consumable = Consumable::withTrashed()->findOrFail($id);
-        $this->authorize('delete', $consumable);
+        $this->authorize('restore', $consumable);
 
         if ($consumable->deleted_at === null) {
             return response()->json(Helper::formatStandardApiResponse(
@@ -418,28 +421,67 @@ class ConsumablesController extends Controller
      *
      * @param  int  $consumableId
      */
-    public function getDataView($consumableId): array
+    public function getDataView(Request $request, $consumableId): array
     {
-        // Only outstanding pivot rows surface on the Assigned tab.
-        // Rows marked consumed drop out of the checkouts view because
-        // they are no longer "currently distributed." The audit trail
-        // for each consume still lives on the item's History tab.
-        $consumable = Consumable::with(['consumableAssignments' => function ($query) {
-            $query->outstanding()->orderBy($query->getModel()->getTable().'.created_at', 'DESC');
-        },
-            'consumableAssignments.adminuser' => function ($query) {},
-            'consumableAssignments.user' => function ($query) {},
-        ])->find($consumableId);
+        $consumable = Consumable::find($consumableId);
 
-        if (! Company::isCurrentUserHasAccess($consumable)) {
+        if (! $consumable || ! Company::isCurrentUserHasAccess($consumable)) {
             return ['total' => 0, 'rows' => []];
         }
         $this->authorize('view', Consumable::class);
-        $rows = [];
+        
+        $query = ConsumableAssignment::where('consumable_id', $consumable->id)
+            ->leftJoin('users', 'consumables_users.assigned_to', '=', 'users.id')
+            ->leftJoin('users as admin_users', 'consumables_users.created_by', '=', 'admin_users.id')
+            ->select('consumables_users.*');
+        
+        $status = (string) $request->input('status', '');
+        if ($status === 'outstanding') {
+            $query->outstanding();
+        } elseif ($status === 'consumed') {
+            $query->consumed();
+        }
+
+        $search = trim((string) $request->input('search', ''));
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+            $query->where(function ($q) use ($like) {
+                $q->where('users.first_name', 'LIKE', $like)
+                    ->orWhere('users.last_name', 'LIKE', $like)
+                    ->orWhere('users.username', 'LIKE', $like)
+                    ->orWhere('admin_users.first_name', 'LIKE', $like)
+                    ->orWhere('admin_users.last_name', 'LIKE', $like)
+                    ->orWhere('admin_users.username', 'LIKE', $like)
+                    ->orWhere('consumables_users.note', 'LIKE', $like);
+            });
+        }
+
+        $allowedSorts = [
+            'user' => 'users.last_name',
+            'created_by' => 'admin_users.last_name',
+            'created_at' => 'consumables_users.created_at',
+            'consumed_at' => 'consumables_users.consumed_at',
+            'note' => 'consumables_users.note',
+        ];
+        $sortKey = (string) $request->input('sort', 'created_at');
+        $sortColumn = $allowedSorts[$sortKey] ?? 'consumables_users.created_at';
+        $order = strtolower((string) $request->input('order')) === 'asc' ? 'asc' : 'desc';
+        $query->orderBy($sortColumn, $order);
+
+        $offset = (int) app('api_offset_value');
+        $limit = (int) app('api_limit_value');
+        $total = (clone $query)->count();
+        $assignments = $query
+            ->with(['user', 'adminuser'])
+            ->skip($offset)
+            ->take($limit)
+            ->get();
 
         $canConsume = Gate::allows('checkout', $consumable);
-
-        foreach ($consumable->consumableAssignments as $consumable_assignment) {
+        $rows = [];
+        foreach ($assignments as $consumable_assignment) {
+            $isConsumed = $consumable_assignment->consumed_at !== null;
+            $rowCanConsume = $canConsume && ! $isConsumed;
             $rows[] = [
                 'id' => (int) $consumable_assignment->id,
                 'consumable_id' => (int) $consumable_assignment->consumable_id,
@@ -449,21 +491,23 @@ class ConsumablesController extends Controller
                     'name' => e($consumable_assignment->user->display_name),
                 ] : null,
                 'created_at' => Helper::getFormattedDateObject($consumable_assignment->created_at, 'datetime'),
+                'consumed_at' => $isConsumed ? Helper::getFormattedDateObject($consumable_assignment->consumed_at, 'datetime') : null,
+                'status' => $isConsumed ? 'consumed' : 'outstanding',
                 'note' => ($consumable_assignment->note) ? e($consumable_assignment->note) : null,
                 'created_by' => ($consumable_assignment->adminuser) ? [
                     'id' => (int) $consumable_assignment->adminuser->id,
                     'name' => e($consumable_assignment->adminuser->display_name),
                 ] : null,
                 'available_actions' => [
-                    'consume' => $canConsume,
+                    'consume' => $rowCanConsume,
                     'bulk_selectable' => [
-                        'consume' => $canConsume,
+                        'consume' => $rowCanConsume,
                     ],
                 ],
             ];
         }
 
-        return ['total' => count($rows), 'rows' => $rows];
+        return ['total' => $total, 'rows' => $rows];
     }
 
     /**
@@ -546,6 +590,7 @@ class ConsumablesController extends Controller
                 return;
             }
 
+            $consumedAt = $consumable->auto_consume_on_checkout ? now() : null;
             for ($i = 0; $i < $consumable->checkout_qty; $i++) {
                 $consumable->users()->attach($consumable->id,
                     [
@@ -557,6 +602,7 @@ class ConsumablesController extends Controller
                         'created_by' => auth()->id(),
                         'assigned_to' => $request->input('assigned_to'),
                         'note' => $request->input('note'),
+                        'consumed_at' => $consumedAt,
                     ]
                 );
             }
@@ -622,13 +668,19 @@ class ConsumablesController extends Controller
      */
     public function requestable(Request $request): array
     {
+        $this->authorize('viewRequestable', Consumable::class);
+
         $query = Consumable::with('category', 'location', 'company', 'manufacturer', 'requests')
             ->withCount('consumableAssignments as consumables_users_count')
             ->withCount('outstandingAssignments as outstanding_assignments_count')
             ->Requestable();
 
         if ($request->filled('search')) {
-            $query->TextSearch($request->input('search'));
+            $search = $request->input('search');
+            $query->where(function ($q) use ($search) {
+                $q->where('consumables.name', 'LIKE', '%'.$search.'%')
+                    ->orWhere('consumables.model_number', 'LIKE', '%'.$search.'%');
+            });
         }
 
         $total = $query->count();
@@ -717,9 +769,8 @@ class ConsumablesController extends Controller
     }
 
     /**
-     * Bulk edit. Mirror of BulkConsumablesController::update.
-     * Returns JSON instead of a flash redirect, otherwise identical
-     * semantics: writes only non-blank fields, routes company_id
+     * Returns JSON instead of a flash redirect, otherwise identical:
+     * writes only non-blank fields, routes company_id
      * through FMCS, supports null_{field}=1 opt-in null-outs, per-row
      * Gate check, surfaces partial-success detail in the payload.
      */
@@ -729,6 +780,16 @@ class ConsumablesController extends Controller
 
         if (! $request->filled('ids')) {
             return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/consumables/message.bulk.no_consumables_selected')), 422);
+        }
+
+        // Only a superuser may null the company_id in bulk. For non-
+        // superusers, Company::getIdForCurrentUser() in the single-item
+        // update path coerces a null submission back to the actor's own
+        // company and never allows the field to be cleared. The bulk
+        // null-out loop below unconditionally wipes company_id AFTER the
+        // FMCS validation runs, so this gate has to come up front.
+        if ($request->boolean('null_company_id') && ! auth()->user()->isSuperUser()) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, trans('general.insufficient_permissions')), 422);
         }
 
         $consumables = Consumable::whereIn('id', $request->input('ids'))->get();
@@ -858,7 +919,7 @@ class ConsumablesController extends Controller
      */
     public function bulkRestore(Request $request): JsonResponse
     {
-        $this->authorize('delete', Consumable::class);
+        $this->authorize('restore', Consumable::class);
 
         $ids = (array) $request->input('ids', []);
         if ($ids === []) {
@@ -871,7 +932,7 @@ class ConsumablesController extends Controller
         $errors = [];
 
         foreach ($consumables as $consumable) {
-            if (! Gate::allows('delete', $consumable)) {
+            if (! Gate::allows('restore', $consumable)) {
                 $errors[] = trans('general.unauthorized');
 
                 continue;

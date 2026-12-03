@@ -22,6 +22,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class LicensesController extends Controller
 {
@@ -52,7 +53,7 @@ class LicensesController extends Controller
         if ($request->input('status') == 'inactive') {
             $licenses->ExpiredLicenses();
         } elseif ($request->input('status') == 'expiring') {
-            $licenses->ExpiringLicenses($settings->alert_interval);
+            $licenses->ExpiringLicenses((int) ($settings->alert_interval ?: 60));
         } else {
             $licenses->ActiveLicenses();
         }
@@ -264,7 +265,9 @@ class LicensesController extends Controller
 
         $license = License::findOrFail($id);
         $license->fill($request->all());
-        $license->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        if ($request->has('company_id')) {
+            $license->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        }
 
         if ($license->save()) {
             return response()->json(Helper::formatStandardApiResponse('success', $license, trans('admin/licenses/message.update.success')));
@@ -322,7 +325,7 @@ class LicensesController extends Controller
 
         $validated = $this->validate($request, [
             'seat_id' => 'sometimes|integer|nullable',
-            'target_type' => 'required|in:user,asset',
+            'target_type' => ['required', Rule::in(array_map([Helper::class, 'shortTypeName'], License::allowedCheckoutTargetTypes()))],
             'assigned_to' => 'required_if:target_type,user|integer|nullable',
             'asset_id' => 'required_if:target_type,asset|integer|nullable',
             'notes' => 'sometimes|string|nullable',
@@ -359,7 +362,12 @@ class LicensesController extends Controller
 
             // GHSA-r25g-f428-466r: reject occupied seats on explicit-id
             // checkout by default.
-            if ($licenseSeat->assigned_to !== null || $licenseSeat->asset_id !== null) {
+            //
+            // GHSA-73jx-c32h-c3w9: resolve + validate the replacement
+            // target BEFORE doing anything destructive to the current
+            // holder.
+            $needsReassignment = $licenseSeat->assigned_to !== null || $licenseSeat->asset_id !== null;
+            if ($needsReassignment) {
                 if (! ($validated['reassign'] ?? false)) {
                     $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/licenses/message.checkout.unavailable')));
 
@@ -371,9 +379,35 @@ class LicensesController extends Controller
 
                     return;
                 }
+            }
 
-                // Fire CheckoutableCheckedIn for the
-                // current holder and delete their pending acceptance
+            if ($validated['target_type'] === 'user') {
+                $target = User::withoutGlobalScopes()->whereNull('deleted_at')->find($validated['assigned_to'] ?? null);
+                if (! $target) {
+                    $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/licenses/message.user_does_not_exist')));
+
+                    return;
+                }
+            } else {
+                $target = Asset::withoutGlobalScopes()->whereNull('deleted_at')->find($validated['asset_id'] ?? null);
+                if (! $target) {
+                    $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/licenses/message.asset_does_not_exist')));
+
+                    return;
+                }
+            }
+
+            // Route the company check through the shared helper the UI
+            // checkout path uses. canCheckoutTo honors null_company_is_floater
+            // and the parent/child company hierarchy expansion.
+            if (! $license->canCheckoutTo($target)) {
+                $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, trans('general.error_user_company')));
+
+                return;
+            }
+
+            // All validation passed. Safe to mutate.
+            if ($needsReassignment) {
                 $displaced = $licenseSeat->assigned_to
                     ? User::withoutGlobalScopes()->find($licenseSeat->assigned_to)
                     : ($licenseSeat->asset_id ? Asset::withoutGlobalScopes()->find($licenseSeat->asset_id) : null);
@@ -397,35 +431,9 @@ class LicensesController extends Controller
             }
 
             if ($validated['target_type'] === 'user') {
-                $target = User::withoutGlobalScopes()->whereNull('deleted_at')->find($validated['assigned_to'] ?? null);
-                if (! $target) {
-                    $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/licenses/message.user_does_not_exist')));
-
-                    return;
-                }
-
-                if (Company::isFullMultipleCompanySupportEnabled() && ! $target->companies()->where('companies.id', $license->company_id)->exists()) {
-                    $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, trans('general.error_user_company')));
-
-                    return;
-                }
-
                 $licenseSeat->assigned_to = $target->id;
                 $licenseSeat->asset_id = null;
             } else {
-                $target = Asset::withoutGlobalScopes()->whereNull('deleted_at')->find($validated['asset_id'] ?? null);
-                if (! $target) {
-                    $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/licenses/message.asset_does_not_exist')));
-
-                    return;
-                }
-
-                if (Company::isFullMultipleCompanySupportEnabled() && $license->company_id && $license->company_id !== $target->company_id) {
-                    $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, trans('general.error_user_company')));
-
-                    return;
-                }
-
                 $licenseSeat->asset_id = $target->id;
                 $licenseSeat->assigned_to = null;
 
@@ -549,11 +557,14 @@ class LicensesController extends Controller
      */
     public function requestable(Request $request): array
     {
+        $this->authorize('viewRequestable', License::class);
+
         $query = License::with('category', 'company', 'manufacturer', 'requests')
             ->Requestable();
 
         if ($request->filled('search')) {
-            $query->TextSearch($request->input('search'));
+            $search = $request->input('search');
+            $query->where('licenses.name', 'LIKE', '%'.$search.'%');
         }
 
         $total = $query->count();

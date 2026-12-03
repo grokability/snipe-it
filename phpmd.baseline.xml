@@ -1,11 +1,14 @@
 <?xml version="1.0"?>
 <phpmd-baseline>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Auth/Passport/BridgeUserRepository.php"/>
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Console/Commands/FixMismatchedAssetsAndLogs.php"/>
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Console/Commands/ImportLocations.php"/>
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Console/Commands/LdapTroubleshooter.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Console/Commands/ObjectImportCommand.php"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Console/Commands/RegenerateAssetTags.php"/>
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Console/Commands/RestoreFromBackup.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Console/Commands/SendInventoryAlerts.php"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Console/Commands/SyncAssetCounters.php"/>
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Exceptions/Handler.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Exceptions/Handler.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/Accessories/AccessoryCheckinController.php"/>
@@ -17,14 +20,14 @@
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/Assets/AssetsController.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/Auth/SamlController.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/Components/ComponentCheckinController.php"/>
-  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Http/Controllers/CustomFieldsetsController.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/DepreciationsController.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/Licenses/LicenseCheckinController.php"/>
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Http/Controllers/Reports/CustomComponentReportController.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/ReportsController.php"/>
-  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Http/Controllers/SettingsController.php"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Http/Controllers/ReportsController.php"/>
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Http/Controllers/SetupController.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/Users/UsersController.php"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Http/Controllers/Users/UsersController.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Middleware/CheckForSetup.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Middleware/CheckLocale.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Requests/CustomFieldRequest.php"/>
@@ -36,21 +39,25 @@
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Listeners/RegenerateIdeHelperAfterMigrate.php"/>
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Livewire/Importer.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Livewire/LdapSettings.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Mcp/Prompts/DataQualityAuditPrompt.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Mcp/Prompts/LowStockAlertPrompt.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Mcp/Tools/GetCurrentUserTool.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Models/Accessory.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Models/AccessoryCheckout.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Models/Actionlog.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Models/Asset.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Models/CheckoutAcceptance.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Models/CheckoutRequest.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Models/CompanyableChildScope.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Models/CompanyableScope.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Models/Component.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Models/CustomField.php"/>
-  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Models/CustomFieldset.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Models/Labels/CustomLabels/Concerns/RenderCustomLabelContent.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Models/Labels/CustomLabels/CustomTapeLabel.php"/>
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Models/Labels/DefaultLabel.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Models/Labels/Label.php"/>
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Models/Labels/Sheet.php"/>
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Models/Labels/Sheets/Avery/L7162_A.php"/>
-  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Models/Labels/Sheets/Avery/_5520_B.php"/>
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Models/Labels/Tapes/Generic/Continuous_53mm.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Models/License.php"/>
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Models/License.php"/>
@@ -61,6 +68,7 @@
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Models/Traits/Searchable.php"/>
   <violation rule="PHPMD\Rule\UnusedPrivateMethod" file="app/Models/User.php" method="revokeAssociatedPassportTokens"/>
   <violation rule="PHPMD\Rule\UnusedPrivateMethod" file="app/Models/User.php" method="purgeAssociatedPassportTokens"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Models/User.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Notifications/AcceptanceItemAcceptedNotification.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Notifications/AcceptanceItemDeclinedNotification.php"/>
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Notifications/CheckinAssetNotification.php"/>
@@ -73,20 +81,17 @@
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Notifications/CheckoutLicenseSeatNotification.php"/>
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Notifications/ExpectedCheckinNotification.php"/>
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Notifications/SendUpcomingAuditNotification.php"/>
-  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Observers/AccessoryObserver.php"/>
-  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Observers/AssetModelObserver.php"/>
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Observers/AssetObserver.php"/>
-  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Observers/ComponentObserver.php"/>
-  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Observers/ConsumableObserver.php"/>
-  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Observers/LicenseObserver.php"/>
-  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Observers/LocationObserver.php"/>
-  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Observers/MaintenanceObserver.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Observers/SettingObserver.php"/>
-  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Observers/UserObserver.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/AccessoryPolicy.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/AssetModelPolicy.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/AssetPolicy.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/CheckoutablePermissionsPolicy.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/ComponentPolicy.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/ConsumablePolicy.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/LicensePolicy.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/MaintenancePolicy.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/SavedSearchPolicy.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/SnipePermissionsPolicy.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Providers/BreadcrumbsServiceProvider.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Providers/RouteServiceProvider.php"/>
@@ -94,10 +99,12 @@
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Rules/AssetCannotBeCheckedOutToNondeployableStatus.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Rules/AssetTagPatternRule.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Rules/CssColor.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Rules/EloquentModelClass.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Rules/ExternalUrl.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Rules/UniqueUndeleted.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Rules/UserCannotSwitchCompaniesIfItemsAssigned.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Rules/ValidJson.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/SyncAdapters/PushableSyncAdapter.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/SyncAdapters/SyncAdapter.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/View/Label.php"/>
 </phpmd-baseline>

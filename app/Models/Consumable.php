@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\FileStorage;
 use App\Models\Builders\ConsumableQueryBuilder;
+use App\Models\Contracts\Checkoutable;
+use App\Models\Contracts\Importable;
 use App\Models\Traits\Acceptable;
 use App\Models\Traits\AdjustsQuantity;
 use App\Models\Traits\CompanyableTrait;
@@ -28,8 +30,16 @@ use Watson\Validating\ValidatingTrait;
 /**
  * @mixin IdeHelperConsumable
  */
-class Consumable extends SnipeModel
+class Consumable extends SnipeModel implements Checkoutable, Importable
 {
+    /**
+     * Passthrough to the child.
+     */
+    public static function allowedCheckoutTargetTypes(): array
+    {
+        return ConsumableAssignment::allowedCheckoutTargetTypes();
+    }
+
     use HasFactory;
 
     protected $presenter = ConsumablePresenter::class;
@@ -52,6 +62,11 @@ class Consumable extends SnipeModel
         'company_id' => 'integer',
         'qty' => 'integer',
         'min_amt' => 'integer',
+        'auto_consume_on_checkout' => 'boolean',
+    ];
+
+    protected $attributes = [
+        'auto_consume_on_checkout' => true,
     ];
 
     /**
@@ -60,7 +75,7 @@ class Consumable extends SnipeModel
     public $rules = [
         'name' => 'required|max:255',
         'qty' => 'required|integer|min:0|max:99999',
-        'category_id' => 'required|integer',
+        'category_id' => 'required|integer|exists:categories,id,category_type,consumable',
         'company_id' => 'integer|nullable|exists:companies,id|fmcs_company',
         'location_id' => 'exists:locations,id|nullable|fmcs_location',
         'min_amt' => 'integer|min:0|max:99999|nullable',
@@ -70,6 +85,7 @@ class Consumable extends SnipeModel
         'default_purchase_cost' => 'numeric|nullable|gte:0|max:99999999999999999.99',
         'requestable' => ['nullable', 'boolean'],
         'archived' => ['nullable', 'boolean'],
+        'auto_consume_on_checkout' => ['nullable', 'boolean'],
     ];
 
     /**
@@ -132,6 +148,7 @@ class Consumable extends SnipeModel
         'model_number',
         'qty',
         'min_amt',
+        'auto_consume_on_checkout',
         'requestable',
         'archived',
         'notes',
@@ -163,7 +180,7 @@ class Consumable extends SnipeModel
         'company' => ['name'],
         'location' => ['name'],
         'manufacturer' => ['name'],
-        // Search by the parent's "typical supplier" template — see the
+        // Search by the parent's "typical supplier" template. See the
         // Accessory model for the rationale.
         'defaultSupplier' => ['name'],
         'adminuser' => ['first_name', 'last_name', 'display_name'],
@@ -172,6 +189,215 @@ class Consumable extends SnipeModel
         // the Orders table so historical order references still match.
         'orders' => ['order_number'],
     ];
+
+    /**
+     * Advanced-search filterable fields. The purchase_date, remaining, and
+     * purchase_cost fields are derived from the Orders / Users
+     * pivot and routed through applyCustomFilter below rather than
+     * a direct column on consumables.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function filterableFields(): array
+    {
+        return [
+            [
+                'field' => 'company',
+                'type' => 'fk',
+                'column' => 'company_id',
+                'endpoint' => 'companies',
+                'label' => trans('admin/companies/table.title'),
+            ],
+            [
+                'field' => 'category',
+                'type' => 'fk',
+                'column' => 'category_id',
+                'endpoint' => 'categories/consumable',
+                'label' => trans('general.category'),
+            ],
+            [
+                'field' => 'manufacturer',
+                'type' => 'fk',
+                'column' => 'manufacturer_id',
+                'endpoint' => 'manufacturers',
+                'label' => trans('general.manufacturer'),
+            ],
+            [
+                'field' => 'supplier',
+                'type' => 'fk',
+                'column' => 'default_supplier_id',
+                'endpoint' => 'suppliers',
+                'label' => trans('general.supplier'),
+            ],
+            [
+                'field' => 'location',
+                'type' => 'fk',
+                'column' => 'location_id',
+                'endpoint' => 'locations',
+                'label' => trans('general.location'),
+            ],
+            [
+                'field' => 'created_by',
+                'type' => 'fk',
+                'column' => 'created_by',
+                'endpoint' => 'users',
+                'label' => trans('general.created_by'),
+            ],
+            [
+                'field' => 'requestable',
+                'type' => 'boolean',
+                'label' => trans('admin/hardware/general.requestable'),
+            ],
+            [
+                'field' => 'auto_consume_on_checkout',
+                'type' => 'boolean',
+                'label' => trans('admin/consumables/general.auto_consume_on_checkout'),
+            ],
+            [
+                'field' => 'qty',
+                'type' => 'numeric',
+                'label' => trans('admin/accessories/general.total'),
+            ],
+            [
+                'field' => 'min_amt',
+                'type' => 'numeric',
+                'label' => trans('general.min_amt'),
+            ],
+            [
+                'field' => 'remaining',
+                'type' => 'numeric',
+                'label' => trans('admin/accessories/general.remaining'),
+            ],
+            [
+                'field' => 'purchase_cost',
+                'type' => 'numeric',
+                'label' => trans('general.last_unit_cost'),
+            ],
+            [
+                'field' => 'purchase_date',
+                'type' => 'date-range',
+                'label' => trans('general.last_purchase_date'),
+            ],
+            [
+                'field' => 'created_at',
+                'type' => 'date-range',
+                'label' => trans('general.created_at'),
+            ],
+            [
+                'field' => 'updated_at',
+                'type' => 'date-range',
+                'label' => trans('general.updated_at'),
+            ],
+        ];
+    }
+
+    /**
+     * Override hook from Searchable. Same shape as
+     * Accessory::applyCustomFilter. purchase_date / purchase_cost
+     * route through correlated subqueries on OrderItem (via the
+     * HasOrders polymorphic pivot). remaining routes through a
+     * subquery on the consumables_users pivot. Default list queries
+     * never pay the subquery cost. Only runs when a matching filter
+     * key is on the request.
+     */
+    protected function applyCustomFilter(\Illuminate\Database\Eloquent\Builder $query, string $filterKey, string $filterValue, string $boolean = 'and'): ?\Illuminate\Database\Eloquent\Builder
+    {
+        if ($filterKey === 'purchase_date') {
+            if (!preg_match('/^(\d{4}-\d{2}-\d{2})?\.\.(\d{4}-\d{2}-\d{2})?$/', trim($filterValue), $m)) {
+                return null;
+            }
+            $start = $m[1] !== '' ? $m[1] : null;
+            $end = $m[2] !== '' ? $m[2] : null;
+            if ($start === null && $end === null) {
+                return null;
+            }
+
+            $lastDateSub = \App\Models\OrderItem::query()
+                ->join('orders', 'orders.id', '=', 'order_items.order_id')
+                ->whereColumn('order_items.item_id', 'consumables.id')
+                ->where('order_items.item_type', static::class)
+                ->orderByDesc('order_items.id')
+                ->limit(1)
+                ->select('orders.purchase_date');
+
+            $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
+            $query->{$outerBoolean}(function ($nested) use ($lastDateSub, $start, $end) {
+                if ($start !== null && $end !== null) {
+                    $nested->whereBetween($lastDateSub, [$start, $end]);
+                } elseif ($start !== null) {
+                    $nested->where($lastDateSub, '>=', $start);
+                } elseif ($end !== null) {
+                    $nested->where($lastDateSub, '<=', $end);
+                }
+            });
+
+            return $query;
+        }
+
+        if ($filterKey === 'remaining') {
+            $bounds = $this->parseGtLtBounds($filterValue);
+            if ($bounds === null) {
+                return null;
+            }
+            [$gt, $lt] = $bounds;
+
+            // numCheckedOut on Consumable walks consumables_users
+            // (one pivot row per handout). Filter mirrors that exact
+            // shape so advanced-search semantics match the displayed
+            // "remaining" column.
+            $checkoutCountSub = \Illuminate\Support\Facades\DB::table('consumables_users')
+                ->whereColumn('consumables_users.consumable_id', 'consumables.id')
+                ->selectRaw('COUNT(*)');
+
+            $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
+            $query->{$outerBoolean}(function ($nested) use ($checkoutCountSub, $gt, $lt) {
+                [$countSql, $countBindings] = [$checkoutCountSub->toSql(), $checkoutCountSub->getBindings()];
+                if ($gt !== null) {
+                    $nested->whereRaw(
+                        "(consumables.qty - ({$countSql})) > ?",
+                        array_merge($countBindings, [$gt])
+                    );
+                }
+                if ($lt !== null) {
+                    $nested->whereRaw(
+                        "(consumables.qty - ({$countSql})) < ?",
+                        array_merge($countBindings, [$lt])
+                    );
+                }
+            });
+
+            return $query;
+        }
+
+        if ($filterKey === 'purchase_cost') {
+            $bounds = $this->parseGtLtBounds($filterValue);
+            if ($bounds === null) {
+                return null;
+            }
+            [$gt, $lt] = $bounds;
+
+            $lastCostSub = \App\Models\OrderItem::query()
+                ->whereColumn('order_items.item_id', 'consumables.id')
+                ->where('order_items.item_type', static::class)
+                ->orderByDesc('order_items.id')
+                ->limit(1)
+                ->select('order_items.price');
+
+            $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
+            $query->{$outerBoolean}(function ($nested) use ($lastCostSub, $gt, $lt) {
+                if ($gt !== null) {
+                    $nested->where($lastCostSub, '>', $gt);
+                }
+                if ($lt !== null) {
+                    $nested->where($lastCostSub, '<', $lt);
+                }
+            });
+
+            return $query;
+        }
+
+        return null;
+    }
 
     /**
      * On hard-delete, wipe the image file and Files-tab attachments.
@@ -237,6 +463,18 @@ class Consumable extends SnipeModel
             $value = null;
         }
         $this->attributes['archived'] = filter_var($value, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
+     * Same empty-string normalization as the requestable/archived
+     * setters.
+     */
+    public function setAutoConsumeOnCheckoutAttribute($value): void
+    {
+        if ($value == '') {
+            $value = null;
+        }
+        $this->attributes['auto_consume_on_checkout'] = filter_var($value, FILTER_VALIDATE_BOOLEAN);
     }
 
     public function isDeletable()

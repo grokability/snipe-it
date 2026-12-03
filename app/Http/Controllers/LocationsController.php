@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\FileStorage;
 use App\Helpers\Helper;
 use App\Http\Requests\ImageUploadRequest;
 use App\Models\Accessory;
 use App\Models\Actionlog;
 use App\Models\Asset;
 use App\Models\Company;
+use App\Models\CompanyableChildScope;
+use App\Models\CompanyableScope;
 use App\Models\Component;
 use App\Models\Consumable;
 use App\Models\Location;
@@ -108,20 +111,22 @@ class LocationsController extends Controller
             // ValidationServiceProvider::fmcs_location for the sibling fix.
             $parent = $location->parent_id ? Location::withoutGlobalScopes()->find($location->parent_id) : null;
             if ($parent && $parent->company_id != $location->company_id) {
-                return redirect()->back()->withInput()->with('error', trans('general.error_location_parent_company', [
-                    'parent' => $parent->name,
-                    'parent_company' => $parent->company?->name ?? trans('general.unassigned'),
-                    'location_company' => $location->company?->name ?? trans('general.unassigned'),
-                ]));
+                return redirect()->back()->withInput()->with('error', Location::parentCompanyMismatchMessage($parent, $location->company?->name));
             }
         }
 
         if ($request->has('use_cloned_image')) {
-            $cloned_model_img = Location::select('image')->find($request->input('clone_image_from_id'));
-            if ($cloned_model_img) {
-                $new_image_name = 'clone-'.date('U').'-'.$cloned_model_img->image;
-                $new_image = 'locations/'.$new_image_name;
-                Storage::disk('public')->copy('locations/'.$cloned_model_img->image, $new_image);
+            // Authorize the source first
+            $cloned = Location::findOrFail($request->input('clone_image_from_id'));
+            $this->authorize('clone', $cloned);
+
+            $source_image = $cloned->image;
+            if ($source_image) {
+                $new_image_name = 'clone-'.date('U').'-'.$source_image;
+                Storage::disk('public')->copy(
+                    FileStorage::Locations->publicPath().$source_image,
+                    FileStorage::Locations->publicPath().$new_image_name,
+                );
                 $location->image = $new_image_name;
             }
 
@@ -204,11 +209,7 @@ class LocationsController extends Controller
             // ValidationServiceProvider::fmcs_location for the sibling fix.
             $parent = $location->parent_id ? Location::withoutGlobalScopes()->find($location->parent_id) : null;
             if ($parent && $parent->company_id != $location->company_id) {
-                return redirect()->back()->withInput()->with('error', trans('general.error_location_parent_company', [
-                    'parent' => $parent->name,
-                    'parent_company' => $parent->company?->name ?? trans('general.unassigned'),
-                    'location_company' => $location->company?->name ?? trans('general.unassigned'),
-                ]));
+                return redirect()->back()->withInput()->with('error', Location::parentCompanyMismatchMessage($parent, $location->company?->name));
             }
         }
 
@@ -234,16 +235,20 @@ class LocationsController extends Controller
     {
         $this->authorize('delete', Location::class);
 
-        $location = Location::withCount('assignedAssets as assigned_assets_count')
-            ->withCount('assets as assets_count')
-            ->withCount('assignedAccessories as assigned_accessories_count')
-            ->withCount('accessories as accessories_count')
-            ->withCount('rtd_assets as rtd_assets_count')
-            ->withCount('children as children_count')
-            ->withCount('users as users_count')
-            ->withCount('consumables as consumables_count')
-            ->withCount('components as components_count')
-            ->find($locationId);
+        $withoutCompanyScope = static fn ($query) => $query->withoutGlobalScope(CompanyableScope::class);
+        $withoutCompanyChildScope = static fn ($query) => $query->withoutGlobalScope(CompanyableChildScope::class);
+
+        $location = Location::withCount([
+            'assignedAssets as assigned_assets_count' => $withoutCompanyScope,
+            'assets as assets_count' => $withoutCompanyScope,
+            'assignedAccessories as assigned_accessories_count' => $withoutCompanyChildScope,
+            'accessories as accessories_count' => $withoutCompanyScope,
+            'rtd_assets as rtd_assets_count' => $withoutCompanyScope,
+            'children as children_count' => $withoutCompanyScope,
+            'users as users_count' => $withoutCompanyScope,
+            'consumables as consumables_count' => $withoutCompanyScope,
+            'components as components_count' => $withoutCompanyScope,
+        ])->find($locationId);
 
         if (! $location) {
             return redirect()->to(route('locations.index'))->with('error', trans('admin/locations/message.does_not_exist'));

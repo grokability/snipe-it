@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CompanyableChildScope;
 use App\Models\MaintenanceType;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -80,7 +81,7 @@ class MaintenanceTypesController extends Controller
             return redirect()->route('maintenance-types.index')
                 ->with('error', trans('general.bulk_delete_associations.assoc_maintenances', [
                     'item_name' => $maintenanceType->name,
-                    'maintenance_count' => $maintenanceType->maintenances()->count(),
+                    'maintenance_count' => $maintenanceType->maintenances()->withoutGlobalScope(CompanyableChildScope::class)->count(),
                     'item' => trans('admin/maintenance_types/general.maintenance_type'),
                 ]));
         }

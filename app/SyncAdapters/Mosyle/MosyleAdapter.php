@@ -4,8 +4,8 @@ namespace App\SyncAdapters\Mosyle;
 
 use App\Models\Asset;
 use App\SyncAdapters\HostInventoryRecord;
-use App\SyncAdapters\PushableAdapter;
-use App\SyncAdapters\SyncAdapter;
+use App\SyncAdapters\PushableSyncAdapter;
+use App\SyncAdapters\Traits\UsesAppleDbEnrichment;
 use Carbon\Carbon;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
@@ -22,8 +22,10 @@ use Illuminate\Support\Facades\Log;
  * expect Manager-shaped payloads, so Business tenants will see the
  * login succeed and device calls fail. See issue #19790.
  */
-class MosyleAdapter extends SyncAdapter implements PushableAdapter
+class MosyleAdapter extends PushableSyncAdapter
 {
+    use UsesAppleDbEnrichment;
+
     /**
      * Per-category-selector config keys -> friendly display name. Same
      * split pattern as ABM: Mosyle's device_type is a four-value enum
@@ -89,6 +91,7 @@ class MosyleAdapter extends SyncAdapter implements PushableAdapter
                 'secret' => true,
                 'help' => trans('admin/settings/sync_adapters.mosyle_password_help'),
             ],
+            $this->appleDbSettingsField(),
         ];
 
         // Per-family category overrides. Mirrors the ABM pattern (which
@@ -203,41 +206,42 @@ class MosyleAdapter extends SyncAdapter implements PushableAdapter
     public function extraFields(): array
     {
         return [
+            ...$this->appleDbExtraFieldsDeclaration(),
             // Hardware / inventory
-            'mosyle_battery' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_battery'],
+            'mosyle_battery' => ['label_key' => 'admin/settings/sync_adapters.extra_battery'],
             'mosyle_total_disk' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_total_disk'],
             'mosyle_available_disk' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_available_disk'],
-            'mosyle_bluetooth_mac' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_bluetooth_mac'],
-            'mosyle_ethernet_mac' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_ethernet_mac'],
-            'mosyle_device_type' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_device_type'],
+            'mosyle_bluetooth_mac' => ['label_key' => 'admin/settings/sync_adapters.extra_bluetooth_mac'],
+            'mosyle_ethernet_mac' => ['label_key' => 'admin/settings/sync_adapters.extra_ethernet_mac'],
+            'mosyle_device_type' => ['label_key' => 'admin/settings/sync_adapters.extra_device_type'],
             'mosyle_build_version' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_build_version'],
             // Cellular (basic). Dual-SIM imeiOne/Two, carrier labels,
             // phone numbers etc. are intentionally left off per #19790
             // triage. Add on request if a carrier-managed-iPhone-fleet
             // customer surfaces.
             'mosyle_carrier' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_carrier'],
-            'mosyle_imei' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_imei'],
-            'mosyle_meid' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_meid'],
+            'mosyle_imei' => ['label_key' => 'admin/settings/sync_adapters.extra_imei'],
+            'mosyle_meid' => ['label_key' => 'admin/settings/sync_adapters.extra_meid'],
             // Security / posture
             'mosyle_activation_lock_enabled' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_activation_lock_enabled', 'type' => 'boolean'],
             'mosyle_device_locator_enabled' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_device_locator_enabled', 'type' => 'boolean'],
             'mosyle_cloud_backup_enabled' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_cloud_backup_enabled', 'type' => 'boolean'],
-            'mosyle_last_cloud_backup_date' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_last_cloud_backup_date'],
+            'mosyle_last_cloud_backup_date' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_last_cloud_backup_date', 'type' => 'date'],
             'mosyle_sip_enabled' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_sip_enabled', 'type' => 'boolean'],
             'mosyle_device_attestation_status' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_device_attestation_status'],
             // MDM / lifecycle
             'mosyle_enrollment_type' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_enrollment_type'],
-            'mosyle_status' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_status'],
+            'mosyle_status' => ['label_key' => 'admin/settings/sync_adapters.extra_status'],
             'mosyle_management_status' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_management_status'],
             'mosyle_os_update_status' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_os_update_status'],
-            'mosyle_date_last_beat' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_date_last_beat'],
-            'mosyle_date_last_push' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_date_last_push'],
-            'mosyle_user_id' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_user_id'],
-            'mosyle_supervised' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_supervised', 'type' => 'boolean'],
+            'mosyle_date_last_beat' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_date_last_beat', 'type' => 'date'],
+            'mosyle_date_last_push' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_date_last_push', 'type' => 'date'],
+            'mosyle_user_id' => ['label_key' => 'admin/settings/sync_adapters.extra_user_id'],
+            'mosyle_supervised' => ['label_key' => 'admin/settings/sync_adapters.extra_supervised', 'type' => 'boolean'],
             // User / scoping
             'mosyle_user_type' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_user_type'],
             'mosyle_location' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_location'],
-            'mosyle_tags' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_tags'],
+            'mosyle_tags' => ['label_key' => 'admin/settings/sync_adapters.extra_tags'],
             // Network
             'mosyle_last_ssid' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_last_ssid'],
             // Lost-mode fields. Only populated on devices currently in
@@ -246,6 +250,7 @@ class MosyleAdapter extends SyncAdapter implements PushableAdapter
             'mosyle_latitude' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_latitude'],
             'mosyle_longitude' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_longitude'],
             'mosyle_altitude' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_altitude'],
+            'mosyle_device_model' => ['label_key' => 'admin/settings/sync_adapters.extra_model_identifier'],
         ];
     }
 
@@ -253,9 +258,42 @@ class MosyleAdapter extends SyncAdapter implements PushableAdapter
     {
         $client = $this->makeClient();
 
+        $enrichmentEnabled = $this->appleDbEnrichmentEnabled();
+        $enrichmentHandled = [];
+
         foreach ($client->devices() as $device) {
-            yield $this->normalize($device);
+            $record = $this->normalize($device);
+            if ($enrichmentEnabled) {
+                $enrichmentHandled = $this->enrichFromAppleDb($record, $enrichmentHandled);
+            }
+            yield $record;
         }
+    }
+
+    /**
+     * Pass the Mosyle record to the shared enrichment flow. Mosyle's
+     * `device_model` field holds the AppleDB-shape hardware
+     * identifier (sample "iPad12,1" per the Mosyle Business API
+     * reference) while `device_model_name` is the marketing-shape
+     * string used as the AssetModel name. Both Mosyle Manager and
+     * Mosyle Business follow this split.
+     *
+     * @param  array<string, bool>  $handled
+     * @return array<string, bool>
+     */
+    private function enrichFromAppleDb(HostInventoryRecord $record, array $handled): array
+    {
+        $modelName = $record->hardwareModel;
+        if (! is_string($modelName) || $modelName === '') {
+            return $handled;
+        }
+
+        $productType = $record->extra['mosyle_device_model'] ?? null;
+        if (! is_string($productType) || $productType === '') {
+            return $handled;
+        }
+
+        return $this->enrichModelFromAppleDb($modelName, $productType, null, $handled);
     }
 
     /**
@@ -271,12 +309,17 @@ class MosyleAdapter extends SyncAdapter implements PushableAdapter
      */
     private function normalize(array $device): HostInventoryRecord
     {
+        $productType = Arr::get($device, 'device_model');
+        $modelName = Arr::get($device, 'device_model_name');
+        $canonical = $this->canonicalIdentityFor($productType, $modelName);
+        $appleDbExtras = $this->appleDbExtrasFor($productType, $modelName);
+
         return new HostInventoryRecord(
             sourceKey: $this->name(),
             sourceId: (string) Arr::get($device, 'deviceudid'),
             hostname: Arr::get($device, 'device_name'),
             hardwareSerial: Arr::get($device, 'serial_number'),
-            hardwareModel: Arr::get($device, 'device_model_name'),
+            hardwareModel: $modelName,
             manufacturer: 'Apple',
             primaryMac: Arr::get($device, 'wifi_mac_address'),
             primaryIp: Arr::get($device, 'last_lan_ip'),
@@ -287,6 +330,7 @@ class MosyleAdapter extends SyncAdapter implements PushableAdapter
             assignedUserEmail: Arr::get($device, 'useremail'),
             assignedUserName: Arr::get($device, 'username'),
             extra: [
+                ...$appleDbExtras,
                 // Hardware / inventory
                 'mosyle_battery' => Arr::get($device, 'battery'),
                 'mosyle_total_disk' => Arr::get($device, 'total_disk'),
@@ -326,7 +370,10 @@ class MosyleAdapter extends SyncAdapter implements PushableAdapter
                 'mosyle_latitude' => Arr::get($device, 'latitude'),
                 'mosyle_longitude' => Arr::get($device, 'longitude'),
                 'mosyle_altitude' => Arr::get($device, 'altitude'),
+                'mosyle_device_model' => $productType,
             ],
+            canonicalMarketingName: $canonical['canonicalMarketingName'],
+            canonicalModelNumber: $canonical['canonicalModelNumber'],
         );
     }
 

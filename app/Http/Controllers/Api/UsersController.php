@@ -161,21 +161,6 @@ class UsersController extends Controller
 
             ];
 
-        $filter = [];
-
-        if ($request->filled('filter')) {
-            $filter = json_decode($request->input('filter'), true);
-
-            if (is_null($filter)) {
-                $filter = [];
-            }
-
-            $filter = array_filter($filter, function ($key) use ($allowed_columns) {
-                return in_array($key, $allowed_columns);
-            }, ARRAY_FILTER_USE_KEY);
-
-        }
-
         // This invokes the Searchable model trait scopeTextSearch and will handle input by search or by advanced search filter
         if ($request->filled('filter') || $request->filled('search')) {
             $users->TextSearch($request->input('filter') ? $request->input('filter') : $request->input('search'));
@@ -732,6 +717,10 @@ class UsersController extends Controller
                 $user->activated = $request->input('activated');
             }
 
+            if ($request->has('ldap_import')) {
+                $user->ldap_import = $request->input('ldap_import');
+            }
+
             if ($request->has('permissions')) {
                 // This is going to update the whole thing, not just what was passed.
                 $user->permissions = json_encode(PreserveUnauthorizedPrivilegedPermissionsAction::run(
@@ -1019,7 +1008,7 @@ class UsersController extends Controller
         if ($user = User::where('id', $id)->withTrashed()->first()) {
             $this->authorize('view', $user);
 
-            $query = $user->licenses();
+            $query = $user->licenses()->with('category');
 
             if ($search = $request->input('search')) {
                 $canViewKeys = Gate::allows('viewKeys', License::class);
@@ -1104,11 +1093,15 @@ class UsersController extends Controller
      */
     public function restore($userId): JsonResponse
     {
-        $this->authorize('delete', User::class);
+        $this->authorize('restore', User::class);
 
         if ($user = User::withTrashed()->find($userId)) {
 
-            $this->authorize('delete', $user);
+            $this->authorize('restore', $user);
+
+            if (! auth()->user()->can('canEditAuthFields', $user) || ! auth()->user()->can('editableOnDemo')) {
+                return response()->json(Helper::formatStandardApiResponse('error', null, trans('general.unauthorized')), 403);
+            }
 
             if ($user->deleted_at == '') {
                 return response()->json(Helper::formatStandardApiResponse('error', trans('general.not_deleted', ['item_type' => trans('general.user')])), 200);
@@ -1116,7 +1109,7 @@ class UsersController extends Controller
 
             if ($user->restore()) {
                 // The `restore` action_log entry is written by
-                // UserObserver::restoring, no manual write here.
+                // Loggable during restore, no manual write here.
                 return response()->json(Helper::formatStandardApiResponse('success', null, trans('admin/users/message.success.restored')), 200);
             }
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ActionSource;
 use App\Enums\ActionType;
 use App\Enums\FileStorage;
 use App\Models\Builders\ActionlogQueryBuilder;
@@ -11,10 +12,13 @@ use App\Presenters\ActionlogPresenter;
 use App\Presenters\Presentable;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -23,6 +27,7 @@ use Illuminate\Support\Str;
  * checkouts, checkins, and updates).
  *
  * @version v1.0
+ *
  * @mixin IdeHelperActionlog
  */
 class Actionlog extends SnipeModel
@@ -34,19 +39,194 @@ class Actionlog extends SnipeModel
     protected ?string $source = null;
 
     /**
-     * Ambient action-source for every action_log written inside a
+     * Action-source for every action_log written inside a
      * long-running operation (LDAP sync, sync-adapter pulls) that has
-     * no HTTP context to infer `gui` / `api` from and that spawns many
-     * observer-driven writes we can't reach into individually.
-     *
-     * Set + restored around a callback via withActionSource(). The
-     * priority order in determineActionSource() is: explicit per-log
-     * $this->source first, ambient second, then the request-shape
-     * fallbacks.
+     * no HTTP context (`gui` / `api`) from and that kicks off many
+     * observer-driven writes we can't see individually.
      */
     protected static ?string $ambientSource = null;
 
+    /**
+     * `user_agent` for every action_log written inside a
+     * context where `request()->header('User-Agent')` would record
+     * the wrong thing. The MCP middleware sets this to `Snipe-IT MCP`
+     * so tool-driven writes show up as MCP activity instead of the
+     * triggering HTTP client's UA. Sync-adapter pulls set it to the
+     * adapter slug so "Sync Now" writes aren't attributed to the
+     * admin's browser.
+     */
+    protected static ?string $ambientUserAgent = null;
+
     protected $with = ['adminuser'];
+
+    /**
+     * Process-wide cache for scalarCompanyItemTables().
+     *
+     * @var array<class-string, string>|null
+     */
+    private static ?array $scalarCompanyItemTablesCache = null;
+
+    /**
+     * Mask the diff blob on read when it carries license-key values the
+     * current user is not permitted to see.
+     */
+    protected function logMeta(): Attribute
+    {
+        return Attribute::get(function ($value) {
+            if ($value === null || $value === '') {
+                return $value;
+            }
+
+            // Decide mask status by item_type, not by whether $this->item
+            // resolves to a License instance. CompanyableScope filters a
+            // cross-tenant license to null, which would otherwise bypass
+            // the mask via `null instanceof License === false` and return
+            // the raw product-key diff. Fail-closed. When item_type says
+            // License, apply the mask unless the viewer is explicitly
+            // granted viewKeys on the underlying row.
+            // GHSA-m955-p5pg-78mv.
+            if ($this->item_type !== License::class) {
+                return $value;
+            }
+
+            $license = License::withoutGlobalScopes()
+                ->whereKey($this->item_id)
+                ->first();
+
+            if ($license && Gate::allows('viewKeys', $license)) {
+                return $value;
+            }
+
+            $decoded = json_decode($value, true);
+            if (! is_array($decoded) || ! isset($decoded['serial']) || ! is_array($decoded['serial'])) {
+                return $value;
+            }
+
+            if (array_key_exists('old', $decoded['serial'])) {
+                $decoded['serial']['old'] = License::PRODUCT_KEY_MASK;
+            }
+            if (array_key_exists('new', $decoded['serial'])) {
+                $decoded['serial']['new'] = License::PRODUCT_KEY_MASK;
+            }
+
+            return json_encode($decoded);
+        });
+    }
+
+    /**
+     * All App\Models classes that use CompanyableTrait AND whose
+     * underlying table has a scalar company_id column, mapped to the
+     * owning table. The authoritative "is this item tenant-scoped via
+     * a scalar column" signal is the trait plus the schema. Hardcoding
+     * the list drifts (a new Companyable model is easy to add without
+     * remembering to update action_logs scoping).
+     *
+     * Users use the trait too but have no company_id column (pivot-
+     * scoped via company_user), so they fall out of this map by the
+     * schema check. They are still tenant-scoped and handled in a
+     * parallel branch of applyCrossCompanyScope.
+     *
+     * Cached process-wide: the set of Companyable models and their
+     * schemas is stable within a request lifecycle.
+     *
+     * @return array<class-string, string>
+     */
+    public static function scalarCompanyItemTables(): array
+    {
+        if (self::$scalarCompanyItemTablesCache !== null) {
+            return self::$scalarCompanyItemTablesCache;
+        }
+
+        $map = [];
+        foreach (glob(app_path('Models/*.php')) ?: [] as $file) {
+            $class = 'App\\Models\\' . basename($file, '.php');
+
+            // Action logs don't log themselves, so self-reference is a
+            // dead branch. Skipping keeps the subquery list tight.
+            if ($class === self::class) {
+                continue;
+            }
+
+            if (!class_exists($class) || !is_subclass_of($class, Model::class)) {
+                continue;
+            }
+
+            if ((new \ReflectionClass($class))->isAbstract()) {
+                continue;
+            }
+
+            if (!in_array(CompanyableTrait::class, class_uses_recursive($class), true)) {
+                continue;
+            }
+
+            /** @var Model $instance */
+            $instance = app($class);
+            $table = $instance->getTable();
+
+            $hasCompanyColumn = static::$companyColumnCache[$table]
+                ??= Schema::hasColumn($table, 'company_id');
+
+            if (!$hasCompanyColumn) {
+                continue;
+            }
+
+            $map[$class] = $table;
+        }
+
+        return self::$scalarCompanyItemTablesCache = $map;
+    }
+
+    /**
+     * Apply tenant scoping to an action_logs query for the given caller
+     * company IDs. Delegated to from Company::scopeCompanyables so every
+     * reader of the action_logs table (API, UI, MCP, importer) flows
+     * through the same rule set.
+     *
+     * Covers GHSA-mch3-g6rh-gj22 (User-item PII) and
+     * GHSA-m955-p5pg-78mv (scalar-column tenant-scoped NULL-company
+     * historical rows).
+     */
+    public static function applyCrossCompanyScope(Builder $query, array $companyIds): Builder
+    {
+        $userClass = User::class;
+        $scalarCompanyItems = self::scalarCompanyItemTables();
+        $allTenantScopedTypes = array_merge(array_keys($scalarCompanyItems), [$userClass]);
+
+        return $query->where(function ($q) use ($companyIds, $allTenantScopedTypes) {
+            $q->whereIn('action_logs.company_id', $companyIds)
+                ->orWhere(function ($null) use ($allTenantScopedTypes) {
+                    $null->whereNull('action_logs.company_id')
+                        ->where(function ($check) use ($allTenantScopedTypes) {
+                            // Tenant-scoped items (User + every scalar-company
+                            // model): row is visible iff the item is visible
+                            // through its OWN scope. Delegating to the model's
+                            // scoped query honors floater, scope_locations_fmcs,
+                            // company_user pivot share, parent-company
+                            // hierarchy, and anything else the item's scope
+                            // adds in future without this helper needing to
+                            // change.
+                            foreach ($allTenantScopedTypes as $itemType) {
+                                /** @var class-string<\Illuminate\Database\Eloquent\Model> $itemType */
+                                $check->orWhere(function ($scoped) use ($itemType) {
+                                    $scoped->where('action_logs.item_type', $itemType)
+                                        ->whereIn(
+                                            'action_logs.item_id',
+                                            $itemType::query()->select((new $itemType)->getKeyName())
+                                        );
+                                });
+                            }
+
+                            // Safe global config: item_types that are not
+                            // tenant-scoped at all (Category / Manufacturer /
+                            // Statuslabel / ... and null item_type).
+                            $check->orWhere(function ($global) use ($allTenantScopedTypes) {
+                                $global->whereNull('action_logs.item_type')
+                                    ->orWhereNotIn('action_logs.item_type', $allTenantScopedTypes);
+                            });
+                        });
+                });
+        });
+    }
 
     protected $presenter = ActionlogPresenter::class;
 
@@ -153,6 +333,116 @@ class Actionlog extends SnipeModel
     ];
 
     /**
+     * Advanced-search filterable fields for the activity report.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function filterableFields(): array
+    {
+        $typeOptions = array_map(
+            fn (\App\Enums\ActivityItemType $case) => [
+                'value' => $case->value,
+                'label' => $case->label(),
+            ],
+            \App\Enums\ActivityItemType::cases()
+        );
+
+        $actionTypeOptions = array_map(
+            fn (\App\Enums\ActionType $case) => [
+                'value' => $case->value,
+                'label' => ucwords($case->value),
+            ],
+            \App\Enums\ActionType::cases()
+        );
+
+        return [
+            [
+                'field' => 'item',
+                'type' => 'enum',
+                'options' => $typeOptions,
+                'label' => trans('general.item_type_label'),
+            ],
+            [
+                'field' => 'target',
+                'type' => 'enum',
+                'options' => $typeOptions,
+                'label' => trans('general.target_type_label'),
+            ],
+            [
+                'field' => 'action_type',
+                'type' => 'enum',
+                'column' => 'action_type',
+                'options' => $actionTypeOptions,
+                'label' => trans('general.action_type_label'),
+            ],
+            [
+                'field' => 'action_source',
+                'type' => 'enum',
+                'column' => 'action_source',
+                'options' => [
+                    ['value' => 'gui', 'label' => 'GUI'],
+                    ['value' => 'api', 'label' => 'API'],
+                    ['value' => 'cli/unknown', 'label' => 'CLI'],
+                ],
+                'label' => trans('general.action_source'),
+            ],
+            [
+                'field' => 'created_by',
+                'type' => 'fk',
+                'column' => 'created_by',
+                'endpoint' => 'users',
+                'label' => trans('general.created_by'),
+            ],
+            [
+                'field' => 'created_at',
+                'type' => 'date-range',
+                'label' => trans('general.created_at'),
+            ],
+            [
+                'field' => 'action_date',
+                'type' => 'date-range',
+                'label' => trans('general.action_date'),
+            ],
+        ];
+    }
+
+    /**
+     * Override hook from Searchable. The `item` and `target` filters
+     * carry ActivityItemType short-name tokens from the modal widgets
+     * (asset, accessory, user, ...). action_logs stores the FQCN,
+     * so resolve each short name to its class string before the
+     * whereIn against item_type / target_type.
+     */
+    protected function applyCustomFilter(\Illuminate\Database\Eloquent\Builder $query, string $filterKey, string $filterValue, string $boolean = 'and'): ?\Illuminate\Database\Eloquent\Builder
+    {
+        if ($filterKey !== 'item' && $filterKey !== 'target') {
+            return null;
+        }
+
+        $tokens = array_values(array_filter(array_map('trim', explode(',', $filterValue)), 'strlen'));
+        if ($tokens === []) {
+            return null;
+        }
+
+        $classes = [];
+        foreach ($tokens as $token) {
+            $case = \App\Enums\ActivityItemType::tryFromAny($token);
+            if ($case !== null) {
+                $classes[] = $case->class();
+            }
+        }
+        if ($classes === []) {
+            return null;
+        }
+
+        $column = $filterKey === 'item' ? 'item_type' : 'target_type';
+        $method = $boolean === 'or' ? 'orWhereIn' : 'whereIn';
+        $query->{$method}('action_logs.'.$column, array_values(array_unique($classes)));
+
+        return $query;
+    }
+
+    /**
      * Override from Builder to automatically add the company
      *
      * @author [A. Gianotto] [<snipe@snipe.net>]
@@ -248,9 +538,9 @@ class Actionlog extends SnipeModel
      *
      * @since  [v3.0]
      *
-     * @return Relation
+     * @return MorphTo<Model, $this>
      */
-    public function item()
+    public function item(): MorphTo
     {
         return $this->morphTo('item')->withTrashed();
     }
@@ -441,9 +731,9 @@ class Actionlog extends SnipeModel
      *
      * @since  [v3.0]
      *
-     * @return Relation
+     * @return MorphTo<Model, $this>
      */
-    public function target()
+    public function target(): MorphTo
     {
         return $this->morphTo('target')->withTrashed();
     }
@@ -463,7 +753,7 @@ class Actionlog extends SnipeModel
      * the same three assignee morph types (User, Asset, Location)
      * and LIKE across each type's identifier columns.
      */
-    public function advancedTextSearch(Builder $query, array $terms)
+    public function advancedTextSearch(Builder $outer, Builder $nested, array $terms): void
     {
         // log_meta is a JSON diff blob that admins legitimately search
         // across (who changed status to Lost, when the seat count moved),
@@ -473,7 +763,7 @@ class Actionlog extends SnipeModel
         // a timing oracle on the masked serial. Scope the LIKE to
         // item_type != License to keep the admin workflows while shutting
         // the oracle. GHSA-68gh-qwvc-qccg.
-        $query->orWhere(function (Builder $metaQuery) use ($terms): void {
+        $nested->orWhere(function (Builder $metaQuery) use ($terms): void {
             $metaQuery->where('action_logs.item_type', '!=', License::class)
                 ->where(function (Builder $likeQuery) use ($terms): void {
                     foreach ($terms as $term) {
@@ -482,7 +772,7 @@ class Actionlog extends SnipeModel
                 });
         });
 
-        return $query->orWhereHasMorph(
+        $nested->orWhereHasMorph(
             'target',
             [User::class, Asset::class, Location::class],
             function (Builder $targetQuery, string $targetType) use ($terms) {
@@ -579,7 +869,12 @@ class Actionlog extends SnipeModel
         }
         $this->action_type = $actiontype->value;
         $this->remote_ip = request()->ip();
-        $this->user_agent = request()->header('User-Agent');
+        // Ambient value wins over the triggering HTTP request's UA.
+        // A sync-adapter "Sync Now" click would otherwise attribute
+        // every write to the admin's browser, and MCP tool calls
+        // would carry the MCP client's UA instead of a clear
+        // "Snipe-IT MCP" marker. See withActionSource().
+        $this->user_agent = self::$ambientUserAgent ?? request()->header('User-Agent');
         $this->action_source = $this->determineActionSource();
 
         if ($this->save()) {
@@ -651,17 +946,44 @@ class Actionlog extends SnipeModel
      * Run $callback with every action_log it writes stamped as $source.
      * Previous ambient value is restored on exit (including on
      * exception) so nested wraps don't leak out of their scope. Used by
-     * LdapSync + the sync-adapter pull entry points to attribute
-     * observer-driven writes to the owning operation.
+     * LdapSync + the sync-adapter pull entry points + the MCP
+     * middleware to attribute observer-driven writes to the owning
+     * operation.
+     *
+     * Pass `$userAgent` to additionally override `action_logs.user_agent`
+     * for every write inside the callback. Needed for GUI-triggered
+     * sync runs where `request()->header('User-Agent')` would otherwise
+     * record the admin's browser instead of the adapter, and for the
+     * MCP server which wants every tool-driven write tagged as
+     * `Snipe-IT MCP` regardless of the triggering HTTP client.
      */
-    public static function withActionSource(string $source, callable $callback): mixed
+    public static function withActionSource(ActionSource|string $source, callable $callback, ActionSource|string|null $userAgent = null): mixed
     {
-        $previous = self::$ambientSource;
-        self::$ambientSource = $source;
+        $sourceValue = $source instanceof ActionSource ? $source->value : $source;
+
+        // Convenience: when the caller passes an ActionSource case
+        // without an explicit userAgent override, fall back to the
+        // enum's canonical label (Snipe-IT MCP, Snipe-IT LDAP sync,
+        // etc.). HTTP-driven sources (Gui / Api / Cli) return null
+        // from defaultUserAgent() so the real request header stays.
+        $resolvedUserAgent = $userAgent instanceof ActionSource
+            ? $userAgent->defaultUserAgent()
+            : $userAgent;
+        if ($resolvedUserAgent === null && $source instanceof ActionSource) {
+            $resolvedUserAgent = $source->defaultUserAgent();
+        }
+
+        $previousSource = self::$ambientSource;
+        $previousUserAgent = self::$ambientUserAgent;
+        self::$ambientSource = $sourceValue;
+        if ($resolvedUserAgent !== null) {
+            self::$ambientUserAgent = $resolvedUserAgent;
+        }
         try {
             return $callback();
         } finally {
-            self::$ambientSource = $previous;
+            self::$ambientSource = $previousSource;
+            self::$ambientUserAgent = $previousUserAgent;
         }
     }
 
@@ -684,16 +1006,16 @@ class Actionlog extends SnipeModel
         if (((request()->header('content-type') && (request()->header('accept')) == 'application/json'))
             && (starts_with(request()->header('authorization'), 'Bearer '))
         ) {
-            return 'api';
+            return ActionSource::Api->value;
         }
 
         // This is probably NOT an API call
         if (request()->filled('_token')) {
-            return 'gui';
+            return ActionSource::Gui->value;
         }
 
         // We're not sure, probably cli
-        return 'cli/unknown';
+        return ActionSource::Cli->value;
 
     }
 

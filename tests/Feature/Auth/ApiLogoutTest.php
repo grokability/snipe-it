@@ -4,8 +4,8 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Laravel\Passport\AccessToken;
 use Laravel\Passport\Passport;
-use Laravel\Passport\Token;
 use Tests\TestCase;
 
 /**
@@ -21,22 +21,26 @@ use Tests\TestCase;
  */
 class ApiLogoutTest extends TestCase
 {
-    private function seedOAuthClient(): int
+    private function seedOAuthClient(): string
     {
-        return DB::table('oauth_clients')->insertGetId([
+        $clientId = (string) \Illuminate\Support\Str::uuid();
+        DB::table('oauth_clients')->insert([
+            'id' => $clientId,
             'user_id' => null,
-            'name' => 'Test OAuth Client',
+            'name' => 'Test Personal Access Client',
             'secret' => 'secret',
             'redirect' => 'http://localhost/callback',
-            'personal_access_client' => 0,
-            'password_client' => 1,
+            'personal_access_client' => 1,
+            'password_client' => 0,
             'revoked' => 0,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+
+        return $clientId;
     }
 
-    private function seedAccessToken(string $id, User $user, int $clientId): void
+    private function seedAccessToken(string $id, User $user, string $clientId): void
     {
         DB::table('oauth_access_tokens')->insert([
             'id' => $id,
@@ -61,15 +65,20 @@ class ApiLogoutTest extends TestCase
         ]);
     }
 
-    private function actAsUserWithAccessToken(User $user, string $accessTokenId): void
+    private function actAsUserWithAccessToken(User $user, string $accessTokenId, string $clientId): void
     {
-        // Passport::actingAs stubs a fresh (unsaved) Token onto the
-        // user, which would leave $token->id null in the controller.
-        // Overwrite the stub with a real Token pointing at the row we
-        // just seeded so revocation targets an actual DB record.
-        Passport::actingAs($user);
-        $realToken = Token::find($accessTokenId);
-        auth('api')->user()->withAccessToken($realToken);
+        // Passport::actingAs stubs a fresh (unsaved) AccessToken onto
+        // the user, which would leave token()->id null in the
+        // controller. Build an AccessToken pointing at the seeded row
+        // so revocation targets an actual DB record (AccessToken::__get
+        // resolves properties through the underlying Token model).
+        $this->actingAsForApi($user);
+        auth('api')->user()->withAccessToken(new AccessToken([
+            'oauth_access_token_id' => $accessTokenId,
+            'oauth_user_id' => $user->getAuthIdentifier(),
+            'oauth_client_id' => $clientId,
+            'oauth_scopes' => [],
+        ]));
     }
 
     public function test_logout_revokes_the_bearer_access_token(): void
@@ -78,7 +87,7 @@ class ApiLogoutTest extends TestCase
         $clientId = $this->seedOAuthClient();
         $this->seedAccessToken('logout-token-1', $user, $clientId);
 
-        $this->actAsUserWithAccessToken($user, 'logout-token-1');
+        $this->actAsUserWithAccessToken($user, 'logout-token-1', $clientId);
 
         $this->postJson(route('api.logout'))->assertNoContent();
 
@@ -95,7 +104,7 @@ class ApiLogoutTest extends TestCase
         $this->seedAccessToken('logout-token-2', $user, $clientId);
         $this->seedRefreshToken('logout-refresh-2', 'logout-token-2');
 
-        $this->actAsUserWithAccessToken($user, 'logout-token-2');
+        $this->actAsUserWithAccessToken($user, 'logout-token-2', $clientId);
 
         $this->postJson(route('api.logout'))->assertNoContent();
 
@@ -114,7 +123,7 @@ class ApiLogoutTest extends TestCase
         $this->seedAccessToken('current-session-token', $user, $clientId);
         $this->seedAccessToken('other-device-token', $user, $clientId);
 
-        $this->actAsUserWithAccessToken($user, 'current-session-token');
+        $this->actAsUserWithAccessToken($user, 'current-session-token', $clientId);
 
         $this->postJson(route('api.logout'))->assertNoContent();
 

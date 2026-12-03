@@ -5,7 +5,6 @@ namespace Tests\Feature\Dashboard\Api;
 use App\Models\Accessory;
 use App\Models\Category;
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
@@ -17,7 +16,7 @@ class CategoriesWidgetTest extends TestCase
 {
     public function test_user_without_any_view_permission_is_forbidden()
     {
-        Passport::actingAs(User::factory()->create());
+        $this->actingAsForApi(User::factory()->create());
 
         $this->getJson(route('api.dashboard.categories'))
             ->assertForbidden();
@@ -29,7 +28,7 @@ class CategoriesWidgetTest extends TestCase
         Category::factory()->create(['name' => 'Accessory Cat', 'category_type' => 'accessory']);
         Category::factory()->create(['name' => 'License Cat', 'category_type' => 'license']);
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $rows = $this->getJson(route('api.dashboard.categories'))
             ->assertOk()
@@ -45,7 +44,7 @@ class CategoriesWidgetTest extends TestCase
     {
         Category::factory()->create(['category_type' => 'accessory']);
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $row = $this->getJson(route('api.dashboard.categories'))
             ->assertOk()
@@ -62,7 +61,7 @@ class CategoriesWidgetTest extends TestCase
     {
         Category::factory()->create(['category_type' => 'accessory']);
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $row = $this->getJson(route('api.dashboard.categories'))
             ->assertOk()
@@ -79,31 +78,36 @@ class CategoriesWidgetTest extends TestCase
         // the widget rendering.
         Category::factory()->count(2)->create(['category_type' => 'component']);
 
-        Passport::actingAs(User::factory()->viewComponents()->create());
+        $this->actingAsForApi(User::factory()->viewComponents()->create());
 
         $this->getJson(route('api.dashboard.categories', ['sort' => 'accessories_count', 'order' => 'desc']))
             ->assertOk();
     }
 
-    public function test_search_and_filter_params_are_ignored()
+    public function test_search_param_filters_rows_but_other_params_are_ignored()
     {
+        // Issue #19979: `search` was ignored. Everything else still is.
         Category::factory()->count(3)->create(['category_type' => 'accessory']);
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $unfilteredTotal = $this->getJson(route('api.dashboard.categories'))
             ->assertOk()
             ->json('total');
-        $probeTotal = $this->getJson(route('api.dashboard.categories', [
-            'search' => 'never-matches-anything',
+
+        $searchHonoredTotal = $this->getJson(route('api.dashboard.categories', ['search' => 'never-matches-anything']))
+            ->assertOk()
+            ->json('total');
+        $this->assertSame(0, $searchHonoredTotal);
+
+        $extraParamsIgnoredTotal = $this->getJson(route('api.dashboard.categories', [
             'filter' => 'never-matches-anything',
             'name' => 'never-matches-anything',
             'created_by' => 999_999,
         ]))
             ->assertOk()
             ->json('total');
-
-        $this->assertSame($unfilteredTotal, $probeTotal);
+        $this->assertSame($unfilteredTotal, $extraParamsIgnoredTotal);
     }
 
     public function test_limit_caps_at_fifty()
@@ -111,7 +115,7 @@ class CategoriesWidgetTest extends TestCase
         Accessory::factory()->count(0)->create();
         Category::factory()->count(60)->create(['category_type' => 'accessory']);
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $rows = $this->getJson(route('api.dashboard.categories', ['limit' => 500]))
             ->assertOk()

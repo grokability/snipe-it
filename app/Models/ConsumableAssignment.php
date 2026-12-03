@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Contracts\Checkoutable;
 use App\Models\Traits\CompanyableTrait;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -10,10 +11,15 @@ use Watson\Validating\ValidatingTrait;
 /**
  * @mixin IdeHelperConsumableAssignment
  */
-class ConsumableAssignment extends Model
+class ConsumableAssignment extends Model implements Checkoutable
 {
     use CompanyableTrait;
     use ValidatingTrait;
+    
+    public static function allowedCheckoutTargetTypes(): array
+    {
+        return [User::class];
+    }
 
     protected $table = 'consumables_users';
 
@@ -29,17 +35,17 @@ class ConsumableAssignment extends Model
         'assigned_to' => 'required|exists:users,id',
     ];
 
-    public function consumable()
+    public function consumable(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Consumable::class);
     }
 
-    public function user()
+    public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
     }
 
-    public function adminuser()
+    public function adminuser(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by')->withTrashed();
     }

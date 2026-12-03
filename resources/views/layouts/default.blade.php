@@ -10,7 +10,8 @@
     </title>
     <!-- Tell the browser to be responsive to screen width -->
     <meta content="width=device-width, initial-scale=1" name="viewport">
-
+    
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
 
 
@@ -62,6 +63,9 @@
             settings: {
                 "per_page": {{ $snipeSettings->per_page }},
                 "first_day_of_week": {{ (int) $snipeSettings->week_start }}
+            },
+            i18n: {
+                "processing": @json(trans('general.processing'))
             }
         };
     </script>
@@ -190,7 +194,7 @@
                                                     </label>
                                                     <input type="text" class="form-control" id="tagSearch" name="assetTag" placeholder="{{ trans('general.lookup_by_tag') }}">
                                                     <span class="input-group-btn">
-                                                        <button type="submit" id="topSearchButton" class="btn btn-sm btn-theme" style="padding: 7px 10px 7px 10px; "><x-icon type="search" class="fa-fw" /><div class="sr-only">{{ trans('general.search') }}</div></button>
+                                                        <button type="submit" id="topSearchButton" class="btn btn-sm btn-theme" style="padding: 7px 10px 7px 10px; " data-processing-icon-only="1"><x-icon type="search" class="fa-fw" /><div class="sr-only">{{ trans('general.search') }}</div></button>
                                                     </span>
                                                 </div>
 
@@ -371,7 +375,7 @@
                             @endauth
 
 
-                            @can('superadmin')
+                            @can('superuser')
                                 <li>
                                     <a href="{{ route('settings.index') }}">
                                         <x-icon type="admin-settings" />
@@ -1119,8 +1123,19 @@
 
         <script nonce="{{ csrf_token() }}">
 
-            // Handle the first selected tabs regardless of permissions
-            if ($('li.snipetab').is(':first-of-type')) {
+            // Pick the active tab. URL hash wins so controllers can
+            // redirect()->withFragment('tab-name') and the user lands
+            // back on the tab they were working in. Fall back to the
+            // first tab on the page when no hash is present or the
+            // hash doesn't match a snipetab-pane.
+            var hashTarget = window.location.hash && $('.snipetab-pane' + window.location.hash).length
+                ? window.location.hash
+                : null;
+
+            if (hashTarget) {
+                $('li.snipetab a[href="' + hashTarget + '"]').closest('li').addClass('active');
+                $(hashTarget + '.snipetab-pane').addClass('in active');
+            } else if ($('li.snipetab').is(':first-of-type')) {
                 var hash = $('li.snipetab:first-of-type').children().attr('href');
                 $('li.snipetab:first-of-type').addClass('active');
                 $('div'+hash+'.snipetab-pane').addClass('in active');
@@ -1415,28 +1430,8 @@
                 event.preventDefault();
                 $(this).ekkoLightbox();
             });
-            // Anti-double-click on checkout forms. The old implementation did
-            //   event.preventDefault(); $btn.prop('disabled', true); this.submit();
-            // which submitted the form NATIVELY (without re-firing the submit
-            // event), bypassing jQuery Validate entirely â€” hence any JS
-            // validation error was visible for a single frame before the form
-            // shipped straight to the server.
-            //
-            // New shape: let the normal submit lifecycle run, and only disable
-            // the button when the submit has not been cancelled by a prior
-            // handler (jQuery Validate calls event.preventDefault() when the
-            // form is invalid, so we skip the disable in that case and the
-            // operator can fix + retry). jQuery Validate is bound at .validate()
-            // time (line ~2390 above) which runs before this ready() callback,
-            // so its handler is registered â€” and fires â€” first.
-            $(document).ready(function () {
-                $('#checkout_form').on('submit', function (event) {
-                    if (event.isDefaultPrevented()) {
-                        return;
-                    }
-                    $('#submit_button').prop('disabled', true);
-                });
-            });
+            // Anti-double-click on checkout forms is handled by the
+            // global double-submit guard in snipeit.js
 
             // Select encrypted custom fields to hide them in the asset list
             $(document).ready(function() {

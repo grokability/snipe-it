@@ -90,8 +90,8 @@ class ConsumableIndexTest extends TestCase
 
         $targetCompany = Company::factory()->create();
         $otherCompany = Company::factory()->create();
-        $targetCategory = Category::factory()->create();
-        $otherCategory = Category::factory()->create();
+        $targetCategory = Category::factory()->create(['category_type' => 'consumable']);
+        $otherCategory = Category::factory()->create(['category_type' => 'consumable']);
         $targetManufacturer = Manufacturer::factory()->create();
         $otherManufacturer = Manufacturer::factory()->create();
         $targetSupplier = Supplier::factory()->create();
@@ -179,7 +179,7 @@ class ConsumableIndexTest extends TestCase
             ->checkedOutToUser($userInCompanyB)
             ->create(['qty' => 3, 'requestable' => true]);
 
-        $this->actingAsForApi(User::factory()->forCompany($companyA)->create())
+        $this->actingAsForApi(User::factory()->viewRequestableAssets()->forCompany($companyA)->create())
             ->getJson(route('api.consumables.requestable'))
             ->assertOk()
             ->assertJsonPath('rows.0.id', $consumableForCompanyA->id)

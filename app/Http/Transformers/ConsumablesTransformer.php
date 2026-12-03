@@ -60,7 +60,9 @@ class ConsumablesTransformer
             'min_amt' => (int) $consumable->min_amt,
             'model_number' => ($consumable->model_number != '') ? e($consumable->model_number) : null,
             'remaining' => $consumable->numRemaining(),
-            'checked_out' => $consumable->numOutstanding(),
+            // Lifetime total, not just outstanding. Something consumed
+            // was still a checkout, so checked_out must be >= consumed.
+            'checked_out' => $consumable->numCheckedOut(),
             'consumed' => $consumable->numConsumed(),
             'percent_remaining' => round($consumable->percentRemaining()),
             // See AccessoriesTransformer for why order_number is no longer
@@ -78,6 +80,7 @@ class ConsumablesTransformer
             'notes' => ($consumable->notes) ? Helper::parseEscapedMarkedownInline($consumable->notes) : null,
             'requestable' => (bool) $consumable->requestable,
             'archived' => (bool) $consumable->archived,
+            'auto_consume_on_checkout' => (bool) $consumable->auto_consume_on_checkout,
             'created_by' => ($consumable->adminuser) ? [
                 'id' => (int) $consumable->adminuser->id,
                 'name' => e($consumable->adminuser->display_name),
@@ -125,7 +128,7 @@ class ConsumablesTransformer
             // Top-level so genericActionsFormatter renders the per-row
             // restore button on the Deleted index. The bulk_selectable
             // mirror below drives the bulk-actions dropdown.
-            'restore' => $isDeleted && Gate::allows('delete', $consumable),
+            'restore' => $isDeleted && Gate::allows('restore', $consumable),
             'request' => (bool) $consumable->requestable && ! $isDeleted && ! $userHasOpenRequest,
             'cancel' => (bool) $consumable->requestable && $userHasOpenRequest,
             'bulk_selectable' => [
@@ -135,7 +138,7 @@ class ConsumablesTransformer
                 'delete' => $canDelete && ! $isDeleted,
                 // Restore is only meaningful on the Deleted index.
                 // Delete-tier action (matches postRestore pattern).
-                'restore' => $isDeleted && Gate::allows('delete', $consumable),
+                'restore' => $isDeleted && Gate::allows('restore', $consumable),
             ],
         ];
         $array += $permissions_array;
@@ -171,7 +174,9 @@ class ConsumablesTransformer
             ] : null,
             'qty' => (int) $consumable->qty,
             'remaining' => $consumable->numRemaining(),
-            'checked_out' => $consumable->numOutstanding(),
+            // Lifetime total, not just outstanding. Something consumed
+            // was still a checkout, so checked_out must be >= consumed.
+            'checked_out' => $consumable->numCheckedOut(),
             'consumed' => $consumable->numConsumed(),
             'requestable' => (bool) $consumable->requestable,
             'assigned_to_self' => $userHasOpenRequest,

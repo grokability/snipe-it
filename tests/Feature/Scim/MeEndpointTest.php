@@ -3,9 +3,7 @@
 namespace Tests\Feature\Scim;
 
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
-
 
 class MeEndpointTest extends TestCase
 {
@@ -16,7 +14,7 @@ class MeEndpointTest extends TestCase
             'first_name' => 'Ada',
             'last_name' => 'Lovelace',
         ]);
-        Passport::actingAs($me);
+        $this->actingAsForApi($me);
 
         $response = $this->getJson('/scim/v2/Me')->assertOk();
         $this->assertSame((string) $me->id, $response->json('id'));
@@ -28,7 +26,7 @@ class MeEndpointTest extends TestCase
     {
 
         $me = User::factory()->superuser()->create();
-        Passport::actingAs($me);
+        $this->actingAsForApi($me);
 
         $meBody = $this->getJson('/scim/v2/Me')->assertOk()->json();
         $userBody = $this->getJson('/scim/v2/Users/'.$me->id)->assertOk()->json();

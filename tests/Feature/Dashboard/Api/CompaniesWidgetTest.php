@@ -4,7 +4,6 @@ namespace Tests\Feature\Dashboard\Api;
 
 use App\Models\Company;
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
@@ -16,7 +15,7 @@ class CompaniesWidgetTest extends TestCase
 {
     public function test_user_without_any_view_permission_is_forbidden()
     {
-        Passport::actingAs(User::factory()->create());
+        $this->actingAsForApi(User::factory()->create());
 
         $this->getJson(route('api.dashboard.companies'))
             ->assertForbidden();
@@ -26,7 +25,7 @@ class CompaniesWidgetTest extends TestCase
     {
         Company::factory()->create();
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $row = $this->getJson(route('api.dashboard.companies'))
             ->assertOk()
@@ -44,7 +43,7 @@ class CompaniesWidgetTest extends TestCase
     {
         Company::factory()->create();
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $row = $this->getJson(route('api.dashboard.companies'))
             ->assertOk()
@@ -65,7 +64,7 @@ class CompaniesWidgetTest extends TestCase
     {
         Company::factory()->create();
 
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $row = $this->getJson(route('api.dashboard.companies'))
             ->assertOk()
@@ -79,23 +78,32 @@ class CompaniesWidgetTest extends TestCase
         // See LocationsWidgetTest for full rationale.
         Company::factory()->count(2)->create();
 
-        Passport::actingAs(User::factory()->viewComponents()->create());
+        $this->actingAsForApi(User::factory()->viewComponents()->create());
 
         $this->getJson(route('api.dashboard.companies', ['sort' => 'accessories_count', 'order' => 'desc']))
             ->assertOk();
     }
 
-    public function test_search_and_filter_params_are_ignored()
+    public function test_search_param_filters_rows_but_other_params_are_ignored()
     {
+        // Issue #19979: `search` was ignored, which broke the dashboard
+        // filter field. Everything else still is ignored (the index
+        // controller handles per-column filters, the dashboard widget
+        // only wires the free-text search field).
         Company::factory()->count(3)->create();
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $unfilteredTotal = $this->getJson(route('api.dashboard.companies'))
             ->assertOk()
             ->json('total');
-        $probeTotal = $this->getJson(route('api.dashboard.companies', [
-            'search' => 'never-matches',
+
+        $searchHonoredTotal = $this->getJson(route('api.dashboard.companies', ['search' => 'never-matches-anything']))
+            ->assertOk()
+            ->json('total');
+        $this->assertSame(0, $searchHonoredTotal, 'search param must filter the widget');
+
+        $extraParamsIgnoredTotal = $this->getJson(route('api.dashboard.companies', [
             'filter' => 'never-matches',
             'name' => 'never-matches',
             'email' => 'never-matches',
@@ -104,7 +112,6 @@ class CompaniesWidgetTest extends TestCase
         ]))
             ->assertOk()
             ->json('total');
-
-        $this->assertSame($unfilteredTotal, $probeTotal);
+        $this->assertSame($unfilteredTotal, $extraParamsIgnoredTotal, 'non-search filter params are not wired on the widget');
     }
 }

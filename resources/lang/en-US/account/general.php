@@ -14,4 +14,8 @@ return [
     'no_tokens' => 'You have not created any personal access tokens.',
     'enable_sounds' => 'Enable sound effects',
     'enable_confetti' => 'Enable confetti effects',
+    'pat_scopes_column' => 'MCP Scopes',
+    'pat_no_scopes' => 'REST API only',
+    'pat_no_scopes_tooltip' => 'No MCP scopes are granted on this token. It works for every REST API endpoint but cannot call MCP tools.',
+    'mcp_url' => 'MCP URL: ',
 ];

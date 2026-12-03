@@ -28,6 +28,9 @@ class DatabaseSslConfigurationTest extends TestCase
         'DB_SSL_CA_PATH',
         'DB_SSL_CIPHER',
         'DB_SSL_VERIFY_SERVER',
+        'DB_DUMP_SKIP_SSL',
+        'DB_DUMP_SSL_FLAG',
+        'DB_DUMP_SINGLE_TRANSACTION',
     ];
 
     private array $originalSslEnv = [];
@@ -210,5 +213,54 @@ class DatabaseSslConfigurationTest extends TestCase
             $config['connections']['mysql']['options'],
             $config['connections']['mariadb']['options']
         );
+    }
+
+    public function test_dump_skip_ssl_true_adds_skip_ssl_to_dump_options(): void
+    {
+        // Regression for #20117. env() returns a boolean for `true`, so the
+        // old `=== 'true'` check never matched and the flag did nothing.
+        $config = $this->loadDatabaseConfig(['DB_DUMP_SKIP_SSL' => 'true']);
+
+        $this->assertTrue($config['connections']['mysql']['dump']['skip_ssl']);
+        $this->assertTrue($config['connections']['mariadb']['dump']['skip_ssl']);
+    }
+
+    public function test_dump_skip_ssl_unset_or_false_leaves_skip_ssl_out(): void
+    {
+        $config = $this->loadDatabaseConfig([]);
+        $this->assertArrayNotHasKey('skip_ssl', $config['connections']['mysql']['dump']);
+
+        $config = $this->loadDatabaseConfig(['DB_DUMP_SKIP_SSL' => 'false']);
+        $this->assertArrayNotHasKey('skip_ssl', $config['connections']['mysql']['dump']);
+    }
+
+    public function test_dump_ssl_flag_overrides_the_server_version_guess(): void
+    {
+        // Regression for #20155. mariadb-dump rejects the ssl-mode=DISABLED that
+        // spatie picks for a MySQL 8.4+ server.
+        $config = $this->loadDatabaseConfig(['DB_DUMP_SKIP_SSL' => 'true', 'DB_DUMP_SSL_FLAG' => 'skip-ssl']);
+        $this->assertSame('skip-ssl', $config['connections']['mysql']['dump']['ssl_flag']);
+
+        $config = $this->loadDatabaseConfig(['DB_DUMP_SKIP_SSL' => 'true']);
+        $this->assertArrayNotHasKey('ssl_flag', $config['connections']['mysql']['dump']);
+    }
+
+    public function test_dump_single_transaction_true_adds_it_to_dump_options(): void
+    {
+        $config = $this->loadDatabaseConfig(['DB_DUMP_SINGLE_TRANSACTION' => 'true']);
+
+        $this->assertTrue($config['connections']['mysql']['dump']['use_single_transaction']);
+        $this->assertTrue($config['connections']['mariadb']['dump']['use_single_transaction']);
+    }
+
+    public function test_dump_single_transaction_unset_or_false_leaves_it_out(): void
+    {
+        // A `false` value would reach spatie's callMethodOnDumper, which calls
+        // useSingleTransaction() with no args and enables it (see #19120).
+        $config = $this->loadDatabaseConfig([]);
+        $this->assertArrayNotHasKey('use_single_transaction', $config['connections']['mysql']['dump']);
+
+        $config = $this->loadDatabaseConfig(['DB_DUMP_SINGLE_TRANSACTION' => 'false']);
+        $this->assertArrayNotHasKey('use_single_transaction', $config['connections']['mysql']['dump']);
     }
 }

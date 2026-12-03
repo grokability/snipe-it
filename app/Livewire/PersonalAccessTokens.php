@@ -2,7 +2,6 @@
 
 namespace App\Livewire;
 
-use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
 class PersonalAccessTokens extends Component
@@ -11,7 +10,10 @@ class PersonalAccessTokens extends Component
 
     public $newTokenString;
 
-    protected $listeners = ['openModal' => 'autoFocusModalEvent'];
+    protected $listeners = [
+        'openModal' => 'autoFocusModalEvent',
+        'resetCreateTokenForm' => 'resetCreateTokenForm',
+    ];
 
     /**
      * Route-level middleware on /account/api requires the self.api gate,
@@ -32,6 +34,18 @@ class PersonalAccessTokens extends Component
         $this->dispatch('autoFocusModal');
     }
 
+    /**
+     * Clear the form and validation state so reopening the create modal does not
+     * pre-fill the just-used name into the input and does not show the previous
+     * validation errors.
+     */
+    public function resetCreateTokenForm(): void
+    {
+        $this->reset('name');
+        $this->resetValidation();
+        $this->skipRender();
+    }
+
     public function render()
     {
         return view('livewire.personal-access-tokens', [
@@ -50,9 +64,15 @@ class PersonalAccessTokens extends Component
     {
         $this->validate();
 
-        $newToken = auth()->user()->createToken($this->name);
+        // PATs on /account/api are REST-only. MCP access flows
+        // through admin-registered OAuth clients.
+        $newToken = auth()->user()->createToken($this->name, []);
 
         $this->newTokenString = $newToken->accessToken;
+
+        // Clear the form so reopening the create modal does not
+        // pre-fill the just-used name into the input.
+        $this->reset('name');
 
         $this->dispatch('tokenCreated', token: $newToken->accessToken);
     }

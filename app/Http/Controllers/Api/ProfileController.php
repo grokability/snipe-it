@@ -18,7 +18,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Laravel\Passport\RefreshTokenRepository;
+use Laravel\Passport\AccessToken;
+use Laravel\Passport\Passport;
 use Laravel\Passport\TokenRepository;
 
 class ProfileController extends Controller
@@ -101,7 +102,13 @@ class ProfileController extends Controller
                 ];
 
                 foreach ($showable_fields as $showable_field_name) {
-                    $show_field['custom_fields.'.$showable_field_name] = $checkoutRequest->itemRequested()->{$showable_field_name};
+                    // Escape at the source. The /account/requested table
+                    // declares these columns without a bs-table formatter,
+                    // so cell values render as HTML. Sibling surfaces that
+                    // show custom fields go through CustomFieldValuesTransformer,
+                    // which already e()s each value. This payload bypasses that path.
+                    $raw = $checkoutRequest->itemRequested()->{$showable_field_name};
+                    $show_field['custom_fields.'.$showable_field_name] = is_string($raw) ? e($raw) : $raw;
                 }
 
                 // Merge the plain asset data and the custom fields data
@@ -118,12 +125,19 @@ class ProfileController extends Controller
      * Powers the /account/view-assets#assets table and offers the same
      * server-side search, sort, and column selection as the admin asset
      * table, scoped to the caller via the assigned_to + assigned_type
-     * pair.
+     * pair. With Manager View enabled, user_id selects one of the users
+     * offered by the "View Items Assigned to User" selector.
      *
      * @author [A. Gianotto] [<snipe@snipe.net>]
      */
-    public function assets(Request $request, ProfileTransformer $transformer): array
+    public function assets(Request $request, ProfileTransformer $transformer): array|JsonResponse
     {
+        $assigned_user_id = $this->getAssignedUserId($request);
+
+        if (! $assigned_user_id) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/users/message.user_not_found')));
+        }
+
         $allowed_columns = [
             'id',
             'name',
@@ -141,7 +155,7 @@ class ProfileController extends Controller
             'asset_eol_date',
         ];
 
-        $assets = Asset::where('assets.assigned_to', auth()->id())
+        $assets = Asset::where('assets.assigned_to', $assigned_user_id)
             ->where('assets.assigned_type', User::class)
             ->AssetsForShow()
             ->with(
@@ -164,9 +178,28 @@ class ProfileController extends Controller
         $sort = in_array($request->input('sort'), $allowed_columns, true) ? $request->input('sort') : 'asset_tag';
 
         $total = $assets->count();
-        $assets = $assets->orderBy('assets.' . $sort, $order)->skip($offset)->take($limit)->get();
+        $assets = $assets->orderBy('assets.'.$sort, $order)->skip($offset)->take($limit)->get();
 
         return $transformer->transformAssets($assets, $total);
+    }
+
+    /**
+     * Get the user whose assets the Manager View table should list.
+     * Returns null when the caller may not view the requested user.
+     */
+    private function getAssignedUserId(Request $request): ?int
+    {
+        if ((! $request->filled('user_id')) || ($request->input('user_id') == auth()->id())) {
+            return auth()->id();
+        }
+
+        $assigned_user = User::find($request->input('user_id'));
+
+        if (($assigned_user) && (Setting::getSettings()->manager_view_enabled) && ((auth()->user()->isSuperUser() && $assigned_user->activated) || auth()->user()->isManagerOf($assigned_user))) {
+            return $assigned_user->id;
+        }
+
+        return null;
     }
 
     /**
@@ -226,7 +259,7 @@ class ProfileController extends Controller
         }
 
         $token = $this->tokenRepository->findForUser(
-            $tokenId, auth()->user()->getAuthIdentifier()
+            $tokenId, auth()->user()
         );
 
         if (is_null($token)) {
@@ -255,19 +288,24 @@ class ProfileController extends Controller
      * client credentials rather than bearer auth, so this
      * "log me out of this session" affordance is a Snipe-IT addition.
      */
-    public function logout(RefreshTokenRepository $refreshTokens): Response
+    public function logout(): Response
     {
         $token = auth()->user()?->token();
 
         // auth:api on the route guarantees a bearer-authenticated user,
-        // but session-cookie / personal-access flows leave token() null.
-        // Return 401 for those instead of a 500 on a null property read.
-        if ($token === null) {
+        // but session-cookie / personal-access flows leave token() null,
+        // and the HasApiTokens trait signature returns the ScopeAuthorizable
+        // interface. Only AccessToken carries the underlying DB row we need
+        // to revoke, so other implementers like TransientToken skip the path.
+        if (! $token instanceof AccessToken) {
             return new Response('', Response::HTTP_UNAUTHORIZED);
         }
 
-        $this->tokenRepository->revokeAccessToken($token->id);
-        $refreshTokens->revokeRefreshTokensByAccessTokenId($token->id);
+        $token->revoke();
+
+        Passport::refreshToken()->newQuery()
+            ->where('access_token_id', $token->id)
+            ->update(['revoked' => true]);
 
         return new Response('', Response::HTTP_NO_CONTENT);
     }
@@ -290,7 +328,7 @@ class ProfileController extends Controller
             abort(403, trans('auth/message.two_factor.enter_two_factor_code'));
         }
 
-        $tokens = $this->tokenRepository->forUser(auth()->user()->getAuthIdentifier());
+        $tokens = $this->tokenRepository->forUser(auth()->user());
         $token_values = $tokens->load('client')->filter(function ($token) {
             return $token->client->personal_access_client && ! $token->revoked;
         })->values();

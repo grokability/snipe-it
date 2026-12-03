@@ -96,7 +96,10 @@ class BulkUsersController extends Controller
                     return redirect()->back()->with('error', trans('general.not_enough_users_selected', ['count' => 2]));
                 }
 
-                // bulk password reset, just do the thing
+                // bulk password reset, just do the thing. The class-level
+                // `view` gate above is deliberate for this branch: sending
+                // a reset link does not mutate the user record, the target
+                // must click their own link to actually reset.
             } elseif ($request->input('bulk_actions') == 'bulkpasswordreset') {
                 foreach ($users as $user) {
                     if (($user->activated == '1') && ($user->email != '') && ($user->ldap_import != '1')) {
@@ -162,6 +165,18 @@ class BulkUsersController extends Controller
         if ((! $request->filled('ids')) || $request->input('ids') <= 0) {
             return redirect()->back()->with('error', trans('general.no_users_selected'));
         }
+
+        // Fail-fast FMCS scope check on the three cross-tenant FKs the
+        // bulk form accepts.
+        $bulkFmcsValidator = \Validator::make($request->all(), [
+            'manager_id' => 'nullable|integer|exists:users,id|fmcs_manager',
+            'department_id' => 'nullable|integer|exists:departments,id|fmcs_department',
+            'location_id' => 'nullable|integer|exists:locations,id|fmcs_location',
+        ]);
+        if ($bulkFmcsValidator->fails()) {
+            return redirect()->back()->withInput()->withErrors($bulkFmcsValidator);
+        }
+
         $user_raw_array = $request->input('ids');
 
         // Remove the user from any updates.
@@ -305,8 +320,8 @@ class BulkUsersController extends Controller
                 ->with('error', trans('admin/users/general.cannot_make_floater'));
         }
 
-        // Save per-user so UserObserver::updating() fires and all field changes are written
-        // to the Activity Report. A mass update() bypasses model observers entirely.
+        // Save per-user so Loggable writes field changes to the Activity Report.
+        // A mass update() bypasses model lifecycle events entirely.
         foreach ($users as $user) {
             $canEditAuth = auth()->user()->can('canEditAuthFields', $user) && auth()->user()->can('editableOnDemo');
             $userUpdate = $this->update_array;
@@ -491,7 +506,7 @@ class BulkUsersController extends Controller
         $scopedAcceptanceIds = CheckoutAcceptance::pending()
             ->whereIn('assigned_to_id', $user_raw_array)
             ->get(['id', 'checkoutable_type', 'checkoutable_id'])
-            ->filter(fn($acceptance) => match ($acceptance->checkoutable_type) {
+            ->filter(fn ($acceptance) => match ($acceptance->checkoutable_type) {
                 Asset::class => $assets->pluck('id')->contains($acceptance->checkoutable_id),
                 Accessory::class => $scopedAccessoryUserRows->pluck('accessory_id')->contains($acceptance->checkoutable_id),
                 LicenseSeat::class => $scopedLicenseSeats->pluck('id')->contains($acceptance->checkoutable_id),
@@ -655,13 +670,13 @@ class BulkUsersController extends Controller
                 DB::table('company_user')
                     ->where('user_id', $user_to_merge->id)
                     ->pluck('company_id')
-                    ->map(fn($id) => (int) $id)
+                    ->map(fn ($id) => (int) $id)
                     ->all()
             );
             if (! empty($mergedCompanyIds)) {
                 $now = now();
                 DB::table('company_user')->insertOrIgnore(
-                    array_map(fn($companyId) => [
+                    array_map(fn ($companyId) => [
                         'company_id' => $companyId,
                         'user_id' => $merge_into_user->id,
                         'created_at' => $now,

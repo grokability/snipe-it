@@ -10,7 +10,6 @@ use App\Models\Company;
 use App\Models\License;
 use App\Models\Location;
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
@@ -51,7 +50,7 @@ class DashboardWidgetPayloadShapeTest extends TestCase
             'note' => 'SENTINEL_LICENSE_ROW',
         ]);
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $response = $this->getJson(route('api.dashboard.activity'))->assertOk();
         $body = $response->getContent();
@@ -74,7 +73,7 @@ class DashboardWidgetPayloadShapeTest extends TestCase
         Location::factory()->create();
         Company::factory()->create();
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $categoryRow = $this->getJson(route('api.dashboard.categories'))->assertOk()->json('rows.0');
         $locationRow = $this->getJson(route('api.dashboard.locations'))->assertOk()->json('rows.0');
@@ -95,7 +94,7 @@ class DashboardWidgetPayloadShapeTest extends TestCase
         Category::factory()->create(['name' => 'Accessory Cat', 'category_type' => 'accessory']);
         Category::factory()->create(['name' => 'License Cat', 'category_type' => 'license']);
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $rows = $this->getJson(route('api.dashboard.categories'))->assertOk()->json('rows');
         $names = collect($rows)->pluck('name')->all();
@@ -120,7 +119,7 @@ class DashboardWidgetPayloadShapeTest extends TestCase
             'action_type' => 'checkout',
         ]);
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $rows = $this->getJson(route('api.dashboard.activity'))->assertOk()->json('rows');
         $accessoryRows = collect($rows)->filter(fn ($r) => ($r['item']['type'] ?? null) === 'accessory')->values()->all();
@@ -136,7 +135,7 @@ class DashboardWidgetPayloadShapeTest extends TestCase
         Location::factory()->create();
         Company::factory()->create();
 
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $categoryRow = $this->getJson(route('api.dashboard.categories'))->assertOk()->json('rows.0');
         $locationRow = $this->getJson(route('api.dashboard.locations'))->assertOk()->json('rows.0');
@@ -145,5 +144,54 @@ class DashboardWidgetPayloadShapeTest extends TestCase
         $this->assertTrue($categoryRow['available_actions']['view']);
         $this->assertTrue($locationRow['available_actions']['view']);
         $this->assertTrue($companyRow['available_actions']['view']);
+    }
+
+    public function test_dashboard_categories_endpoint_filters_rows_by_search_param()
+    {
+        // Issue #19979: the bs-table filter field on the dashboard widget sends `search` to the server. Pre-fix the controller ignored it and returned every row, which the UI rendered as a stale/no-match state.
+        Category::factory()->create(['name' => 'MATCH_ME_FILTER', 'category_type' => 'asset']);
+        Category::factory()->create(['name' => 'OTHER_CATEGORY', 'category_type' => 'asset']);
+
+        $this->actingAsForApi(User::factory()->superuser()->create());
+
+        $rows = $this->getJson(route('api.dashboard.categories', ['search' => 'MATCH_ME_FILTER']))
+            ->assertOk()
+            ->json('rows');
+
+        $names = collect($rows)->pluck('name')->all();
+        $this->assertContains('MATCH_ME_FILTER', $names);
+        $this->assertNotContains('OTHER_CATEGORY', $names);
+    }
+
+    public function test_dashboard_companies_endpoint_filters_rows_by_search_param()
+    {
+        Company::factory()->create(['name' => 'MATCH_ME_FILTER']);
+        Company::factory()->create(['name' => 'OTHER_COMPANY']);
+
+        $this->actingAsForApi(User::factory()->superuser()->create());
+
+        $rows = $this->getJson(route('api.dashboard.companies', ['search' => 'MATCH_ME_FILTER']))
+            ->assertOk()
+            ->json('rows');
+
+        $names = collect($rows)->pluck('name')->all();
+        $this->assertContains('MATCH_ME_FILTER', $names);
+        $this->assertNotContains('OTHER_COMPANY', $names);
+    }
+
+    public function test_dashboard_locations_endpoint_filters_rows_by_search_param()
+    {
+        Location::factory()->create(['name' => 'MATCH_ME_FILTER']);
+        Location::factory()->create(['name' => 'OTHER_LOCATION']);
+
+        $this->actingAsForApi(User::factory()->superuser()->create());
+
+        $rows = $this->getJson(route('api.dashboard.locations', ['search' => 'MATCH_ME_FILTER']))
+            ->assertOk()
+            ->json('rows');
+
+        $names = collect($rows)->pluck('name')->all();
+        $this->assertContains('MATCH_ME_FILTER', $names);
+        $this->assertNotContains('OTHER_LOCATION', $names);
     }
 }

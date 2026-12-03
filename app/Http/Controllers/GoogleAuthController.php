@@ -19,7 +19,6 @@ class GoogleAuthController extends Controller
      */
     public function __construct()
     {
-        parent::__construct();
         $setting = Setting::getSettings();
         config(['services.google.redirect' => config('app.url').'/google/callback']);
         config(['services.google.client_id' => $setting->google_client_id]);
