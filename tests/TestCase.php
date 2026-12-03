@@ -63,9 +63,12 @@ abstract class TestCase extends BaseTestCase
      * would race Worker B's in-flight writes. Parallel mode uses
      * Storage::fake() in setUp instead.
      *
-     * @var array<int, string>
+     * Null until setUp captures the baseline, so a failed setup cannot
+     * make tearDown treat existing uploads as files created by the test.
+     *
+     * @var array<int, string>|null
      */
-    private array $uploadTreeSnapshot = [];
+    private ?array $uploadTreeSnapshot = null;
 
     /**
      * Snapshots belong to this PHP process, so every parallel worker builds
@@ -129,7 +132,7 @@ abstract class TestCase extends BaseTestCase
         }
         $this->uploadedTempPaths = [];
 
-        if (! $this->isRunningInParallel()) {
+        if (! $this->isRunningInParallel() && $this->uploadTreeSnapshot !== null) {
             $after = $this->currentUploadTreeListing();
             foreach (array_diff($after, $this->uploadTreeSnapshot) as $path) {
                 @unlink($path);
