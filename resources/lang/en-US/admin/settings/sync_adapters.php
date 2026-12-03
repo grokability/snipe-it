@@ -664,4 +664,9 @@ return [
     'netbox_extra_platform' => 'NetBox Platform',
     'netbox_extra_rack' => 'NetBox Rack',
     'netbox_extra_site' => 'NetBox Site',
+    'pdq_connect_api_token_help' => 'Create under your PDQ Connect org settings, then paste the generated API key here. Needs read access on devices (and groups:read if you plan to use per-group company mappings). The adapter pulls at 100 devices per page and honors PDQ Connect\'s 429 Retry-After header automatically, so a large fleet can sync in one pass without manual throttling.',
+    'pdq_connect_vendor_group_group' => 'Group',
+    'pdq_connect_extra_online' => 'PDQ Connect Online',
+    'pdq_connect_extra_public_ip' => 'PDQ Connect Public IP',
+    'pdq_connect_extra_last_boot' => 'PDQ Connect Last Boot',
 ];
