@@ -889,6 +889,7 @@ Thanks goes to all of these wonderful people ([emoji key](https://github.com/ken
     </tr>
     <tr>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/x8bitranjit"><img src="https://avatars.githubusercontent.com/u/222417106?v=4&size=110" width="110px" height="110px" alt="Ranjit Banerjee"/><br /><sub><b>Ranjit Banerjee</b></sub></a><br /><a href="#security-x8bitranjit" title="Security">🛡️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/johnny-y-wang"><img src="https://avatars.githubusercontent.com/u/4994102?v=4&size=110" width="110px" height="110px" alt="Johnny Wang"/><br /><sub><b>Johnny Wang</b></sub></a><br /><a href="#security-johnny-y-wang" title="Security">🛡️</a></td>
     </tr>
   </tbody>
 </table>

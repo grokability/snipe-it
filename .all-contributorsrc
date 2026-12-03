@@ -6209,6 +6209,15 @@
       "contributions": [
         "security"
       ]
+    },
+    {
+      "login": "johnny-y-wang",
+      "name": "Johnny Wang",
+      "avatar_url": "https://avatars.githubusercontent.com/u/4994102?v=4",
+      "profile": "https://github.com/johnny-y-wang",
+      "contributions": [
+        "security"
+      ]
     }
   ]
 }
