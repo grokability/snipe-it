@@ -64,6 +64,28 @@ class PdqConnectAdapterTest extends TestCase
         });
     }
 
+    public function test_requests_pin_the_x_pdq_api_version_header()
+    {
+        // PDQ Connect returns HTTP 400 when the x-pdq-api-version
+        // header is missing or carries a stale value. Pins the
+        // header on every outgoing request so a future refactor of
+        // the request() helper does not silently drop it.
+        $adapter = $this->configuredAdapter();
+
+        Http::fake([
+            '*/devices*' => Http::response($this->pageEnvelope([
+                $this->device(id: 'dvc_1', name: 'TESTHOST-01'),
+            ])),
+        ]);
+
+        iterator_to_array($adapter->pull());
+
+        Http::assertSent(fn ($request) => $request->hasHeader(
+            'x-pdq-api-version',
+            \App\SyncAdapters\PdqConnect\PdqConnectClient::API_VERSION,
+        ));
+    }
+
     public function test_null_next_link_terminates_pagination()
     {
         $adapter = $this->configuredAdapter();
