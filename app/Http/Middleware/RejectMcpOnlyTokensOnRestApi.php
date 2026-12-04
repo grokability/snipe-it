@@ -116,7 +116,7 @@ class RejectMcpOnlyTokensOnRestApi
         // REST access just because `personal_access` happens to
         // appear alongside the real grant. The exact-list check is
         // what distinguishes a dedicated PAC from a grant-mix client.
-        $grantTypes = (array) $client->grant_types;
+        $grantTypes = (array) $client->getAttribute('grant_types');
 
         return count($grantTypes) === 1 && reset($grantTypes) === 'personal_access';
     }
