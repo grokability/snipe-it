@@ -1,11 +1,11 @@
 <?php
 
 return [
-    'app_version' => 'v8.8.5',
-    'full_app_version' => 'v8.8.5 - build 27186-gfc7a39a529',
-    'build_version' => '27186',
+    'app_version' => 'v8.8.6',
+    'full_app_version' => 'v8.8.6 - build 27220-gf0a82bcf44',
+    'build_version' => '27220',
     'prerelease_version' => '',
-    'hash_version' => 'gfc7a39a529',
-    'full_hash' => 'v8.8.5-450-gfc7a39a529',
+    'hash_version' => 'gf0a82bcf44',
+    'full_hash' => 'v8.8.6-31-gf0a82bcf44',
     'branch' => 'master',
 ];
