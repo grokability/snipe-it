@@ -59,7 +59,7 @@ return new class extends Migration
             return;
         }
 
-        if ($driver !== 'mysql') {
+        if (! in_array($driver, ['mysql', 'mariadb'], true)) {
             return;
         }
 
@@ -259,7 +259,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (DB::getDriverName() !== 'mysql') {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
             return;
         }
 
