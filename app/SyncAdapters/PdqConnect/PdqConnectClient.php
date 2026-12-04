@@ -37,6 +37,16 @@ class PdqConnectClient
 
     public const DEFAULT_BASE_URL = 'https://app.pdq.com/api';
 
+    /**
+     * PDQ Connect pins API behavior per request via the
+     * x-pdq-api-version header. Requests without one (or with an
+     * expired value) are rejected with HTTP 400 and a message
+     * naming the accepted set.
+     *
+     * PDQ API docs: https://app.pdq.com/api-docs
+     */
+    public const API_VERSION = '2026-10-20';
+
     public function __construct(
         private readonly string $baseUrl,
         private readonly string $apiToken,
@@ -184,7 +194,8 @@ class PdqConnectClient
             ->withOptions(['allow_redirects' => false])
             ->acceptJson()
             ->timeout(30)
-            ->withToken($this->apiToken);
+            ->withToken($this->apiToken)
+            ->withHeader('x-pdq-api-version', self::API_VERSION);
 
         return $this->withTransientRetry($request);
     }
