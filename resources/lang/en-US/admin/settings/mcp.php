@@ -12,10 +12,19 @@ return [
     'settings_intro' => 'OAuth clients that self-register via Dynamic Client Registration (DCR) will be visible in the pending queue if their redirect URL is not a loopback address (<code>localhost</code>, <code>127.0.0.1</code>) or a trusted URI scheme. Pending clients cannot complete an OAuth flow until you approve them. Admin-created clients and auto-approved registrations go straight to the Approved tab.',
 
     'trusted_schemes_label' => 'Trusted Custom URI Schemes',
-    'trusted_schemes_help' => 'One scheme per line (for example: <code>com.example.myapp</code>). Mobile apps that register with a scheme on this list skip the pending queue. The first-party Snipe-IT mobile app is always trusted. Lines starting with # are treated as comments.',
+    'trusted_schemes_help' => 'Use this only if you have a mobile or desktop app that does OAuth with a custom URI scheme and intentionally requests tokens with no scopes. One scheme per line (for example: <code>com.example.myapp</code>). Lines starting with # are treated as comments.',
     'trusted_domains_label' => 'Trusted Redirect Domain Prefixes',
-    'trusted_domains_help' => 'One http(s) prefix per line (for example: <code>https://client.example.com</code>). Any redirect URI starting with one of these prefixes skips the pending queue. Loopback (localhost, 127.0.0.1, [::1]) is always trusted. Lines starting with # are treated as comments.',
+    'trusted_domains_help' => 'Use this only if you run a first-party OAuth client (for example, an internal company web app) that does OAuth with an http(s) callback and intentionally requests tokens with no scopes. One http(s) prefix per line (for example: <code>https://client.example.com</code>). If you just want to skip the pending-approval queue for Claude or ChatGPT, use <strong>Auto-approved MCP Provider Hosts</strong> below. Lines starting with # are treated as comments.',
+    'auto_approve_hosts_label' => 'Auto-approved MCP Provider Hosts',
+    'auto_approve_hosts_help' => 'Use this for third-party MCP providers (like Claude or ChatGPT) that should skip the pending-approval queue. One http(s) prefix per line (for example: <code>https://claude.ai</code>). Tokens issued to clients from these hosts still require the normal <code>mcp:*</code> scopes to do anything. Lines starting with # are treated as comments.',
     'trusted_lists_saved' => 'Trusted lists saved.',
+    'trusted_list_not_string' => 'This list must be submitted as text.',
+    'trusted_list_entry_invalid' => 'Line :line (":value") is not valid: :reason',
+    'trusted_list_scheme_invalid' => 'URI scheme must be ASCII letters, digits, "+", "-", or "." starting with a letter (e.g. com.example.myapp). Leave off "://" and any path.',
+    'trusted_list_url_unparseable' => 'Entry is not a parseable URL.',
+    'trusted_list_url_scheme_required' => 'Entry must use http:// or https:// (other schemes belong in Trusted Custom URI Schemes).',
+    'trusted_list_url_host_required' => 'Entry must include a host (e.g. https://client.example.com).',
+    'trusted_list_url_no_query_or_fragment' => 'Entry must not include a query string or fragment.',
 
     // Pending queue.
     'pending_header' => 'Pending OAuth Clients',

@@ -729,7 +729,7 @@ class SettingsController extends Controller
 
             $redirect = redirect()->route('settings.labels.index')
                 ->with('success', trans('admin/settings/message.update.success'));
-           
+
             if ($request->orphanedTemplate) {
                 $redirect->with('warning-unescaped', trans(
                     'admin/settings/general.label_template_orphaned'
@@ -1464,6 +1464,7 @@ class SettingsController extends Controller
             ->get();
         $mcpTrustedCustomSchemes = old('mcp_trusted_custom_schemes', $setting?->mcp_trusted_custom_schemes);
         $mcpTrustedRedirectDomains = old('mcp_trusted_redirect_domains', $setting?->mcp_trusted_redirect_domains);
+        $mcpAutoApproveHosts = old('mcp_auto_approve_hosts', $setting?->mcp_auto_approve_hosts);
 
         return view('settings.api', [
             'personalAccessTokenCount' => $personalAccessTokenCount,
@@ -1475,6 +1476,7 @@ class SettingsController extends Controller
             'pendingMcpClients' => $pendingMcpClients,
             'mcpTrustedCustomSchemes' => $mcpTrustedCustomSchemes,
             'mcpTrustedRedirectDomains' => $mcpTrustedRedirectDomains,
+            'mcpAutoApproveHosts' => $mcpAutoApproveHosts,
         ]);
     }
 
@@ -1496,6 +1498,16 @@ class SettingsController extends Controller
                 ->with('error', trans('general.feature_disabled'));
         }
 
+        // Validate the MCP trusted-list textareas per-line before we
+        // commit anything. Each list has its own shape rule: schemes
+        // are bare URI scheme strings, redirect domains and auto-
+        // approve hosts are http(s) URL prefixes with hosts.
+        $request->validate([
+            'mcp_trusted_custom_schemes' => ['nullable', 'string', \App\Rules\McpTrustedList::schemes()],
+            'mcp_trusted_redirect_domains' => ['nullable', 'string', \App\Rules\McpTrustedList::redirectDomains()],
+            'mcp_auto_approve_hosts' => ['nullable', 'string', \App\Rules\McpTrustedList::autoApproveHosts()],
+        ]);
+
         $setting->block_api_user_agents = $request->boolean('block_api_user_agents');
         $blockedUserAgents = trim((string) $request->input('blocked_api_user_agents', ''));
         $setting->blocked_api_user_agents = $blockedUserAgents === '' ? null : $blockedUserAgents;
@@ -1507,6 +1519,8 @@ class SettingsController extends Controller
         $setting->mcp_trusted_custom_schemes = $trustedSchemes === '' ? null : $trustedSchemes;
         $trustedDomains = trim((string) $request->input('mcp_trusted_redirect_domains', ''));
         $setting->mcp_trusted_redirect_domains = $trustedDomains === '' ? null : $trustedDomains;
+        $autoApproveHosts = trim((string) $request->input('mcp_auto_approve_hosts', ''));
+        $setting->mcp_auto_approve_hosts = $autoApproveHosts === '' ? null : $autoApproveHosts;
 
         if ($setting->save()) {
             return redirect()

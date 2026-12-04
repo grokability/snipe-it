@@ -340,6 +340,63 @@ class OidcApiAuthTest extends TestCase
             ->assertJson(['username' => $pinnedUser->username]);
     }
 
+    public function test_recycled_idp_username_cannot_take_over_pinned_user()
+    {
+        /*
+         * A local user is already bound to subject A. A new IdP identity
+         * registers with the same username (because the original IdP
+         * account was deleted and the IdP allowed username re-use) and
+         * presents a validly-signed token with a different subject. The
+         * resolver must refuse: the username fallback is only for users
+         * whose binding has not yet been populated, and silently
+         * overwriting the pinned subject would let the new identity
+         * authenticate as the existing (potentially privileged) account.
+         */
+        $pinnedUser = User::factory()->create([
+            'username' => 'superadmin_b',
+            'activated' => 1,
+            'oidc_issuer' => $this->issuer,
+            'oidc_subject' => 'original-subject-id',
+        ]);
+
+        $recycledToken = $this->token([
+            'sub' => 'different-subject-id',
+            'preferred_username' => 'superadmin_b',
+        ]);
+
+        $this->withHeaders($this->bearer($recycledToken))
+            ->getJson('/_test/oidc-whoami')
+            ->assertUnauthorized();
+
+        $pinnedUser->refresh();
+        $this->assertSame('original-subject-id', $pinnedUser->oidc_subject);
+        $this->assertSame($this->issuer, $pinnedUser->oidc_issuer);
+    }
+
+    public function test_pin_helper_refuses_to_overwrite_existing_subject()
+    {
+        /*
+         * Defense in depth. pinIssuerAndSubject is called from the
+         * fallback path, which now refuses rebinds up front. A future
+         * caller that skips the upstream guard must not silently
+         * overwrite an existing non-matching subject.
+         */
+        $pinnedUser = User::factory()->create([
+            'username' => 'superadmin_b',
+            'activated' => 1,
+            'oidc_issuer' => $this->issuer,
+            'oidc_subject' => 'original-subject-id',
+        ]);
+
+        $resolver = new \App\Services\Oidc\OidcUserResolver;
+        $reflection = new \ReflectionMethod($resolver, 'pinIssuerAndSubject');
+        $reflection->setAccessible(true);
+        $reflection->invoke($resolver, $pinnedUser, $this->issuer, 'different-subject-id');
+
+        $pinnedUser->refresh();
+        $this->assertSame('original-subject-id', $pinnedUser->oidc_subject);
+    }
+
     public function test_successful_username_fallback_pins_the_user_for_future_requests()
     {
         /*

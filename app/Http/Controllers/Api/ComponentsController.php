@@ -600,17 +600,15 @@ class ComponentsController extends Controller
      */
     public function getAssets(Component $component, Request $request): array
     {
-        // Backs the default "Assigned" tab on the component show
-        // page. Anyone who can view this specific component reaches
-        // that page, so gating on view Asset alone (which
-        // components-only viewers don't have) 403s the tab that
-        // opens by default and breaks the show page for scoped
-        // viewers. Accept either view on this component OR view on
-        // Asset. Asset viewers who hit this endpoint directly still
-        // work as they did before this widen. The BelongsToMany
-        // below still applies Asset's CompanyableScope so
-        // FMCS-scoped viewers see only assets in their own company.
-        abort_unless(Gate::allows('view', $component) || Gate::allows('view', Asset::class), 403);
+        // Backs the default "Assigned" tab on the component show page,
+        // so the gate must match the one show() uses. Admitting an
+        // `assets.view`-only caller who cannot view components would
+        // let them list assignment data for a component they cannot
+        // open in the UI or fetch via GET /api/v1/components/{id}
+        // (BFLA). The BelongsToMany below still applies Asset's
+        // CompanyableScope so FMCS-scoped viewers see only assets in
+        // their own company.
+        $this->authorize('view', Component::class);
 
         $offset = request('offset', 0);
         $limit = $request->input('limit', 50);

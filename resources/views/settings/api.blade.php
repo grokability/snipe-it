@@ -90,6 +90,23 @@
                                         {{ trans('admin/settings/general.legends.oauth_trusted_lists') }}
                                     </x-form.legend>
 
+
+                                    <x-form.row
+                                        :label="trans('admin/settings/mcp.auto_approve_hosts_label')"
+                                        name="mcp_auto_approve_hosts"
+                                        input_div_class="col-md-5"
+                                        help_html="{!! trans('admin/settings/mcp.auto_approve_hosts_help') !!}"
+                                    >
+                                        <x-slot:input>
+                                            <textarea
+                                                class="form-control"
+                                                id="mcp_auto_approve_hosts"
+                                                name="mcp_auto_approve_hosts"
+                                                rows="4"
+                                            >{{ $mcpAutoApproveHosts }}</textarea>
+                                        </x-slot:input>
+                                    </x-form.row>
+                                    
                                     <x-form.row
                                         :label="trans('admin/settings/mcp.trusted_schemes_label')"
                                         name="mcp_trusted_custom_schemes"
@@ -121,6 +138,7 @@
                                             >{{ $mcpTrustedRedirectDomains }}</textarea>
                                         </x-slot:input>
                                     </x-form.row>
+
                                 </fieldset>
 
                                 <div class="form-group">
