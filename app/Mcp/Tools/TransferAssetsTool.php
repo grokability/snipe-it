@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Enums\ActionType;
 use App\Enums\McpScope;
 use App\Events\CheckoutableCheckedIn;
 use App\Events\CheckoutableCheckedOut;
@@ -47,7 +48,8 @@ class TransferAssetsTool extends Tool
 
     public function handle(Request $request): ResponseFactory
     {
-        if ($denied = $this->scopeDenied(McpScope::Checkout)) {
+        $denied = $this->scopeDenied(McpScope::Checkout);
+        if ($denied) {
             return $denied;
         }
 
@@ -100,7 +102,7 @@ class TransferAssetsTool extends Tool
         // class-level permission the web UserItemTransferController
         // uses. A caller who can transfer assets but can't see
         // accessories or licenses gets a usable asset preview
-        // without the other sections leaking metadata. 
+        // without the other sections leaking metadata.
         $assets = Gate::allows('checkin', Asset::class) && Gate::allows('checkout', Asset::class)
             ? Asset::where('assigned_type', User::class)
                 ->where('assigned_to', $from->id)
@@ -286,11 +288,11 @@ class TransferAssetsTool extends Tool
 
                         continue;
                     }
-                    // Fire the same check-in and check-out events the web
-                    // transfer fires so the move shows up in the activity
-                    // log the same way a direct accessory check-in does.
+                    // Log each half of the transfer before notifying its listeners.
+                    $accessory->logCheckin($from, $note);
                     event(new CheckoutableCheckedIn($accessory, $from, $actor, $note));
-                    event(new CheckoutableCheckedOut($accessory, $to, $actor, $note, [], 1, false));
+                    $accessory->logCheckout($note, $to);
+                    event(new CheckoutableCheckedOut($accessory, $to, $actor, $note, 1, false));
                 }
 
                 foreach ($licenseSeats as $previewed) {
@@ -325,6 +327,9 @@ class TransferAssetsTool extends Tool
                         ->each(fn ($acceptance) => $acceptance->delete());
 
                     $seat->assigned_to = null;
+                    $seat->setLogActionType(ActionType::CheckinFrom);
+                    $seat->setLogTarget($from);
+                    $seat->setLogNote($note);
                     if (! $seat->save()) {
                         $failures[] = "license seat {$seat->id}: check-in failed";
 
@@ -333,12 +338,16 @@ class TransferAssetsTool extends Tool
                     event(new CheckoutableCheckedIn($seat, $from, $actor, $note));
 
                     $seat->assigned_to = $to->id;
+                    $seat->setLogActionType(ActionType::Checkout);
+                    $seat->setLogTarget($to);
+                    $seat->setLogNote($note);
+                    $seat->setLogQuantity(1);
                     if (! $seat->save()) {
                         $failures[] = "license seat {$seat->id}: check-out failed";
 
                         continue;
                     }
-                    event(new CheckoutableCheckedOut($seat, $to, $actor, $note, [], 1, false));
+                    event(new CheckoutableCheckedOut($seat, $to, $actor, $note, 1, false));
                 }
 
                 // Non-reassignable seats: check them in if the caller opted
@@ -374,6 +383,9 @@ class TransferAssetsTool extends Tool
 
                         $seat->assigned_to = null;
                         $seat->unreassignable_seat = true;
+                        $seat->setLogActionType(ActionType::CheckinFrom);
+                        $seat->setLogTarget($from);
+                        $seat->setLogNote($note);
                         if (! $seat->save()) {
                             $failures[] = "license seat {$seat->id}: check-in failed";
 

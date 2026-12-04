@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Users;
 
+use App\Enums\ActionType;
 use App\Events\UserMerged;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Models\Accessory;
 use App\Models\AccessoryCheckout;
-use App\Models\Actionlog;
 use App\Models\Asset;
 use App\Models\CheckoutAcceptance;
 use App\Models\Company;
@@ -427,14 +427,15 @@ class BulkUsersController extends Controller
 
         $user_raw_array = request('ids');
 
-        if (($key = array_search(auth()->id(), $user_raw_array)) !== false) {
+        $key = array_search(auth()->id(), $user_raw_array);
+        if ($key !== false) {
             unset($user_raw_array[$key]);
         }
 
         $users = User::whereIn('id', $user_raw_array)->get();
         $assets = Asset::whereIn('assigned_to', $user_raw_array)->where('assigned_type', User::class)->get();
         $accessoryUserRows = DB::table('accessories_checkout')->where('assigned_type', User::class)->whereIn('assigned_to', $user_raw_array)->get();
-        $licenses = DB::table('license_seats')->whereIn('assigned_to', $user_raw_array)->get();
+        $licenseSeats = LicenseSeat::whereIn('assigned_to', $user_raw_array)->get();
         $consumableUserRows = DB::table('consumables_users')->whereIn('assigned_to', $user_raw_array)->get();
 
         if ((($assets->count() > 0) && ((! $request->filled('status_id')) || ($request->input('status_id') == '')))) {
@@ -448,7 +449,7 @@ class BulkUsersController extends Controller
             }
         }
 
-        $licenseModels = License::whereIn('id', $licenses->pluck('license_id')->unique())->get();
+        $licenseModels = License::whereIn('id', $licenseSeats->pluck('license_id')->unique())->get();
         foreach ($licenseModels as $license) {
             if (auth()->user()->cannot('checkin', $license)) {
                 return redirect()->route('users.index')->with('error', trans('general.insufficient_permissions'));
@@ -471,18 +472,18 @@ class BulkUsersController extends Controller
         // intact for same-company operations.
         $scopedConsumableIds = Consumable::whereIn('id', $consumableUserRows->pluck('consumable_id')->unique())->pluck('id');
 
-        // Filter the raw pivot rows down to the scoped-parent id sets
+        // Filter the checkouts down to the scoped-parent id sets
         // computed above.
         $scopedAccessoryUserRows = $accessoryUserRows->whereIn('accessory_id', $accessoryModels->pluck('id'));
-        $scopedLicenseSeats = $licenses->whereIn('license_id', $licenseModels->pluck('id'));
+        $scopedLicenseSeats = $licenseSeats->whereIn('license_id', $licenseModels->pluck('id'));
 
         if ($request->input('delete_user') == '1' && $users->isNotEmpty() && auth()->user()->cannot('delete', User::class)) {
             return redirect()->route('users.index')->with('error', trans('general.insufficient_permissions'));
         }
 
-        $this->logItemCheckinAndDelete($assets, Asset::class);
+        $this->logItemCheckinAndDelete($assets);
         $this->logAccessoriesCheckin($scopedAccessoryUserRows);
-        $this->logItemCheckinAndDelete($scopedLicenseSeats, License::class);
+        $this->logItemCheckinAndDelete($scopedLicenseSeats);
 
         Asset::whereIn('id', $assets->pluck('id'))->update([
             'status_id' => e(request('status_id')),
@@ -539,44 +540,26 @@ class BulkUsersController extends Controller
     /**
      * Generate an action log entry for each of a group of items.
      *
-     * @param  $itemType  string name of items being passed.
+     * @param  Collection<int, Asset|LicenseSeat>  $items
      */
-    protected function logItemCheckinAndDelete($items, $itemType)
+    protected function logItemCheckinAndDelete(Collection $items): void
     {
         foreach ($items as $item) {
-            $item_id = $item->id;
-            $logAction = new Actionlog;
-
-            if ($itemType == License::class) {
-                $item_id = $item->license_id;
-            }
-
-            $logAction->item_id = $item_id;
-            // We can't rely on get_class here because the licenses/accessories fetched above are not eloquent models, but simply arrays.
-            $logAction->item_type = $itemType;
-            $logAction->target_id = $item->assigned_to;
-            $logAction->target_type = User::class;
-            $logAction->created_by = auth()->id();
-            $logAction->action_date = now();
-            $logAction->created_at = now();
-            $logAction->note = 'Bulk checkin items on user bulk edit/delete';
-            $logAction->logaction('checkin from');
+            $target = User::withTrashed()->find($item->assigned_to);
+            $item->logAndSave(ActionType::CheckinFrom, function (Asset|LicenseSeat $logged) use ($target): void {
+                $logged->setLogTarget($target);
+                $logged->setLogNote('Bulk checkin items on user bulk edit/delete');
+            });
         }
     }
 
     private function logAccessoriesCheckin(Collection $accessoryUserRows): void
     {
         foreach ($accessoryUserRows as $accessoryUserRow) {
-            $logAction = new Actionlog;
-            $logAction->item_id = $accessoryUserRow->accessory_id;
-            $logAction->item_type = Accessory::class;
-            $logAction->target_id = $accessoryUserRow->assigned_to;
-            $logAction->target_type = User::class;
-            $logAction->created_by = auth()->id();
-            $logAction->created_at = now();
-            $logAction->action_date = now();
-            $logAction->note = 'Bulk checkin accessory on user bulk edit/delete';
-            $logAction->logaction('checkin from');
+            Accessory::find($accessoryUserRow->accessory_id)->logAndSave(ActionType::CheckinFrom, function ($accessory) use ($accessoryUserRow) {
+                $accessory->setLogTarget(User::find($accessoryUserRow->assigned_to));
+                $accessory->setLogNote('Bulk checkin accessory on user bulk edit/delete');
+            });
         }
     }
 

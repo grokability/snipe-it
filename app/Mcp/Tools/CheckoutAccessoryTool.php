@@ -32,7 +32,8 @@ class CheckoutAccessoryTool extends Tool
 
     public function handle(Request $request): ResponseFactory
     {
-        if ($denied = $this->scopeDenied(McpScope::Checkout)) {
+        $denied = $this->scopeDenied(McpScope::Checkout);
+        if ($denied) {
             return $denied;
         }
 
@@ -109,14 +110,14 @@ class CheckoutAccessoryTool extends Tool
                 'note' => $request->get('note'),
             ]);
             $checkout->created_by = auth()->id();
-            $checkout->save();
+            $checkout->saveOrFail();
+            $locked->logCheckout($request->get('note'), $target, null, 1);
 
             event(new CheckoutableCheckedOut(
-                $accessory,
+                $locked,
                 $target,
                 auth()->user(),
                 $request->get('note'),
-                [],
                 1,
             ));
 

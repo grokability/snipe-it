@@ -97,6 +97,7 @@ class AssetCheckoutService
                         ->get()
                         ->each(fn ($a) => $a->delete());
 
+                    $seat->logCheckin($displaced, null);
                     event(new CheckoutableCheckedIn($seat, $displaced, $actor, null));
                 }
             }

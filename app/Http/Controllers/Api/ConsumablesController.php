@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ActionType;
 use App\Events\CheckoutableCheckedOut;
 use App\Helpers\Helper;
 use App\Http\Controllers\Consumables\BulkConsumablesController;
@@ -14,7 +15,6 @@ use App\Http\Traits\HandlesAdjustQuantity;
 use App\Http\Transformers\ActionlogsTransformer;
 use App\Http\Transformers\ConsumablesTransformer;
 use App\Http\Transformers\SelectlistTransformer;
-use App\Models\Actionlog;
 use App\Models\Company;
 use App\Models\Consumable;
 use App\Models\ConsumableAssignment;
@@ -607,12 +607,12 @@ class ConsumablesController extends Controller
                 );
             }
 
+            $locked->logCheckout($request->input('note'), $user, null, (int) $consumable->checkout_qty);
             event(new CheckoutableCheckedOut(
-                $consumable,
+                $locked,
                 $user,
                 auth()->user(),
                 $request->input('note'),
-                [],
                 $consumable->checkout_qty,
             ));
         });
@@ -956,13 +956,8 @@ class ConsumablesController extends Controller
 
     private function writeConsumeLog(Consumable $consumable, ConsumableAssignment $assignment): void
     {
-        $log = new Actionlog;
-        $log->item_type = Consumable::class;
-        $log->item_id = $consumable->id;
-        $log->target_type = User::class;
-        $log->target_id = $assignment->assigned_to;
-        $log->created_at = date('Y-m-d H:i:s');
-        $log->created_by = auth()->id();
-        $log->logaction('consumed');
+        $consumable->logAndSave(ActionType::Consumed, function ($cons) use ($assignment) {
+            $cons->setLogTarget($assignment->user);
+        });
     }
 }

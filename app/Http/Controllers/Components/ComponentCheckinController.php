@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Components;
 
+use App\Enums\ActionType;
 use App\Events\CheckoutableCheckedIn;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
@@ -9,6 +10,7 @@ use App\Models\Asset;
 use App\Models\Component;
 use App\Models\ComponentAssignment;
 use App\Models\User;
+use DomainException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -73,8 +75,10 @@ class ComponentCheckinController extends Controller
      */
     public function store(Request $request, $component_asset_id, $backto = null)
     {
-        if ($component_assets = DB::table('components_assets')->find($component_asset_id)) {
-            if (is_null($component = Component::find($component_assets->component_id))) {
+        $component_assets = DB::table('components_assets')->find($component_asset_id);
+        if ($component_assets) {
+            $component = Component::find($component_assets->component_id);
+            if (is_null($component)) {
 
                 return redirect()->route('components.index')->with('error',
                     trans('admin/components/message.not_found'));
@@ -96,19 +100,24 @@ class ComponentCheckinController extends Controller
             // Validation passed, so let's figure out what we have to do here.
             $qty_remaining_in_checkout = ($component_assets->assigned_qty - (int) $request->input('checkin_qty'));
 
-            // We have to modify the record to reflect the new qty that's
-            // actually checked out.
-            $component_assets->assigned_qty = $qty_remaining_in_checkout;
-            DB::table('components_assets')->where('id',
-                $component_asset_id)->update(['assigned_qty' => $qty_remaining_in_checkout]);
-
-            // If the checked-in qty is exactly the same as the assigned_qty,
-            // we can simply delete the associated components_assets record
-            if ($qty_remaining_in_checkout == 0) {
-                DB::table('components_assets')->where('id', '=', $component_asset_id)->delete();
-            }
-
             $asset = Asset::find($component_assets->asset_id);
+            $component->logAndSave(ActionType::CheckinFrom, function (Component $locked) use ($component_assets, $component_asset_id, $qty_remaining_in_checkout, $asset, $request): void {
+                // We have to modify the record to reflect the new qty that's
+                // actually checked out.
+                $component_assets->assigned_qty = $qty_remaining_in_checkout;
+                DB::table('components_assets')->where('id',
+                    $component_asset_id)->update(['assigned_qty' => $qty_remaining_in_checkout]);
+
+                // If the checked-in qty is exactly the same as the assigned_qty,
+                // we can simply delete the associated components_assets record
+                if ($qty_remaining_in_checkout == 0) {
+                    DB::table('components_assets')->where('id', '=', $component_asset_id)->delete();
+                }
+                $locked->setLogTarget($asset);
+                $locked->setLogNote($request->input('note'));
+                $locked->setLogLocation(null);
+                $locked->setLogActionDate(Carbon::now());
+            });
 
             event(new CheckoutableCheckedIn($component, $asset, auth()->user(), $request->input('note'), Carbon::now()));
 
@@ -204,17 +213,29 @@ class ComponentCheckinController extends Controller
             $asset = Asset::withTrashed()->find($assignment->asset_id);
             $qty = (int) $assignment->assigned_qty;
 
-            if ($assignment->delete()) {
-                event(new CheckoutableCheckedIn(
-                    $component,
-                    $asset,
-                    auth()->user(),
-                    $note,
-                    Carbon::now(),
-                ));
-                $rowCount++;
-                $unitCount += $qty;
+            try {
+                $component->logAndSave(ActionType::CheckinFrom, function (Component $locked) use ($assignment, $asset, $note): void {
+                    if (! $assignment->delete()) {
+                        throw new DomainException('Component assignment could not be deleted.');
+                    }
+                    $locked->setLogTarget($asset);
+                    $locked->setLogNote($note);
+                    $locked->setLogLocation(null);
+                    $locked->setLogActionDate(Carbon::now());
+                });
+            } catch (DomainException) {
+                continue;
             }
+
+            event(new CheckoutableCheckedIn(
+                $component,
+                $asset,
+                auth()->user(),
+                $note,
+                Carbon::now(),
+            ));
+            $rowCount++;
+            $unitCount += $qty;
         }
 
         return redirect($redirectTo)

@@ -14,35 +14,6 @@ use Illuminate\Support\Facades\DB;
 class AssetObserver
 {
     /**
-     * Listen to the Asset updating event. This fires automatically every time an existing asset is saved.
-     *
-     * @return void
-     */
-    public function updating(Asset $asset)
-    {
-        $attributes = $asset->getAttributes();
-        $attributesOriginal = $asset->getRawOriginal();
-        $same_checkout_counter = false;
-        $same_checkin_counter = false;
-        $same_requests_counter = false;
-        $restoring_or_deleting = false;
-
-        if (array_key_exists('checkout_counter', $attributes) && array_key_exists('checkout_counter', $attributesOriginal)) {
-            $same_checkout_counter = (($attributes['checkout_counter'] == $attributesOriginal['checkout_counter']));
-        }
-
-        if (array_key_exists('checkin_counter', $attributes) && array_key_exists('checkin_counter', $attributesOriginal)) {
-            $same_checkin_counter = (($attributes['checkin_counter'] == $attributesOriginal['checkin_counter']));
-        }
-
-        // Loggable::log_lifecycle_events() now handles suppression of update
-        // logs during request-counter changes.
-        if (array_key_exists('requests_counter', $attributes) && array_key_exists('requests_counter', $attributesOriginal)) {
-            $same_requests_counter = (($attributes['requests_counter'] == $attributesOriginal['requests_counter']));
-        }
-    }
-
-    /**
      * Listen to the Asset created event, and increment
      * the next_auto_tag_base value in the settings table when i
      * a new asset is created.

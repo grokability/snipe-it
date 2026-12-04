@@ -29,6 +29,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -1272,16 +1273,9 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
             }
         }
 
-        $originalValues = $this->getRawOriginal();
-
-        // attempt to detect change in value if different from today's date
-        if ($checkout_at && strpos($checkout_at, date('Y-m-d')) === false) {
-            $originalValues['action_date'] = date('Y-m-d H:i:s');
-        }
-
-        if ($this->save()) {
-            // Numeric-string ids (not just ints) because auth()->id()
-            // now returns a string via User::getAuthIdentifier()
+        if ($this->isValid()) {
+            $checkoutLog = $this->logCheckout($note, $target, $checkout_at);
+            // Numeric-string ids are returned by User::getAuthIdentifier().
             if (is_numeric($admin)) {
                 $checkedOutBy = User::findOrFail((int) $admin);
             } elseif ($admin instanceof User) {
@@ -1289,7 +1283,9 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
             } else {
                 $checkedOutBy = auth()->user();
             }
-            event(new CheckoutableCheckedOut($this, $target, $checkedOutBy, $note, $originalValues, 1, $signInPlace));
+            $event = (new CheckoutableCheckedOut($this, $target, $checkedOutBy, $note, 1, $signInPlace))
+                ->setCheckoutlog($checkoutLog);
+            $this->getConnection()->afterCommit(fn () => event($event));
 
             $this->increment('checkout_counter', 1);
 
@@ -1307,8 +1303,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
      * Disassociates the current holder, resets location to rtd (or a
      * provided override), releases license seats, cleans up pending
      * Acceptance records, saves, and fires the checked-in event. The
-     * checkin_counter is incremented by the Loggable trait's event
-     * listener, not here.
+     * checkin_counter is incremented while saving the locked asset.
      *
      * @param  User|int|string|null  $admin  Actor performing the checkin. Defaults to the authed user. Accepts either a User instance or a user id (int or numeric string).
      * @param  string|null  $note  Optional checkin note recorded on the event.
@@ -1320,15 +1315,10 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
     {
         $target = $this->assignedTo;
         $checkin_at = $checkin_at ?? date('Y-m-d H:i:s');
-        $originalValues = $this->getRawOriginal();
-
-        if (substr($checkin_at, 0, 10) !== date('Y-m-d')) {
-            $originalValues['action_date'] = date('Y-m-d H:i:s');
-        }
 
         $this->expected_checkin = null;
         $this->last_checkin = $checkin_at;
-        $this->assignedTo()->disassociate($this);
+        $this->assignedTo()->dissociate();
         $this->accepted = null;
 
         // This bit cleans up weird data where a location_id or rtd_location_id is set to 0. This should never happen,
@@ -1349,34 +1339,61 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
             }
         }
 
-        $this->licenseseats->each(fn ($seat) => $seat->update(['assigned_to' => null]));
-
-        CheckoutAcceptance::pending()
-            ->whereHasMorph('checkoutable', [self::class], fn (Builder $q) => $q->where('id', $this->id))
-            ->get()
-            ->each(fn ($acceptance) => $acceptance->delete());
-
-        if ($this->save()) {
-            self::where('assigned_type', self::class)
-                ->where('assigned_to', $this->id)
-                ->update(['location_id' => $this->location_id]);
-
-            // See checkOut() above for the is_numeric + instanceof
-            // rationale around string ids from auth()->id().
-            if (is_numeric($admin)) {
-                $checkedInBy = User::findOrFail((int) $admin);
-            } elseif ($admin instanceof User) {
-                $checkedInBy = $admin;
-            } else {
-                $checkedInBy = auth()->user();
-            }
-
-            event(new CheckoutableCheckedIn($this, $target, $checkedInBy, $note, $checkin_at, $originalValues));
-
-            return true;
+        // Accept string ids from auth()->id(), as checkOut() does.
+        if (is_numeric($admin)) {
+            $checkedInBy = User::findOrFail((int) $admin);
+        } elseif ($admin instanceof User) {
+            $checkedInBy = $admin;
+        } else {
+            $checkedInBy = auth()->user();
         }
 
-        return false;
+        return $this->saveCheckin($target, $checkedInBy, $note, $checkin_at);
+    }
+
+    /**
+     * Save a prepared asset check-in and its related changes together.
+     */
+    public function saveCheckin(?Model $target, User $actor, ?string $note, string $checkinAt): bool
+    {
+        if ($this->isInvalid()) {
+            return false;
+        }
+
+        $save = function () use ($target, $actor, $note, $checkinAt): bool {
+            $asset = self::withTrashed()->whereKey($this->id)->lockForUpdate()->firstOrFail();
+            // Compare stored keys: the original assignee may no longer exist.
+            if ($asset->assigned_to != $this->getRawOriginal('assigned_to')
+                || $asset->assigned_type !== $this->getRawOriginal('assigned_type')) {
+                return false;
+            }
+            $asset->setRawAttributes(array_replace($asset->getAttributes(), $this->getDirty()));
+            $asset->assignedTo()->dissociate();
+            $asset->licenseseats()->get()->each(fn ($seat) => $seat->update(['assigned_to' => null]));
+            // Get all pending Acceptances for this asset and delete them
+            CheckoutAcceptance::pending()
+                ->whereHasMorph('checkoutable', [self::class], fn (Builder $query) => $query->whereKey($asset->id))
+                ->get()->each(fn ($acceptance) => $acceptance->delete());
+
+            $asset->checkin_counter++;
+            $asset->logCheckin($target, $note, $checkinAt);
+            // Update the location of any child assets
+            // Child-asset location propagation only fires on a real
+            // checkin so a status-only update on an already-checked-in
+            // parent does not drag children to its rtd_location.
+            self::where('assigned_type', self::class)->where('assigned_to', $asset->id)
+                ->update(['location_id' => $asset->location_id]);
+            $asset->getConnection()->afterCommit(fn () => event(new CheckoutableCheckedIn($asset, $target, $actor, $note, $checkinAt)));
+            $this->setRawAttributes($asset->getAttributes(), true);
+            $this->currentActionLog = $asset->currentActionLog;
+            $this->resetLogHelpers();
+
+            return true;
+        };
+
+        return $this->getConnection()->transactionLevel() > 0
+            ? $save()
+            : $this->getConnection()->transaction($save);
     }
 
     /**

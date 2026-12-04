@@ -2,9 +2,12 @@
 
 namespace Tests\Feature\Checkins\Ui;
 
+use App\Models\Actionlog;
 use App\Models\Component;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use RuntimeException;
 use Tests\TestCase;
 
 class ComponentCheckinTest extends TestCase
@@ -69,5 +72,29 @@ class ComponentCheckinTest extends TestCase
             ->assertRedirect(route('components.show', $component));
         $this->assertHasTheseActionLogs($component, ['create', 'checkin from']);
 
+    }
+
+    public function test_log_failure_rolls_back_the_checkin(): void
+    {
+        $component = Component::factory()->checkedOutToAsset()->create();
+        $checkout = DB::table('components_assets')->where('component_id', $component->id)->first();
+        $this->actingAs(User::factory()->superuser()->create());
+        Event::fake([\App\Events\CheckoutableCheckedIn::class]);
+        Actionlog::saving(function (Actionlog $log): void {
+            if ($log->action_type === 'checkin from') {
+                throw new RuntimeException('Checkin log failed.');
+            }
+        });
+        $this->withoutExceptionHandling();
+
+        try {
+            $this->post(route('components.checkin.store', $checkout->id), ['checkin_qty' => 1]);
+            $this->fail('The log failure must propagate.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Checkin log failed.', $exception->getMessage());
+        }
+
+        $this->assertDatabaseHas('components_assets', ['id' => $checkout->id, 'assigned_qty' => $checkout->assigned_qty]);
+        Event::assertNotDispatched(\App\Events\CheckoutableCheckedIn::class);
     }
 }

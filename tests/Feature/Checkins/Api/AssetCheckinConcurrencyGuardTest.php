@@ -51,4 +51,24 @@ class AssetCheckinConcurrencyGuardTest extends TestCase
             'A second checkin against an already-checked-in asset must not create another action-log row.'
         );
     }
+
+    public function test_stale_checkin_preserves_a_new_assignment_even_if_the_old_assignee_is_missing(): void
+    {
+        Event::fake([CheckoutableCheckedIn::class]);
+        $oldUser = User::factory()->create();
+        $asset = Asset::factory()->assignedToUser($oldUser)->create();
+        $oldUser->forceDelete();
+        $newUser = User::factory()->create();
+        Asset::whereKey($asset->id)->update(['assigned_to' => $newUser->id]);
+
+        $this->assertFalse($asset->checkIn(User::factory()->superuser()->create()));
+
+        $this->assertTrue($asset->fresh()->assignedTo->is($newUser));
+        $this->assertDatabaseMissing('action_logs', [
+            'item_type' => Asset::class,
+            'item_id' => $asset->id,
+            'action_type' => 'checkin from',
+        ]);
+        Event::assertNotDispatched(CheckoutableCheckedIn::class);
+    }
 }

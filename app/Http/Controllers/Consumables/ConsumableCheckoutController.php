@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Consumables;
 
 use App\Actions\Acceptances\CreateCheckoutAcceptanceAction;
+use App\Enums\ActionType;
 use App\Events\CheckoutableCheckedOut;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
@@ -134,8 +135,9 @@ class ConsumableCheckoutController extends Controller
         // against the locked snapshot, and only then write. Mirrors the
         // License checkout locking pattern.
         $overAllocated = false;
+        $checkoutLog = null;
 
-        DB::transaction(function () use ($consumable, $request, $admin_user, $quantity, &$overAllocated): void {
+        DB::transaction(function () use ($consumable, $request, $admin_user, $user, $quantity, &$overAllocated, &$checkoutLog): void {
             $locked = Consumable::whereKey($consumable->id)->lockForUpdate()->first();
 
             if (! $locked || $locked->numRemaining() < $quantity) {
@@ -154,6 +156,7 @@ class ConsumableCheckoutController extends Controller
                     'consumed_at' => $consumedAt,
                 ]);
             }
+            $checkoutLog = $locked->logCheckout($request->input('note'), $user, null, $quantity);
         });
 
         if ($overAllocated) {
@@ -163,15 +166,14 @@ class ConsumableCheckoutController extends Controller
             ]));
         }
 
-        event(new CheckoutableCheckedOut(
+        event((new CheckoutableCheckedOut(
             $consumable,
             $user,
             auth()->user(),
             $request->input('note'),
-            [],
             $consumable->checkout_qty,
             $request->boolean('sign_in_place'),
-        ));
+        ))->setCheckoutlog($checkoutLog));
 
         $request->request->add(['checkout_to_type' => 'user']);
         $request->request->add(['assigned_user' => $user->id]);
@@ -326,7 +328,9 @@ class ConsumableCheckoutController extends Controller
 
             $overAllocated = false;
 
-            DB::transaction(function () use ($consumable, $targetUser, $qty, $note, $adminUser, &$overAllocated): void {
+            $checkoutLog = null;
+
+            DB::transaction(function () use ($consumable, $targetUser, $qty, $note, $adminUser, &$overAllocated, &$checkoutLog): void {
                 $locked = Consumable::whereKey($consumable->id)->lockForUpdate()->first();
 
                 if (! $locked || $locked->numRemaining() < $qty) {
@@ -345,6 +349,7 @@ class ConsumableCheckoutController extends Controller
                         'consumed_at' => $consumedAt,
                     ]);
                 }
+                $checkoutLog = $locked->logCheckout($note, $targetUser, null, $qty);
             });
 
             if ($overAllocated) {
@@ -356,15 +361,14 @@ class ConsumableCheckoutController extends Controller
             }
 
             try {
-                event(new CheckoutableCheckedOut(
+                event((new CheckoutableCheckedOut(
                     $consumable,
                     $targetUser,
                     $adminUser,
                     $note,
-                    [],
                     $qty,
                     false,
-                ));
+                ))->setCheckoutlog($checkoutLog));
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning('Bulk-fulfill event dispatch failed for request '.$requestId.': '.$e->getMessage());
             }
@@ -460,14 +464,9 @@ class ConsumableCheckoutController extends Controller
 
     private function writeConsumeLog(Consumable $consumable, ConsumableAssignment $assignment): void
     {
-        $log = new Actionlog;
-        $log->item_type = Consumable::class;
-        $log->item_id = $consumable->id;
-        $log->target_type = User::class;
-        $log->target_id = $assignment->assigned_to;
-        $log->created_at = date('Y-m-d H:i:s');
-        $log->created_by = auth()->id();
-        $log->logaction('consumed');
+        $consumable->logAndSave(ActionType::Consumed, function ($cons) use ($assignment) {
+            $cons->setLogTarget($assignment->user);
+        });
     }
 
     private function writeBulkConsumeLog(Consumable $consumable, int $count): void
