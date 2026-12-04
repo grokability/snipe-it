@@ -44,4 +44,22 @@ return [
     'custom_schemes' => [
         'com.grokability.snipeitmobile',
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Auto-approve hosts
+    |--------------------------------------------------------------------------
+    |
+    | Hosts that should skip the pending-approval queue at DCR time but
+    | NOT get first-party-trusted status at REST middleware time.
+    | "We know these hosts, skip the approval step".)
+    |
+    | Scopeless tokens issued by clients from this list still fail the
+    | REST empty-scope guard - only `mcp:*`-scoped MCP tokens
+    | from them work.
+    |
+    | This list is intentionally empty in source.
+    |
+    */
+    'auto_approve_hosts' => [],
 ];

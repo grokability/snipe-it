@@ -210,7 +210,7 @@ class McpOAuthRegisterController extends OAuthRegisterController
     /**
      * Auto-approve categories: loopback redirects, custom URI schemes
      * in the trusted list (hardcoded first-party + admin-configured),
-     * HTTPS prefixes in the trusted list (admin-configured).
+     * HTTPS prefixes in the first-party trusted list.
      */
     protected function isAutoApproved(string $uri): bool
     {
@@ -227,7 +227,10 @@ class McpOAuthRegisterController extends OAuthRegisterController
 
             $prefixes = array_map(
                 fn (string $d): string => Str::endsWith($d, '/') ? $d : $d.'/',
-                (array) config('mcp.redirect_domains', [])
+                array_merge(
+                    (array) config('mcp.redirect_domains', []),
+                    (array) config('mcp.auto_approve_hosts', []),
+                )
             );
 
             foreach ($prefixes as $prefix) {

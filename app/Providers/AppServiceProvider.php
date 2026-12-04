@@ -184,6 +184,16 @@ class AppServiceProvider extends ServiceProvider
                 ))),
             ]);
         }
+
+        $autoApproveHosts = $this->splitTrustedList($settings->mcp_auto_approve_hosts ?? null);
+        if ($autoApproveHosts !== []) {
+            config([
+                'mcp.auto_approve_hosts' => array_values(array_unique(array_merge(
+                    (array) config('mcp.auto_approve_hosts', []),
+                    $autoApproveHosts,
+                ))),
+            ]);
+        }
     }
 
     /**
