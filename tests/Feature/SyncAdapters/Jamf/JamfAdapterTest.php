@@ -228,27 +228,30 @@ class JamfAdapterTest extends TestCase
         Http::fake([
             '*/api/oauth/token' => $this->jamfTokenResponse(),
             '*/api/v1/computers-inventory*' => Http::response(['totalCount' => 0, 'results' => []]),
-            '*/api/v2/mobile-devices*' => Http::response([
+            '*/api/v2/mobile-devices/detail*' => Http::response([
                 'totalCount' => 1,
                 'results' => [
                     [
-                        'id' => '77',
-                        'name' => 'law-ipad-01',
-                        'udid' => 'jamf-mobile-udid-77',
-                        'serialNumber' => 'DMPXYZ',
-                        'assetTag' => null,
-                        'model' => 'iPad Pro',
-                        'modelIdentifier' => 'iPad13,1',
-                        'deviceType' => 'ios',
-                        'osType' => 'iOS',
-                        'osVersion' => '17.4',
-                        'wifiMacAddress' => null,
-                        'ipAddress' => null,
-                        'lastInventoryUpdateTimestamp' => null,
-                        'managed' => true,
-                        'supervised' => true,
-                        'capacityMb' => 256000,
-                        'location' => ['username' => null, 'emailAddress' => null],
+                        'mobileDeviceId' => '77',
+                        'deviceType' => 'iOS',
+                        'general' => [
+                            'displayName' => 'law-ipad-01',
+                            'udid' => 'jamf-mobile-udid-77',
+                            'assetTag' => null,
+                            'osVersion' => '17.4',
+                            'ipAddress' => null,
+                            'lastInventoryUpdateDate' => null,
+                            'managed' => true,
+                            'supervised' => true,
+                        ],
+                        'hardware' => [
+                            'model' => 'iPad Pro',
+                            'modelIdentifier' => 'iPad13,1',
+                            'serialNumber' => 'DMPXYZ',
+                            'wifiMacAddress' => null,
+                            'capacityMb' => 256000,
+                        ],
+                        'userAndLocation' => ['username' => null, 'emailAddress' => null],
                     ],
                 ],
             ]),
@@ -272,8 +275,8 @@ class JamfAdapterTest extends TestCase
             '*/api/v2/mobile-devices*' => Http::response([
                 'totalCount' => 2,
                 'results' => [
-                    $this->jamfMobileDevice(id: 10, name: 'kiosk-ipad-01', model: 'iPad Pro', serialNumber: 'DMPXYZ', osType: 'iOS', osVersion: '17.4'),
-                    $this->jamfMobileDevice(id: 11, name: 'conf-apple-tv', model: 'Apple TV 4K', serialNumber: 'C07ABC', osType: 'tvOS', osVersion: '17.1', deviceType: 'tvos'),
+                    $this->jamfMobileDevice(id: 10, name: 'kiosk-ipad-01', model: 'iPad Pro', serialNumber: 'DMPXYZ', osVersion: '17.4'),
+                    $this->jamfMobileDevice(id: 11, name: 'conf-apple-tv', model: 'Apple TV 4K', serialNumber: 'C07ABC', osVersion: '17.1', deviceType: 'tvOS'),
                 ],
             ]),
         ]);
@@ -341,14 +344,13 @@ class JamfAdapterTest extends TestCase
                         name: 'ipad-55',
                         model: 'iPad Air',
                         serialNumber: 'C02ABC',
-                        osType: 'iOS',
                         osVersion: '17.5',
                         wifiMacAddress: 'aa:bb:cc:dd:ee:ff',
                         ipAddress: '10.0.0.55',
-                        lastInventoryUpdateTimestamp: '2026-02-15T10:00:00.000Z',
+                        lastInventoryUpdateDate: '2026-02-15T10:00:00.000Z',
                         locationUsername: 'jdoe',
                         locationEmail: 'jdoe@example.com',
-                        deviceType: 'ios',
+                        deviceType: 'iOS',
                         managed: true,
                         supervised: true,
                     ),
@@ -373,9 +375,65 @@ class JamfAdapterTest extends TestCase
         $this->assertSame('jdoe', $record->assignedUserName);
         $this->assertSame('jdoe@example.com', $record->assignedUserEmail);
         $this->assertNotNull($record->lastSeen);
-        $this->assertSame('ios', $record->extra['jamf_mobile_device_type']);
+        $this->assertSame('iOS', $record->extra['jamf_mobile_device_type']);
         $this->assertTrue($record->extra['jamf_mobile_managed']);
         $this->assertTrue($record->extra['jamf_mobile_supervised']);
+    }
+
+    public function test_mobile_record_vendor_group_id_is_populated_from_general_site_id()
+    {
+        // Regression for issue #20230. The old pull hit the plain
+        // /api/v2/mobile-devices list endpoint, which does not return
+        // site data at all, so vendorGroupId came back null on every
+        // mobile device regardless of its Jamf Site. The Site ->
+        // Company mapping was silently ignored for the entire mobile
+        // fleet. The pull now hits /detail with GENERAL requested and
+        // reads the site id from general.siteId.
+        $adapter = $this->configuredJamfAdapter(includeMobile: true);
+
+        Http::fake([
+            '*/api/oauth/token' => $this->jamfTokenResponse(),
+            '*/api/v1/computers-inventory*' => Http::response(['totalCount' => 0, 'results' => []]),
+            '*/api/v2/mobile-devices/detail*' => Http::response([
+                'totalCount' => 1,
+                'results' => [
+                    $this->jamfMobileDevice(id: 101, name: 'ipad-with-site', siteId: '5'),
+                ],
+            ]),
+        ]);
+
+        $records = iterator_to_array($adapter->pull());
+
+        $this->assertCount(1, $records);
+        $this->assertSame('5', $records[0]->vendorGroupId);
+    }
+
+    public function test_mobile_devices_detail_endpoint_is_called_with_required_sections()
+    {
+        // The detail endpoint needs explicit section parameters to
+        // return anything beyond the top-level discriminator. Without
+        // GENERAL/HARDWARE/USER_AND_LOCATION the response is almost
+        // empty and the normalizer gets nothing to read.
+        $adapter = $this->configuredJamfAdapter(includeMobile: true);
+
+        Http::fake([
+            '*/api/oauth/token' => $this->jamfTokenResponse(),
+            '*/api/v1/computers-inventory*' => Http::response(['totalCount' => 0, 'results' => []]),
+            '*/api/v2/mobile-devices/detail*' => Http::response(['totalCount' => 0, 'results' => []]),
+        ]);
+
+        iterator_to_array($adapter->pull());
+
+        Http::assertSent(function ($request) {
+            if (! str_contains($request->url(), '/api/v2/mobile-devices/detail')) {
+                return false;
+            }
+            $url = $request->url();
+
+            return str_contains($url, 'section=GENERAL')
+                && str_contains($url, 'section=HARDWARE')
+                && str_contains($url, 'section=USER_AND_LOCATION');
+        });
     }
 
     public function test_retries_connection_error_on_a_paginated_page()
@@ -627,9 +685,10 @@ class JamfAdapterTest extends TestCase
     }
 
     /**
-     * Shape of a /api/v2/mobile-devices list entry Jamf Pro returns.
-     * Mobile responses are flatter than computer ones: no section
-     * nesting, just a top-level field set per device.
+     * Shape of a /api/v2/mobile-devices/detail entry Jamf Pro returns
+     * when GENERAL, HARDWARE, and USER_AND_LOCATION sections are
+     * requested. mobileDeviceId + deviceType ride at the top level,
+     * everything else hangs under its section key.
      *
      * @return array<string, mixed>
      */
@@ -638,34 +697,44 @@ class JamfAdapterTest extends TestCase
         string $name = 'ipad',
         string $model = 'iPad',
         ?string $serialNumber = null,
-        ?string $osType = 'iOS',
         ?string $osVersion = null,
         ?string $wifiMacAddress = null,
         ?string $ipAddress = null,
-        ?string $lastInventoryUpdateTimestamp = null,
+        ?string $lastInventoryUpdateDate = null,
         ?string $locationUsername = null,
         ?string $locationEmail = null,
-        string $deviceType = 'ios',
+        string $deviceType = 'iOS',
         bool $managed = true,
         bool $supervised = false,
+        ?string $siteId = null,
+        ?int $capacityMb = null,
     ): array {
+        // Shape mirrors /api/v2/mobile-devices/detail with
+        // ?section=GENERAL&section=HARDWARE&section=USER_AND_LOCATION.
+        // mobileDeviceId + deviceType ride at the top level, the
+        // requested sections hang below.
         return [
-            'id' => (string) $id,
-            'name' => $name,
-            'udid' => 'jamf-mobile-udid-'.$id,
-            'serialNumber' => $serialNumber,
-            'assetTag' => null,
-            'model' => $model,
-            'modelIdentifier' => 'iPad'.$id,
+            'mobileDeviceId' => (string) $id,
             'deviceType' => $deviceType,
-            'osType' => $osType,
-            'osVersion' => $osVersion,
-            'wifiMacAddress' => $wifiMacAddress,
-            'ipAddress' => $ipAddress,
-            'lastInventoryUpdateTimestamp' => $lastInventoryUpdateTimestamp,
-            'managed' => $managed,
-            'supervised' => $supervised,
-            'location' => [
+            'general' => [
+                'displayName' => $name,
+                'udid' => 'jamf-mobile-udid-'.$id,
+                'assetTag' => null,
+                'osVersion' => $osVersion,
+                'ipAddress' => $ipAddress,
+                'lastInventoryUpdateDate' => $lastInventoryUpdateDate,
+                'managed' => $managed,
+                'supervised' => $supervised,
+                'siteId' => $siteId,
+            ],
+            'hardware' => [
+                'model' => $model,
+                'modelIdentifier' => 'iPad'.$id,
+                'serialNumber' => $serialNumber,
+                'wifiMacAddress' => $wifiMacAddress,
+                'capacityMb' => $capacityMb,
+            ],
+            'userAndLocation' => [
                 'username' => $locationUsername,
                 'emailAddress' => $locationEmail,
             ],
