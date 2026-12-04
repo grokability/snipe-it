@@ -232,6 +232,10 @@ trait SyncsHostFromRecord
         if ($record->hardwareSerial === null || $record->hardwareSerial === '') {
             return null;
         }
+        // All-zero serials ("0", "000000") are vendor placeholders, not hardware identity.
+        if (trim($record->hardwareSerial, '0') === '') {
+            return null;
+        }
         if ($instance === null) {
             return null;
         }

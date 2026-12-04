@@ -110,6 +110,41 @@ class ReenrollmentReadoptTest extends TestCase
         ]);
     }
 
+    public function test_placeholder_serial_does_not_re_link_unrelated_device()
+    {
+        // BYOD Android devices report serialNumber "0" through Graph. Two unrelated devices must not take over each other's asset.
+        $instance = $this->configuredAdapter();
+        SyncAdapterConfig::put($instance->id, 'adopt_by_serial', '1');
+
+        SyncAdapter::syncFromRecord(new HostInventoryRecord(
+            sourceKey: 'intune',
+            sourceId: 'intune-android-A',
+            hostname: 'Android-A',
+            hardwareSerial: '0',
+            hardwareModel: 'Pixel 8',
+        ));
+
+        $asset = Asset::query()->where('serial', '0')->firstOrFail();
+
+        SyncAdapter::syncFromRecord(new HostInventoryRecord(
+            sourceKey: 'intune',
+            sourceId: 'intune-android-B',
+            hostname: 'Android-B',
+            hardwareSerial: '0',
+            hardwareModel: 'Pixel 8',
+        ));
+
+        $this->assertDatabaseHas('asset_external_sources', [
+            'asset_id' => $asset->id,
+            'source' => 'intune',
+            'external_id' => 'intune-android-A',
+        ]);
+        $this->assertDatabaseMissing('asset_external_sources', [
+            'asset_id' => $asset->id,
+            'external_id' => 'intune-android-B',
+        ]);
+    }
+
     private function configuredAdapter(): SyncAdapterInstance
     {
         $instance = SyncAdapterInstance::where('slug', 'intune')->firstOrFail();
