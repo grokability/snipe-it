@@ -97,9 +97,28 @@ class RejectMcpOnlyTokensOnRestApi
     private function isPersonalAccessToken(ScopeAuthorizable $token): bool
     {
         $client = $this->resolveClient($token);
+        if ($client === null) {
+            return false;
+        }
 
-        return $client !== null
-            && ((bool) $client->personal_access_client || $client->hasGrantType('personal_access'));
+        // Legacy schema stores the status explicitly. Trust it.
+        if ((bool) $client->personal_access_client) {
+            return true;
+        }
+
+        // Passport 13 schema (no personal_access_client column) uses
+        // the grant_types column to express the client type. A
+        // genuine personal access client lists exactly one grant:
+        // `personal_access`. A client whose grant_types also include
+        // authorization_code, password, or any other grant can issue
+        // tokens through those flows, and those tokens are OAuth
+        // tokens, not PATs. They must not inherit PAT-equivalent
+        // REST access just because `personal_access` happens to
+        // appear alongside the real grant. The exact-list check is
+        // what distinguishes a dedicated PAC from a grant-mix client.
+        $grantTypes = (array) $client->grant_types;
+
+        return count($grantTypes) === 1 && reset($grantTypes) === 'personal_access';
     }
 
     /**

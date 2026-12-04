@@ -101,6 +101,63 @@ class RejectMcpOnlyTokensOnRestApiTest extends TestCase
         $this->getJson(route('api.users.me'))->assertOk();
     }
 
+    public function test_docker_schema_pat_with_personal_access_only_grant_is_allowed(): void
+    {
+        // Passport 13 schema does not carry the personal_access_client
+        // column. A fresh PAT client on that schema has
+        // grant_types = ['personal_access'] and nothing else. Scopeless
+        // tokens it issues are legitimate PATs and must pass.
+        $user = User::factory()->superuser()->create();
+        $client = $this->seedOauthClientWithGrantTypes(
+            personalAccessFlag: false,
+            grantTypes: ['personal_access'],
+        );
+
+        Passport::actingAs($user, [], 'api', $client);
+
+        $this->getJson(route('api.users.me'))->assertOk();
+    }
+
+    public function test_grant_mix_client_empty_scope_token_is_refused_on_rest_api(): void
+    {
+        // Issue reported 2026-12-04: #20217 widened the PAT test from
+        // "personal_access_client flag set" to "or grant_types contain
+        // personal_access". A grant-mix client whose stored grant_types
+        // list personal_access alongside authorization_code or password
+        // is NOT a personal access client, but under #20217 its
+        // scopeless auth_code/password tokens passed the REST guard
+        // with full read/write. Tighten the check to require
+        // grant_types to be EXACTLY ['personal_access'] and refuse
+        // tokens from grant-mix clients.
+        $user = User::factory()->superuser()->create();
+        $client = $this->seedOauthClientWithGrantTypes(
+            personalAccessFlag: false,
+            grantTypes: ['authorization_code', 'personal_access'],
+        );
+
+        Passport::actingAs($user, [], 'api', $client);
+
+        $this->getJson(route('api.users.me'))
+            ->assertForbidden()
+            ->assertJsonPath('status', 'error');
+    }
+
+    public function test_grant_mix_client_with_password_grant_also_refused_on_rest_api(): void
+    {
+        // Same defect as above, resource-owner-password-grant shape.
+        $user = User::factory()->superuser()->create();
+        $client = $this->seedOauthClientWithGrantTypes(
+            personalAccessFlag: false,
+            grantTypes: ['password', 'personal_access'],
+        );
+
+        Passport::actingAs($user, [], 'api', $client);
+
+        $this->getJson(route('api.users.me'))
+            ->assertForbidden()
+            ->assertJsonPath('status', 'error');
+    }
+
     public function test_session_bound_transient_token_is_allowed(): void
     {
         // A web-authenticated user calling /api/v1/* via the
@@ -113,6 +170,45 @@ class RejectMcpOnlyTokensOnRestApiTest extends TestCase
         auth('api')->user()->withAccessToken(new TransientToken);
 
         $this->getJson(route('api.users.me'))->assertOk();
+    }
+
+    /**
+     * Seed an OAuth client with an explicit `grant_types` column
+     * value, simulating Passport 13's schema (the column is part of
+     * Passport 13 but not Snipe-IT's legacy oauth_clients migration).
+     * Adds the column on the fly if the test DB doesn't carry it
+     * yet so this helper works on both schemas.
+     *
+     * @param  array<int, string>  $grantTypes
+     */
+    private function seedOauthClientWithGrantTypes(
+        bool $personalAccessFlag,
+        array $grantTypes,
+        string $redirect = 'http://localhost/callback',
+    ): Client {
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('oauth_clients', 'grant_types')) {
+            \Illuminate\Support\Facades\Schema::table('oauth_clients', function ($table) {
+                $table->text('grant_types')->nullable();
+            });
+        }
+
+        $id = (string) Str::uuid();
+
+        DB::table('oauth_clients')->insert([
+            'id' => $id,
+            'user_id' => null,
+            'name' => 'Grant-mix OAuth Client',
+            'secret' => 'secret',
+            'redirect' => $redirect,
+            'personal_access_client' => $personalAccessFlag,
+            'password_client' => false,
+            'revoked' => false,
+            'grant_types' => json_encode($grantTypes),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return Passport::client()->newQuery()->findOrFail($id);
     }
 
     private function seedOauthClient(bool $personalAccess, string $redirect = 'http://localhost/callback'): Client
