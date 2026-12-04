@@ -101,6 +101,7 @@
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Rules/CssColor.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Rules/EloquentModelClass.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Rules/ExternalUrl.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Rules/McpTrustedList.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Rules/UniqueUndeleted.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Rules/UserCannotSwitchCompaniesIfItemsAssigned.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Rules/ValidJson.php"/>
