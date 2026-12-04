@@ -892,6 +892,7 @@ Thanks goes to all of these wonderful people ([emoji key](https://github.com/ken
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/johnny-y-wang"><img src="https://avatars.githubusercontent.com/u/4994102?v=4&size=110" width="110px" height="110px" alt="Johnny Wang"/><br /><sub><b>Johnny Wang</b></sub></a><br /><a href="#security-johnny-y-wang" title="Security">🛡️</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/the-vibe-dev"><img src="https://avatars.githubusercontent.com/u/38411158?v=4&size=110" width="110px" height="110px" alt="Charles Vosburgh"/><br /><sub><b>Charles Vosburgh</b></sub></a><br /><a href="#security-the-vibe-dev" title="Security">🛡️</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/jkeila-vc"><img src="https://avatars.githubusercontent.com/u/354531729?v=4&size=110" width="110px" height="110px" alt="jkeila-vc"/><br /><sub><b>jkeila-vc</b></sub></a><br /><a href="#security-jkeila-vc" title="Security">🛡️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://www.veen.world/"><img src="https://avatars.githubusercontent.com/u/15359189?v=4&size=110" width="110px" height="110px" alt="Kevin Veen-Birkenbach"/><br /><sub><b>Kevin Veen-Birkenbach</b></sub></a><br /><a href="https://github.com/snipe/snipe-it/commits?author=kevinveenbirkenbach" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>
