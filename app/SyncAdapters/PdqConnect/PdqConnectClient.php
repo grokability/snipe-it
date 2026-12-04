@@ -5,6 +5,7 @@ namespace App\SyncAdapters\PdqConnect;
 use App\SyncAdapters\Traits\RetriesTransientHttpErrors;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Thin wrapper around the PDQ Connect REST API. Owns auth + cursor
@@ -107,12 +108,30 @@ class PdqConnectClient
         $query = ['page[size]' => $pageSize];
 
         while ($url !== null) {
-            $response = $this->request()
+            $httpResponse = $this->request()
                 ->get($url, $query)
-                ->throw()
-                ->json();
+                ->throw();
+
+            $response = $httpResponse->json();
 
             $data = is_array($response['data'] ?? null) ? $response['data'] : [];
+
+            // Per-page breadcrumb for diagnosing "vendor returned no
+            // records" reports.
+            $rowCount = count($data);
+            if ($rowCount === 0) {
+                Log::channel('sync-adapters')->info('pdq-connect paginate empty page', [
+                    'url' => (string) $httpResponse->effectiveUri(),
+                    'status' => $httpResponse->status(),
+                    'body_preview' => substr((string) $httpResponse->body(), 0, 500),
+                ]);
+            } else {
+                Log::channel('sync-adapters')->info('pdq-connect paginate', [
+                    'url' => (string) $httpResponse->effectiveUri(),
+                    'status' => $httpResponse->status(),
+                    'rows' => $rowCount,
+                ]);
+            }
 
             foreach ($data as $row) {
                 yield $row;
