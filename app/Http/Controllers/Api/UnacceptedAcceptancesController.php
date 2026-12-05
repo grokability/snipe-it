@@ -27,8 +27,7 @@ class UnacceptedAcceptancesController extends Controller
         $this->authorize('canCheckoutAtLeastOneItemType');
 
         $query = CheckoutAcceptance::pending()
-            ->visibleToCurrentUser()
-            ->orderByDesc('checkout_acceptances.created_at');
+            ->visibleToCurrentUser();
 
         if ($request->boolean('deleted')) {
             $query->onlyTrashed();
@@ -41,6 +40,7 @@ class UnacceptedAcceptancesController extends Controller
         $total = (clone $query)->count();
         $offset = ($request->input('offset') > $total) ? $total : app('api_offset_value');
         $limit = app('api_limit_value');
+        $query->orderByTableColumn($request->input('sort'), (string) $request->input('order'));
         $page = $query->skip($offset)->take($limit)->get();
 
         return (new AcceptancesTransformer)->transformAcceptances($page, $total);
