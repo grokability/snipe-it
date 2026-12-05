@@ -9,7 +9,7 @@ on:
       - master
       - develop
     tags:
-      - 'v**'
+      - 'v**' # on tags version
   # Weekly rebuild so the rolling 'v{major}-latest' tag picks up base-OS
   # security patches (e.g. Ubuntu apt package updates) even when no new
   # Snipe-IT version has been tagged. Does NOT touch immutable vX.Y.Z tags.
