@@ -26,8 +26,7 @@ class UnacceptedAcceptancesController extends Controller
     {
         $this->authorize('canCheckoutAtLeastOneItemType');
 
-        $query = CheckoutAcceptance::pending()
-            ->visibleToCurrentUser();
+        $query = CheckoutAcceptance::pending()->visibleToCurrentUser();
 
         if ($request->boolean('deleted')) {
             $query->onlyTrashed();
@@ -40,7 +39,38 @@ class UnacceptedAcceptancesController extends Controller
         $total = (clone $query)->count();
         $offset = ($request->input('offset') > $total) ? $total : app('api_offset_value');
         $limit = app('api_limit_value');
-        $query->orderByTableColumn($request->input('sort'), (string) $request->input('order'));
+        $order = ($request->input('order') == 'asc') ? 'asc' : 'desc';
+
+        switch ($request->input('sort')) {
+            case 'days_pending':
+                $query->orderBy('checkout_acceptances.created_at', $order === 'asc' ? 'desc' : 'asc');
+                break;
+            case 'deleted_at':
+                $query->orderBy('checkout_acceptances.deleted_at', $order);
+                break;
+            case 'item.name':
+                $query->orderByItemName($order);
+                break;
+            case 'asset_tag':
+                $query->orderByAssetTag($order);
+                break;
+            case 'company.name':
+                $query->orderByItemCompany($order);
+                break;
+            case 'category.name':
+                $query->orderByItemCategory($order);
+                break;
+            case 'model.name':
+                $query->orderByItemModel($order);
+                break;
+            case 'target.name':
+                $query->orderByTargetName($order);
+                break;
+            default:
+                $query->orderBy('checkout_acceptances.created_at', $order);
+                break;
+        }
+
         $page = $query->skip($offset)->take($limit)->get();
 
         return (new AcceptancesTransformer)->transformAcceptances($page, $total);
