@@ -37,13 +37,13 @@ class UnacceptedAcceptancesSortTest extends TestCase
     #[Test]
     public function sorts_by_asset_tag(): void
     {
-        $b = CheckoutAcceptance::factory()->withoutActionLog()->pending()
+        $tagB = CheckoutAcceptance::factory()->withoutActionLog()->pending()
             ->for(Asset::factory()->create(['asset_tag' => 'TAG-B']), 'checkoutable')->create();
-        $a = CheckoutAcceptance::factory()->withoutActionLog()->pending()
+        $tagA = CheckoutAcceptance::factory()->withoutActionLog()->pending()
             ->for(Asset::factory()->create(['asset_tag' => 'TAG-A']), 'checkoutable')->create();
 
-        $this->assertSame([$a->id, $b->id], $this->sortedIds('asset_tag', 'asc'));
-        $this->assertSame([$b->id, $a->id], $this->sortedIds('asset_tag', 'desc'));
+        $this->assertSame([$tagA->id, $tagB->id], $this->sortedIds('asset_tag', 'asc'));
+        $this->assertSame([$tagB->id, $tagA->id], $this->sortedIds('asset_tag', 'desc'));
     }
 
     #[Test]

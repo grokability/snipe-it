@@ -83,54 +83,63 @@ class CheckoutAcceptanceQueryBuilder extends Builder
             ->whereHasMorph('checkoutable', $viewableTypes);
     }
 
-    /**
-     * Server-side sort for the /unaccepted-acceptances table. Item
-     * columns live on whichever table the checkoutable morphs to, so
-     * each candidate table is LEFT JOINed on (checkoutable_id,
-     * checkoutable_type) and the per-type values are COALESCEd. A row
-     * matches one item table at most, so the joins don't multiply rows.
-     */
-    public function orderByTableColumn(?string $sort, string $order): self
+    public function orderByTargetName(string $order): self
     {
-        $order = $order === 'asc' ? 'asc' : 'desc';
+        $nameExpr = Setting::getSettings()?->name_display_format === 'last_first'
+            ? "COALESCE(NULLIF(target_sort.display_name, ''), CONCAT(target_sort.last_name, ' ', target_sort.first_name))"
+            : "COALESCE(NULLIF(target_sort.display_name, ''), CONCAT(target_sort.first_name, ' ', target_sort.last_name))";
 
-        if ($sort === 'days_pending') {
-            return $this->orderBy('checkout_acceptances.created_at', $order === 'asc' ? 'desc' : 'asc');
-        }
+        return $this
+            ->leftJoin('users as target_sort', 'checkout_acceptances.assigned_to_id', '=', 'target_sort.id')
+            ->addSelect('checkout_acceptances.*')
+            ->orderByRaw($nameExpr.' '.$order);
+    }
 
-        if ($sort === 'deleted_at') {
-            return $this->orderBy('checkout_acceptances.deleted_at', $order);
-        }
+    public function orderByItemName(string $order): self
+    {
+        return $this->joinItemTablesForSort()
+            ->orderByRaw("COALESCE(NULLIF(asset_sort.name, ''), asset_sort.asset_tag, accessory_sort.name, component_sort.name, consumable_sort.name, license_sort.name) ".$order);
+    }
 
-        if ($sort === 'target.name') {
-            $nameExpr = Setting::getSettings()?->name_display_format === 'last_first'
-                ? "COALESCE(NULLIF(sort_target.display_name, ''), CONCAT(sort_target.last_name, ' ', sort_target.first_name))"
-                : "COALESCE(NULLIF(sort_target.display_name, ''), CONCAT(sort_target.first_name, ' ', sort_target.last_name))";
+    public function orderByAssetTag(string $order): self
+    {
+        return $this->joinItemTablesForSort()
+            ->orderBy('asset_sort.asset_tag', $order);
+    }
 
-            return $this
-                ->leftJoin('users as sort_target', 'checkout_acceptances.assigned_to_id', '=', 'sort_target.id')
-                ->select('checkout_acceptances.*')
-                ->orderByRaw($nameExpr.' '.$order);
-        }
+    public function orderByItemCompany(string $order): self
+    {
+        return $this->joinItemTablesForSort()
+            ->orderBy('company_sort.name', $order);
+    }
 
-        $sortExprs = [
-            'item.name' => "COALESCE(NULLIF(sort_asset.name, ''), sort_asset.asset_tag, sort_accessory.name, sort_component.name, sort_consumable.name, sort_license.name)",
-            'asset_tag' => 'sort_asset.asset_tag',
-            'model.name' => "COALESCE(sort_model.name, NULLIF(sort_accessory.model_number, ''), NULLIF(sort_component.model_number, ''), NULLIF(sort_consumable.model_number, ''))",
-            'company.name' => 'sort_company.name',
-            'category.name' => 'sort_category.name',
-        ];
+    public function orderByItemCategory(string $order): self
+    {
+        return $this->joinItemTablesForSort()
+            ->orderBy('category_sort.name', $order);
+    }
 
-        if (! isset($sortExprs[$sort])) {
-            return $this->orderBy('checkout_acceptances.created_at', $order);
-        }
+    public function orderByItemModel(string $order): self
+    {
+        return $this->joinItemTablesForSort()
+            ->orderByRaw("COALESCE(model_sort.name, NULLIF(accessory_sort.model_number, ''), NULLIF(component_sort.model_number, ''), NULLIF(consumable_sort.model_number, '')) ".$order);
+    }
 
+    /**
+     * Item columns live on whichever table the checkoutable morphs
+     * to, so LEFT JOIN each candidate table on (checkoutable_id,
+     * checkoutable_type) and let the sort COALESCE the per-type
+     * values. A row matches one item table at most, so the joins
+     * don't multiply rows.
+     */
+    private function joinItemTablesForSort(): self
+    {
         $itemTables = [
-            'sort_asset' => [Asset::class, 'assets'],
-            'sort_accessory' => [Accessory::class, 'accessories'],
-            'sort_component' => [Component::class, 'components'],
-            'sort_consumable' => [Consumable::class, 'consumables'],
-            'sort_license_seat' => [LicenseSeat::class, 'license_seats'],
+            'asset_sort' => [Asset::class, 'assets'],
+            'accessory_sort' => [Accessory::class, 'accessories'],
+            'component_sort' => [Component::class, 'components'],
+            'consumable_sort' => [Consumable::class, 'consumables'],
+            'license_seat_sort' => [LicenseSeat::class, 'license_seats'],
         ];
 
         foreach ($itemTables as $alias => [$type, $table]) {
@@ -141,11 +150,10 @@ class CheckoutAcceptanceQueryBuilder extends Builder
         }
 
         return $this
-            ->leftJoin('licenses as sort_license', 'sort_license_seat.license_id', '=', 'sort_license.id')
-            ->leftJoin('models as sort_model', 'sort_asset.model_id', '=', 'sort_model.id')
-            ->leftJoin('companies as sort_company', 'sort_company.id', '=', DB::raw('COALESCE(sort_asset.company_id, sort_accessory.company_id, sort_component.company_id, sort_consumable.company_id, sort_license.company_id)'))
-            ->leftJoin('categories as sort_category', 'sort_category.id', '=', DB::raw('COALESCE(sort_model.category_id, sort_accessory.category_id, sort_component.category_id, sort_consumable.category_id, sort_license.category_id)'))
-            ->select('checkout_acceptances.*')
-            ->orderByRaw($sortExprs[$sort].' '.$order);
+            ->leftJoin('licenses as license_sort', 'license_seat_sort.license_id', '=', 'license_sort.id')
+            ->leftJoin('models as model_sort', 'asset_sort.model_id', '=', 'model_sort.id')
+            ->leftJoin('companies as company_sort', 'company_sort.id', '=', DB::raw('COALESCE(asset_sort.company_id, accessory_sort.company_id, component_sort.company_id, consumable_sort.company_id, license_sort.company_id)'))
+            ->leftJoin('categories as category_sort', 'category_sort.id', '=', DB::raw('COALESCE(model_sort.category_id, accessory_sort.category_id, component_sort.category_id, consumable_sort.category_id, license_sort.category_id)'))
+            ->addSelect('checkout_acceptances.*');
     }
 }
