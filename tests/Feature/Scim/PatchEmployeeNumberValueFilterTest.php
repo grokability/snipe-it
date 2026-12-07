@@ -1,10 +1,7 @@
 <?php
 
-namespace Tests\Feature\Scim;
-
 use App\Models\User;
 use Laravel\Passport\Passport;
-use Tests\TestCase;
 
 /**
  * Regression for #19819. When Entra ID de-provisions a user whose
@@ -29,81 +26,75 @@ use Tests\TestCase;
  * the schema-aware routing already in add() / replace() /
  * applyComparison() from #19347.
  */
-class PatchEmployeeNumberValueFilterTest extends TestCase
-{
-    public function test_patch_with_value_filter_on_employee_number_disables_user_and_updates_employee_number(): void
-    {
-        Passport::actingAs(User::factory()->superuser()->create());
-        $target = User::factory()->create([
-            'activated' => true,
-            'employee_num' => 'OLD-123',
-        ]);
+test('patch with value filter on employee number disables user and updates employee number', function () {
+    Passport::actingAs(User::factory()->superuser()->create());
+    $target = User::factory()->create([
+        'activated' => true,
+        'employee_num' => 'OLD-123',
+    ]);
 
-        $response = $this->patchJson('/scim/v2/Users/' . $target->id, [
-            'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
-            'Operations' => [
-                [
-                    'op' => 'replace',
-                    'path' => 'active',
-                    'value' => false,
-                ],
-                [
-                    'op' => 'replace',
-                    'path' => 'employeeNumber[value eq "OLD-123"]',
-                    'value' => 'NEW-456',
-                ],
+    $response = $this->patchJson('/scim/v2/Users/'.$target->id, [
+        'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
+        'Operations' => [
+            [
+                'op' => 'replace',
+                'path' => 'active',
+                'value' => false,
             ],
-        ]);
-
-        $response->assertStatus(200);
-
-        $target->refresh();
-        $this->assertFalse((bool) $target->activated, 'active=false op must land even though employeeNumber op shares the request.');
-        $this->assertSame('NEW-456', $target->employee_num);
-    }
-
-    public function test_patch_remove_employee_number_via_value_filter_clears_the_field(): void
-    {
-        Passport::actingAs(User::factory()->superuser()->create());
-        $target = User::factory()->create(['employee_num' => 'KEEP-999']);
-
-        $response = $this->patchJson('/scim/v2/Users/' . $target->id, [
-            'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
-            'Operations' => [
-                [
-                    'op' => 'remove',
-                    'path' => 'employeeNumber[value eq "KEEP-999"]',
-                ],
+            [
+                'op' => 'replace',
+                'path' => 'employeeNumber[value eq "OLD-123"]',
+                'value' => 'NEW-456',
             ],
-        ]);
+        ],
+    ]);
 
-        $response->assertStatus(200);
-        $target->refresh();
-        $this->assertNull($target->employee_num);
-    }
+    $response->assertStatus(200);
 
-    public function test_patch_replace_without_filter_still_works(): void
-    {
-        // Belt-and-suspenders: the bare `employeeNumber` path (no value
-        // filter) uses the attribute-path branch rather than the value-
-        // path branch my fix overrides. Pinning it so the override
-        // doesn't accidentally regress the already-working case.
-        Passport::actingAs(User::factory()->superuser()->create());
-        $target = User::factory()->create(['employee_num' => null]);
+    $target->refresh();
+    expect((bool) $target->activated)->toBeFalse('active=false op must land even though employeeNumber op shares the request.');
+    expect($target->employee_num)->toBe('NEW-456');
+});
 
-        $response = $this->patchJson('/scim/v2/Users/' . $target->id, [
-            'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
-            'Operations' => [
-                [
-                    'op' => 'replace',
-                    'path' => 'urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:employeeNumber',
-                    'value' => 'SET-FIRST-TIME',
-                ],
+test('patch remove employee number via value filter clears the field', function () {
+    Passport::actingAs(User::factory()->superuser()->create());
+    $target = User::factory()->create(['employee_num' => 'KEEP-999']);
+
+    $response = $this->patchJson('/scim/v2/Users/'.$target->id, [
+        'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
+        'Operations' => [
+            [
+                'op' => 'remove',
+                'path' => 'employeeNumber[value eq "KEEP-999"]',
             ],
-        ]);
+        ],
+    ]);
 
-        $response->assertStatus(200);
-        $target->refresh();
-        $this->assertSame('SET-FIRST-TIME', $target->employee_num);
-    }
-}
+    $response->assertStatus(200);
+    $target->refresh();
+    expect($target->employee_num)->toBeNull();
+});
+
+test('patch replace without filter still works', function () {
+    // Belt-and-suspenders: the bare `employeeNumber` path (no value
+    // filter) uses the attribute-path branch rather than the value-
+    // path branch my fix overrides. Pinning it so the override
+    // doesn't accidentally regress the already-working case.
+    Passport::actingAs(User::factory()->superuser()->create());
+    $target = User::factory()->create(['employee_num' => null]);
+
+    $response = $this->patchJson('/scim/v2/Users/'.$target->id, [
+        'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
+        'Operations' => [
+            [
+                'op' => 'replace',
+                'path' => 'urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:employeeNumber',
+                'value' => 'SET-FIRST-TIME',
+            ],
+        ],
+    ]);
+
+    $response->assertStatus(200);
+    $target->refresh();
+    expect($target->employee_num)->toBe('SET-FIRST-TIME');
+});

@@ -1,11 +1,8 @@
 <?php
 
-namespace Tests\Feature\Scim;
-
 use App\Models\Group;
 use App\Models\User;
 use Laravel\Passport\Passport;
-use Tests\TestCase;
 
 /**
  * Regression coverage for #19493. Reporter (sajax) traced the SCIM group
@@ -26,72 +23,67 @@ use Tests\TestCase;
  * a SCIMGroup subclass whose firstOrNew always returns a fresh instance
  * on empty-conditions calls.
  */
-class CreateMultipleGroupsTest extends TestCase
-{
-    public function test_two_consecutive_group_posts_create_two_distinct_groups()
-    {
-        Passport::actingAs(User::factory()->superuser()->create());
+test('two consecutive group posts create two distinct groups', function () {
+    Passport::actingAs(User::factory()->superuser()->create());
 
-        $first = $this->postJson('/scim/v2/Groups', [
-            'schemas' => ['urn:ietf:params:scim:schemas:core:2.0:Group'],
-            'externalId' => 'test-group-a',
-            'displayName' => 'SCIM Test Group A',
-            'members' => [],
-            'meta' => ['resourceType' => 'Group'],
-        ]);
+    $first = $this->postJson('/scim/v2/Groups', [
+        'schemas' => ['urn:ietf:params:scim:schemas:core:2.0:Group'],
+        'externalId' => 'test-group-a',
+        'displayName' => 'SCIM Test Group A',
+        'members' => [],
+        'meta' => ['resourceType' => 'Group'],
+    ]);
 
-        $second = $this->postJson('/scim/v2/Groups', [
-            'schemas' => ['urn:ietf:params:scim:schemas:core:2.0:Group'],
-            'externalId' => 'test-group-b',
-            'displayName' => 'SCIM Test Group B',
-            'members' => [],
-            'meta' => ['resourceType' => 'Group'],
-        ]);
+    $second = $this->postJson('/scim/v2/Groups', [
+        'schemas' => ['urn:ietf:params:scim:schemas:core:2.0:Group'],
+        'externalId' => 'test-group-b',
+        'displayName' => 'SCIM Test Group B',
+        'members' => [],
+        'meta' => ['resourceType' => 'Group'],
+    ]);
 
-        $first->assertStatus(201);
-        $second->assertStatus(201);
+    $first->assertStatus(201);
+    $second->assertStatus(201);
 
-        $groupA = Group::where('name', 'SCIM Test Group A')->firstOrFail();
-        $groupB = Group::where('name', 'SCIM Test Group B')->firstOrFail();
+    $groupA = Group::where('name', 'SCIM Test Group A')->firstOrFail();
+    $groupB = Group::where('name', 'SCIM Test Group B')->firstOrFail();
 
-        $this->assertNotSame(
-            $groupA->id,
-            $groupB->id,
-            'Two consecutive SCIM group POSTs must create two distinct rows, not overwrite the first row.',
-        );
-    }
+    $this->assertNotSame(
+        $groupA->id,
+        $groupB->id,
+        'Two consecutive SCIM group POSTs must create two distinct rows, not overwrite the first row.',
+    );
+});
 
-    public function test_second_group_post_does_not_overwrite_a_pre_existing_group()
-    {
-        // Angl0r's scenario. If an admin group existed BEFORE SCIM sync
-        // was enabled, the first SCIM group POST used to resolve to that
-        // pre-existing row via firstOrNew([]), rewrite its name to the
-        // synced group's name, and then every subsequently synced user
-        // landed in what was originally the Admins row, silently
-        // inheriting the pre-existing group's permission bits.
-        $preexisting = Group::factory()->create(['name' => 'Preexisting Admins']);
-        $preexistingId = $preexisting->id;
+test('second group post does not overwrite a pre existing group', function () {
+    // Angl0r's scenario. If an admin group existed BEFORE SCIM sync
+    // was enabled, the first SCIM group POST used to resolve to that
+    // pre-existing row via firstOrNew([]), rewrite its name to the
+    // synced group's name, and then every subsequently synced user
+    // landed in what was originally the Admins row, silently
+    // inheriting the pre-existing group's permission bits.
+    $preexisting = Group::factory()->create(['name' => 'Preexisting Admins']);
+    $preexistingId = $preexisting->id;
 
-        Passport::actingAs(User::factory()->superuser()->create());
+    Passport::actingAs(User::factory()->superuser()->create());
 
-        $response = $this->postJson('/scim/v2/Groups', [
-            'schemas' => ['urn:ietf:params:scim:schemas:core:2.0:Group'],
-            'externalId' => 'entra-staff-group',
-            'displayName' => 'Staff From Entra',
-            'members' => [],
-            'meta' => ['resourceType' => 'Group'],
-        ]);
+    $response = $this->postJson('/scim/v2/Groups', [
+        'schemas' => ['urn:ietf:params:scim:schemas:core:2.0:Group'],
+        'externalId' => 'entra-staff-group',
+        'displayName' => 'Staff From Entra',
+        'members' => [],
+        'meta' => ['resourceType' => 'Group'],
+    ]);
 
-        $response->assertStatus(201);
+    $response->assertStatus(201);
 
-        $preexisting->refresh();
-        $this->assertSame('Preexisting Admins', $preexisting->name, 'The pre-existing group name must not be overwritten by a SCIM group create.');
+    $preexisting->refresh();
+    expect($preexisting->name)->toBe('Preexisting Admins', 'The pre-existing group name must not be overwritten by a SCIM group create.');
 
-        $newGroup = Group::where('name', 'Staff From Entra')->firstOrFail();
-        $this->assertNotSame(
-            $preexistingId,
-            $newGroup->id,
-            'The new group must be a new row, not the pre-existing row rewritten.',
-        );
-    }
-}
+    $newGroup = Group::where('name', 'Staff From Entra')->firstOrFail();
+    $this->assertNotSame(
+        $preexistingId,
+        $newGroup->id,
+        'The new group must be a new row, not the pre-existing row rewritten.',
+    );
+});

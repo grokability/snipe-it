@@ -1,39 +1,29 @@
 <?php
 
-namespace Tests\Feature\Scim;
-
 use App\Models\User;
 use Laravel\Passport\Passport;
-use Tests\TestCase;
 
+test('scim me returns the authenticated user', function () {
+    $me = User::factory()->superuser()->create([
+        'email' => 'me@example.com',
+        'first_name' => 'Ada',
+        'last_name' => 'Lovelace',
+    ]);
+    Passport::actingAs($me);
 
-class MeEndpointTest extends TestCase
-{
-    public function test_scim_me_returns_the_authenticated_user()
-    {
-        $me = User::factory()->superuser()->create([
-            'email' => 'me@example.com',
-            'first_name' => 'Ada',
-            'last_name' => 'Lovelace',
-        ]);
-        Passport::actingAs($me);
+    $response = $this->getJson('/scim/v2/Me')->assertOk();
+    expect($response->json('id'))->toBe((string) $me->id);
 
-        $response = $this->getJson('/scim/v2/Me')->assertOk();
-        $this->assertSame((string) $me->id, $response->json('id'));
+    expect($response->json('emails.0.value'))->toBe('me@example.com');
+});
 
-        $this->assertSame('me@example.com', $response->json('emails.0.value'));
-    }
+test('scim me matches users endpoint for same subject', function () {
+    $me = User::factory()->superuser()->create();
+    Passport::actingAs($me);
 
-    public function test_scim_me_matches_users_endpoint_for_same_subject()
-    {
+    $meBody = $this->getJson('/scim/v2/Me')->assertOk()->json();
+    $userBody = $this->getJson('/scim/v2/Users/'.$me->id)->assertOk()->json();
 
-        $me = User::factory()->superuser()->create();
-        Passport::actingAs($me);
-
-        $meBody = $this->getJson('/scim/v2/Me')->assertOk()->json();
-        $userBody = $this->getJson('/scim/v2/Users/'.$me->id)->assertOk()->json();
-
-        $this->assertSame($userBody['id'], $meBody['id']);
-        $this->assertSame($userBody['userName'] ?? null, $meBody['userName'] ?? null);
-    }
-}
+    expect($meBody['id'])->toBe($userBody['id']);
+    expect($meBody['userName'] ?? null)->toBe($userBody['userName'] ?? null);
+});

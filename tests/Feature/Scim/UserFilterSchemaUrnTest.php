@@ -1,10 +1,7 @@
 <?php
 
-namespace Tests\Feature\Scim;
-
 use App\Models\User;
 use Laravel\Passport\Passport;
-use Tests\TestCase;
 
 /**
  * Regression for #19347: Azure Entra ID sends filter expressions with
@@ -27,56 +24,50 @@ use Tests\TestCase;
  * not implemented" for MappedTable subclasses. That's a distinct gap
  * from #19347 and is not covered here.
  */
-class UserFilterSchemaUrnTest extends TestCase
-{
-    private const ENTERPRISE_URN = 'urn:ietf:params:scim:schemas:extension:enterprise:2.0:User';
+test('filter by enterprise employee number with urn prefix finds user', function () {
+    Passport::actingAs(User::factory()->superuser()->create());
+    $target = User::factory()->create(['employee_num' => 'EMP-19347']);
+    User::factory()->create(['employee_num' => 'other']);
 
-    private const CORE_URN = 'urn:ietf:params:scim:schemas:core:2.0:User';
+    $enterpriseUrn = 'urn:ietf:params:scim:schemas:extension:enterprise:2.0:User';
 
-    public function test_filter_by_enterprise_employee_number_with_urn_prefix_finds_user(): void
-    {
-        Passport::actingAs(User::factory()->superuser()->create());
-        $target = User::factory()->create(['employee_num' => 'EMP-19347']);
-        User::factory()->create(['employee_num' => 'other']);
+    $filter = $enterpriseUrn.':employeeNumber eq "EMP-19347"';
 
-        $filter = self::ENTERPRISE_URN.':employeeNumber eq "EMP-19347"';
+    $response = $this->getJson('/scim/v2/Users?filter='.urlencode($filter));
 
-        $response = $this->getJson('/scim/v2/Users?filter='.urlencode($filter));
+    $response->assertOk();
+    $response->assertJsonPath('totalResults', 1);
+    $response->assertJsonPath('Resources.0.id', (string) $target->id);
+});
 
-        $response->assertOk();
-        $response->assertJsonPath('totalResults', 1);
-        $response->assertJsonPath('Resources.0.id', (string) $target->id);
-    }
+test('filter by core username still works after override', function () {
+    // Sanity check that we haven't regressed the ordinary (no-URN,
+    // core-schema-implicit) filter path.
+    Passport::actingAs(User::factory()->superuser()->create());
+    $target = User::factory()->create(['username' => 'scim-filter-target']);
+    User::factory()->create();
 
-    public function test_filter_by_core_username_still_works_after_override(): void
-    {
-        // Sanity check that we haven't regressed the ordinary (no-URN,
-        // core-schema-implicit) filter path.
-        Passport::actingAs(User::factory()->superuser()->create());
-        $target = User::factory()->create(['username' => 'scim-filter-target']);
-        User::factory()->create();
+    $response = $this->getJson('/scim/v2/Users?filter='.urlencode('userName eq "scim-filter-target"'));
 
-        $response = $this->getJson('/scim/v2/Users?filter='.urlencode('userName eq "scim-filter-target"'));
+    $response->assertOk();
+    $response->assertJsonPath('totalResults', 1);
+    $response->assertJsonPath('Resources.0.id', (string) $target->id);
+});
 
-        $response->assertOk();
-        $response->assertJsonPath('totalResults', 1);
-        $response->assertJsonPath('Resources.0.id', (string) $target->id);
-    }
+test('filter by core username with explicit core urn prefix works', function () {
+    // Some clients qualify core-schema attributes with the core URN.
+    // Route via the same code path as enterprise.
+    Passport::actingAs(User::factory()->superuser()->create());
+    $target = User::factory()->create(['username' => 'scim-core-target']);
+    User::factory()->create();
 
-    public function test_filter_by_core_username_with_explicit_core_urn_prefix_works(): void
-    {
-        // Some clients qualify core-schema attributes with the core URN.
-        // Route via the same code path as enterprise.
-        Passport::actingAs(User::factory()->superuser()->create());
-        $target = User::factory()->create(['username' => 'scim-core-target']);
-        User::factory()->create();
+    $coreUrn = 'urn:ietf:params:scim:schemas:core:2.0:User';
 
-        $filter = self::CORE_URN.':userName eq "scim-core-target"';
+    $filter = $coreUrn.':userName eq "scim-core-target"';
 
-        $response = $this->getJson('/scim/v2/Users?filter='.urlencode($filter));
+    $response = $this->getJson('/scim/v2/Users?filter='.urlencode($filter));
 
-        $response->assertOk();
-        $response->assertJsonPath('totalResults', 1);
-        $response->assertJsonPath('Resources.0.id', (string) $target->id);
-    }
-}
+    $response->assertOk();
+    $response->assertJsonPath('totalResults', 1);
+    $response->assertJsonPath('Resources.0.id', (string) $target->id);
+});

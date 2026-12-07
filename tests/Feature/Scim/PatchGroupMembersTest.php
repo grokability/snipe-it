@@ -1,12 +1,9 @@
 <?php
 
-namespace Tests\Feature\Scim;
-
 use App\Models\Group;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Laravel\Passport\Passport;
-use Tests\TestCase;
 
 /**
  * Regression for memory exhaustion on PATCH /scim/v2/Groups/{id} against a
@@ -26,127 +23,107 @@ use Tests\TestCase;
  * not the size of any one group, and a shape assertion catches it
  * deterministically without a slow, flaky memory measurement.
  */
-class PatchGroupMembersTest extends TestCase
+test('adding a member does not read the whole membership', function () {
+    $group = groupWithMembers(5);
+    $newMember = User::factory()->create();
+
+    $queries = [];
+    // Identifier quoting differs between the sqlite and MySQL runs.
+    DB::listen(function ($query) use (&$queries) {
+        $queries[] = str_replace(['`', '"'], '', $query->sql);
+    });
+
+    $response = $this->patchJson('/scim/v2/Groups/'.$group->id, [
+        'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
+        'Operations' => [
+            [
+                'op' => 'add',
+                'path' => 'members',
+                'value' => [['value' => (string) $newMember->id]],
+            ],
+        ],
+    ]);
+
+    $response->assertStatus(200);
+    $this->assertDatabaseHas('users_groups', [
+        'group_id' => $group->id,
+        'user_id' => $newMember->id,
+    ]);
+
+    expect(array_values(preg_grep('/select users\.\*.*users_groups/', $queries)))->toBe([], 'Every member was hydrated into a User model.');
+    $this->assertNotContains(
+        'select * from users_groups where users_groups.group_id = ?',
+        $queries,
+        'sync() read every pivot row for the group.'
+    );
+});
+
+test('removing a member does not read the whole membership', function () {
+    $group = groupWithMembers(5);
+    $departing = $group->users()->first();
+
+    $queries = [];
+    // Identifier quoting differs between the sqlite and MySQL runs.
+    DB::listen(function ($query) use (&$queries) {
+        $queries[] = str_replace(['`', '"'], '', $query->sql);
+    });
+
+    $response = $this->patchJson('/scim/v2/Groups/'.$group->id, [
+        'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
+        'Operations' => [
+            [
+                'op' => 'remove',
+                'path' => 'members[value eq "'.$departing->id.'"]',
+            ],
+        ],
+    ]);
+
+    $response->assertStatus(200);
+    $this->assertDatabaseMissing('users_groups', [
+        'group_id' => $group->id,
+        'user_id' => $departing->id,
+    ]);
+
+    expect(array_values(preg_grep('/select users\.\*.*users_groups/', $queries)))->toBe([], 'Every member was hydrated into a User model.');
+    $this->assertNotContains(
+        'select * from users_groups where users_groups.group_id = ?',
+        $queries,
+        'sync() read every pivot row for the group.'
+    );
+});
+
+test('patch response still lists every member', function () {
+    // The membership is read without hydrating User models, so this locks
+    // the representation that rewrite has to keep producing.
+    $group = groupWithMembers(5);
+    $newMember = User::factory()->create();
+
+    $response = $this->patchJson('/scim/v2/Groups/'.$group->id, [
+        'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
+        'Operations' => [
+            [
+                'op' => 'add',
+                'path' => 'members',
+                'value' => [['value' => (string) $newMember->id]],
+            ],
+        ],
+    ]);
+
+    $response->assertStatus(200);
+
+    $members = $response->json('members');
+
+    expect($members)->toHaveCount(6);
+    expect(array_column($members, 'value'))->toEqualCanonicalizing($group->users()->pluck('users.id')->all());
+    expect(collect($members)->firstWhere('value', $newMember->id)['$ref'])->toBe(route('scim.resource', ['resourceType' => 'Users', 'resourceObject' => $newMember->id]));
+});
+
+function groupWithMembers(int $count): Group
 {
-    public function test_adding_a_member_does_not_read_the_whole_membership()
-    {
-        $group = $this->groupWithMembers(5);
-        $newMember = User::factory()->create();
+    Passport::actingAs(User::factory()->superuser()->create());
 
-        $queries = [];
-        // Identifier quoting differs between the sqlite and MySQL runs.
-        DB::listen(function ($query) use (&$queries) {
-            $queries[] = str_replace(['`', '"'], '', $query->sql);
-        });
+    $group = Group::factory()->create();
+    $group->users()->attach(User::factory()->count($count)->create()->modelKeys());
 
-        $response = $this->patchJson('/scim/v2/Groups/'.$group->id, [
-            'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
-            'Operations' => [
-                [
-                    'op' => 'add',
-                    'path' => 'members',
-                    'value' => [['value' => (string) $newMember->id]],
-                ],
-            ],
-        ]);
-
-        $response->assertStatus(200);
-        $this->assertDatabaseHas('users_groups', [
-            'group_id' => $group->id,
-            'user_id' => $newMember->id,
-        ]);
-
-        $this->assertSame(
-            [],
-            array_values(preg_grep('/select users\.\*.*users_groups/', $queries)),
-            'Every member was hydrated into a User model.'
-        );
-        $this->assertNotContains(
-            'select * from users_groups where users_groups.group_id = ?',
-            $queries,
-            'sync() read every pivot row for the group.'
-        );
-    }
-
-    public function test_removing_a_member_does_not_read_the_whole_membership()
-    {
-        $group = $this->groupWithMembers(5);
-        $departing = $group->users()->first();
-
-        $queries = [];
-        // Identifier quoting differs between the sqlite and MySQL runs.
-        DB::listen(function ($query) use (&$queries) {
-            $queries[] = str_replace(['`', '"'], '', $query->sql);
-        });
-
-        $response = $this->patchJson('/scim/v2/Groups/'.$group->id, [
-            'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
-            'Operations' => [
-                [
-                    'op' => 'remove',
-                    'path' => 'members[value eq "'.$departing->id.'"]',
-                ],
-            ],
-        ]);
-
-        $response->assertStatus(200);
-        $this->assertDatabaseMissing('users_groups', [
-            'group_id' => $group->id,
-            'user_id' => $departing->id,
-        ]);
-
-        $this->assertSame(
-            [],
-            array_values(preg_grep('/select users\.\*.*users_groups/', $queries)),
-            'Every member was hydrated into a User model.'
-        );
-        $this->assertNotContains(
-            'select * from users_groups where users_groups.group_id = ?',
-            $queries,
-            'sync() read every pivot row for the group.'
-        );
-    }
-
-    public function test_patch_response_still_lists_every_member()
-    {
-        // The membership is read without hydrating User models, so this locks
-        // the representation that rewrite has to keep producing.
-        $group = $this->groupWithMembers(5);
-        $newMember = User::factory()->create();
-
-        $response = $this->patchJson('/scim/v2/Groups/'.$group->id, [
-            'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
-            'Operations' => [
-                [
-                    'op' => 'add',
-                    'path' => 'members',
-                    'value' => [['value' => (string) $newMember->id]],
-                ],
-            ],
-        ]);
-
-        $response->assertStatus(200);
-
-        $members = $response->json('members');
-
-        $this->assertCount(6, $members);
-        $this->assertEqualsCanonicalizing(
-            $group->users()->pluck('users.id')->all(),
-            array_column($members, 'value')
-        );
-        $this->assertSame(
-            route('scim.resource', ['resourceType' => 'Users', 'resourceObject' => $newMember->id]),
-            collect($members)->firstWhere('value', $newMember->id)['$ref']
-        );
-    }
-
-    private function groupWithMembers(int $count): Group
-    {
-        Passport::actingAs(User::factory()->superuser()->create());
-
-        $group = Group::factory()->create();
-        $group->users()->attach(User::factory()->count($count)->create()->modelKeys());
-
-        return $group;
-    }
+    return $group;
 }

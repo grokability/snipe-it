@@ -1,10 +1,7 @@
 <?php
 
-namespace Tests\Feature\Scim;
-
 use App\Models\User;
 use Laravel\Passport\Passport;
-use Tests\TestCase;
 
 /**
  * Regression coverage for the SCIM middleware gap reported against the
@@ -18,53 +15,46 @@ use Tests\TestCase;
  *
  * Reported by (among others) catAnie, manus-pi, manus-use, rajivraj.
  */
-class ScimActivationGuardTest extends TestCase
-{
-    public function test_deactivated_user_cannot_read_scim_users_endpoint(): void
-    {
-        $user = User::factory()->superuser()->create(['activated' => 0]);
-        Passport::actingAs($user);
+test('deactivated user cannot read scim users endpoint', function () {
+    $user = User::factory()->superuser()->create(['activated' => 0]);
+    Passport::actingAs($user);
 
-        $this->getJson('/scim/v2/Users/'.$user->id)
-            ->assertStatus(401);
-    }
+    $this->getJson('/scim/v2/Users/'.$user->id)
+        ->assertStatus(401);
+});
 
-    public function test_deactivated_user_cannot_patch_their_own_active_flag_back_to_true(): void
-    {
-        // The specific exploit shape: deactivated superadmin uses their
-        // PAT to flip `active: true` on their own SCIM user record,
-        // reactivating themselves and defeating offboarding.
-        $user = User::factory()->superuser()->create(['activated' => 0]);
-        Passport::actingAs($user);
+test('deactivated user cannot patch their own active flag back to true', function () {
+    // The specific exploit shape: deactivated superadmin uses their
+    // PAT to flip `active: true` on their own SCIM user record,
+    // reactivating themselves and defeating offboarding.
+    $user = User::factory()->superuser()->create(['activated' => 0]);
+    Passport::actingAs($user);
 
-        $this->patchJson('/scim/v2/Users/'.$user->id, [
-            'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
-            'Operations' => [
-                ['op' => 'replace', 'path' => 'active', 'value' => true],
-            ],
-        ])->assertStatus(401);
+    $this->patchJson('/scim/v2/Users/'.$user->id, [
+        'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
+        'Operations' => [
+            ['op' => 'replace', 'path' => 'active', 'value' => true],
+        ],
+    ])->assertStatus(401);
 
-        $this->assertSame(0, (int) $user->fresh()->activated, 'Deactivated user must not be able to re-activate themselves via SCIM.');
-    }
+    expect((int) $user->fresh()->activated)->toBe(0, 'Deactivated user must not be able to re-activate themselves via SCIM.');
+});
 
-    public function test_deactivated_user_cannot_read_scim_me_endpoint(): void
-    {
-        $user = User::factory()->superuser()->create(['activated' => 0]);
-        Passport::actingAs($user);
+test('deactivated user cannot read scim me endpoint', function () {
+    $user = User::factory()->superuser()->create(['activated' => 0]);
+    Passport::actingAs($user);
 
-        $this->getJson('/scim/v2/Me')
-            ->assertStatus(401);
-    }
+    $this->getJson('/scim/v2/Me')
+        ->assertStatus(401);
+});
 
-    public function test_activated_superadmin_still_passes_the_scim_guard(): void
-    {
-        // Baseline: the activation gate must not break legitimate SCIM
-        // usage. An activated superadmin's PAT should continue to work
-        // against SCIM endpoints exactly as before.
-        $user = User::factory()->superuser()->create(['activated' => 1]);
-        Passport::actingAs($user);
+test('activated superadmin still passes the scim guard', function () {
+    // Baseline: the activation gate must not break legitimate SCIM
+    // usage. An activated superadmin's PAT should continue to work
+    // against SCIM endpoints exactly as before.
+    $user = User::factory()->superuser()->create(['activated' => 1]);
+    Passport::actingAs($user);
 
-        $this->getJson('/scim/v2/Users/'.$user->id)
-            ->assertOk();
-    }
-}
+    $this->getJson('/scim/v2/Users/'.$user->id)
+        ->assertOk();
+});
