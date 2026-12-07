@@ -1,12 +1,9 @@
 <?php
 
-namespace Tests\Feature\Requests\Ui;
-
 use App\Models\CheckoutRequest;
 use App\Models\Company;
 use App\Models\License;
 use App\Models\User;
-use Tests\TestCase;
 
 /**
  * License gained the Requestable trait + per-row `requestable`
@@ -14,190 +11,165 @@ use Tests\TestCase;
  * matches ConsumableRequestTest / ComponentRequestTest to keep the
  * behavior symmetric across every requestable type.
  */
-class LicenseRequestTest extends TestCase
-{
-    public function test_requestable_index_lists_requestable_licenses(): void
-    {
-        // API-backed. See AccessoryRequestTest for the rationale.
-        $requestable = License::factory()->create(['requestable' => true]);
-        $nonRequestable = License::factory()->create(['requestable' => false]);
+test('requestable index lists requestable licenses', function () {
+    // API-backed. See AccessoryRequestTest for the rationale.
+    $requestable = License::factory()->create(['requestable' => true]);
+    $nonRequestable = License::factory()->create(['requestable' => false]);
 
-        $this->actingAs(User::factory()->create())
-            ->get(route('account.requestable'))
-            ->assertOk()
-            ->assertViewHas('counts', fn ($counts) => ($counts['licenses'] ?? 0) > 0);
+    $this->actingAs(User::factory()->create())
+        ->get(route('account.requestable'))
+        ->assertOk()
+        ->assertViewHas('counts', fn ($counts) => ($counts['licenses'] ?? 0) > 0);
 
-        $rows = $this->actingAsForApi(User::factory()->viewRequestableAssets()->create())
-            ->getJson(route('api.licenses.requestable'))
-            ->assertOk()
-            ->json('rows');
+    $rows = $this->actingAsForApi(User::factory()->viewRequestableAssets()->create())
+        ->getJson(route('api.licenses.requestable'))
+        ->assertOk()
+        ->json('rows');
 
-        $ids = collect($rows)->pluck('id')->all();
-        $this->assertContains($requestable->id, $ids);
-        $this->assertNotContains($nonRequestable->id, $ids);
-    }
+    $ids = collect($rows)->pluck('id')->all();
+    expect($ids)->toContain($requestable->id);
+    expect($ids)->not->toContain($nonRequestable->id);
+});
 
-    public function test_user_can_request_a_requestable_license(): void
-    {
-        $license = License::factory()->create(['requestable' => true]);
-        $user = User::factory()->create();
+test('user can request a requestable license', function () {
+    $license = License::factory()->create(['requestable' => true]);
+    $user = User::factory()->create();
 
-        $this->actingAs($user)
-            ->post(route('account/request-item', [
-                'itemType' => 'license',
-                'itemId' => $license->id,
-            ]), ['request-quantity' => 1])
-            ->assertRedirect();
+    $this->actingAs($user)
+        ->post(route('account/request-item', [
+            'itemType' => 'license',
+            'itemId' => $license->id,
+        ]), ['request-quantity' => 1])
+        ->assertRedirect();
 
-        $request = CheckoutRequest::where('requestable_id', $license->id)
-            ->where('requestable_type', License::class)
-            ->where('user_id', $user->id)
-            ->first();
+    $request = CheckoutRequest::where('requestable_id', $license->id)
+        ->where('requestable_type', License::class)
+        ->where('user_id', $user->id)
+        ->first();
 
-        $this->assertNotNull($request);
-        $this->assertNull($request->canceled_at);
-    }
+    expect($request)->not->toBeNull();
+    expect($request->canceled_at)->toBeNull();
+});
 
-    public function test_user_cannot_request_a_license_that_is_not_requestable(): void
-    {
-        $license = License::factory()->create(['requestable' => false]);
-        $user = User::factory()->create();
+test('user cannot request a license that is not requestable', function () {
+    $license = License::factory()->create(['requestable' => false]);
+    $user = User::factory()->create();
 
-        $this->actingAs($user)
-            ->post(route('account/request-item', [
-                'itemType' => 'license',
-                'itemId' => $license->id,
-            ]))
-            ->assertRedirect()
-            ->assertSessionHas('error');
+    $this->actingAs($user)
+        ->post(route('account/request-item', [
+            'itemType' => 'license',
+            'itemId' => $license->id,
+        ]))
+        ->assertRedirect()
+        ->assertSessionHas('error');
 
-        $this->assertNull(
-            CheckoutRequest::where('requestable_id', $license->id)
-                ->where('requestable_type', License::class)
-                ->first()
-        );
-    }
+    expect(CheckoutRequest::where('requestable_id', $license->id)
+        ->where('requestable_type', License::class)
+        ->first())->toBeNull();
+});
 
-    public function test_user_can_cancel_their_own_license_request(): void
-    {
-        $license = License::factory()->create(['requestable' => true]);
-        $user = User::factory()->create();
-        CheckoutRequest::factory()->create([
-            'requestable_id' => $license->id,
-            'requestable_type' => License::class,
-            'user_id' => $user->id,
-        ]);
+test('user can cancel their own license request', function () {
+    $license = License::factory()->create(['requestable' => true]);
+    $user = User::factory()->create();
+    CheckoutRequest::factory()->create([
+        'requestable_id' => $license->id,
+        'requestable_type' => License::class,
+        'user_id' => $user->id,
+    ]);
 
-        $this->actingAs($user)
-            ->post(route('account/request-item', [
-                'itemType' => 'license',
-                'itemId' => $license->id,
-            ]))
-            ->assertRedirect();
+    $this->actingAs($user)
+        ->post(route('account/request-item', [
+            'itemType' => 'license',
+            'itemId' => $license->id,
+        ]))
+        ->assertRedirect();
 
-        $this->assertNotNull(
-            CheckoutRequest::where('requestable_id', $license->id)
-                ->where('requestable_type', License::class)
-                ->where('user_id', $user->id)
-                ->whereNotNull('canceled_at')
-                ->first()
-        );
-    }
+    expect(CheckoutRequest::where('requestable_id', $license->id)
+        ->where('requestable_type', License::class)
+        ->where('user_id', $user->id)
+        ->whereNotNull('canceled_at')
+        ->first())->not->toBeNull();
+});
 
-    public function test_fmcs_prevents_cross_company_license_request(): void
-    {
-        $this->settings->enableMultipleFullCompanySupport();
+test('fmcs prevents cross company license request', function () {
+    $this->settings->enableMultipleFullCompanySupport();
 
-        [$companyA, $companyB] = Company::factory()->count(2)->create();
-        $userInA = $companyA->users()->save(User::factory()->make());
-        $licenseInB = License::factory()->for($companyB)->create(['requestable' => true]);
+    [$companyA, $companyB] = Company::factory()->count(2)->create();
+    $userInA = $companyA->users()->save(User::factory()->make());
+    $licenseInB = License::factory()->for($companyB)->create(['requestable' => true]);
 
-        $this->actingAs($userInA)
-            ->post(route('account/request-item', [
-                'itemType' => 'license',
-                'itemId' => $licenseInB->id,
-            ]))
-            ->assertRedirect()
-            ->assertSessionHas('error');
+    $this->actingAs($userInA)
+        ->post(route('account/request-item', [
+            'itemType' => 'license',
+            'itemId' => $licenseInB->id,
+        ]))
+        ->assertRedirect()
+        ->assertSessionHas('error');
 
-        $this->assertNull(
-            CheckoutRequest::where('requestable_id', $licenseInB->id)
-                ->where('requestable_type', License::class)
-                ->first(),
-            'Cross-company user must not be able to create a request against a license they cannot see.'
-        );
-    }
+    expect(CheckoutRequest::where('requestable_id', $licenseInB->id)
+        ->where('requestable_type', License::class)
+        ->first())->toBeNull('Cross-company user must not be able to create a request against a license they cannot see.');
+});
 
-    public function test_api_endpoint_creates_a_license_request(): void
-    {
-        $license = License::factory()->create(['requestable' => true]);
-        $user = User::factory()->create();
+test('api endpoint creates a license request', function () {
+    $license = License::factory()->create(['requestable' => true]);
+    $user = User::factory()->create();
 
-        $this->actingAsForApi($user)
-            ->postJson(route('api.licenses.requests.store', ['license' => $license->id]))
-            ->assertOk()
-            ->assertJson(['status' => 'success']);
+    $this->actingAsForApi($user)
+        ->postJson(route('api.licenses.requests.store', ['license' => $license->id]))
+        ->assertOk()
+        ->assertJson(['status' => 'success']);
 
-        $this->assertNotNull(
-            CheckoutRequest::where('requestable_id', $license->id)
-                ->where('requestable_type', License::class)
-                ->where('user_id', $user->id)
-                ->whereNull('canceled_at')
-                ->first()
-        );
-    }
+    expect(CheckoutRequest::where('requestable_id', $license->id)
+        ->where('requestable_type', License::class)
+        ->where('user_id', $user->id)
+        ->whereNull('canceled_at')
+        ->first())->not->toBeNull();
+});
 
-    public function test_api_cancel_endpoint_cancels_the_users_own_license_request(): void
-    {
-        $license = License::factory()->create(['requestable' => true]);
-        $user = User::factory()->create();
-        CheckoutRequest::factory()->create([
-            'requestable_id' => $license->id,
-            'requestable_type' => License::class,
-            'user_id' => $user->id,
-        ]);
+test('api cancel endpoint cancels the users own license request', function () {
+    $license = License::factory()->create(['requestable' => true]);
+    $user = User::factory()->create();
+    CheckoutRequest::factory()->create([
+        'requestable_id' => $license->id,
+        'requestable_type' => License::class,
+        'user_id' => $user->id,
+    ]);
 
-        $this->actingAsForApi($user)
-            ->postJson(route('api.licenses.requests.destroy', ['license' => $license->id]))
-            ->assertOk()
-            ->assertJson(['status' => 'success']);
+    $this->actingAsForApi($user)
+        ->postJson(route('api.licenses.requests.destroy', ['license' => $license->id]))
+        ->assertOk()
+        ->assertJson(['status' => 'success']);
 
-        $this->assertNotNull(
-            CheckoutRequest::where('requestable_id', $license->id)
-                ->where('user_id', $user->id)
-                ->whereNotNull('canceled_at')
-                ->first()
-        );
-    }
+    expect(CheckoutRequest::where('requestable_id', $license->id)
+        ->where('user_id', $user->id)
+        ->whereNotNull('canceled_at')
+        ->first())->not->toBeNull();
+});
 
-    public function test_api_endpoint_rejects_a_non_requestable_license(): void
-    {
-        $license = License::factory()->create(['requestable' => false]);
-        $user = User::factory()->create();
+test('api endpoint rejects a non requestable license', function () {
+    $license = License::factory()->create(['requestable' => false]);
+    $user = User::factory()->create();
 
-        $this->actingAsForApi($user)
-            ->postJson(route('api.licenses.requests.store', ['license' => $license->id]))
-            ->assertStatus(403);
+    $this->actingAsForApi($user)
+        ->postJson(route('api.licenses.requests.store', ['license' => $license->id]))
+        ->assertStatus(403);
 
-        $this->assertNull(
-            CheckoutRequest::where('requestable_id', $license->id)
-                ->where('requestable_type', License::class)
-                ->first()
-        );
-    }
+    expect(CheckoutRequest::where('requestable_id', $license->id)
+        ->where('requestable_type', License::class)
+        ->first())->toBeNull();
+});
 
-    public function test_api_endpoint_rejects_a_duplicate_license_request(): void
-    {
-        $license = License::factory()->create(['requestable' => true]);
-        $user = User::factory()->create();
-        CheckoutRequest::factory()->create([
-            'requestable_id' => $license->id,
-            'requestable_type' => License::class,
-            'user_id' => $user->id,
-        ]);
+test('api endpoint rejects a duplicate license request', function () {
+    $license = License::factory()->create(['requestable' => true]);
+    $user = User::factory()->create();
+    CheckoutRequest::factory()->create([
+        'requestable_id' => $license->id,
+        'requestable_type' => License::class,
+        'user_id' => $user->id,
+    ]);
 
-        $this->actingAsForApi($user)
-            ->postJson(route('api.licenses.requests.store', ['license' => $license->id]))
-            ->assertStatus(409);
-    }
-}
+    $this->actingAsForApi($user)
+        ->postJson(route('api.licenses.requests.store', ['license' => $license->id]))
+        ->assertStatus(409);
+});
