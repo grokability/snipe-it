@@ -1,12 +1,37 @@
 <?php
 
-namespace Tests\Feature\Locations\Api;
-
 use App\Models\Company;
 use App\Models\Location;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
-use Tests\TestCase;
+
+// -----------------------------------------------------------------------
+// Helpers
+// -----------------------------------------------------------------------
+
+function userWithNoCompany(): User
+{
+    return User::factory()->viewLocationHistory()->createUsers()->withoutCompany()->create();
+}
+
+function indexIds(User $user): array
+{
+    return collect(
+        test()->actingAsForApi($user)
+            ->getJson(route('api.locations.index', ['limit' => 500]))
+            ->assertOk()
+            ->json('rows')
+    )->pluck('id')->all();
+}
+
+function selectlistIds(User $user): array
+{
+    return collect(
+        test()->actingAsForApi($user)
+            ->getJson(route('api.locations.selectlist', ['limit' => 500]))
+            ->assertOk()
+            ->json('results')
+    )->pluck('id')->all();
+}
 
 /**
  * Verifies FMCS scoping rules for the location index and selectlist endpoints.
@@ -34,273 +59,204 @@ use Tests\TestCase;
  * locations table. Without it, Snipe-IT treats locations as global
  * config records shared across every tenant.
  */
-class LocationsFmcsScopingTest extends TestCase
-{
-    // -----------------------------------------------------------------------
-    // Helpers
-    // -----------------------------------------------------------------------
+// -----------------------------------------------------------------------
+// FMCS OFF (baseline)
+// -----------------------------------------------------------------------
 
-    private function userInCompany(Company $company): User
-    {
-        $user = User::factory()->viewLocationHistory()->createUsers()->create();
-        DB::table('company_user')->insert([
-            'company_id' => $company->id,
-            'user_id' => $user->id,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+test('fmcs off user sees all locations on index', function () {
+    $this->settings->disableMultipleFullCompanySupport();
 
-        return $user;
-    }
+    $companyA = Company::factory()->create();
+    $companyB = Company::factory()->create();
 
-    private function userWithNoCompany(): User
-    {
-        return User::factory()->viewLocationHistory()->createUsers()->withoutCompany()->create();
-    }
+    $locationA = Location::factory()->create(['company_id' => $companyA->id]);
+    $locationB = Location::factory()->create(['company_id' => $companyB->id]);
+    $locationNull = Location::factory()->create(['company_id' => null]);
 
-    private function indexIds(User $user): array
-    {
-        return collect(
-            $this->actingAsForApi($user)
-                ->getJson(route('api.locations.index', ['limit' => 500]))
-                ->assertOk()
-                ->json('rows')
-        )->pluck('id')->all();
-    }
+    $user = User::factory()->viewLocationHistory()->createUsers()->forCompany($companyA)->create();
+    $ids = indexIds($user);
 
-    private function selectlistIds(User $user): array
-    {
-        return collect(
-            $this->actingAsForApi($user)
-                ->getJson(route('api.locations.selectlist', ['limit' => 500]))
-                ->assertOk()
-                ->json('results')
-        )->pluck('id')->all();
-    }
+    $this->assertContains($locationA->id, $ids, 'Own-company location should be visible');
+    $this->assertContains($locationB->id, $ids, 'Other-company location should be visible when FMCS off');
+    $this->assertContains($locationNull->id, $ids, 'Null-company location should be visible when FMCS off');
+});
 
-    // -----------------------------------------------------------------------
-    // FMCS OFF (baseline)
-    // -----------------------------------------------------------------------
+test('fmcs off user sees all locations on selectlist', function () {
+    $this->settings->disableMultipleFullCompanySupport();
 
-    public function test_fmcs_off_user_sees_all_locations_on_index()
-    {
-        $this->settings->disableMultipleFullCompanySupport();
+    $companyA = Company::factory()->create();
+    $companyB = Company::factory()->create();
 
-        $companyA = Company::factory()->create();
-        $companyB = Company::factory()->create();
+    $locationA = Location::factory()->create(['company_id' => $companyA->id]);
+    $locationB = Location::factory()->create(['company_id' => $companyB->id]);
+    $locationNull = Location::factory()->create(['company_id' => null]);
 
-        $locationA = Location::factory()->create(['company_id' => $companyA->id]);
-        $locationB = Location::factory()->create(['company_id' => $companyB->id]);
-        $locationNull = Location::factory()->create(['company_id' => null]);
+    $user = User::factory()->viewLocationHistory()->createUsers()->forCompany($companyA)->create();
+    $ids = selectlistIds($user);
 
-        $user = $this->userInCompany($companyA);
-        $ids = $this->indexIds($user);
+    $this->assertContains($locationA->id, $ids, 'Own-company location should be in selectlist');
+    $this->assertContains($locationB->id, $ids, 'Other-company location should be in selectlist when FMCS off');
+    $this->assertContains($locationNull->id, $ids, 'Null-company location should be in selectlist when FMCS off');
+});
 
-        $this->assertContains($locationA->id, $ids, 'Own-company location should be visible');
-        $this->assertContains($locationB->id, $ids, 'Other-company location should be visible when FMCS off');
-        $this->assertContains($locationNull->id, $ids, 'Null-company location should be visible when FMCS off');
-    }
+// -----------------------------------------------------------------------
+// FMCS ON, scope_locations_fmcs OFF (default) — locations stay shared
+// -----------------------------------------------------------------------
 
-    public function test_fmcs_off_user_sees_all_locations_on_selectlist()
-    {
-        $this->settings->disableMultipleFullCompanySupport();
+test('fmcs on location scoping off user sees all locations on index', function () {
+    // The customer FD-57180 configuration: FMCS on, location scoping
+    // off, floater off. All locations must be visible to a scoped
+    // admin because they've opted out of location-level tenant
+    // isolation via the setting.
+    $this->settings->enableMultipleFullCompanySupport();
+    $this->settings->disableFloaterMode();
 
-        $companyA = Company::factory()->create();
-        $companyB = Company::factory()->create();
+    $companyA = Company::factory()->create();
+    $companyB = Company::factory()->create();
 
-        $locationA = Location::factory()->create(['company_id' => $companyA->id]);
-        $locationB = Location::factory()->create(['company_id' => $companyB->id]);
-        $locationNull = Location::factory()->create(['company_id' => null]);
+    $locationA = Location::factory()->create(['company_id' => $companyA->id]);
+    $locationB = Location::factory()->create(['company_id' => $companyB->id]);
+    $locationNull = Location::factory()->create(['company_id' => null]);
 
-        $user = $this->userInCompany($companyA);
-        $ids = $this->selectlistIds($user);
+    $user = User::factory()->viewLocationHistory()->createUsers()->forCompany($companyA)->create();
+    $ids = indexIds($user);
 
-        $this->assertContains($locationA->id, $ids, 'Own-company location should be in selectlist');
-        $this->assertContains($locationB->id, $ids, 'Other-company location should be in selectlist when FMCS off');
-        $this->assertContains($locationNull->id, $ids, 'Null-company location should be in selectlist when FMCS off');
-    }
+    $this->assertContains($locationA->id, $ids, 'Own-company location should be visible');
+    $this->assertContains($locationB->id, $ids, 'Other-company location should be visible when scope_locations_fmcs off');
+    $this->assertContains($locationNull->id, $ids, 'Null-company location should be visible when scope_locations_fmcs off');
+});
 
-    // -----------------------------------------------------------------------
-    // FMCS ON, scope_locations_fmcs OFF (default) — locations stay shared
-    // -----------------------------------------------------------------------
+test('fmcs on location scoping off user sees all locations on selectlist', function () {
+    $this->settings->enableMultipleFullCompanySupport();
+    $this->settings->disableFloaterMode();
 
-    public function test_fmcs_on_location_scoping_off_user_sees_all_locations_on_index()
-    {
-        // The customer FD-57180 configuration: FMCS on, location scoping
-        // off, floater off. All locations must be visible to a scoped
-        // admin because they've opted out of location-level tenant
-        // isolation via the setting.
-        $this->settings->enableMultipleFullCompanySupport();
-        $this->settings->disableFloaterMode();
+    $companyA = Company::factory()->create();
+    $companyB = Company::factory()->create();
 
-        $companyA = Company::factory()->create();
-        $companyB = Company::factory()->create();
+    $locationA = Location::factory()->create(['company_id' => $companyA->id]);
+    $locationB = Location::factory()->create(['company_id' => $companyB->id]);
+    $locationNull = Location::factory()->create(['company_id' => null]);
 
-        $locationA = Location::factory()->create(['company_id' => $companyA->id]);
-        $locationB = Location::factory()->create(['company_id' => $companyB->id]);
-        $locationNull = Location::factory()->create(['company_id' => null]);
+    $user = User::factory()->viewLocationHistory()->createUsers()->forCompany($companyA)->create();
+    $ids = selectlistIds($user);
 
-        $user = $this->userInCompany($companyA);
-        $ids = $this->indexIds($user);
+    $this->assertContains($locationA->id, $ids, 'Own-company location should be in selectlist');
+    $this->assertContains($locationB->id, $ids, 'Other-company location should be in selectlist when scope_locations_fmcs off');
+    $this->assertContains($locationNull->id, $ids, 'Null-company location should be in selectlist when scope_locations_fmcs off');
+});
 
-        $this->assertContains($locationA->id, $ids, 'Own-company location should be visible');
-        $this->assertContains($locationB->id, $ids, 'Other-company location should be visible when scope_locations_fmcs off');
-        $this->assertContains($locationNull->id, $ids, 'Null-company location should be visible when scope_locations_fmcs off');
-    }
+// -----------------------------------------------------------------------
+// FMCS ON, scope_locations_fmcs ON — user WITH companies
+// -----------------------------------------------------------------------
 
-    public function test_fmcs_on_location_scoping_off_user_sees_all_locations_on_selectlist()
-    {
-        $this->settings->enableMultipleFullCompanySupport();
-        $this->settings->disableFloaterMode();
+test('fmcs on user with company sees own company location on index', function () {
+    $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
 
-        $companyA = Company::factory()->create();
-        $companyB = Company::factory()->create();
+    $company = Company::factory()->create();
+    $location = Location::factory()->create(['company_id' => $company->id]);
+    $user = User::factory()->viewLocationHistory()->createUsers()->forCompany($company)->create();
 
-        $locationA = Location::factory()->create(['company_id' => $companyA->id]);
-        $locationB = Location::factory()->create(['company_id' => $companyB->id]);
-        $locationNull = Location::factory()->create(['company_id' => null]);
+    $this->assertContains($location->id, indexIds($user), 'Location in same company should be visible');
+});
 
-        $user = $this->userInCompany($companyA);
-        $ids = $this->selectlistIds($user);
+test('fmcs on user with company cannot see other company location on index', function () {
+    $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
 
-        $this->assertContains($locationA->id, $ids, 'Own-company location should be in selectlist');
-        $this->assertContains($locationB->id, $ids, 'Other-company location should be in selectlist when scope_locations_fmcs off');
-        $this->assertContains($locationNull->id, $ids, 'Null-company location should be in selectlist when scope_locations_fmcs off');
-    }
+    $companyA = Company::factory()->create();
+    $companyB = Company::factory()->create();
 
-    // -----------------------------------------------------------------------
-    // FMCS ON, scope_locations_fmcs ON — user WITH companies
-    // -----------------------------------------------------------------------
+    $locationB = Location::factory()->create(['company_id' => $companyB->id]);
+    $user = User::factory()->viewLocationHistory()->createUsers()->forCompany($companyA)->create();
 
-    public function test_fmcs_on_user_with_company_sees_own_company_location_on_index()
-    {
-        $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
+    $this->assertNotContains($locationB->id, indexIds($user), 'Location in a different company should not be visible');
+});
 
-        $company = Company::factory()->create();
-        $location = Location::factory()->create(['company_id' => $company->id]);
-        $user = $this->userInCompany($company);
+test('fmcs on user with company cannot see null company location on index', function () {
+    $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
+    $this->settings->disableFloaterMode();
 
-        $this->assertContains($location->id, $this->indexIds($user),
-            'Location in same company should be visible');
-    }
+    $company = Company::factory()->create();
+    $locationNull = Location::factory()->create(['company_id' => null]);
+    $user = User::factory()->viewLocationHistory()->createUsers()->forCompany($company)->create();
 
-    public function test_fmcs_on_user_with_company_cannot_see_other_company_location_on_index()
-    {
-        $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
+    $this->assertNotContains($locationNull->id, indexIds($user), 'Location with no company should not be visible to company-scoped user in strict mode');
+});
 
-        $companyA = Company::factory()->create();
-        $companyB = Company::factory()->create();
+test('fmcs on user with company sees own company location on selectlist', function () {
+    $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
 
-        $locationB = Location::factory()->create(['company_id' => $companyB->id]);
-        $user = $this->userInCompany($companyA);
+    $company = Company::factory()->create();
+    $location = Location::factory()->create(['company_id' => $company->id]);
+    $user = User::factory()->viewLocationHistory()->createUsers()->forCompany($company)->create();
 
-        $this->assertNotContains($locationB->id, $this->indexIds($user),
-            'Location in a different company should not be visible');
-    }
+    $this->assertContains($location->id, selectlistIds($user), 'Location in same company should appear in selectlist');
+});
 
-    public function test_fmcs_on_user_with_company_cannot_see_null_company_location_on_index()
-    {
-        $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
-        $this->settings->disableFloaterMode();
+test('fmcs on user with company cannot see other company location on selectlist', function () {
+    $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
 
-        $company = Company::factory()->create();
-        $locationNull = Location::factory()->create(['company_id' => null]);
-        $user = $this->userInCompany($company);
+    $companyA = Company::factory()->create();
+    $companyB = Company::factory()->create();
 
-        $this->assertNotContains($locationNull->id, $this->indexIds($user),
-            'Location with no company should not be visible to company-scoped user in strict mode');
-    }
+    $locationB = Location::factory()->create(['company_id' => $companyB->id]);
+    $user = User::factory()->viewLocationHistory()->createUsers()->forCompany($companyA)->create();
 
-    public function test_fmcs_on_user_with_company_sees_own_company_location_on_selectlist()
-    {
-        $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
+    $this->assertNotContains($locationB->id, selectlistIds($user), 'Location in a different company should not appear in selectlist');
+});
 
-        $company = Company::factory()->create();
-        $location = Location::factory()->create(['company_id' => $company->id]);
-        $user = $this->userInCompany($company);
+test('fmcs on user with company cannot see null company location on selectlist', function () {
+    $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
+    $this->settings->disableFloaterMode();
 
-        $this->assertContains($location->id, $this->selectlistIds($user),
-            'Location in same company should appear in selectlist');
-    }
+    $company = Company::factory()->create();
+    $locationNull = Location::factory()->create(['company_id' => null]);
+    $user = User::factory()->viewLocationHistory()->createUsers()->forCompany($company)->create();
 
-    public function test_fmcs_on_user_with_company_cannot_see_other_company_location_on_selectlist()
-    {
-        $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
+    $this->assertNotContains($locationNull->id, selectlistIds($user), 'Location with no company should not appear in selectlist for company-scoped user in strict mode');
+});
 
-        $companyA = Company::factory()->create();
-        $companyB = Company::factory()->create();
+// -----------------------------------------------------------------------
+// FMCS ON, scope_locations_fmcs ON — user with NO companies
+// -----------------------------------------------------------------------
 
-        $locationB = Location::factory()->create(['company_id' => $companyB->id]);
-        $user = $this->userInCompany($companyA);
+test('fmcs on user with no company sees null company locations on index', function () {
+    $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
+    $this->settings->disableFloaterMode();
 
-        $this->assertNotContains($locationB->id, $this->selectlistIds($user),
-            'Location in a different company should not appear in selectlist');
-    }
+    $locationNull = Location::factory()->create(['company_id' => null]);
+    $user = userWithNoCompany();
 
-    public function test_fmcs_on_user_with_company_cannot_see_null_company_location_on_selectlist()
-    {
-        $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
-        $this->settings->disableFloaterMode();
+    $this->assertContains($locationNull->id, indexIds($user), 'Location with no company should be visible to user with no company');
+});
 
-        $company = Company::factory()->create();
-        $locationNull = Location::factory()->create(['company_id' => null]);
-        $user = $this->userInCompany($company);
+test('fmcs on user with no company cannot see company locations on index', function () {
+    $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
+    $this->settings->disableFloaterMode();
 
-        $this->assertNotContains($locationNull->id, $this->selectlistIds($user),
-            'Location with no company should not appear in selectlist for company-scoped user in strict mode');
-    }
+    $company = Company::factory()->create();
+    $location = Location::factory()->create(['company_id' => $company->id]);
+    $user = userWithNoCompany();
 
-    // -----------------------------------------------------------------------
-    // FMCS ON, scope_locations_fmcs ON — user with NO companies
-    // -----------------------------------------------------------------------
+    $this->assertNotContains($location->id, indexIds($user), 'Location with a company should not be visible to user with no company');
+});
 
-    public function test_fmcs_on_user_with_no_company_sees_null_company_locations_on_index()
-    {
-        $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
-        $this->settings->disableFloaterMode();
+test('fmcs on user with no company sees null company locations on selectlist', function () {
+    $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
+    $this->settings->disableFloaterMode();
 
-        $locationNull = Location::factory()->create(['company_id' => null]);
-        $user = $this->userWithNoCompany();
+    $locationNull = Location::factory()->create(['company_id' => null]);
+    $user = userWithNoCompany();
 
-        $this->assertContains($locationNull->id, $this->indexIds($user),
-            'Location with no company should be visible to user with no company');
-    }
+    $this->assertContains($locationNull->id, selectlistIds($user), 'Location with no company should appear in selectlist for user with no company');
+});
 
-    public function test_fmcs_on_user_with_no_company_cannot_see_company_locations_on_index()
-    {
-        $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
-        $this->settings->disableFloaterMode();
+test('fmcs on user with no company cannot see company locations on selectlist', function () {
+    $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
+    $this->settings->disableFloaterMode();
 
-        $company = Company::factory()->create();
-        $location = Location::factory()->create(['company_id' => $company->id]);
-        $user = $this->userWithNoCompany();
+    $company = Company::factory()->create();
+    $location = Location::factory()->create(['company_id' => $company->id]);
+    $user = userWithNoCompany();
 
-        $this->assertNotContains($location->id, $this->indexIds($user),
-            'Location with a company should not be visible to user with no company');
-    }
-
-    public function test_fmcs_on_user_with_no_company_sees_null_company_locations_on_selectlist()
-    {
-        $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
-        $this->settings->disableFloaterMode();
-
-        $locationNull = Location::factory()->create(['company_id' => null]);
-        $user = $this->userWithNoCompany();
-
-        $this->assertContains($locationNull->id, $this->selectlistIds($user),
-            'Location with no company should appear in selectlist for user with no company');
-    }
-
-    public function test_fmcs_on_user_with_no_company_cannot_see_company_locations_on_selectlist()
-    {
-        $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
-        $this->settings->disableFloaterMode();
-
-        $company = Company::factory()->create();
-        $location = Location::factory()->create(['company_id' => $company->id]);
-        $user = $this->userWithNoCompany();
-
-        $this->assertNotContains($location->id, $this->selectlistIds($user),
-            'Location with a company should not appear in selectlist for user with no company');
-    }
-}
+    $this->assertNotContains($location->id, selectlistIds($user), 'Location with a company should not appear in selectlist for user with no company');
+});
