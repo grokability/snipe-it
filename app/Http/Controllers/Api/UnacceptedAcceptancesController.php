@@ -27,16 +27,24 @@ class UnacceptedAcceptancesController extends Controller
         $this->authorize('canCheckoutAtLeastOneItemType');
 
         $query = CheckoutAcceptance::pending()
-            ->visibleToCurrentUser()
-            ->orderByDesc('checkout_acceptances.created_at');
+            ->visibleToCurrentUser();
 
         if ($request->boolean('deleted')) {
             $query->onlyTrashed();
         }
-        
+
         if ($request->filled('filter') || $request->filled('search')) {
             $query->TextSearch($request->input('filter') ?: $request->input('search'));
         }
+
+        // bs-table sends the clicked column as `sort` and the
+        // direction as `order`; without applying them here, every
+        // sortable header silently fell back to newest-first.
+        $sort = $request->input('sort');
+        $query->orderBySortField(
+            is_string($sort) ? $sort : null,
+            $request->input('order') === 'asc' ? 'asc' : 'desc',
+        );
 
         $total = (clone $query)->count();
         $offset = ($request->input('offset') > $total) ? $total : app('api_offset_value');
