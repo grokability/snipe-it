@@ -8045,3 +8045,69 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: database/seeders/UserSeeder.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Asset\:\:\$first_name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Console/Commands/FixDoubleEscape.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Asset\:\:\$last_name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Console/Commands/FixDoubleEscape.php
+
+		-
+			message: '#^Loose comparison using \!\= between mixed and \*NEVER\* will always evaluate to true\.$#'
+			identifier: notEqual.alwaysTrue
+			count: 2
+			path: app/Http/Controllers/Api/LocationsController.php
+
+		-
+			message: '#^Loose comparison using \!\= between \*NEVER\* and '''' will always evaluate to true\.$#'
+			identifier: notEqual.alwaysTrue
+			count: 2
+			path: app/Http/Controllers/Assets/BulkAssetsController.php
+
+		-
+			message: '#^Comparison operation "\>" between int\<1, max\> and 0 is always true\.$#'
+			identifier: greater.alwaysTrue
+			count: 2
+			path: app/Http/Controllers/SyncAdapterController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between 0 and 0 will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: app/Http/Controllers/SyncAdapterController.php
+
+		-
+			message: '#^Loose comparison using \!\= between \*NEVER\* and '''' will always evaluate to true\.$#'
+			identifier: notEqual.alwaysTrue
+			count: 4
+			path: app/Http/Traits/CheckInOutTrait.php
+
+		-
+			message: '#^Variable \$asset_modelNumber in empty\(\) always exists and is always falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: app/Importer/ItemImporter.php
+
+		-
+			message: '#^Variable \$asset_model_name in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: app/Importer/ItemImporter.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 2
+			path: app/SyncAdapters/SyncAdapter.php
+
+		-
+			message: '#^Call to function in_array\(\) with arguments ''asset_tag''\|''hostname''\|''ip''\|''last_seen''\|''mac''\|''model''\|''os''\|''os_version''\|''serial'', array\{''hostname'', ''serial'', ''asset_tag'', ''model'', ''mac'', ''ip'', ''os'', ''os_version'', \.\.\.\} and true will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/SyncAdapters/SyncAdapter.php
