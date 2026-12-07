@@ -1,9 +1,6 @@
 <?php
 
-namespace Tests\Feature\CalendarEvents;
-
 use App\Models\User;
-use Tests\TestCase;
 
 /**
  * Coverage for the calendar page's controller-level gate. The web
@@ -14,44 +11,36 @@ use Tests\TestCase;
  * calendar page shell and get their relevant events via the
  * companion API. These tests lock that behavior down.
  */
-class CalendarEventsPageTest extends TestCase
-{
-    public function test_page_renders()
-    {
-        $this->actingAs(User::factory()->superuser()->create())
-            ->get(route('calendar.index'))
-            ->assertOk();
-    }
+test('page renders', function () {
+    $this->actingAs(User::factory()->superuser()->create())
+        ->get(route('calendar.index'))
+        ->assertOk();
+});
 
-    public function test_requires_permission()
-    {
-        $this->actingAs(User::factory()->create())
-            ->get(route('calendar.index'))
-            ->assertForbidden();
-    }
+test('requires permission', function () {
+    $this->actingAs(User::factory()->create())
+        ->get(route('calendar.index'))
+        ->assertForbidden();
+});
 
-    public function test_asset_only_viewer_can_render_the_page()
-    {
-        $this->actingAs(User::factory()->viewAssets()->create())
-            ->get(route('calendar.index'))
-            ->assertOk();
-    }
+test('asset only viewer can render the page', function () {
+    $this->actingAs(User::factory()->viewAssets()->create())
+        ->get(route('calendar.index'))
+        ->assertOk();
+});
 
-    public function test_license_only_viewer_can_render_the_page()
-    {
-        // A user whose only calendar-relevant permission is view
-        // Licenses should still land on the page shell. Per-row
-        // filtering in the API endpoint drops the non-license events
-        // downstream; the page-level gate should not lock them out.
-        $this->actingAs(User::factory()->viewLicenses()->create())
-            ->get(route('calendar.index'))
-            ->assertOk();
-    }
+test('license only viewer can render the page', function () {
+    // A user whose only calendar-relevant permission is view
+    // Licenses should still land on the page shell. Per-row
+    // filtering in the API endpoint drops the non-license events
+    // downstream; the page-level gate should not lock them out.
+    $this->actingAs(User::factory()->viewLicenses()->create())
+        ->get(route('calendar.index'))
+        ->assertOk();
+});
 
-    public function test_user_only_viewer_can_render_the_page()
-    {
-        $this->actingAs(User::factory()->viewUsers()->create())
-            ->get(route('calendar.index'))
-            ->assertOk();
-    }
-}
+test('user only viewer can render the page', function () {
+    $this->actingAs(User::factory()->viewUsers()->create())
+        ->get(route('calendar.index'))
+        ->assertOk();
+});
