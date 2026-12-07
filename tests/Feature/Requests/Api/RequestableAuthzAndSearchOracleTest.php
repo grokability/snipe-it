@@ -76,10 +76,12 @@ test('models requestable requires assets view requestable permission', function 
 });
 
 test('models requestable search cannot oracle notes', function () {
+    $notesSentinel = 'INTERNAL-REORDER-FROM-ACME-ONLY';
+
     AssetModel::factory()->create([
         'requestable' => 1,
         'name' => 'MacBook Pro M3',
-        'notes' => 'INTERNAL-REORDER-FROM-ACME-ONLY',
+        'notes' => $notesSentinel,
     ]);
 
     $caller = User::factory()->viewRequestableAssets()->create();
@@ -96,10 +98,12 @@ test('models requestable search cannot oracle notes', function () {
 });
 
 test('accessories requestable search cannot oracle notes', function () {
+    $notesSentinel = 'INTERNAL-REORDER-FROM-ACME-ONLY';
+
     Accessory::factory()->create([
         'requestable' => 1,
         'name' => 'Headphones',
-        'notes' => 'INTERNAL-REORDER-FROM-ACME-ONLY',
+        'notes' => $notesSentinel,
     ]);
 
     $caller = User::factory()->viewRequestableAssets()->create();
@@ -112,7 +116,7 @@ test('accessories requestable search cannot oracle notes', function () {
 
     $structuredOracle = $this->actingAsForApi($caller)
         ->getJson(route('api.accessories.requestable', [
-            'search' => '{"notes":"is:'.'INTERNAL-REORDER-FROM-ACME-ONLY'.'"}',
+            'search' => '{"notes":"is:'.$notesSentinel.'"}',
         ]))
         ->assertOk()
         ->json();
@@ -126,10 +130,12 @@ test('accessories requestable search cannot oracle notes', function () {
 });
 
 test('consumables requestable search cannot oracle notes', function () {
+    $notesSentinel = 'INTERNAL-REORDER-FROM-ACME-ONLY';
+
     Consumable::factory()->create([
         'requestable' => 1,
         'name' => 'Printer Paper',
-        'notes' => 'INTERNAL-REORDER-FROM-ACME-ONLY',
+        'notes' => $notesSentinel,
     ]);
 
     $caller = User::factory()->viewRequestableAssets()->create();
@@ -146,10 +152,12 @@ test('consumables requestable search cannot oracle notes', function () {
 });
 
 test('components requestable search cannot oracle notes', function () {
+    $notesSentinel = 'INTERNAL-REORDER-FROM-ACME-ONLY';
+
     Component::factory()->create([
         'requestable' => 1,
         'name' => 'RAM Module',
-        'notes' => 'INTERNAL-REORDER-FROM-ACME-ONLY',
+        'notes' => $notesSentinel,
     ]);
 
     $caller = User::factory()->viewRequestableAssets()->create();
@@ -166,11 +174,14 @@ test('components requestable search cannot oracle notes', function () {
 });
 
 test('licenses requestable search cannot oracle serial', function () {
+    $notesSentinel = 'INTERNAL-REORDER-FROM-ACME-ONLY';
+    $licenseSerialSentinel = 'ZX9Q7M2K-SECRET-PRODUCT-KEY';
+
     License::factory()->create([
         'requestable' => 1,
         'name' => 'Adobe CC',
-        'serial' => 'ZX9Q7M2K-SECRET-PRODUCT-KEY',
-        'notes' => 'INTERNAL-REORDER-FROM-ACME-ONLY',
+        'serial' => $licenseSerialSentinel,
+        'notes' => $notesSentinel,
         'license_name' => 'Alice Admin',
         'license_email' => 'alice@internal.example',
     ]);
@@ -216,7 +227,9 @@ test('licenses requestable search cannot oracle serial', function () {
 // Total count served as a boolean oracle for substring guessing.
 
 test('assets requestable search cannot oracle notes', function () {
-    seedRequestableAsset(['notes' => 'INTERNAL-REORDER-FROM-ACME-ONLY']);
+    $notesSentinel = 'INTERNAL-REORDER-FROM-ACME-ONLY';
+
+    seedRequestableAsset(['notes' => $notesSentinel]);
     $caller = User::factory()->viewRequestableAssets()->create();
 
     $bySentinelSubstring = $this->actingAsForApi($caller)

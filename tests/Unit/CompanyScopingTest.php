@@ -11,7 +11,6 @@ use App\Models\LicenseSeat;
 use App\Models\Maintenance;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
-use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Every companyable model that stores its own company_id on a real
