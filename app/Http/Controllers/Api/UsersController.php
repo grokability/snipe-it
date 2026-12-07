@@ -486,6 +486,53 @@ class UsersController extends Controller
         return (new SelectlistTransformer)->transformSelectlist($users);
     }
 
+    public function managerSelectlist(Request $request): array
+    {
+        $authUser = auth()->user();
+
+        abort_unless(Setting::getSettings()->manager_view_enabled, 403);
+
+        $users = User::select([
+            'users.id',
+            'users.username',
+            'users.first_name',
+            'users.last_name',
+            'users.display_name',
+        ]);
+
+        if ($authUser->isSuperUser()) {
+            $users->where('users.activated', 1);
+        } else {
+            $allowedIds = $authUser->getAllSubordinates()
+                ->pluck('id')
+                ->push($authUser->id);
+
+            $users->whereIn('users.id', $allowedIds);
+        }
+
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+
+            $users->where(function ($query) use ($search) {
+                $query->SimpleNameSearch($search)
+                    ->orWhere('username', 'LIKE', '%' . $search . '%')
+                    ->orWhere('display_name', 'LIKE', '%' . $search . '%');
+            });
+        }
+
+        $users = $users->orderBy('last_name')
+            ->orderBy('first_name')
+            ->orderBy('id')
+            ->paginate(50);
+
+        foreach ($users as $user) {
+            $user->use_text = $user->display_name;
+            $user->use_image = null;
+        }
+
+        return (new SelectlistTransformer)->transformSelectlist($users);
+    }
+
     /**
      * Store a newly created resource in storage.
      *

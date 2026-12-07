@@ -465,7 +465,11 @@ class LabelsController extends Controller
         }
 
         $template->applyEditorConfig($editorConfig);
-
+        dd([
+            'requested_columns' => $request->input('grid.columns'),
+            'editor_columns' => $editorConfig['grid']['columns'],
+            'template' => $template,
+        ]);
         $exampleAsset = LabelPreviewAsset::make();;
 
         $customFieldColumns = CustomField::where('field_encrypted', 0)->pluck('db_column');

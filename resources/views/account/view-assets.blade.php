@@ -26,7 +26,7 @@
     @endif
 
 {{-- Manager View Dropdown --}}
-@if (isset($settings) && $settings->manager_view_enabled && isset($subordinates) && $subordinates->count() > 1)
+    @if (isset($settings) && $settings->manager_view_enabled && $canViewOtherUsers)
   <div class="row hidden-print" style="margin-bottom: 15px;">
     <div class="col-md-12">
       <form method="GET" action="{{ route('view-assets') }}" class="pull-right" role="form">
@@ -34,14 +34,14 @@
           <label for="user_id" class="control-label" style="margin-right: 10px;">
             {{ trans('general.view_user_assets') }}:
           </label>
-          <select name="user_id" id="user_id" class="form-control select2" onchange="this.form.submit()" style="width: 250px; display: inline-block;">
-            @foreach ($subordinates as $subordinate)
-              <option value="{{ $subordinate->id }}" {{ (int)$selectedUserId === (int)$subordinate->id ? ' selected' : '' }}>
-                {{ $subordinate->display_name }}
-                @if ($subordinate->id == auth()->id())
-                  ({{ trans('general.me') }})
-                @endif
-              </option>
+            <select name="user_id" id="user_id" class="form-control js-data-ajax" data-endpoint="{{ route('api.users.manager-selectlist') }}" data-allow-clear="false" onchange="this.form.submit()" style="width: 250px; display: inline-block;">
+
+                <option value="{{ $selectedUserId }}" selected>
+                    {{ $user->display_name }}
+                    @if ($selectedUserId == auth()->id())
+                        ({{ trans('general.me') }})
+                    @endif
+                </option>
             @endforeach
           </select>
         </div>

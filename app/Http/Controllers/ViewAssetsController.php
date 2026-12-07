@@ -50,17 +50,38 @@ class ViewAssetsController extends Controller
     }
 
     /**
+     * Determine whether the current user can view other users.
+     */
+    private function canViewOtherUsers(User $authUser): bool
+    {
+        if ($authUser->isSuperUser()) {
+            return User::where('activated', 1)
+                ->where('id', '!=', $authUser->id)
+                ->exists();
+        }
+
+        return $authUser->getAllSubordinates()->isNotEmpty();
+    }
+    /**
      * Get list of users viewable by the current user.
      */
     private function getViewableUsers(User $authUser): Collection
     {
         // SuperAdmin sees all users
         if ($authUser->isSuperUser()) {
-            return User::select('id', 'first_name', 'last_name', 'username')
+            return User::select('id', 'first_name', 'last_name', 'username', 'display_name')
                 ->where('activated', 1)
                 ->orderBy('last_name')
                 ->orderBy('first_name')
-                ->get();
+                ->toBase()
+                ->get()
+                ->transform(function ($user) {
+                    $user->display_name = $user->display_name
+                        ?: trim($user->first_name . ' ' . $user->last_name)
+                            ?: $user->username;
+
+                    return $user;
+                });
         }
 
         // Regular manager sees only their subordinates + self
@@ -80,22 +101,49 @@ class ViewAssetsController extends Controller
     /**
      * Get the selected user ID from request or default to current user.
      */
-    private function getSelectedUserId(Request $request, Collection $subordinates, int $defaultUserId): int
+//    private function getSelectedUserId(Request $request, Collection $subordinates, int $defaultUserId): int
+//    {
+//        // If no subordinates or no user_id in request, return default
+//        if ($subordinates->count() <= 1 || ! $request->filled('user_id')) {
+//            return $defaultUserId;
+//        }
+//
+//        $requestedUserId = (int) $request->input('user_id');
+//
+//        // Validate if the requested user is allowed
+//        if ($subordinates->contains('id', $requestedUserId)) {
+//            return $requestedUserId;
+//        }
+//
+//        // If invalid ID or not authorized, return default
+//        return $defaultUserId;
+//    }
+    /**
+     * Get the selected user ID or default to the current user.
+     */
+    private function getSelectedUserId(Request $request, User $authUser): int
     {
-        // If no subordinates or no user_id in request, return default
-        if ($subordinates->count() <= 1 || ! $request->filled('user_id')) {
-            return $defaultUserId;
+        if (!$request->filled('user_id')) {
+            return $authUser->id;
         }
 
         $requestedUserId = (int) $request->input('user_id');
 
-        // Validate if the requested user is allowed
-        if ($subordinates->contains('id', $requestedUserId)) {
-            return $requestedUserId;
+        if ($requestedUserId === $authUser->id) {
+            return $authUser->id;
         }
 
-        // If invalid ID or not authorized, return default
-        return $defaultUserId;
+        if ($authUser->isSuperUser()) {
+            return User::where('activated', 1)
+                ->whereKey($requestedUserId)
+                ->exists()
+                ? $requestedUserId
+                : $authUser->id;
+        }
+
+        return $authUser->getAllSubordinates()->contains('id', $requestedUserId)
+            ? $requestedUserId
+            : $authUser->id;
     }
 
     /**
@@ -105,13 +153,13 @@ class ViewAssetsController extends Controller
     {
         $authUser = auth()->user();
         $settings = Setting::getSettings();
-        $subordinates = collect();
+        $canViewOtherUsers = false;
         $selectedUserId = $authUser->id;
 
         // Process manager view if enabled
         if ($settings->manager_view_enabled) {
-            $subordinates = $this->getViewableUsers($authUser);
-            $selectedUserId = $this->getSelectedUserId($request, $subordinates, $authUser->id);
+            $canViewOtherUsers = $this->canViewOtherUsers($authUser);
+            $selectedUserId = $this->getSelectedUserId($request, $authUser);
         }
 
         // Load the data for the user to be viewed (either auth user or selected subordinate)
@@ -138,7 +186,7 @@ class ViewAssetsController extends Controller
             'user' => $userToView, // Use 'user' for compatibility with the existing view
             'field_array' => $fieldArray,
             'settings' => $settings,
-            'subordinates' => $subordinates,
+            'canViewOtherUsers' => $canViewOtherUsers,
             'selectedUserId' => $selectedUserId,
         ]);
     }

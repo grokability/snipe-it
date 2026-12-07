@@ -1359,6 +1359,13 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
             ]
         )->name('api.users.selectlist');
 
+        Route::get('manager-selectlist',
+            [
+                Api\UsersController::class,
+                'managerSelectlist',
+            ]
+        )->name('api.users.manager-selectlist');
+
         Route::post('ldapsync',
             [
                 Api\UsersController::class,
