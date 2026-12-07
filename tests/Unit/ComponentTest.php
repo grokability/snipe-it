@@ -1,150 +1,137 @@
 <?php
 
-namespace Tests\Unit;
-
 use App\Models\Asset;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Component;
 use App\Models\Location;
 use App\Models\User;
-use Tests\TestCase;
 
-class ComponentTest extends TestCase
-{
-    public function test_a_component_belongs_to_a_company()
+test('a component belongs to a company', function () {
+    $component = Component::factory()
+        ->create(
+            [
+                'company_id' => Company::factory()->create()->id,
+            ]
+        );
+    expect($component->company)->toBeInstanceOf(Company::class);
+});
+
+test('a component has a location', function () {
+    $component = Component::factory()
+        ->create(['location_id' => Location::factory()->create()->id]);
+    expect($component->location)->toBeInstanceOf(Location::class);
+});
+
+test('a component belongs to a category', function () {
+    $component = Component::factory()->ramCrucial4()
+        ->create(
+            [
+                'category_id' => Category::factory()->create(
+                    [
+                        'category_type' => 'component',
+                    ]
+                )->id,
+            ]);
+    expect($component->category)->toBeInstanceOf(Category::class);
+    expect($component->category->category_type)->toEqual('component');
+});
+
+test('num checked out takes does not scope by company', function () {
+    $this->settings->enableMultipleFullCompanySupport();
+
+    [$companyA, $companyB] = Company::factory()->count(2)->create();
+
+    $componentForCompanyA = Component::factory()->for($companyA)->create(['qty' => 5]);
+    $assetForCompanyB = Asset::factory()->for($companyB)->create();
+
+    // Ideally, we shouldn't have a component attached to an
+    // asset from a different company but alas...
+    $componentForCompanyA->assets()->attach($componentForCompanyA->id, [
+        'component_id' => $componentForCompanyA->id,
+        'assigned_qty' => 4,
+        'asset_id' => $assetForCompanyB->id,
+    ]);
+
+    $this->actingAs(User::factory()->superuser()->create());
+    expect($componentForCompanyA->fresh()->numCheckedOut())->toEqual(4);
+
+    $this->actingAs(User::factory()->admin()->create());
+    expect($componentForCompanyA->fresh()->numCheckedOut())->toEqual(4);
+
+    $this->actingAs(User::factory()->forCompany($companyA)->create());
+    expect($componentForCompanyA->fresh()->numCheckedOut())->toEqual(4);
+});
+
+test('num remaining takes company scoping into account', function () {
+    $this->settings->enableMultipleFullCompanySupport();
+
+    [$companyA, $companyB] = Company::factory()->count(2)->create();
+
+    $componentForCompanyA = Component::factory()->for($companyA)->create(['qty' => 5]);
+    $assetForCompanyB = Asset::factory()->for($companyB)->create();
+
+    // Ideally, we shouldn't have a component attached to an
+    // asset from a different company but alas...
+    $componentForCompanyA->assets()->attach($componentForCompanyA->id, [
+        'component_id' => $componentForCompanyA->id,
+        'assigned_qty' => 4,
+        'asset_id' => $assetForCompanyB->id,
+    ]);
+
+    $this->actingAs(User::factory()->superuser()->create());
+    expect($componentForCompanyA->fresh()->numRemaining())->toEqual(1);
+
+    $this->actingAs(User::factory()->admin()->create());
+    expect($componentForCompanyA->fresh()->numRemaining())->toEqual(1);
+
+    $this->actingAs(User::factory()->forCompany($companyA)->create());
+    expect($componentForCompanyA->fresh()->numRemaining())->toEqual(1);
+});
+
+test('percent remaining returns zero when quantity is zero', function () {
+    $component = new class extends Component
     {
-        $component = Component::factory()
-            ->create(
-                [
-                    'company_id' => Company::factory()->create()->id,
-                ]
-            );
-        $this->assertInstanceOf(Company::class, $component->company);
-    }
+        public int $remaining = 99;
 
-    public function test_a_component_has_a_location()
-    {
-        $component = Component::factory()
-            ->create(['location_id' => Location::factory()->create()->id]);
-        $this->assertInstanceOf(Location::class, $component->location);
-    }
-
-    public function test_a_component_belongs_to_a_category()
-    {
-        $component = Component::factory()->ramCrucial4()
-            ->create(
-                [
-                    'category_id' => Category::factory()->create(
-                        [
-                            'category_type' => 'component',
-                        ]
-                    )->id]);
-        $this->assertInstanceOf(Category::class, $component->category);
-        $this->assertEquals('component', $component->category->category_type);
-    }
-
-    public function test_num_checked_out_takes_does_not_scope_by_company()
-    {
-        $this->settings->enableMultipleFullCompanySupport();
-
-        [$companyA, $companyB] = Company::factory()->count(2)->create();
-
-        $componentForCompanyA = Component::factory()->for($companyA)->create(['qty' => 5]);
-        $assetForCompanyB = Asset::factory()->for($companyB)->create();
-
-        // Ideally, we shouldn't have a component attached to an
-        // asset from a different company but alas...
-        $componentForCompanyA->assets()->attach($componentForCompanyA->id, [
-            'component_id' => $componentForCompanyA->id,
-            'assigned_qty' => 4,
-            'asset_id' => $assetForCompanyB->id,
-        ]);
-
-        $this->actingAs(User::factory()->superuser()->create());
-        $this->assertEquals(4, $componentForCompanyA->fresh()->numCheckedOut());
-
-        $this->actingAs(User::factory()->admin()->create());
-        $this->assertEquals(4, $componentForCompanyA->fresh()->numCheckedOut());
-
-        $this->actingAs(User::factory()->forCompany($companyA)->create());
-        $this->assertEquals(4, $componentForCompanyA->fresh()->numCheckedOut());
-    }
-
-    public function test_num_remaining_takes_company_scoping_into_account()
-    {
-        $this->settings->enableMultipleFullCompanySupport();
-
-        [$companyA, $companyB] = Company::factory()->count(2)->create();
-
-        $componentForCompanyA = Component::factory()->for($companyA)->create(['qty' => 5]);
-        $assetForCompanyB = Asset::factory()->for($companyB)->create();
-
-        // Ideally, we shouldn't have a component attached to an
-        // asset from a different company but alas...
-        $componentForCompanyA->assets()->attach($componentForCompanyA->id, [
-            'component_id' => $componentForCompanyA->id,
-            'assigned_qty' => 4,
-            'asset_id' => $assetForCompanyB->id,
-        ]);
-
-        $this->actingAs(User::factory()->superuser()->create());
-        $this->assertEquals(1, $componentForCompanyA->fresh()->numRemaining());
-
-        $this->actingAs(User::factory()->admin()->create());
-        $this->assertEquals(1, $componentForCompanyA->fresh()->numRemaining());
-
-        $this->actingAs(User::factory()->forCompany($companyA)->create());
-        $this->assertEquals(1, $componentForCompanyA->fresh()->numRemaining());
-    }
-
-    public function test_percent_remaining_returns_zero_when_quantity_is_zero()
-    {
-        $component = new class extends Component
+        public function numRemaining()
         {
-            public int $remaining = 99;
+            return $this->remaining;
+        }
+    };
+    $component->qty = 0;
 
-            public function numRemaining()
-            {
-                return $this->remaining;
-            }
-        };
-        $component->qty = 0;
+    expect($component->percentRemaining())->toEqual(0);
+});
 
-        $this->assertEquals(0, $component->percentRemaining());
-    }
-
-    public function test_percent_remaining_returns_expected_available_ratio()
+test('percent remaining returns expected available ratio', function () {
+    $component = new class extends Component
     {
-        $component = new class extends Component
+        public int $remaining = 3;
+
+        public function numRemaining()
         {
-            public int $remaining = 3;
+            return $this->remaining;
+        }
+    };
+    $component->qty = 8;
 
-            public function numRemaining()
-            {
-                return $this->remaining;
-            }
-        };
-        $component->qty = 8;
+    expect($component->percentRemaining())->toEqual(37.5);
+});
 
-        $this->assertEquals(37.5, $component->percentRemaining());
-    }
-
-    public function test_percent_remaining_clamps_to_bounds()
+test('percent remaining clamps to bounds', function () {
+    $component = new class extends Component
     {
-        $component = new class extends Component
+        public int $remaining = -5;
+
+        public function numRemaining()
         {
-            public int $remaining = -5;
+            return $this->remaining;
+        }
+    };
+    $component->qty = 10;
+    expect($component->percentRemaining())->toEqual(0.0);
 
-            public function numRemaining()
-            {
-                return $this->remaining;
-            }
-        };
-        $component->qty = 10;
-        $this->assertEquals(0.0, $component->percentRemaining());
-
-        $component->remaining = 15;
-        $this->assertEquals(100.0, $component->percentRemaining());
-    }
-}
+    $component->remaining = 15;
+    expect($component->percentRemaining())->toEqual(100.0);
+});
