@@ -34,7 +34,7 @@
           <label for="user_id" class="control-label" style="margin-right: 10px;">
             {{ trans('general.view_user_assets') }}:
           </label>
-            <select name="user_id" id="user_id" class="form-control js-data-ajax" data-endpoint="{{ route('api.users.manager-selectlist') }}" data-allow-clear="false" onchange="this.form.submit()" style="width: 250px; display: inline-block;">
+            <select name="user_id" id="user_id" class="form-control js-data-ajax" data-endpoint-url="{{ route('api.users.manager-selectlist') }}" data-allow-clear="false" onchange="this.form.submit()" style="width: 250px; display: inline-block;">
 
                 <option value="{{ $selectedUserId }}" selected>
                     {{ $user->display_name }}
@@ -42,7 +42,6 @@
                         ({{ trans('general.me') }})
                     @endif
                 </option>
-            @endforeach
           </select>
         </div>
       </form>

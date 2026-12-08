@@ -21,7 +21,6 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -62,62 +61,7 @@ class ViewAssetsController extends Controller
 
         return $authUser->getAllSubordinates()->isNotEmpty();
     }
-    /**
-     * Get list of users viewable by the current user.
-     */
-    private function getViewableUsers(User $authUser): Collection
-    {
-        // SuperAdmin sees all users
-        if ($authUser->isSuperUser()) {
-            return User::select('id', 'first_name', 'last_name', 'username', 'display_name')
-                ->where('activated', 1)
-                ->orderBy('last_name')
-                ->orderBy('first_name')
-                ->toBase()
-                ->get()
-                ->transform(function ($user) {
-                    $user->display_name = $user->display_name
-                        ?: trim($user->first_name . ' ' . $user->last_name)
-                            ?: $user->username;
 
-                    return $user;
-                });
-        }
-
-        // Regular manager sees only their subordinates + self
-        $managedUsers = $authUser->getAllSubordinates();
-
-        // If user has subordinates, show them with self at beginning
-        if ($managedUsers->count() > 0) {
-            return collect([$authUser])->merge($managedUsers)
-                ->sortBy('last_name')
-                ->sortBy('first_name');
-        }
-
-        // User has no subordinates, only sees themselves
-        return collect([$authUser]);
-    }
-
-    /**
-     * Get the selected user ID from request or default to current user.
-     */
-//    private function getSelectedUserId(Request $request, Collection $subordinates, int $defaultUserId): int
-//    {
-//        // If no subordinates or no user_id in request, return default
-//        if ($subordinates->count() <= 1 || ! $request->filled('user_id')) {
-//            return $defaultUserId;
-//        }
-//
-//        $requestedUserId = (int) $request->input('user_id');
-//
-//        // Validate if the requested user is allowed
-//        if ($subordinates->contains('id', $requestedUserId)) {
-//            return $requestedUserId;
-//        }
-//
-//        // If invalid ID or not authorized, return default
-//        return $defaultUserId;
-//    }
     /**
      * Get the selected user ID or default to the current user.
      */
