@@ -121,6 +121,17 @@ class CustomLabelCrudTest extends TestCase
         ], $attributes));
     }
 
+    public function test_label_settings_keep_custom_template_reference(): void
+    {
+        $label = $this->makeCustomTapeLabel();
+        $this->settings->set(['label2_template' => 'custom:'.$label->id]);
+
+        $this->actingAs(User::factory()->superuser()->create())
+            ->get(route('settings.labels.index'))
+            ->assertOk()
+            ->assertViewHas('setting', fn ($setting) => $setting->label2_template === 'custom:'.$label->id);
+    }
+
     public function test_store_creates_sheet_label_with_submitted_grid(): void
     {
         $this->actingAs(User::factory()->superuser()->create())
