@@ -526,10 +526,9 @@ class UsersController extends Controller
             ->paginate(50);
 
         foreach ($users as $user) {
-            $user->use_text = $user->display_name;
-            $user->use_image = null;
+            $user->setAttribute('use_text', $user->display_name);
+            $user->setAttribute('use_image', null);
         }
-
         return (new SelectlistTransformer)->transformSelectlist($users);
     }
 
