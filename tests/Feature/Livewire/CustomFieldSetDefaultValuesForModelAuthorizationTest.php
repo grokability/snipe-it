@@ -1,12 +1,9 @@
 <?php
 
-namespace Tests\Feature\Livewire;
-
 use App\Livewire\CustomFieldSetDefaultValuesForModel;
 use App\Models\AssetModel;
 use App\Models\User;
 use Livewire\Livewire;
-use Tests\TestCase;
 
 /**
  * Regression coverage for the Livewire snapshot-replay authorization bypass
@@ -17,25 +14,20 @@ use Tests\TestCase;
  * now requires AssetModel update permission on both mount and any replayed
  * action.
  */
-class CustomFieldSetDefaultValuesForModelAuthorizationTest extends TestCase
-{
-    public function test_user_with_models_edit_permission_can_mount()
-    {
-        $model = AssetModel::factory()->create();
+test('user with models edit permission can mount', function () {
+    $model = AssetModel::factory()->create();
 
-        $this->actingAs(User::factory()->editAssetModels()->create());
+    $this->actingAs(User::factory()->editAssetModels()->create());
 
-        Livewire::test(CustomFieldSetDefaultValuesForModel::class, ['model_id' => $model->id])
-            ->assertStatus(200);
-    }
+    Livewire::test(CustomFieldSetDefaultValuesForModel::class, ['model_id' => $model->id])
+        ->assertStatus(200);
+});
 
-    public function test_user_without_models_edit_permission_cannot_mount_or_replay()
-    {
-        $model = AssetModel::factory()->create();
+test('user without models edit permission cannot mount or replay', function () {
+    $model = AssetModel::factory()->create();
 
-        $this->actingAs(User::factory()->create());
+    $this->actingAs(User::factory()->create());
 
-        Livewire::test(CustomFieldSetDefaultValuesForModel::class, ['model_id' => $model->id])
-            ->assertStatus(403);
-    }
-}
+    Livewire::test(CustomFieldSetDefaultValuesForModel::class, ['model_id' => $model->id])
+        ->assertStatus(403);
+});

@@ -1,11 +1,8 @@
 <?php
 
-namespace Tests\Feature\Livewire;
-
 use App\Livewire\LdapSettings;
 use App\Models\User;
 use Livewire\Livewire;
-use Tests\TestCase;
 
 /**
  * Regression coverage for the Livewire snapshot-replay authorization bypass
@@ -15,21 +12,16 @@ use Tests\TestCase;
  * without re-entering mount(). Now duplicated into boot() which fires on
  * every Livewire request.
  */
-class LdapSettingsAuthorizationTest extends TestCase
-{
-    public function test_superadmin_can_mount()
-    {
-        $this->actingAs(User::factory()->firstAdmin()->create());
+test('superadmin can mount', function () {
+    $this->actingAs(User::factory()->firstAdmin()->create());
 
-        Livewire::test(LdapSettings::class)
-            ->assertStatus(200);
-    }
+    Livewire::test(LdapSettings::class)
+        ->assertStatus(200);
+});
 
-    public function test_non_superadmin_cannot_mount_or_replay()
-    {
-        $this->actingAs(User::factory()->create());
+test('non superadmin cannot mount or replay', function () {
+    $this->actingAs(User::factory()->create());
 
-        Livewire::test(LdapSettings::class)
-            ->assertStatus(403);
-    }
-}
+    Livewire::test(LdapSettings::class)
+        ->assertStatus(403);
+});

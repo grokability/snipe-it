@@ -1,11 +1,8 @@
 <?php
 
-namespace Tests\Feature\Livewire;
-
 use App\Livewire\AdminPersonalAccessTokens;
 use App\Models\User;
 use Livewire\Livewire;
-use Tests\TestCase;
 
 /**
  * Regression coverage for the Livewire snapshot-replay authorization bypass
@@ -15,21 +12,16 @@ use Tests\TestCase;
  * (superuser) protects the initial page render but not snapshot replays to
  * /livewire/update. boot() gate now catches both surfaces.
  */
-class AdminPersonalAccessTokensAuthorizationTest extends TestCase
-{
-    public function test_superuser_can_mount()
-    {
-        $this->actingAs(User::factory()->superuser()->create());
+test('superuser can mount', function () {
+    $this->actingAs(User::factory()->superuser()->create());
 
-        Livewire::test(AdminPersonalAccessTokens::class)
-            ->assertStatus(200);
-    }
+    Livewire::test(AdminPersonalAccessTokens::class)
+        ->assertStatus(200);
+});
 
-    public function test_non_superuser_cannot_mount_or_replay()
-    {
-        $this->actingAs(User::factory()->create());
+test('non superuser cannot mount or replay', function () {
+    $this->actingAs(User::factory()->create());
 
-        Livewire::test(AdminPersonalAccessTokens::class)
-            ->assertStatus(403);
-    }
-}
+    Livewire::test(AdminPersonalAccessTokens::class)
+        ->assertStatus(403);
+});
