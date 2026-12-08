@@ -1,144 +1,129 @@
 <?php
 
-namespace Tests\Feature\Settings;
-
 use App\Models\Setting;
 use App\Models\User;
-use Tests\TestCase;
 
-class ApiRequestFiltersTest extends TestCase
-{
-    public function test_api_settings_page_requires_superuser()
-    {
-        $this->actingAs(User::factory()->create())
-            ->get(route('settings.oauth.index'))
-            ->assertForbidden();
-    }
+test('api settings page requires superuser', function () {
+    $this->actingAs(User::factory()->create())
+        ->get(route('settings.oauth.index'))
+        ->assertForbidden();
+});
 
-    public function test_api_request_filters_tab_renders_for_superuser()
-    {
-        $this->actingAs(User::factory()->superuser()->create())
-            ->get(route('settings.oauth.index'))
-            ->assertOk()
-            ->assertSee('api-request-filters', false);
-    }
+test('api request filters tab renders for superuser', function () {
+    $this->actingAs(User::factory()->superuser()->create())
+        ->get(route('settings.oauth.index'))
+        ->assertOk()
+        ->assertSee('api-request-filters', false);
+});
 
-    public function test_textarea_is_pre_filled_with_defaults_when_setting_is_null()
-    {
-        // Ensure the column starts unset.
-        Setting::getSettings()->forceFill(['blocked_api_user_agents' => null])->save();
+test('textarea is pre filled with defaults when setting is null', function () {
+    // Ensure the column starts unset.
+    Setting::getSettings()->forceFill(['blocked_api_user_agents' => null])->save();
 
-        $response = $this->actingAs(User::factory()->superuser()->create())
-            ->get(route('settings.oauth.index'))
-            ->assertOk();
+    $response = $this->actingAs(User::factory()->superuser()->create())
+        ->get(route('settings.oauth.index'))
+        ->assertOk();
 
-        $response->assertSee('curl/', false);
-        $response->assertSee('PostmanRuntime/', false);
-    }
+    $response->assertSee('curl/', false);
+    $response->assertSee('PostmanRuntime/', false);
+});
 
-    public function test_post_persists_master_toggle_patterns_and_blank_flag()
-    {
-        $this->actingAs(User::factory()->superuser()->create())
-            ->post(route('settings.oauth.request_filters.save'), [
-                'block_api_user_agents' => '1',
-                'blocked_api_user_agents' => "curl/\nfoo-client/",
-                'block_blank_api_user_agents' => '1',
-            ])
-            ->assertRedirect();
-
-        $fresh = Setting::getSettings()->fresh();
-        $this->assertTrue($fresh->block_api_user_agents);
-        $this->assertSame("curl/\nfoo-client/", $fresh->blocked_api_user_agents);
-        $this->assertTrue($fresh->block_blank_api_user_agents);
-    }
-
-    public function test_post_without_blank_flag_treats_it_as_false()
-    {
-        Setting::getSettings()->forceFill(['block_blank_api_user_agents' => true])->save();
-
-        $this->actingAs(User::factory()->superuser()->create())
-            ->post(route('settings.oauth.request_filters.save'), [
-                'block_api_user_agents' => '1',
-                'blocked_api_user_agents' => 'curl/',
-                // block_blank_api_user_agents intentionally absent — hidden=0 sentinel covers it
-            ])
-            ->assertRedirect();
-
-        $this->assertFalse(Setting::getSettings()->fresh()->block_blank_api_user_agents);
-    }
-
-    public function test_post_with_empty_textarea_clears_patterns_to_null()
-    {
-        Setting::getSettings()->forceFill(['blocked_api_user_agents' => 'curl/'])->save();
-
-        $this->actingAs(User::factory()->superuser()->create())
-            ->post(route('settings.oauth.request_filters.save'), [
-                'block_api_user_agents' => '1',
-                'blocked_api_user_agents' => '',
-            ])
-            ->assertRedirect();
-
-        $this->assertNull(Setting::getSettings()->fresh()->blocked_api_user_agents);
-    }
-
-    public function test_post_with_unchecked_master_persists_false_and_preserves_textarea()
-    {
-        // Saving with the master unchecked should turn blocking off but keep the textarea
-        // contents so the admin doesn't have to re-type the list to re-enable it later.
-        Setting::getSettings()->forceFill([
-            'block_api_user_agents' => true,
+test('post persists master toggle patterns and blank flag', function () {
+    $this->actingAs(User::factory()->superuser()->create())
+        ->post(route('settings.oauth.request_filters.save'), [
+            'block_api_user_agents' => '1',
             'blocked_api_user_agents' => "curl/\nfoo-client/",
-        ])->save();
+            'block_blank_api_user_agents' => '1',
+        ])
+        ->assertRedirect();
 
-        $this->actingAs(User::factory()->superuser()->create())
-            ->post(route('settings.oauth.request_filters.save'), [
-                'block_api_user_agents' => '0',
-                'blocked_api_user_agents' => "curl/\nfoo-client/",
-            ])
-            ->assertRedirect();
+    $fresh = Setting::getSettings()->fresh();
+    expect($fresh->block_api_user_agents)->toBeTrue();
+    expect($fresh->blocked_api_user_agents)->toBe("curl/\nfoo-client/");
+    expect($fresh->block_blank_api_user_agents)->toBeTrue();
+});
 
-        $fresh = Setting::getSettings()->fresh();
-        $this->assertFalse($fresh->block_api_user_agents);
-        $this->assertSame("curl/\nfoo-client/", $fresh->blocked_api_user_agents);
-    }
+test('post without blank flag treats it as false', function () {
+    Setting::getSettings()->forceFill(['block_blank_api_user_agents' => true])->save();
 
-    public function test_post_is_blocked_when_app_is_in_demo_mode()
-    {
-        config(['app.lock_passwords' => true]);
+    $this->actingAs(User::factory()->superuser()->create())
+        ->post(route('settings.oauth.request_filters.save'), [
+            'block_api_user_agents' => '1',
+            'blocked_api_user_agents' => 'curl/',
+            // block_blank_api_user_agents intentionally absent — hidden=0 sentinel covers it
+        ])
+        ->assertRedirect();
 
-        Setting::getSettings()->forceFill([
-            'block_api_user_agents' => false,
-            'blocked_api_user_agents' => null,
-            'block_blank_api_user_agents' => false,
-        ])->save();
+    expect(Setting::getSettings()->fresh()->block_blank_api_user_agents)->toBeFalse();
+});
 
-        $this->actingAs(User::factory()->superuser()->create())
-            ->post(route('settings.oauth.request_filters.save'), [
-                'block_api_user_agents' => '1',
-                'blocked_api_user_agents' => "curl/\nfoo-client/",
-                'block_blank_api_user_agents' => '1',
-            ])
-            ->assertRedirect()
-            ->assertSessionHas('error');
+test('post with empty textarea clears patterns to null', function () {
+    Setting::getSettings()->forceFill(['blocked_api_user_agents' => 'curl/'])->save();
 
-        // Nothing should have changed.
-        $fresh = Setting::getSettings()->fresh();
-        $this->assertFalse($fresh->block_api_user_agents);
-        $this->assertNull($fresh->blocked_api_user_agents);
-        $this->assertFalse($fresh->block_blank_api_user_agents);
-    }
+    $this->actingAs(User::factory()->superuser()->create())
+        ->post(route('settings.oauth.request_filters.save'), [
+            'block_api_user_agents' => '1',
+            'blocked_api_user_agents' => '',
+        ])
+        ->assertRedirect();
 
-    public function test_post_without_master_flag_treats_it_as_false()
-    {
-        Setting::getSettings()->forceFill(['block_api_user_agents' => true])->save();
+    expect(Setting::getSettings()->fresh()->blocked_api_user_agents)->toBeNull();
+});
 
-        $this->actingAs(User::factory()->superuser()->create())
-            ->post(route('settings.oauth.request_filters.save'), [
-                // block_api_user_agents intentionally absent — hidden=0 sentinel covers it
-                'blocked_api_user_agents' => '',
-            ])
-            ->assertRedirect();
+test('post with unchecked master persists false and preserves textarea', function () {
+    // Saving with the master unchecked should turn blocking off but keep the textarea
+    // contents so the admin doesn't have to re-type the list to re-enable it later.
+    Setting::getSettings()->forceFill([
+        'block_api_user_agents' => true,
+        'blocked_api_user_agents' => "curl/\nfoo-client/",
+    ])->save();
 
-        $this->assertFalse(Setting::getSettings()->fresh()->block_api_user_agents);
-    }
-}
+    $this->actingAs(User::factory()->superuser()->create())
+        ->post(route('settings.oauth.request_filters.save'), [
+            'block_api_user_agents' => '0',
+            'blocked_api_user_agents' => "curl/\nfoo-client/",
+        ])
+        ->assertRedirect();
+
+    $fresh = Setting::getSettings()->fresh();
+    expect($fresh->block_api_user_agents)->toBeFalse();
+    expect($fresh->blocked_api_user_agents)->toBe("curl/\nfoo-client/");
+});
+
+test('post is blocked when app is in demo mode', function () {
+    config(['app.lock_passwords' => true]);
+
+    Setting::getSettings()->forceFill([
+        'block_api_user_agents' => false,
+        'blocked_api_user_agents' => null,
+        'block_blank_api_user_agents' => false,
+    ])->save();
+
+    $this->actingAs(User::factory()->superuser()->create())
+        ->post(route('settings.oauth.request_filters.save'), [
+            'block_api_user_agents' => '1',
+            'blocked_api_user_agents' => "curl/\nfoo-client/",
+            'block_blank_api_user_agents' => '1',
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('error');
+
+    // Nothing should have changed.
+    $fresh = Setting::getSettings()->fresh();
+    expect($fresh->block_api_user_agents)->toBeFalse();
+    expect($fresh->blocked_api_user_agents)->toBeNull();
+    expect($fresh->block_blank_api_user_agents)->toBeFalse();
+});
+
+test('post without master flag treats it as false', function () {
+    Setting::getSettings()->forceFill(['block_api_user_agents' => true])->save();
+
+    $this->actingAs(User::factory()->superuser()->create())
+        ->post(route('settings.oauth.request_filters.save'), [
+            // block_api_user_agents intentionally absent — hidden=0 sentinel covers it
+            'blocked_api_user_agents' => '',
+        ])
+        ->assertRedirect();
+
+    expect(Setting::getSettings()->fresh()->block_api_user_agents)->toBeFalse();
+});
