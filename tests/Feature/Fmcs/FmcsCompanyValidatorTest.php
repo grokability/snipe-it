@@ -1,11 +1,8 @@
 <?php
 
-namespace Tests\Feature\Fmcs;
-
 use App\Models\Company;
 use App\Models\User;
 use Illuminate\Support\Facades\Validator;
-use Tests\TestCase;
 
 /**
  * Regression coverage for GitHub issue #19192, part 1 of 4.
@@ -21,112 +18,101 @@ use Tests\TestCase;
  * runner. A companion sanity file, FmcsCompanyRuleWiringTest, asserts
  * every affected model's $rules array carries the rule.
  */
-class FmcsCompanyValidatorTest extends TestCase
-{
-    public function test_rule_rejects_null_in_strict_fmcs_for_non_superuser()
-    {
-        $this->settings->enableMultipleFullCompanySupport();
-        $this->settings->disableFloaterMode();
-        auth()->login(User::factory()->create());
+test('rule rejects null in strict fmcs for non superuser', function () {
+    $this->settings->enableMultipleFullCompanySupport();
+    $this->settings->disableFloaterMode();
+    auth()->login(User::factory()->create());
 
-        $validator = Validator::make(['company_id' => null], ['company_id' => 'fmcs_company']);
+    $validator = Validator::make(['company_id' => null], ['company_id' => 'fmcs_company']);
 
-        $this->assertTrue($validator->fails());
-        $this->assertArrayHasKey('company_id', $validator->errors()->toArray());
-    }
+    expect($validator->fails())->toBeTrue();
+    expect($validator->errors()->toArray())->toHaveKey('company_id');
+});
 
-    public function test_rule_accepts_null_in_strict_fmcs_for_superuser()
-    {
-        $this->settings->enableMultipleFullCompanySupport();
-        $this->settings->disableFloaterMode();
-        auth()->login(User::factory()->superuser()->create());
+test('rule accepts null in strict fmcs for superuser', function () {
+    $this->settings->enableMultipleFullCompanySupport();
+    $this->settings->disableFloaterMode();
+    auth()->login(User::factory()->superuser()->create());
 
-        $validator = Validator::make(['company_id' => null], ['company_id' => 'fmcs_company']);
+    $validator = Validator::make(['company_id' => null], ['company_id' => 'fmcs_company']);
 
-        $this->assertFalse($validator->fails());
-    }
+    expect($validator->fails())->toBeFalse();
+});
 
-    public function test_rule_accepts_null_when_floater_mode_enabled()
-    {
-        $this->settings->enableFloaterMode();
-        auth()->login(User::factory()->create());
+test('rule accepts null when floater mode enabled', function () {
+    $this->settings->enableFloaterMode();
+    auth()->login(User::factory()->create());
 
-        $validator = Validator::make(['company_id' => null], ['company_id' => 'fmcs_company']);
+    $validator = Validator::make(['company_id' => null], ['company_id' => 'fmcs_company']);
 
-        $this->assertFalse($validator->fails());
-    }
+    expect($validator->fails())->toBeFalse();
+});
 
-    public function test_rule_accepts_null_when_fmcs_off()
-    {
-        $this->settings->disableMultipleFullCompanySupport();
-        auth()->login(User::factory()->create());
+test('rule accepts null when fmcs off', function () {
+    $this->settings->disableMultipleFullCompanySupport();
+    auth()->login(User::factory()->create());
 
-        $validator = Validator::make(['company_id' => null], ['company_id' => 'fmcs_company']);
+    $validator = Validator::make(['company_id' => null], ['company_id' => 'fmcs_company']);
 
-        $this->assertFalse($validator->fails());
-    }
+    expect($validator->fails())->toBeFalse();
+});
 
-    public function test_rule_accepts_non_null_in_strict_fmcs_for_non_superuser()
-    {
-        $this->settings->enableMultipleFullCompanySupport();
-        $this->settings->disableFloaterMode();
-        auth()->login(User::factory()->create());
-        $company = Company::factory()->create();
+test('rule accepts non null in strict fmcs for non superuser', function () {
+    $this->settings->enableMultipleFullCompanySupport();
+    $this->settings->disableFloaterMode();
+    auth()->login(User::factory()->create());
+    $company = Company::factory()->create();
 
-        $validator = Validator::make(['company_id' => $company->id], ['company_id' => 'fmcs_company']);
+    $validator = Validator::make(['company_id' => $company->id], ['company_id' => 'fmcs_company']);
 
-        $this->assertFalse($validator->fails());
-    }
+    expect($validator->fails())->toBeFalse();
+});
 
-    public function test_rule_accepts_null_when_no_auth_context()
-    {
-        // CLI, seeders, and importers deliberately bypass, matching the
-        // SaveUserRequest cannot_make_floater gate's posture.
-        $this->settings->enableMultipleFullCompanySupport();
-        $this->settings->disableFloaterMode();
-        auth()->logout();
+test('rule accepts null when no auth context', function () {
+    // CLI, seeders, and importers deliberately bypass, matching the
+    // SaveUserRequest cannot_make_floater gate's posture.
+    $this->settings->enableMultipleFullCompanySupport();
+    $this->settings->disableFloaterMode();
+    auth()->logout();
 
-        $validator = Validator::make(['company_id' => null], ['company_id' => 'fmcs_company']);
+    $validator = Validator::make(['company_id' => null], ['company_id' => 'fmcs_company']);
 
-        $this->assertFalse($validator->fails());
-    }
+    expect($validator->fails())->toBeFalse();
+});
 
-    public function test_rule_accepts_null_for_uncompanied_non_superuser_in_strict_mode()
-    {
-        // Regression guard for the pseudo-company workflow. Under
-        // Company::scopeCompanyablesDirectly in strict mode, actors
-        // with no company memberships are scoped to null-company rows
-        // (whereNull($column)). Null IS a valid company id for them.
-        // Forcing them to pick a non-null company would both lock them
-        // out of their normal workflow AND produce a row they wouldn't
-        // be able to see afterward.
-        $this->settings->enableMultipleFullCompanySupport();
-        $this->settings->disableFloaterMode();
+test('rule accepts null for uncompanied non superuser in strict mode', function () {
+    // Regression guard for the pseudo-company workflow. Under
+    // Company::scopeCompanyablesDirectly in strict mode, actors
+    // with no company memberships are scoped to null-company rows
+    // (whereNull($column)). Null IS a valid company id for them.
+    // Forcing them to pick a non-null company would both lock them
+    // out of their normal workflow AND produce a row they wouldn't
+    // be able to see afterward.
+    $this->settings->enableMultipleFullCompanySupport();
+    $this->settings->disableFloaterMode();
 
-        $actor = User::factory()->withoutCompany()->create();
-        $this->assertFalse($actor->companies()->exists(), 'test precondition: actor is uncompanied');
-        auth()->login($actor);
+    $actor = User::factory()->withoutCompany()->create();
+    expect($actor->companies()->exists())->toBeFalse('test precondition: actor is uncompanied');
+    auth()->login($actor);
 
-        $validator = Validator::make(['company_id' => null], ['company_id' => 'fmcs_company']);
+    $validator = Validator::make(['company_id' => null], ['company_id' => 'fmcs_company']);
 
-        $this->assertFalse($validator->fails());
-    }
+    expect($validator->fails())->toBeFalse();
+});
 
-    public function test_rule_still_rejects_null_for_companied_non_superuser_in_strict_mode()
-    {
-        // Reporter's #19192 case. A non-superuser WITH company
-        // memberships submitting a null company_id would land an
-        // invisible row. That must still fail.
-        $this->settings->enableMultipleFullCompanySupport();
-        $this->settings->disableFloaterMode();
+test('rule still rejects null for companied non superuser in strict mode', function () {
+    // Reporter's #19192 case. A non-superuser WITH company
+    // memberships submitting a null company_id would land an
+    // invisible row. That must still fail.
+    $this->settings->enableMultipleFullCompanySupport();
+    $this->settings->disableFloaterMode();
 
-        $company = Company::factory()->create();
-        $actor = $company->users()->save(User::factory()->create());
-        $this->assertTrue($actor->companies()->exists(), 'test precondition: actor has memberships');
-        auth()->login($actor);
+    $company = Company::factory()->create();
+    $actor = $company->users()->save(User::factory()->create());
+    expect($actor->companies()->exists())->toBeTrue('test precondition: actor has memberships');
+    auth()->login($actor);
 
-        $validator = Validator::make(['company_id' => null], ['company_id' => 'fmcs_company']);
+    $validator = Validator::make(['company_id' => null], ['company_id' => 'fmcs_company']);
 
-        $this->assertTrue($validator->fails());
-    }
-}
+    expect($validator->fails())->toBeTrue();
+});

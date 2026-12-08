@@ -1,9 +1,6 @@
 <?php
 
-namespace Tests\Feature\Fmcs;
-
 use App\Models\User;
-use Tests\TestCase;
 
 /**
  * Regression coverage for GitHub issue #19192, part 3 of 4.
@@ -15,48 +12,43 @@ use Tests\TestCase;
  * rejects a blank company_ids for a non-superuser and accepts it for a
  * superuser.
  */
-class FmcsStrictUsersHttpTest extends TestCase
-{
-    public function test_strict_fmcs_rejects_empty_company_ids_for_non_superuser()
-    {
-        $this->settings->enableMultipleFullCompanySupport();
-        $this->settings->disableFloaterMode();
+test('strict fmcs rejects empty company ids for non superuser', function () {
+    $this->settings->enableMultipleFullCompanySupport();
+    $this->settings->disableFloaterMode();
 
-        $actor = User::factory()->create();
-        $username = 'strict-null-target-'.uniqid();
+    $actor = User::factory()->create();
+    $username = 'strict-null-target-'.uniqid();
 
-        $this->actingAs($actor)
-            ->post(route('users.store'), [
-                'first_name' => 'Test',
-                'last_name' => 'User',
-                'username' => $username,
-                'email' => $username.'@example.com',
-                'password' => 'SomeGreatPassword-123',
-                'password_confirmation' => 'SomeGreatPassword-123',
-                // No company_ids submitted.
-            ])
-            ->assertSessionHasErrors('company_ids');
+    $this->actingAs($actor)
+        ->post(route('users.store'), [
+            'first_name' => 'Test',
+            'last_name' => 'User',
+            'username' => $username,
+            'email' => $username.'@example.com',
+            'password' => 'SomeGreatPassword-123',
+            'password_confirmation' => 'SomeGreatPassword-123',
+            // No company_ids submitted.
+        ])
+        ->assertSessionHasErrors('company_ids');
 
-        $this->assertDatabaseMissing('users', ['username' => $username]);
-    }
+    $this->assertDatabaseMissing('users', ['username' => $username]);
+});
 
-    public function test_strict_fmcs_allows_empty_company_ids_for_superuser()
-    {
-        $this->settings->enableMultipleFullCompanySupport();
-        $this->settings->disableFloaterMode();
+test('strict fmcs allows empty company ids for superuser', function () {
+    $this->settings->enableMultipleFullCompanySupport();
+    $this->settings->disableFloaterMode();
 
-        $actor = User::factory()->superuser()->create();
-        $username = 'super-null-'.uniqid();
+    $actor = User::factory()->superuser()->create();
+    $username = 'super-null-'.uniqid();
 
-        $this->actingAs($actor)
-            ->post(route('users.store'), [
-                'first_name' => 'Superuser-Created',
-                'last_name' => 'User',
-                'username' => $username,
-                'email' => $username.'@example.com',
-                'password' => 'SomeGreatPassword-123',
-                'password_confirmation' => 'SomeGreatPassword-123',
-            ])
-            ->assertSessionHasNoErrors('company_ids');
-    }
-}
+    $this->actingAs($actor)
+        ->post(route('users.store'), [
+            'first_name' => 'Superuser-Created',
+            'last_name' => 'User',
+            'username' => $username,
+            'email' => $username.'@example.com',
+            'password' => 'SomeGreatPassword-123',
+            'password_confirmation' => 'SomeGreatPassword-123',
+        ])
+        ->assertSessionHasNoErrors('company_ids');
+});
