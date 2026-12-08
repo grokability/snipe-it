@@ -143,6 +143,31 @@
 
                         @endswitch
                     </table>
+                    @if ($items instanceof \Illuminate\Contracts\Pagination\Paginator)
+                        @if ($items instanceof \Illuminate\Contracts\Pagination\Paginator && $items->hasPages())
+                            <div class="text-center">
+                                <div class="btn-group">
+                                    <button type="button"
+                                            class="btn btn-default btn-sm"
+                                            wire:click="previousPage"
+                                            wire:loading.attr="disabled"
+                                            @disabled($items->onFirstPage())>
+                                        <i class="fas fa-chevron-left"></i>
+                                        {{ trans('general.previous') }}
+                                    </button>
+
+                                    <button type="button"
+                                            class="btn btn-default btn-sm"
+                                            wire:click="nextPage"
+                                            wire:loading.attr="disabled"
+                                            @disabled(! $items->hasMorePages())>
+                                        {{ trans('general.next') }}
+                                        <i class="fas fa-chevron-right"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        @endif
+                    @endif
                 </div>
             </div>
         </div>
