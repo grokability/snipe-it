@@ -143,7 +143,6 @@
 
                         @endswitch
                     </table>
-                    @if ($items instanceof \Illuminate\Contracts\Pagination\Paginator)
                         @if ($items instanceof \Illuminate\Contracts\Pagination\Paginator && $items->hasPages())
                             <div class="text-center">
                                 <div class="btn-group">
@@ -167,7 +166,6 @@
                                 </div>
                             </div>
                         @endif
-                    @endif
                 </div>
             </div>
         </div>
