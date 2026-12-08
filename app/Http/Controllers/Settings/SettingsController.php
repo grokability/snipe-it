@@ -622,9 +622,7 @@ class SettingsController extends Controller
 
             $customLabel = CustomUserLabel::find($customLabelId);
 
-            if ($customLabel) {
-                $setting->label2_template = $customLabel->name;
-            } else {
+            if (! $customLabel) {
                 $setting->label2_template = 'DefaultLabel';
             }
         }
