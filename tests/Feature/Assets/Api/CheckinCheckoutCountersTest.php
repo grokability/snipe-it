@@ -14,7 +14,7 @@ use Tests\TestCase;
  * But, as of now, the only way to properly ensure that the counters are set properly
  * is to directly hit the app. So that's what this does - via API.
  */
-class CheckinCheckoutCounters extends TestCase
+class CheckinCheckoutCountersTest extends TestCase
 {
     #[Test]
     public function counters()
