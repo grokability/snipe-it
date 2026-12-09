@@ -190,27 +190,43 @@ class SetupController extends Controller
         if ((! $user->isValid()) || (! $settings->isValid())) {
             return redirect()->to(Helper::sameOriginUrl(url()->previous()) ?? route('setup.user'))
                 ->withInput()->withErrors($user->getErrors())->withErrors($settings->getErrors());
-        } else {
-            $user->save();
-            Auth::login($user, true);
-            $settings->save();
+        }
 
-            if ($request->input('email_creds') == '1') {
-                $data = [];
-                $data['email'] = $user->email;
-                $data['username'] = $user->username;
-                $data['first_name'] = $user->first_name;
-                $data['last_name'] = $user->last_name;
-                $data['password'] = $request->input('password');
-                $user->notify(new FirstAdminNotification($data));
+        // Only an install without any user (deleted ones included, no model scopes) can save a first admin.
+        $created = DB::transaction(function () use ($user, $settings) {
+            if (DB::table('users')->lockForUpdate()->first(['id']) !== null) {
+                return false;
             }
 
-            return redirect()
-                ->route('setup.done')
-                ->with('section', trans('general.setup_create_admin'))
-                ->with('icon', 'fa-solid fa-champagne-glasses')
-                ->with('success', trans('admin/settings/general.create_admin_success'));
+            $user->save();
+            $settings->save();
+
+            return true;
+        });
+
+        if (!$created) {
+            Log::warning('Setup: refused to create a first admin because users already exist');
+
+            return redirect(config('app.url'));
         }
+
+        Auth::login($user, true);
+
+        if ($request->input('email_creds') == '1') {
+            $data = [];
+            $data['email'] = $user->email;
+            $data['username'] = $user->username;
+            $data['first_name'] = $user->first_name;
+            $data['last_name'] = $user->last_name;
+            $data['password'] = $request->input('password');
+            $user->notify(new FirstAdminNotification($data));
+        }
+
+        return redirect()
+            ->route('setup.done')
+            ->with('section', trans('general.setup_create_admin'))
+            ->with('icon', 'fa-solid fa-champagne-glasses')
+            ->with('success', trans('admin/settings/general.create_admin_success'));
     }
 
     /**
