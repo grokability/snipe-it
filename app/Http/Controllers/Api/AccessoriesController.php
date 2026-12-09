@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Events\CheckoutableCheckedIn;
 use App\Events\CheckoutableCheckedOut;
+use App\Exceptions\CheckinNotAllowed;
 use App\Helpers\Helper;
 use App\Http\Controllers\Accessories\BulkAccessoriesController;
 use App\Http\Controllers\Controller;
@@ -768,21 +769,22 @@ class AccessoriesController extends Controller
         $accessory = Accessory::find($accessory_checkout->accessory_id);
         $this->authorize('checkin', $accessory);
 
-        if ($accessory_checkout->delete()) {
-            event(new CheckoutableCheckedIn($accessory, $accessory_checkout->assignedTo, auth()->user(), $request->input('note')));
-
-            $payload = [
-                'accessory_id' => $accessory->id,
-                'note' => $request->input('note'),
-                'created_by' => auth()->id(),
-                'pivot' => $accessory_checkout->id,
-            ];
-
-            return response()->json(Helper::formatStandardApiResponse('success', $payload, trans('admin/accessories/message.checkin.success')));
+        try {
+            $result = AccessoryCheckout::checkIn((int) $accessory_checkout->id);
+        } catch (CheckinNotAllowed $e) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, $e->getMessage()));
         }
 
-        return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/accessories/message.checkin.error')));
+        event(new CheckoutableCheckedIn($accessory, $result['assignedTo'], auth()->user(), $request->input('note')));
 
+        $payload = [
+            'accessory_id' => $accessory->id,
+            'note' => $request->input('note'),
+            'created_by' => auth()->id(),
+            'pivot' => $accessory_checkout->id,
+        ];
+
+        return response()->json(Helper::formatStandardApiResponse('success', $payload, trans('admin/accessories/message.checkin.success')));
     }
 
     /**

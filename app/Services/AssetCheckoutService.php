@@ -9,6 +9,7 @@ use App\Models\CheckoutAcceptance;
 use App\Models\LicenseSeat;
 use App\Models\Location;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 class AssetCheckoutService
 {
@@ -30,30 +31,43 @@ class AssetCheckoutService
             throw new CheckoutNotAllowed(trans('general.error_user_company'));
         }
 
-        if ($target instanceof Location) {
-            $asset->location_id = $target->id;
-        } elseif ($target instanceof Asset) {
-            // Prefer current location, fall back to RTD (home) location
-            $asset->location_id = $target->location_id ?: $target->rtd_location_id;
-        } else {
-            // User target: use their current location (may be null).
-            $asset->location_id = $target->location_id;
-        }
+        // Race guard. Two concurrent checkouts of the same asset to
+        // different targets would both read assigned_to as null, both
+        // call $asset->checkOut(), and both fire
+        // CheckoutableCheckedOut.
+        // Wrap the service in a transaction with lockForUpdate on
+        // the asset row.
+        return DB::transaction(function () use ($asset, $target, $actor, $checkoutAt, $expectedCheckin, $note, $name, $signInPlace) {
+            $locked = Asset::withTrashed()->whereKey($asset->id)->lockForUpdate()->first();
+            if ($locked === null || !$locked->availableForCheckout()) {
+                return false;
+            }
 
-        if ($target instanceof User && $asset->licenseseats->isNotEmpty()) {
-            $this->propagateLicenseSeats($asset, $target, $actor);
-        }
+            if ($target instanceof Location) {
+                $asset->location_id = $target->id;
+            } elseif ($target instanceof Asset) {
+                // Prefer current location, fall back to RTD (home) location
+                $asset->location_id = $target->location_id ?: $target->rtd_location_id;
+            } else {
+                // User target: use their current location (may be null).
+                $asset->location_id = $target->location_id;
+            }
 
-        return $asset->checkOut(
-            $target,
-            $actor,
-            $checkoutAt ?? date('Y-m-d H:i:s'),
-            $expectedCheckin,
-            $note,
-            $name ?? $asset->name,
-            $asset->location_id,
-            $signInPlace,
-        );
+            if ($target instanceof User && $asset->licenseseats->isNotEmpty()) {
+                $this->propagateLicenseSeats($asset, $target, $actor);
+            }
+
+            return $asset->checkOut(
+                $target,
+                $actor,
+                $checkoutAt ?? date('Y-m-d H:i:s'),
+                $expectedCheckin,
+                $note,
+                $name ?? $asset->name,
+                $asset->location_id,
+                $signInPlace,
+            );
+        });
     }
 
     /**

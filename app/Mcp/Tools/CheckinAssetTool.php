@@ -7,6 +7,7 @@ use App\Http\Requests\AssetCheckinRequest;
 use App\Mcp\Traits\SnipeMcpTool;
 use App\Models\Asset;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -53,20 +54,39 @@ class CheckinAssetTool extends Tool
             return Response::make(Response::error(trans('mcp.asset_not_checked_out', ['asset_tag' => $asset->asset_tag])));
         }
 
-        if ($asset->checkIn(auth()->user(), $request->get('note'))) {
-            return $this->structuredResponse(
-                trans('mcp.asset_checked_in', ['asset_tag' => $asset->asset_tag]),
-                [
-                    'success' => true,
-                    'message' => trans('mcp.asset_checked_in', ['asset_tag' => $asset->asset_tag]),
-                    'asset_tag' => $asset->asset_tag,
-                    'model' => $asset->model?->name,
-                    'location' => $asset->location?->name,
-                ]
-            );
+        // Wrap the checkIn in a transaction with a lockForUpdate re-read.
+        // If another transaction already nulled assigned_to, bail.
+        // Otherwise the row lock is held until this transaction
+        // commits, so any concurrent checkin blocks on the SELECT
+        // FOR UPDATE and sees the committed null state when it
+        // unblocks.
+        $outcome = DB::transaction(function () use ($asset, $request) {
+            $locked = Asset::withTrashed()->whereKey($asset->id)->lockForUpdate()->first();
+            if ($locked === null || $locked->assigned_to === null) {
+                return 'already-checked-in';
+            }
+
+            return $asset->checkIn(auth()->user(), $request->get('note')) ? 'ok' : 'save-failed';
+        });
+
+        if ($outcome === 'already-checked-in') {
+            return Response::make(Response::error(trans('mcp.asset_not_checked_out', ['asset_tag' => $asset->asset_tag])));
         }
 
-        return Response::make(Response::error(trans('mcp.checkin_failed_error', ['error' => $asset->getErrors()->first()])));
+        if ($outcome === 'save-failed') {
+            return Response::make(Response::error(trans('mcp.checkin_failed_error', ['error' => $asset->getErrors()->first()])));
+        }
+
+        return $this->structuredResponse(
+            trans('mcp.asset_checked_in', ['asset_tag' => $asset->asset_tag]),
+            [
+                'success' => true,
+                'message' => trans('mcp.asset_checked_in', ['asset_tag' => $asset->asset_tag]),
+                'asset_tag' => $asset->asset_tag,
+                'model' => $asset->model?->name,
+                'location' => $asset->location?->name,
+            ]
+        );
     }
 
     private function resolveAsset(Request $request): ?Asset

@@ -4,9 +4,11 @@ namespace App\Mcp\Tools;
 
 use App\Enums\McpScope;
 use App\Events\CheckoutableCheckedIn;
+use App\Exceptions\CheckinNotAllowed;
 use App\Mcp\Traits\SnipeMcpTool;
 use App\Models\Asset;
 use App\Models\Component;
+use App\Models\ComponentAssignment;
 use Carbon\Carbon;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
@@ -52,24 +54,22 @@ class CheckinComponentTool extends Tool
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.component')])));
         }
 
-        $maxCheckin = $componentAsset->assigned_qty ?? 1;
-        $checkinQty = (int) $request->get('checkin_qty', $maxCheckin);
+        // Default to "all currently-assigned units"
+        $checkinQty = (int) $request->get('checkin_qty', $componentAsset->assigned_qty ?? 1);
 
-        if ($checkinQty > $maxCheckin) {
-            return Response::make(Response::error(
-                'Checkin quantity ('.$checkinQty.') exceeds assigned quantity ('.$maxCheckin.')'
-            ));
+        try {
+            $result = ComponentAssignment::checkIn((int) $componentAsset->id, $checkinQty);
+        } catch (CheckinNotAllowed $e) {
+            if ($e->max !== null) {
+                return Response::make(Response::error(
+                    'Checkin quantity (' . $checkinQty . ') exceeds assigned quantity (' . $e->max . ')'
+                ));
+            }
+
+            return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.component')])));
         }
 
-        $remaining = $maxCheckin - $checkinQty;
-
-        if ($remaining === 0) {
-            DB::table('components_assets')->where('id', $componentAsset->id)->delete();
-        } else {
-            DB::table('components_assets')->where('id', $componentAsset->id)->update(['assigned_qty' => $remaining]);
-        }
-
-        $asset = Asset::find($componentAsset->asset_id);
+        $asset = Asset::find($result['asset_id']);
 
         event(new CheckoutableCheckedIn($component, $asset, auth()->user(), $request->get('note'), Carbon::now()));
 
@@ -81,7 +81,7 @@ class CheckinComponentTool extends Tool
                 'component_id' => $component->id,
                 'component_name' => $component->name,
                 'checkin_qty' => $checkinQty,
-                'qty_still_checked_out' => $remaining,
+                'qty_still_checked_out' => $result['remaining'],
             ]
         );
     }

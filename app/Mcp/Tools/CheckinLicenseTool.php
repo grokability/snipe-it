@@ -4,10 +4,9 @@ namespace App\Mcp\Tools;
 
 use App\Enums\McpScope;
 use App\Events\CheckoutableCheckedIn;
+use App\Exceptions\CheckinNotAllowed;
 use App\Mcp\Traits\SnipeMcpTool;
-use App\Models\Asset;
 use App\Models\LicenseSeat;
-use App\Models\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Mcp\Request;
@@ -44,43 +43,26 @@ class CheckinLicenseTool extends Tool
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.license')])));
         }
 
-        if (is_null($seat->assigned_to) && is_null($seat->asset_id)) {
+        $note = $request->get('note');
+
+        try {
+            $result = LicenseSeat::checkIn((int) $seat->id, $note);
+        } catch (CheckinNotAllowed $e) {
             return Response::make(Response::error(trans('mcp.seat_not_checked_out')));
         }
 
-        $returnTo = null;
-        if ($seat->assigned_to) {
-            $returnTo = User::withTrashed()->find($seat->assigned_to);
-        } elseif ($seat->asset_id) {
-            $returnTo = Asset::find($seat->asset_id);
-        }
+        event(new CheckoutableCheckedIn($result['seat'], $result['returnTo'], auth()->user(), $note));
 
-        $note = $request->get('note');
-
-        $seat->assigned_to = null;
-        $seat->asset_id = null;
-        $seat->notes = $note;
-
-        if (! $license->reassignable) {
-            $seat->unreassignable_seat = true;
-        }
-
-        if ($seat->save()) {
-            event(new CheckoutableCheckedIn($seat, $returnTo, auth()->user(), $note));
-
-            return $this->structuredResponse(
-                trans('mcp.license_seat_checked_in', ['id' => $seat->id]),
-                [
-                    'success' => true,
-                    'message' => trans('mcp.license_seat_checked_in', ['id' => $seat->id]),
-                    'seat_id' => $seat->id,
-                    'license_id' => $license->id,
-                    'license_name' => $license->name,
-                ]
-            );
-        }
-
-        return Response::make(Response::error(trans('mcp.checkin_failed')));
+        return $this->structuredResponse(
+            trans('mcp.license_seat_checked_in', ['id' => $seat->id]),
+            [
+                'success' => true,
+                'message' => trans('mcp.license_seat_checked_in', ['id' => $seat->id]),
+                'seat_id' => $seat->id,
+                'license_id' => $license->id,
+                'license_name' => $license->name,
+            ]
+        );
     }
 
     public function schema(JsonSchema $schema): array

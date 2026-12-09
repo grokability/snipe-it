@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\CheckinNotAllowed;
 use App\Helpers\Helper;
 use App\Models\Builders\AccessoryCheckoutQueryBuilder;
 use App\Models\Contracts\Checkoutable;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Watson\Validating\ValidatingTrait;
 
@@ -167,6 +169,35 @@ class AccessoryCheckout extends Model implements Checkoutable
     public function newEloquentBuilder($query): AccessoryCheckoutQueryBuilder
     {
         return new AccessoryCheckoutQueryBuilder($query);
+    }
+
+    /**
+     * Check in this pivot row. Locks the row FOR UPDATE
+     * inside a transaction, so two concurrent checkin requests
+     * against the same pivot cannot both succeed.
+     *
+     * Returns the assignee snapshot so the caller can fire the
+     * CheckoutableCheckedIn event with the original target. Throws
+     * CheckinNotAllowed when another transaction already deleted
+     * the pivot row.
+     *
+     * @return array{assignedTo: ?Model}
+     *
+     * @throws CheckinNotAllowed
+     */
+    public static function checkIn(int $pivotId): array
+    {
+        return DB::transaction(function () use ($pivotId) {
+            $locked = static::whereKey($pivotId)->lockForUpdate()->first();
+            if (!$locked) {
+                throw new CheckinNotAllowed('No matching checkout for that accessory checkout id');
+            }
+
+            $assignedTo = $locked->assignedTo; // snapshot before delete
+            $locked->delete();
+
+            return ['assignedTo' => $assignedTo];
+        });
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\CheckinNotAllowed;
 use App\Models\Builders\LicenseSeatQueryBuilder;
 use App\Models\Contracts\Checkoutable;
 use App\Models\Contracts\CompanyableChild;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @mixin IdeHelperLicenseSeat
@@ -218,5 +220,54 @@ class LicenseSeat extends SnipeModel implements Checkoutable, CompanyableChild
     public function newEloquentBuilder($query): LicenseSeatQueryBuilder
     {
         return new LicenseSeatQueryBuilder($query);
+    }
+
+    /**
+     * Check in a license seat. Locks the seat row FOR
+     * UPDATE inside a transaction so two concurrent checkin requests
+     * cannot both read a non-null assignee, both null it out, and
+     * both fire a CheckoutableCheckedIn event.
+     *
+     * Returns the saved seat plus the previous assignee (User or
+     * Asset) so the caller can fire the CheckoutableCheckedIn event
+     * with the correct target. Throws CheckinNotAllowed when the
+     * seat is missing or already checked in.
+     *
+     * @return array{seat: self, returnTo: ?Model}
+     *
+     * @throws CheckinNotAllowed
+     */
+    public static function checkIn(int $seatId, ?string $note = null): array
+    {
+        return DB::transaction(function () use ($seatId, $note) {
+            $locked = static::with('license')->lockForUpdate()->find($seatId);
+            if (!$locked) {
+                throw new CheckinNotAllowed('No matching license seat');
+            }
+
+            if (is_null($locked->assigned_to) && is_null($locked->asset_id)) {
+                throw new CheckinNotAllowed('License seat is not checked out');
+            }
+
+            // Snapshot previous target before nulling so the caller
+            // can fire CheckoutableCheckedIn against the pre-checkin
+            // assignee.
+            $returnTo = null;
+            if ($locked->assigned_to) {
+                $returnTo = User::withTrashed()->find($locked->assigned_to);
+            } elseif ($locked->asset_id) {
+                $returnTo = Asset::find($locked->asset_id);
+            }
+
+            $locked->assigned_to = null;
+            $locked->asset_id = null;
+            $locked->notes = $note;
+            if ($locked->license && !$locked->license->reassignable) {
+                $locked->unreassignable_seat = true;
+            }
+            $locked->save();
+
+            return ['seat' => $locked, 'returnTo' => $returnTo];
+        });
     }
 }

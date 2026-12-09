@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Enums\McpScope;
+use App\Exceptions\CheckinNotAllowed;
 use App\Mcp\Traits\SnipeMcpTool;
 use App\Models\Accessory;
 use App\Models\AccessoryCheckout;
@@ -45,21 +46,23 @@ class CheckinAccessoryTool extends Tool
             ? $checkout->assigned_type::find($checkout->assigned_to)
             : null;
 
-        $accessory->logCheckin($target, $request->get('note'));
-
-        if ($checkout->delete()) {
-            return $this->structuredResponse(
-                trans('mcp.accessory_checked_in', ['name' => $accessory->name]),
-                [
-                    'success' => true,
-                    'message' => trans('mcp.accessory_checked_in', ['name' => $accessory->name]),
-                    'accessory_id' => $accessory->id,
-                    'accessory_name' => $accessory->name,
-                ]
-            );
+        try {
+            AccessoryCheckout::checkIn((int) $checkout->id);
+        } catch (CheckinNotAllowed $e) {
+            return Response::make(Response::error(trans('mcp.checkin_failed')));
         }
 
-        return Response::make(Response::error(trans('mcp.checkin_failed')));
+        $accessory->logCheckin($target, $request->get('note'));
+
+        return $this->structuredResponse(
+            trans('mcp.accessory_checked_in', ['name' => $accessory->name]),
+            [
+                'success' => true,
+                'message' => trans('mcp.accessory_checked_in', ['name' => $accessory->name]),
+                'accessory_id' => $accessory->id,
+                'accessory_name' => $accessory->name,
+            ]
+        );
     }
 
     public function schema(JsonSchema $schema): array

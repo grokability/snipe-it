@@ -15,6 +15,7 @@ use App\Models\Statuslabel;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 
 class AssetCheckinController extends Controller
 {
@@ -211,25 +212,52 @@ class AssetCheckinController extends Controller
         // Add any custom fields that should be included in the checkout
         $asset->custom_fill($request, false, 'display_checkin');
 
-        if ($asset->save()) {
+        // Race guard. Two concurrent checkin requests against the same
+        // asset would both read assigned_to as non-null at the top of
+        // the method, both disassociate + save, and both fire
+        // CheckoutableCheckedIn (duplicate audit log + notifications).
+        // Wrap the save + child-asset-location propagation in a
+        // transaction with a lockForUpdate re-read. If another
+        // transaction already nulled assigned_to, bail. Otherwise
+        // the row lock is held until this transaction commits, so
+        // any concurrent checkin blocks on the SELECT ... FOR UPDATE
+        // and sees the committed null state when it unblocks.
+        $outcome = DB::transaction(function () use ($asset) {
+            $locked = Asset::withTrashed()->whereKey($asset->id)->lockForUpdate()->first();
+            if ($locked === null || $locked->assigned_to === null) {
+                return 'already-checked-in';
+            }
+
+            if (! $asset->save()) {
+                return 'save-failed';
+            }
+
             // Update the location of any child assets
             Asset::where('assigned_type', Asset::class)
                 ->where('assigned_to', $asset->id)
                 ->update(['location_id' => $asset->location_id]);
 
-            event(new CheckoutableCheckedIn($asset, $target, auth()->user(), $request->input('note'), $checkin_at, $originalValues));
+            return 'ok';
+        });
 
-            return Helper::getRedirectOption($request, $asset->id, 'Assets')
-                ->with('success', trans('admin/hardware/message.checkin.success'));
+        if ($outcome === 'already-checked-in') {
+            return redirect()->route('hardware.show', $asset->id)
+                ->with('error', trans('admin/hardware/message.checkin.already_checked_in'));
         }
 
-        // Redirect to the asset management page with error. Flash the
-        // specific validation messages via multi_error_messages so the
-        // user sees WHAT failed instead of the previous stringified
-        // MessageBag concatenation.
-        return redirect()->route('hardware.index')
-            ->with('error', trans('admin/hardware/message.checkin.error'))
-            ->with('multi_error_messages', $asset->getErrors()->all());
+        if ($outcome === 'save-failed') {
+            // Flash the specific validation messages via
+            // multi_error_messages so the user sees WHAT failed
+            // instead of the previous stringified MessageBag.
+            return redirect()->route('hardware.index')
+                ->with('error', trans('admin/hardware/message.checkin.error'))
+                ->with('multi_error_messages', $asset->getErrors()->all());
+        }
+
+        event(new CheckoutableCheckedIn($asset, $target, auth()->user(), $request->input('note'), $checkin_at, $originalValues));
+
+        return Helper::getRedirectOption($request, $asset->id, 'Assets')
+            ->with('success', trans('admin/hardware/message.checkin.success'));
     }
 
     /**

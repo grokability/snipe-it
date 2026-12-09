@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\CheckinNotAllowed;
 use App\Models\Builders\ComponentAssignmentQueryBuilder;
 use App\Models\Contracts\Checkoutable;
 use App\Models\Traits\Searchable;
@@ -9,6 +10,7 @@ use App\Presenters\ComponentPresenter;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Watson\Validating\ValidatingTrait;
 
@@ -101,5 +103,47 @@ class ComponentAssignment extends Model implements Checkoutable
     public function newEloquentBuilder($query): ComponentAssignmentQueryBuilder
     {
         return new ComponentAssignmentQueryBuilder($query);
+    }
+
+    /**
+     * Check in $qty units of this pivot row. Wraps the
+     * SELECT, validate, and UPDATE / DELETE in a single transaction
+     * with lockForUpdate on the pivot row so two concurrent checkin
+     * requests cannot both pass the "qty <= assigned_qty" validator
+     * and both write the same remainder (which would show more units
+     * returned in the audit trail than were checked out).
+     *
+     * @return array{remaining: int, asset_id: ?int}
+     *
+     * @throws CheckinNotAllowed
+     */
+    public static function checkIn(int $pivotId, int $qty): array
+    {
+        return DB::transaction(function () use ($pivotId, $qty) {
+            // assigned_qty is not in $fillable, so write through the
+            // raw query builder rather than $locked->update(['assigned_qty' => ...])
+            // which would silently skip the mass-assignment.
+            $locked = DB::table('components_assets')->where('id', $pivotId)->lockForUpdate()->first();
+            if (!$locked) {
+                throw new CheckinNotAllowed('No matching checkouts for that component join record');
+            }
+
+            $max = (int) $locked->assigned_qty;
+            if ($qty < 1 || $qty > $max) {
+                throw new CheckinNotAllowed('Checkin quantity must be between 1 and ' . $max, max: $max);
+            }
+
+            $remaining = $max - $qty;
+            if ($remaining === 0) {
+                DB::table('components_assets')->where('id', $pivotId)->delete();
+            } else {
+                DB::table('components_assets')->where('id', $pivotId)->update(['assigned_qty' => $remaining]);
+            }
+
+            return [
+                'remaining' => $remaining,
+                'asset_id' => $locked->asset_id,
+            ];
+        });
     }
 }

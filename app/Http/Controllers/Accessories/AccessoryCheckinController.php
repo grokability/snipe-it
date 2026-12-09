@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Accessories;
 
 use App\Events\CheckoutableCheckedIn;
+use App\Exceptions\CheckinNotAllowed;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Models\Accessory;
@@ -80,18 +81,18 @@ class AccessoryCheckinController extends Controller
             $checkin_at = $request->input('checkin_at').' '.$checkin_hours;
         }
 
-        // Was the accessory updated?
-        if ($accessory_checkout->delete()) {
-            event(new CheckoutableCheckedIn($accessory, $accessory_checkout->assignedTo, auth()->user(), $request->input('note'), $checkin_at));
-
-            session()->put(['redirect_option' => $request->input('redirect_option')]);
-
-            return Helper::getRedirectOption($request, $accessory->id, 'Accessories')
-                ->with('success', trans('admin/accessories/message.checkin.success'));
+        try {
+            $result = AccessoryCheckout::checkIn((int) $accessory_checkout->id);
+        } catch (CheckinNotAllowed $e) {
+            return redirect()->route('accessories.index')->with('error', trans('admin/accessories/message.checkin.error'));
         }
 
-        // Redirect to the accessory management page with error
-        return redirect()->route('accessories.index')->with('error', trans('admin/accessories/message.checkin.error'));
+        event(new CheckoutableCheckedIn($accessory, $result['assignedTo'], auth()->user(), $request->input('note'), $checkin_at));
+
+        session()->put(['redirect_option' => $request->input('redirect_option')]);
+
+        return Helper::getRedirectOption($request, $accessory->id, 'Accessories')
+            ->with('success', trans('admin/accessories/message.checkin.success'));
     }
 
     /**

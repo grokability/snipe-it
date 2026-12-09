@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Licenses;
 
 use App\Events\CheckoutableCheckedIn;
+use App\Exceptions\CheckinNotAllowed;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Models\Asset;
@@ -91,20 +92,7 @@ class LicenseCheckinController extends Controller
         }
 
         if ($licenseSeat->assigned_to != null) {
-            $return_to = User::withTrashed()->find($licenseSeat->assigned_to);
-            if ($return_to) {
-                session()->put('checkedInFrom', $return_to->id);
-            }
-        } else {
-            $return_to = Asset::find($licenseSeat->asset_id);
-        }
-
-        // Update the asset data
-        $licenseSeat->assigned_to = null;
-        $licenseSeat->asset_id = null;
-        $licenseSeat->notes = $request->input('notes');
-        if (! $licenseSeat->license->reassignable) {
-            $licenseSeat->unreassignable_seat = true;
+            session()->put('checkedInFrom', $licenseSeat->assigned_to);
         }
 
         session()->put(['redirect_option' => $request->input('redirect_option')]);
@@ -112,16 +100,16 @@ class LicenseCheckinController extends Controller
             session()->put(['checkout_to_type' => 'user']);
         }
 
-        // Was the asset updated?
-        if ($licenseSeat->save()) {
-            event(new CheckoutableCheckedIn($licenseSeat, $return_to, auth()->user(), $licenseSeat->notes));
-
-            return Helper::getRedirectOption($request, $license->id, 'Licenses')
-                ->with('success', trans('admin/licenses/message.checkin.success'));
+        try {
+            $result = LicenseSeat::checkIn((int) $licenseSeat->id, $request->input('notes'));
+        } catch (CheckinNotAllowed $e) {
+            return redirect()->route('licenses.index')->with('error', trans('admin/licenses/message.checkin.error'));
         }
 
-        // Redirect to the license page with error
-        return redirect()->route('licenses.index')->with('error', trans('admin/licenses/message.checkin.error'));
+        event(new CheckoutableCheckedIn($result['seat'], $result['returnTo'], auth()->user(), $result['seat']->notes));
+
+        return Helper::getRedirectOption($request, $license->id, 'Licenses')
+            ->with('success', trans('admin/licenses/message.checkin.success'));
     }
 
     /**
