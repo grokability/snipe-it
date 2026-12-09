@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 #[Group('notifications')]
-class NotificationTests extends TestCase
+class NotificationTest extends TestCase
 {
     protected function setUp(): void
     {
