@@ -95,12 +95,18 @@ class AccessoriesController extends Controller
 
             $source_image = $cloned->image;
             if ($source_image) {
-                $new_image_name = 'clone-' . date('U') . '-' . $source_image;
-                Storage::disk('public')->copy(
-                    FileStorage::Accessories->publicPath() . $source_image,
-                    FileStorage::Accessories->publicPath() . $new_image_name,
+                $new_image_name = 'clone-'.date('U').'-'.$source_image;
+                // Storage::copy returns false (non-throwing default) when
+                // the source is missing or the destination write fails.
+                // Don't record a filename on the model unless the file
+                // was actually saved to disk.
+                $copied = Storage::disk('public')->copy(
+                    FileStorage::Accessories->publicPath().$source_image,
+                    FileStorage::Accessories->publicPath().$new_image_name,
                 );
-                $accessory->image = $new_image_name;
+                if ($copied) {
+                    $accessory->image = $new_image_name;
+                }
             }
 
         } else {
