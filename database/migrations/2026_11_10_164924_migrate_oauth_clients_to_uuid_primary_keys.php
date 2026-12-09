@@ -127,7 +127,9 @@ return new class extends Migration
             DB::table('oauth_personal_access_clients')->where('client_id', $oldId)->update(['client_id_uuid' => $newUuid]);
         }
 
-        if (Schema::hasColumn('oauth_clients', 'id')) {
+        if (Schema::hasColumn('oauth_clients', 'id') && $this->isTiDB()) {
+            $this->rebuildOauthClientsWithUuidPrimaryKey($prefix);
+        } elseif (Schema::hasColumn('oauth_clients', 'id')) {
             // MySQL refuses DROP PRIMARY KEY on an AUTO_INCREMENT column,
             // so strip the AUTO_INCREMENT first via MODIFY.
             DB::statement("ALTER TABLE {$prefix}oauth_clients MODIFY id BIGINT UNSIGNED NOT NULL");
@@ -163,6 +165,55 @@ return new class extends Migration
         }
 
         $this->hashLegacyClientSecrets();
+    }
+
+    private function isTiDB(): bool
+    {
+        return str_contains((string) DB::selectOne('SELECT VERSION() AS version')->version, 'TiDB');
+    }
+
+    /**
+     * TiDB stores an integer primary key as a clustered index and
+     * rejects DROP PRIMARY KEY on it (error 8200), so the in-place
+     * swap used for MySQL/MariaDB cannot run. Instead build a copy of
+     * oauth_clients with a CHAR(36) primary key, copy every row using
+     * the already-backfilled id_uuid as the new id, and swap tables.
+     */
+    private function rebuildOauthClientsWithUuidPrimaryKey(string $prefix): void
+    {
+        $hasApprovalColumns = Schema::hasColumn('oauth_clients', 'status');
+
+        Schema::dropIfExists('oauth_clients_uuid');
+        Schema::create('oauth_clients_uuid', function (Blueprint $table) use ($prefix, $hasApprovalColumns) {
+            $table->char('id', 36)->primary();
+            $table->unsignedBigInteger('user_id')->nullable()->index($prefix.'oauth_clients_user_id_index');
+            $table->string('name');
+            $table->string('secret', 100)->nullable();
+            $table->string('provider')->nullable();
+            $table->text('redirect');
+            $table->boolean('personal_access_client');
+            $table->boolean('password_client');
+            $table->boolean('revoked');
+            if ($hasApprovalColumns) {
+                $table->string('status', 20)->default('approved')->index($prefix.'oauth_clients_status_index');
+                $table->timestamp('approved_at')->nullable();
+                $table->uuid('approved_by_id')->nullable();
+                $table->string('registered_ip', 45)->nullable();
+                $table->string('rejected_reason', 255)->nullable();
+            }
+            $table->timestamps();
+        });
+
+        $columns = array_values(array_diff(
+            array_intersect(Schema::getColumnListing('oauth_clients_uuid'), Schema::getColumnListing('oauth_clients')),
+            ['id']
+        ));
+        $columnList = implode(', ', array_map(fn (string $column) => "`{$column}`", $columns));
+
+        DB::statement("INSERT INTO {$prefix}oauth_clients_uuid (`id`, {$columnList}) SELECT `id_uuid`, {$columnList} FROM {$prefix}oauth_clients");
+
+        Schema::drop('oauth_clients');
+        Schema::rename('oauth_clients_uuid', 'oauth_clients');
     }
 
     /**
