@@ -233,7 +233,7 @@ class LicenseSeat extends SnipeModel implements Checkoutable, CompanyableChild
      * with the correct target. Throws CheckinNotAllowed when the
      * seat is missing or already checked in.
      *
-     * @return array{seat: self, returnTo: ?Model}
+     * @return array{seat: self, returnTo: User|Asset|null}
      *
      * @throws CheckinNotAllowed
      */
@@ -241,7 +241,7 @@ class LicenseSeat extends SnipeModel implements Checkoutable, CompanyableChild
     {
         return DB::transaction(function () use ($seatId, $note) {
             $locked = static::with('license')->lockForUpdate()->find($seatId);
-            if (!$locked) {
+            if (! $locked) {
                 throw new CheckinNotAllowed('No matching license seat');
             }
 
@@ -262,7 +262,7 @@ class LicenseSeat extends SnipeModel implements Checkoutable, CompanyableChild
             $locked->assigned_to = null;
             $locked->asset_id = null;
             $locked->notes = $note;
-            if ($locked->license && !$locked->license->reassignable) {
+            if ($locked->license && ! $locked->license->reassignable) {
                 $locked->unreassignable_seat = true;
             }
             $locked->save();

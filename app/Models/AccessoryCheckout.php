@@ -181,7 +181,7 @@ class AccessoryCheckout extends Model implements Checkoutable
      * CheckinNotAllowed when another transaction already deleted
      * the pivot row.
      *
-     * @return array{assignedTo: ?Model}
+     * @return array{assignedTo: ?\Illuminate\Database\Eloquent\Model}
      *
      * @throws CheckinNotAllowed
      */
@@ -189,7 +189,7 @@ class AccessoryCheckout extends Model implements Checkoutable
     {
         return DB::transaction(function () use ($pivotId) {
             $locked = static::whereKey($pivotId)->lockForUpdate()->first();
-            if (!$locked) {
+            if (! $locked) {
                 throw new CheckinNotAllowed('No matching checkout for that accessory checkout id');
             }
 
