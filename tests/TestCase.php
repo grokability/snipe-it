@@ -18,7 +18,7 @@ use Tests\Support\CanSkipTests;
 use Tests\Support\CustomTestMacros;
 use Tests\Support\InitializesSettings;
 use Tests\Support\InteractsWithAuthentication;
-use Tests\Support\MocksLdap;
+use Tests\Support\LdapFunctionMocks;
 use Tests\Support\MySqlDatabaseSnapshot;
 use Tests\Support\SeedsShippedSyncAdapters;
 
@@ -31,7 +31,6 @@ abstract class TestCase extends BaseTestCase
     use CustomTestMacros;
     use InitializesSettings;
     use InteractsWithAuthentication;
-    use MocksLdap;
     use LazilyRefreshDatabase {
         migrateDatabases as protected migrateDatabasesUsingMigrations;
     }
@@ -80,6 +79,8 @@ abstract class TestCase extends BaseTestCase
 
     protected function setUp(): void
     {
+        LdapFunctionMocks::markTestsStarted();
+
         $this->guardAgainstMissingEnv();
 
         parent::setUp();
