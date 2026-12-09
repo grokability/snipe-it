@@ -19,7 +19,7 @@ class LogListenerTest extends TestCase
         // Simply to ensure `created_by` is set in the action log
         $this->actingAs($checkedOutBy);
 
-        $log = $asset->logCheckout('A simple note...', $checkedOutTo);
+        $asset->logCheckout('A simple note...', $checkedOutTo);
 
         (new CheckoutableCheckedOutLogCheckout)->handle(new CheckoutableCheckedOut(
             $asset,
