@@ -277,6 +277,16 @@ class CustomFieldCastsTest extends TestCase
             SnipeBoolean::class,
             $casts[$boolean->db_column_name()]
         );
+
+        $this->assertSame(
+            SnipeCrypt::class,
+            $first->getCasts()[$encrypted->db_column_name()]
+        );
+
+        $this->assertArrayNotHasKey(
+            $boolean->db_column_name(),
+            $first->getCasts()
+        );
     }
 
     public function test_attaching_a_field_invalidates_the_shared_cache(): void
@@ -330,4 +340,121 @@ class CustomFieldCastsTest extends TestCase
 
         $this->assertArrayNotHasKey($column, $second->getCasts());
     }
+
+    public function test_detaching_all_fields_invalidates_the_shared_cache(): void
+    {
+        $encrypted = CustomField::factory()->encrypt()->create();
+
+        $model = AssetModel::factory()
+            ->hasMultipleCustomFields([$encrypted])->create();
+
+        $fieldset = CustomFieldset::findOrFail($model->fieldset_id);
+
+        $first = new Asset;
+        $first->setRawAttributes(['model_id' => $model->id]);
+
+        $column = $encrypted->db_column_name();
+
+        $this->assertSame(SnipeCrypt::class, $first->getCasts()[$column]);
+
+        $fieldset->fields()->detach();
+
+        $second = new Asset;
+        $second->setRawAttributes(['model_id' => $model->id]);
+
+        $this->assertArrayNotHasKey($column, $second->getCasts());
+    }
+
+    public function test_syncing_fields_invalidates_the_shared_cache(): void
+    {
+        $encrypted = CustomField::factory()->encrypt()->create();
+
+        $boolean = CustomField::factory()->create([
+            'format' => 'BOOLEAN',
+            'element' => 'text',
+        ]);
+
+        $model = AssetModel::factory()->hasMultipleCustomFields([$encrypted])->create();
+
+        $fieldset = CustomFieldset::findOrFail($model->fieldset_id);
+
+        $first = new Asset;
+        $first->setRawAttributes(['model_id' => $model->id]);
+
+        $this->assertSame(
+            SnipeCrypt::class,
+            $first->getCasts()[$encrypted->db_column_name()]
+        );
+
+        $fieldset->fields()->sync([
+            $boolean->id => [
+                'order' => 1,
+                'required' => false,
+            ],
+        ]);
+
+        $second = new Asset;
+        $second->setRawAttributes(['model_id' => $model->id]);
+
+        $casts = $second->getCasts();
+
+        $this->assertArrayNotHasKey($encrypted->db_column_name(), $casts);
+        $this->assertSame(SnipeBoolean::class, $casts[$boolean->db_column_name()]);
+    }
+
+    public function test_updating_a_custom_field_invalidates_the_shared_cache(): void
+    {
+        $field = CustomField::factory()->create([
+            'format' => 'ANY',
+            'element' => 'text',
+            'field_encrypted' => false,
+        ]);
+
+        $model = AssetModel::factory()
+            ->hasMultipleCustomFields([$field])->create();
+
+        $first = new Asset;
+        $first->setRawAttributes(['model_id' => $model->id]);
+
+        $column = $field->db_column_name();
+
+        $this->assertSame(
+            \App\Casts\SnipeFlattenArray::class,
+            $first->getCasts()[$column]
+        );
+
+        $field->format = 'BOOLEAN';
+        $this->assertTrue($field->save());
+
+        $second = new Asset;
+        $second->setRawAttributes(['model_id' => $model->id]);
+
+        $this->assertSame(
+            SnipeBoolean::class,
+            $second->getCasts()[$column]
+        );
+    }
+
+    public function test_deleting_a_custom_field_invalidates_the_shared_cache(): void
+    {
+        $field = CustomField::factory()->encrypt()->create();
+
+        $model = AssetModel::factory()
+            ->hasMultipleCustomFields([$field])->create();
+
+        $first = new Asset;
+        $first->setRawAttributes(['model_id' => $model->id]);
+
+        $column = $field->db_column_name();
+
+        $this->assertSame(SnipeCrypt::class, $first->getCasts()[$column]);
+
+        $this->assertTrue($field->delete());
+
+        $second = new Asset;
+        $second->setRawAttributes(['model_id' => $model->id]);
+
+        $this->assertArrayNotHasKey($column, $second->getCasts());
+    }
+
 }
