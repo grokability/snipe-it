@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Contracts\HasCustomFields;
 use App\Presenters\CustomFieldsetPresenter;
+use App\Services\CustomFieldsetCache;
 use App\Presenters\Presentable;
 use App\Rules\DecryptableAttribute;
 use Gate;
@@ -49,6 +50,12 @@ class CustomFieldset extends SnipeModel
      */
     protected $injectUniqueIdentifier = true;
 
+    protected static function booted(): void
+    {
+        static::deleted(function () {
+            app(CustomFieldsetCache::class)->clear();
+        });
+    }
     /**
      * Establishes the fieldset -> field relationship
      *
