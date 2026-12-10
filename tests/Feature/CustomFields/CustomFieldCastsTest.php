@@ -8,6 +8,7 @@ use App\Models\Asset;
 use App\Models\AssetModel;
 use App\Models\CustomField;
 use App\Models\CustomFieldset;
+use App\Services\CustomFieldsetCache;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
@@ -173,5 +174,108 @@ class CustomFieldCastsTest extends TestCase
         $asset->setRawAttributes(['direct_fieldset_id' => $fieldset->id]);
         $this->assertSame(SnipeCrypt::class, $asset->getCasts()[$field->db_column_name()]);
         $this->assertSame($fieldset->id, $asset->custom_fieldset->id);
+    }
+
+    public function test_assets_with_the_same_model_share_cached_fieldsets(): void
+    {
+        $field = CustomField::factory()->encrypt()->create();
+        $model = AssetModel::factory()->hasMultipleCustomFields([$field])->create();
+
+        $first = new Asset;
+        $first->setRawAttributes(['model_id' => $model->id]);
+
+        $second = new Asset;
+        $second->setRawAttributes(['model_id' => $model->id]);
+
+        app(CustomFieldsetCache::class)->clear();
+
+        $first->getCasts();
+
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+
+        try {
+            $this->assertSame(
+                SnipeCrypt::class,
+                $second->getCasts()[$field->db_column_name()]
+            );
+
+            $this->assertCount(0, DB::getQueryLog());
+        } finally {
+            DB::disableQueryLog();
+        }
+    }
+
+    public function test_assets_with_no_fieldset_share_cached_null_results(): void
+    {
+        $model = AssetModel::factory()->create([
+            'fieldset_id' => null,
+        ]);
+
+        $first = new Asset;
+        $first->setRawAttributes(['model_id' => $model->id]);
+
+        $second = new Asset;
+        $second->setRawAttributes(['model_id' => $model->id]);
+
+        app(CustomFieldsetCache::class)->clear();
+
+        $first->getCasts();
+
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+
+        try {
+            $this->assertSame('integer', $second->getCasts()['model_id']);
+            $this->assertNull($second->custom_fieldset);
+            $this->assertCount(0, DB::getQueryLog());
+        } finally {
+            DB::disableQueryLog();
+        }
+    }
+
+    public function test_changing_a_models_fieldset_invalidates_the_shared_cache(): void
+    {
+        $encrypted = CustomField::factory()->encrypt()->create();
+
+        $boolean = CustomField::factory()->create([
+            'format' => 'BOOLEAN',
+            'element' => 'text',
+        ]);
+
+        $model = AssetModel::factory()->hasMultipleCustomFields([$encrypted])->create();
+
+        $fieldset = CustomFieldset::factory()->create();
+
+        $fieldset->fields()->attach($boolean, [
+            'order' => 1,
+            'required' => false,
+        ]);
+
+        $first = new Asset;
+        $first->setRawAttributes(['model_id' => $model->id]);
+
+        $this->assertSame(
+            SnipeCrypt::class,
+            $first->getCasts()[$encrypted->db_column_name()]
+        );
+
+        $model->fieldset_id = $fieldset->id;
+        $this->assertTrue($model->save());
+
+        $second = new Asset;
+        $second->setRawAttributes(['model_id' => $model->id]);
+
+        $casts = $second->getCasts();
+
+        $this->assertArrayNotHasKey(
+            $encrypted->db_column_name(),
+            $casts
+        );
+
+        $this->assertSame(
+            SnipeBoolean::class,
+            $casts[$boolean->db_column_name()]
+        );
     }
 }

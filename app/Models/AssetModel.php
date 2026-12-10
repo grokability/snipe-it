@@ -13,6 +13,7 @@ use App\Models\Traits\Requestable;
 use App\Models\Traits\Searchable;
 use App\Presenters\AssetModelPresenter;
 use App\Presenters\Presentable;
+use App\Services\CustomFieldsetCache;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -266,7 +267,15 @@ class AssetModel extends SnipeModel implements Importable
 
     protected static function booted(): void
     {
+
+        static::updated(function (AssetModel $assetModel) {
+            if ($assetModel->wasChanged('fieldset_id')) {
+                app(CustomFieldsetCache::class)->clear();
+            }
+        });
+
         static::forceDeleted(function (AssetModel $assetModel) {
+            app(CustomFieldsetCache::class)->clear();
             $assetModel->requests()->forceDelete();
 
             // Image + Files-tab attachments wipe on hard-delete only, so
