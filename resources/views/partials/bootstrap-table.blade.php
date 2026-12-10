@@ -3597,27 +3597,6 @@
         }
     }
 
-    function categoryStatusCountsFormatter(value) {
-        var statuses = @js([
-            'ready_to_deploy' => ['label' => trans('general.ready_to_deploy'), 'color' => 'bg-green'],
-            'unassigned' => ['label' => trans('general.unassigned'), 'color' => 'bg-gray'],
-        ]);
-
-        return Object.keys(value || {})
-            .map(function (status) {
-                var label = statuses[status].label + ': ' + value[status];
-
-                return $('<span/>', {
-                    'class': 'badge ' + statuses[status].color,
-                    role: 'img',
-                    'aria-label': label,
-                    title: label,
-                    text: value[status]
-                })[0].outerHTML;
-            })
-            .join(' ');
-    }
-
     // Compact display for the `orders` array on Accessory / Consumable /
     // Component rows. These items can be tied to many orders as quantity
     // is re-ordered over time, so a raw list would overwhelm the table

@@ -780,14 +780,15 @@ if (includesSection('assets')) {
 }
 
 if (includesSection('categories')) {
-    console.log('→ categories statuses column');
+    console.log('→ categories status columns');
     await page.goto(`${BASE_URL}/categories`);
     await waitForTable();
 
     const columnsMenu = page.locator('.fixed-table-toolbar .keep-open');
     await columnsMenu.locator('button.dropdown-toggle').click();
-    await columnsMenu.locator('input[data-field="status_counts"]').check();
-    await page.locator('#categoryListingTable th[data-field="status_counts"]').click();
+    await columnsMenu.locator('input[data-field="ready_to_deploy_count"]').check();
+    await columnsMenu.locator('input[data-field="unassigned_count"]').check();
+    await page.locator('#categoryListingTable th[data-field="ready_to_deploy_count"]').click();
     await shot(`categories/${USERNAME}-categories-index-statuses`);
 }
 

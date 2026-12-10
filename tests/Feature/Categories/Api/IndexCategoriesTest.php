@@ -95,14 +95,14 @@ class IndexCategoriesTest extends TestCase
             ]))
             ->assertOk()
             ->assertJsonPath('rows.0.id', $category->id)
-            ->assertJsonPath('rows.0.status_counts', [
-                'ready_to_deploy' => 2,
-                'unassigned' => 5,
-            ])
+            ->assertJsonPath('rows.0.ready_to_deploy_count', 2)
+            ->assertJsonPath('rows.0.unassigned_count', 5)
             ->assertJsonPath('rows.1.id', $emptyCategory->id)
-            ->assertJsonPath('rows.1.status_counts', [])
+            ->assertJsonMissingPath('rows.1.ready_to_deploy_count')
+            ->assertJsonMissingPath('rows.1.unassigned_count')
             ->assertJsonPath('rows.2.id', $accessoryCategory->id)
-            ->assertJsonMissingPath('rows.2.status_counts');
+            ->assertJsonMissingPath('rows.2.ready_to_deploy_count')
+            ->assertJsonMissingPath('rows.2.unassigned_count');
     }
 
     public function test_status_counts_respect_company_scoping(): void
@@ -120,10 +120,8 @@ class IndexCategoriesTest extends TestCase
             ->getJson(route('api.categories.index', ['name' => $category->name]))
             ->assertOk()
             ->assertJsonPath('rows.0.id', $category->id)
-            ->assertJsonPath('rows.0.status_counts', [
-                'ready_to_deploy' => 1,
-                'unassigned' => 1,
-            ]);
+            ->assertJsonPath('rows.0.ready_to_deploy_count', 1)
+            ->assertJsonPath('rows.0.unassigned_count', 1);
     }
 
     public function test_category_index_can_sort_by_has_eula_ascending()
