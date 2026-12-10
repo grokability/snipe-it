@@ -2,7 +2,11 @@
 
 namespace Tests\Feature\Categories\Api;
 
+use App\Models\Asset;
+use App\Models\AssetModel;
 use App\Models\Category;
+use App\Models\Company;
+use App\Models\Statuslabel;
 use App\Models\User;
 use Tests\TestCase;
 
@@ -62,6 +66,64 @@ class IndexCategoriesTest extends TestCase
                 'total' => 3,
             ]);
 
+    }
+
+    public function test_category_index_counts_ready_to_deploy_and_unassigned_assets(): void
+    {
+        $category = Category::factory()->forAssets()->create(['name' => 'Deployable inventory laptops']);
+        $emptyCategory = Category::factory()->forAssets()->create(['name' => 'Deployable inventory docks']);
+        $accessoryCategory = Category::factory()->forAccessories()->create(['name' => 'Deployable inventory keyboards']);
+        $model = AssetModel::factory()->for($category)->create();
+        $secondModel = AssetModel::factory()->for($category)->create();
+        $readyStatus = Statuslabel::factory()->readyToDeploy()->create();
+        $readyAssets = Asset::factory()->for($readyStatus, 'status');
+
+        $readyAssets->for($model, 'model')->create();
+        $readyAssets->for($secondModel, 'model')->create();
+        $readyAssets->for($model, 'model')->assignedToUser()->create();
+        $readyAssets->for($model, 'model')->create()->delete();
+        Asset::factory()->for($model, 'model')->for(Statuslabel::factory()->pending(), 'status')->create();
+        Asset::factory()->for($model, 'model')->for(Statuslabel::factory()->archived(), 'status')->create();
+        Asset::factory()->for($model, 'model')->for(Statuslabel::factory()->outForRepair(), 'status')->create();
+        $readyAssets->create();
+
+        $this->actingAsForApi(User::factory()->superuser()->create())
+            ->getJson(route('api.categories.index', [
+                'search' => 'Deployable inventory',
+                'sort' => 'id',
+                'order' => 'asc',
+            ]))
+            ->assertOk()
+            ->assertJsonPath('rows.0.id', $category->id)
+            ->assertJsonPath('rows.0.status_counts', [
+                'ready_to_deploy' => 2,
+                'unassigned' => 5,
+            ])
+            ->assertJsonPath('rows.1.id', $emptyCategory->id)
+            ->assertJsonPath('rows.1.status_counts', [])
+            ->assertJsonPath('rows.2.id', $accessoryCategory->id)
+            ->assertJsonMissingPath('rows.2.status_counts');
+    }
+
+    public function test_status_counts_respect_company_scoping(): void
+    {
+        [$company, $otherCompany] = Company::factory()->count(2)->create();
+        $category = Category::factory()->forAssets()->create();
+        $model = AssetModel::factory()->for($category)->create();
+        $readyAssets = Asset::factory()->for($model, 'model')->for(Statuslabel::factory()->readyToDeploy(), 'status');
+        $readyAssets->for($company)->create();
+        $readyAssets->for($otherCompany)->create();
+        $viewer = $company->users()->save(User::factory()->viewCategories()->viewAssets()->make());
+        $this->settings->enableMultipleFullCompanySupport();
+
+        $this->actingAsForApi($viewer)
+            ->getJson(route('api.categories.index', ['name' => $category->name]))
+            ->assertOk()
+            ->assertJsonPath('rows.0.id', $category->id)
+            ->assertJsonPath('rows.0.status_counts', [
+                'ready_to_deploy' => 1,
+                'unassigned' => 1,
+            ]);
     }
 
     public function test_category_index_can_sort_by_has_eula_ascending()

@@ -66,6 +66,15 @@ class CategoryPresenter extends Presenter
                 'class' => 'text-right text-padding-number-cell',
                 'footerFormatter' => 'qtySumFormatter',
             ], [
+                'field' => 'status_counts',
+                'scope' => 'col',
+                'searchable' => false,
+                'sortable' => false,
+                'switchable' => true,
+                'title' => trans('admin/categories/table.statuses'),
+                'visible' => false,
+                'formatter' => 'categoryStatusCountsFormatter',
+            ], [
                 'field' => 'has_eula',
                 'scope' => 'col',
                 'searchable' => false,

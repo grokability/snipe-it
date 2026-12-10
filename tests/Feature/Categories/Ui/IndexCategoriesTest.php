@@ -18,6 +18,8 @@ class IndexCategoriesTest extends TestCase
     {
         $this->actingAs(User::factory()->superuser()->create())
             ->get(route('categories.index'))
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('"field":"status_counts"')
+            ->assertSee('"switchable":true,"title":"Statuses","visible":false,"formatter":"categoryStatusCountsFormatter"');
     }
 }

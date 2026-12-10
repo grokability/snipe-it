@@ -779,6 +779,18 @@ if (includesSection('assets')) {
     await shot(`assets/${USERNAME}-assets-bulk-checkin`);
 }
 
+if (includesSection('categories')) {
+    console.log('→ categories statuses column');
+    await page.goto(`${BASE_URL}/categories`);
+    await waitForTable();
+
+    const columnsMenu = page.locator('.fixed-table-toolbar .keep-open');
+    await columnsMenu.locator('button.dropdown-toggle').click();
+    await columnsMenu.locator('input[data-field="status_counts"]').check();
+    await page.locator('#categoryListingTable th[data-field="status_counts"]').click();
+    await shot(`categories/${USERNAME}-categories-index-statuses`);
+}
+
 // Extra create forms for users and licenses (bundled with those sections
 // so `--section users` includes the users create shot).
 if (includesSection('users')) {
