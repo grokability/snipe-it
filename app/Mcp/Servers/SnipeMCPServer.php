@@ -22,6 +22,7 @@ use App\Mcp\Prompts\UserInventoryPrompt;
 use App\Mcp\Prompts\VendorSummaryPrompt;
 use App\Mcp\Prompts\WarrantyExpiringPrompt;
 use App\Mcp\Tools\AddAssetNoteTool;
+use App\Mcp\Tools\AdjustItemQuantityTool;
 use App\Mcp\Tools\AuditAssetTool;
 use App\Mcp\Tools\CheckinAccessoryTool;
 use App\Mcp\Tools\CheckinAssetTool;
@@ -161,6 +162,7 @@ class SnipeMCPServer extends Server
         // Cross-type tools
         ListUploadsTool::class,
         ListHistoryTool::class,
+        AdjustItemQuantityTool::class,
 
         // Users
         ListUsersTool::class,
