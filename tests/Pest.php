@@ -14,6 +14,9 @@
 pest()->extend(Tests\TestCase::class)->in('Feature')->group('feature');
 pest()->extend(Tests\TestCase::class)->in('Unit')->group('unit');
 
+pest()->group('api')->in('Feature/*/Api');
+pest()->group('ui')->in('Feature/*/Ui');
+
 /*
 |--------------------------------------------------------------------------
 | Expectations
