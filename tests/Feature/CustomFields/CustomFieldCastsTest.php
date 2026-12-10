@@ -278,4 +278,56 @@ class CustomFieldCastsTest extends TestCase
             $casts[$boolean->db_column_name()]
         );
     }
+
+    public function test_attaching_a_field_invalidates_the_shared_cache(): void
+    {
+        $encrypted = CustomField::factory()->encrypt()->create();
+
+        $fieldset = CustomFieldset::factory()->create();
+
+        $model = AssetModel::factory()->create([
+            'fieldset_id' => $fieldset->id,
+        ]);
+
+        $first = new Asset;
+        $first->setRawAttributes(['model_id' => $model->id]);
+
+        $column = $encrypted->db_column_name();
+
+        $this->assertArrayNotHasKey($column, $first->getCasts());
+
+        $fieldset->fields()->attach($encrypted, [
+            'order' => 1,
+            'required' => false,
+        ]);
+
+        $second = new Asset;
+        $second->setRawAttributes(['model_id' => $model->id]);
+
+        $this->assertSame(SnipeCrypt::class, $second->getCasts()[$column]);
+    }
+
+    public function test_detaching_a_field_invalidates_the_shared_cache(): void
+    {
+        $encrypted = CustomField::factory()->encrypt()->create();
+
+        $model = AssetModel::factory()
+            ->hasMultipleCustomFields([$encrypted])->create();
+
+        $fieldset = CustomFieldset::findOrFail($model->fieldset_id);
+
+        $first = new Asset;
+        $first->setRawAttributes(['model_id' => $model->id]);
+
+        $column = $encrypted->db_column_name();
+
+        $this->assertSame(SnipeCrypt::class, $first->getCasts()[$column]);
+
+        $fieldset->fields()->detach($encrypted->id);
+
+        $second = new Asset;
+        $second->setRawAttributes(['model_id' => $model->id]);
+
+        $this->assertArrayNotHasKey($column, $second->getCasts());
+    }
 }

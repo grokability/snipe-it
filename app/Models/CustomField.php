@@ -465,7 +465,7 @@ class CustomField extends Model
      */
     public function fieldset()
     {
-        return $this->belongsToMany(CustomFieldset::class);
+        return $this->belongsToMany(CustomFieldset::class)->using(CustomFieldCustomFieldset::class);
     }
 
     public function isDeletable(): bool
