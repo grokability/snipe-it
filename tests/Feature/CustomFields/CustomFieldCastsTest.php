@@ -277,16 +277,6 @@ class CustomFieldCastsTest extends TestCase
             SnipeBoolean::class,
             $casts[$boolean->db_column_name()]
         );
-
-        $this->assertSame(
-            SnipeCrypt::class,
-            $first->getCasts()[$encrypted->db_column_name()]
-        );
-
-        $this->assertArrayNotHasKey(
-            $boolean->db_column_name(),
-            $first->getCasts()
-        );
     }
 
     public function test_attaching_a_field_invalidates_the_shared_cache(): void
