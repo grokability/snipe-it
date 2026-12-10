@@ -16,7 +16,7 @@ class LicenseSeatUpdateTest extends TestCase
         $licenseSeat = LicenseSeat::factory()->create();
 
         $this->actingAsForApi(User::factory()->create())
-            ->patchJson($this->route($licenseSeat), [])
+            ->patchJson($this->licenseSeatUpdateRoute($licenseSeat), [])
             ->assertForbidden();
     }
 
@@ -34,7 +34,7 @@ class LicenseSeatUpdateTest extends TestCase
         $targets = User::factory()->count(2)->create();
 
         $this->actingAsForApi(User::factory()->checkoutLicenses()->create())
-            ->patchJson($this->route($licenseSeat), [
+            ->patchJson($this->licenseSeatUpdateRoute($licenseSeat), [
                 'assigned_to' => [
                     $targets[0]->id,
                     $targets[1]->id,
@@ -53,7 +53,7 @@ class LicenseSeatUpdateTest extends TestCase
         $softDeletedUser = User::factory()->trashed()->create();
 
         $this->actingAsForApi(User::factory()->checkoutLicenses()->create())
-            ->patchJson($this->route($licenseSeat), [
+            ->patchJson($this->licenseSeatUpdateRoute($licenseSeat), [
                 'assigned_to' => $softDeletedUser->id,
                 'notes' => '',
             ])
@@ -69,7 +69,7 @@ class LicenseSeatUpdateTest extends TestCase
         $softDeletedAsset = Asset::factory()->trashed()->create();
 
         $this->actingAsForApi(User::factory()->checkoutLicenses()->create())
-            ->patchJson($this->route($licenseSeat), [
+            ->patchJson($this->licenseSeatUpdateRoute($licenseSeat), [
                 'asset_id' => $softDeletedAsset->id,
                 'notes' => '',
             ])
@@ -83,7 +83,7 @@ class LicenseSeatUpdateTest extends TestCase
         $licenseSeat = LicenseSeat::factory()->create(['assigned_to' => null]);
 
         $this->actingAsForApi(User::factory()->checkoutLicenses()->create())
-            ->patchJson($this->route($licenseSeat), [
+            ->patchJson($this->licenseSeatUpdateRoute($licenseSeat), [
                 'assigned_to' => User::factory()->create()->id,
                 'asset_id' => Asset::factory()->create()->id,
                 'notes' => '',
@@ -100,7 +100,7 @@ class LicenseSeatUpdateTest extends TestCase
         $licenseSeat = LicenseSeat::factory()->assignedToAsset($asset)->create();
 
         $this->actingAsForApi(User::factory()->checkoutLicenses()->checkinLicenses()->create())
-            ->patchJson($this->route($licenseSeat), [
+            ->patchJson($this->licenseSeatUpdateRoute($licenseSeat), [
                 'assigned_to' => null,
                 'asset_id' => null,
                 'notes' => '',
@@ -129,7 +129,7 @@ class LicenseSeatUpdateTest extends TestCase
         $licenseId = $licenseSeat->license_id;
 
         $this->actingAsForApi(User::factory()->checkoutLicenses()->create())
-            ->patchJson($this->route($licenseSeat), [
+            ->patchJson($this->licenseSeatUpdateRoute($licenseSeat), [
                 'notes' => '',
                 'license_id' => License::factory()->create()->id,
             ])
@@ -147,7 +147,7 @@ class LicenseSeatUpdateTest extends TestCase
         $licenseSeat = LicenseSeat::factory()->assignedToUser($user)->create(['unreassignable_seat' => true]);
 
         $this->actingAsForApi(User::factory()->checkoutLicenses()->create())
-            ->patchJson($this->route($licenseSeat), [
+            ->patchJson($this->licenseSeatUpdateRoute($licenseSeat), [
                 'asset_id' => Asset::factory()->create()->id,
                 'notes' => 'Attempting to reassign an unreassignable seat',
             ])
@@ -169,7 +169,7 @@ class LicenseSeatUpdateTest extends TestCase
         $licenseSeat = LicenseSeat::factory()->create();
 
         $this->actingAsForApi(User::factory()->checkoutLicenses()->create())
-            ->patchJson($this->route($licenseSeat), [
+            ->patchJson($this->licenseSeatUpdateRoute($licenseSeat), [
                 'notes' => 'A new note is here',
             ])
             ->assertStatus(200)
@@ -185,7 +185,7 @@ class LicenseSeatUpdateTest extends TestCase
         $licenseSeat = LicenseSeat::factory()->reassignable()->create(['unreassignable_seat' => false]);
 
         $this->actingAsForApi(User::factory()->checkoutLicenses()->create())
-            ->patchJson($this->route($licenseSeat), [
+            ->patchJson($this->licenseSeatUpdateRoute($licenseSeat), [
                 'notes' => '',
                 'unreassignable_seat' => true,
             ])
@@ -205,7 +205,7 @@ class LicenseSeatUpdateTest extends TestCase
         $deleteAt = $licenseSeat->deleted_at;
 
         $this->actingAsForApi(User::factory()->checkoutLicenses()->create())
-            ->patchJson($this->route($licenseSeat), [
+            ->patchJson($this->licenseSeatUpdateRoute($licenseSeat), [
                 'notes' => '',
                 'created_by' => User::factory()->create()->id,
                 'created_at' => now()->subDays(5)->toDateTimeString(),
@@ -230,7 +230,7 @@ class LicenseSeatUpdateTest extends TestCase
         $targetUser = User::factory()->create();
 
         $this->actingAsForApi(User::factory()->checkoutLicenses()->create())
-            ->patchJson($this->route($licenseSeat), [
+            ->patchJson($this->licenseSeatUpdateRoute($licenseSeat), [
                 'assigned_to' => $targetUser->id,
                 'notes' => 'Checking out the seat to a user',
             ])
@@ -250,7 +250,7 @@ class LicenseSeatUpdateTest extends TestCase
         $targetAsset = Asset::factory()->create();
 
         $this->actingAsForApi(User::factory()->checkoutLicenses()->create())
-            ->patchJson($this->route($licenseSeat), [
+            ->patchJson($this->licenseSeatUpdateRoute($licenseSeat), [
                 'asset_id' => $targetAsset->id,
                 'notes' => 'Checking out the seat to an asset',
             ])
@@ -272,7 +272,7 @@ class LicenseSeatUpdateTest extends TestCase
         ]);
 
         $this->actingAsForApi(User::factory()->checkoutLicenses()->checkinLicenses()->create())
-            ->patchJson($this->route($licenseSeat), [
+            ->patchJson($this->licenseSeatUpdateRoute($licenseSeat), [
                 'asset_id' => null,
                 'notes' => 'Checking in the seat',
             ])
@@ -304,7 +304,7 @@ class LicenseSeatUpdateTest extends TestCase
         ]);
 
         $this->actingAsForApi(User::factory()->checkoutLicenses()->checkinLicenses()->create())
-            ->patchJson($this->route($licenseSeat), [
+            ->patchJson($this->licenseSeatUpdateRoute($licenseSeat), [
                 'assigned_to' => null,
                 'notes' => 'Checking in the seat',
             ])
@@ -331,7 +331,7 @@ class LicenseSeatUpdateTest extends TestCase
         $licenseSeat = LicenseSeat::factory()->create(['asset_id' => 100000]);
 
         $this->actingAsForApi(User::factory()->checkoutLicenses()->checkinLicenses()->create())
-            ->patchJson($this->route($licenseSeat), [
+            ->patchJson($this->licenseSeatUpdateRoute($licenseSeat), [
                 'asset_id' => null,
                 'assigned_to' => null,
                 'notes' => 'Checking in the seat',
@@ -361,7 +361,7 @@ class LicenseSeatUpdateTest extends TestCase
         $licenseSeat = LicenseSeat::factory()->unreassignable()->create(['assigned_to' => 100000]);
 
         $this->actingAsForApi(User::factory()->checkoutLicenses()->checkinLicenses()->create())
-            ->patchJson($this->route($licenseSeat), [
+            ->patchJson($this->licenseSeatUpdateRoute($licenseSeat), [
                 // purposefully leaving asset_id off here
                 // because it is a realistic scenario.
                 'assigned_to' => null,
@@ -394,7 +394,7 @@ class LicenseSeatUpdateTest extends TestCase
         $licenseSeat->asset->delete();
 
         $this->actingAsForApi(User::factory()->checkoutLicenses()->checkinLicenses()->create())
-            ->patchJson($this->route($licenseSeat), [
+            ->patchJson($this->licenseSeatUpdateRoute($licenseSeat), [
                 'asset_id' => null,
                 'notes' => 'Checking in the seat',
             ])
@@ -423,7 +423,7 @@ class LicenseSeatUpdateTest extends TestCase
         $licenseSeat->user->delete();
 
         $this->actingAsForApi(User::factory()->checkoutLicenses()->checkinLicenses()->create())
-            ->patchJson($this->route($licenseSeat), [
+            ->patchJson($this->licenseSeatUpdateRoute($licenseSeat), [
                 'assigned_to' => null,
                 'notes' => 'Checking in the seat',
             ])
@@ -462,7 +462,7 @@ class LicenseSeatUpdateTest extends TestCase
         $userInCompanyB = User::factory()->forCompany($companyB)->create();
 
         $this->actingAsForApi($superuser)
-            ->patchJson($this->route($seatForCompanyA), [
+            ->patchJson($this->licenseSeatUpdateRoute($seatForCompanyA), [
                 'assigned_to' => $userInCompanyB->id,
                 'notes' => 'cross-company assignment attempt',
             ])
@@ -496,7 +496,7 @@ class LicenseSeatUpdateTest extends TestCase
         $actor = User::factory()->superuser()->create();
 
         $this->actingAsForApi($actor)
-            ->patchJson($this->route($seat), ['assigned_to' => $target->id])
+            ->patchJson($this->licenseSeatUpdateRoute($seat), ['assigned_to' => $target->id])
             ->assertOk()
             ->assertStatusMessageIs('success');
 
@@ -519,19 +519,19 @@ class LicenseSeatUpdateTest extends TestCase
         $seatInB = LicenseSeat::factory()->create(['license_id' => $licenseInB->id, 'assigned_to' => null, 'asset_id' => null]);
 
         $this->actingAsForApi($actor)
-            ->patchJson($this->route($seatInA), ['assigned_to' => $target->id])
+            ->patchJson($this->licenseSeatUpdateRoute($seatInA), ['assigned_to' => $target->id])
             ->assertOk()
             ->assertStatusMessageIs('success');
 
         $this->actingAsForApi($actor)
-            ->patchJson($this->route($seatInB), ['assigned_to' => $target->id])
+            ->patchJson($this->licenseSeatUpdateRoute($seatInB), ['assigned_to' => $target->id])
             ->assertOk()
             ->assertStatusMessageIs('success');
     }
 
     public function test_null_company_license_seat_can_be_assigned_to_companied_user_when_floater_is_on()
     {
-        
+
         $this->settings->enableFloaterMode();
 
         $company = Company::factory()->create();
@@ -541,7 +541,7 @@ class LicenseSeatUpdateTest extends TestCase
         $actor = User::factory()->superuser()->create();
 
         $this->actingAsForApi($actor)
-            ->patchJson($this->route($seat), ['assigned_to' => $target->id])
+            ->patchJson($this->licenseSeatUpdateRoute($seat), ['assigned_to' => $target->id])
             ->assertOk()
             ->assertStatusMessageIs('success');
 
@@ -559,7 +559,7 @@ class LicenseSeatUpdateTest extends TestCase
         $actor = User::factory()->superuser()->create();
 
         $this->actingAsForApi($actor)
-            ->patchJson($this->route($seat), ['asset_id' => $asset->id])
+            ->patchJson($this->licenseSeatUpdateRoute($seat), ['asset_id' => $asset->id])
             ->assertOk()
             ->assertStatusMessageIs('success');
 
@@ -578,14 +578,14 @@ class LicenseSeatUpdateTest extends TestCase
         $actor = User::factory()->superuser()->create();
 
         $this->actingAsForApi($actor)
-            ->patchJson($this->route($seat), ['assigned_to' => $target->id])
+            ->patchJson($this->licenseSeatUpdateRoute($seat), ['assigned_to' => $target->id])
             ->assertOk()
             ->assertStatusMessageIs('error');
 
         $this->assertNull($seat->fresh()->assigned_to);
     }
 
-    private function route(LicenseSeat $licenseSeat)
+    private function licenseSeatUpdateRoute(LicenseSeat $licenseSeat): string
     {
         return route('api.licenses.seats.update', [$licenseSeat->license->id, $licenseSeat->id]);
     }
