@@ -7,7 +7,6 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/** | .ai/rules/actions.md |
 | app/Http/Controllers/Api/** | .ai/rules/api.md |
 | app/** | .ai/rules/app.md |
-| app/Listeners/**, app/Events/** | .ai/rules/listeners.md |
 | app/Http/**, routes/** | .ai/rules/boost/http-routes.md |
 | app/Livewire/**, resources/views/** | .ai/rules/boost/livewire-views.md |
 | database/migrations/** | .ai/rules/boost/migrations.md |
@@ -15,6 +14,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Models/** | .ai/rules/boost/models.md |
 | tests/** | .ai/rules/boost/tests.md |
 | app/Http/Controllers/** | .ai/rules/controllers.md |
+| app/Listeners/**, app/Events/** | .ai/rules/listeners.md |
 | app/Livewire/** | .ai/rules/livewire.md |
 | database/migrations/** | .ai/rules/migrations.md |
 | app/Models/** | .ai/rules/models.md |
