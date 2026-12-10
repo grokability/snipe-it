@@ -58,7 +58,7 @@ class CustomFieldset extends SnipeModel
      */
     public function fields(): BelongsToMany
     {
-        return $this->belongsToMany(CustomField::class)->withPivot(['required', 'order'])->orderBy('pivot_order');
+        return $this->belongsToMany(CustomField::class)->using(CustomFieldCustomFieldset::class)->withPivot(['required', 'order'])->orderBy('pivot_order');
     }
 
     /**
