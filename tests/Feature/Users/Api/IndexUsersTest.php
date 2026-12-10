@@ -150,7 +150,7 @@ class IndexUsersTest extends TestCase
      * subquery, filtering the JOIN to the caller's own companies. A user
      * pivoted only to OUT-OF-SCOPE companies then looked pivot-less and
      * slipped through as an apparent floater. Fix reads the company_user
-     * pivot directly. See the same pin at tests/Unit/CompanyScopingTest.php.
+     * pivot directly. See the same pin at tests/Unit/Models/Company/CompanyScopingTest.php.
      */
     public function test_users_index_hides_other_companies_users_but_includes_floaters_for_company_scoped_caller()
     {
