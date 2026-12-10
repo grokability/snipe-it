@@ -331,6 +331,10 @@ class CustomField extends Model
             }
         });
 
+        self::deleted(function () {
+            app(CustomFieldsetCache::class)->clear();
+        });
+
         self::created(
             function ($custom_field) {
 
