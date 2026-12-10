@@ -99,6 +99,7 @@ return [
     'checkout_failed' => 'Checkout failed',
     'audit_failed' => 'Audit failed: :error',
     'note_save_failed' => 'Failed to save note',
+    'adjust_quantity_unsupported_item_type' => 'item_type must be one of: :types',
 
     // -----------------------------------------------------------------
     // Asset messages

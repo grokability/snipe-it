@@ -76,6 +76,7 @@ class ToolScopeMap
         Tools\FindSimilarModelsTool::class => McpScope::Read,
 
         // mcp:write
+        Tools\AdjustItemQuantityTool::class => McpScope::Write,
         Tools\CreateAccessoryTool::class => McpScope::Write,
         Tools\CreateAssetModelTool::class => McpScope::Write,
         Tools\CreateAssetTool::class => McpScope::Write,
