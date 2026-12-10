@@ -180,8 +180,12 @@ trait HasOrders
                 ->first();
 
         if ($line) {
+            // Fall back to default_purchase_cost when the OrderItem's price
+            // is null, matching lastUnitCostsFor()'s batch behavior.
+            $unitCost = $line->price ?? $this->default_purchase_cost;
+
             return [
-                'unit_cost' => $line->price !== null ? (string) $line->price : null,
+                'unit_cost' => $unitCost !== null ? (string) $unitCost : null,
                 'currency' => $line->order?->currency ?: null,
                 'purchase_date' => $line->order?->purchase_date?->toDateString(),
                 'supplier_id' => $line->order?->supplier_id,
