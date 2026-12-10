@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Http\Traits\UniqueUndeletedTrait;
 use App\Models\Builders\CustomFieldQueryBuilder;
 use App\Models\Traits\HasCachedNameMap;
+use App\Services\CustomFieldsetCache;
 use EasySlugger\Utf8Slugger;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -324,6 +325,16 @@ class CustomField extends Model
     public static function boot()
     {
         parent::boot();
+        self::updated(function ($custom_field) {
+            if ($custom_field->wasChanged(['format', 'field_encrypted', 'db_column'])) {
+                app(CustomFieldsetCache::class)->clear();
+            }
+        });
+
+        self::deleted(function () {
+            app(CustomFieldsetCache::class)->clear();
+        });
+
         self::created(
             function ($custom_field) {
 
@@ -458,7 +469,7 @@ class CustomField extends Model
      */
     public function fieldset()
     {
-        return $this->belongsToMany(CustomFieldset::class);
+        return $this->belongsToMany(CustomFieldset::class)->using(CustomFieldCustomFieldset::class);
     }
 
     public function isDeletable(): bool

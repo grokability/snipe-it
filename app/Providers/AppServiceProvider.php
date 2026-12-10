@@ -138,6 +138,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\Illuminate\Contracts\Auth\StatefulGuard::class, function ($app) {
             return $app['auth']->guard(config('passport.guard') ?: config('auth.defaults.guard'));
         });
+
+        $this->app->scoped(\App\Services\CustomFieldsetCache::class);
     }
 
     /**
