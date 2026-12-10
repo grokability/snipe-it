@@ -74,12 +74,3 @@ class UploadCleanupTest extends TestCase
         return ['setup failed before snapshot' => [false], 'setup captured a baseline' => [true]];
     }
 }
-
-/** Exercise cleanup against temporary upload roots without booting a database-backed test. */
-class UploadCleanupHarness extends ApplicationTestCase
-{
-    public function runCleanup(): void
-    {
-        parent::tearDown();
-    }
-}
