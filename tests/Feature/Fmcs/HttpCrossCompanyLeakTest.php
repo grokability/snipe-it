@@ -25,7 +25,7 @@ use Tests\TestCase;
  * withoutGlobalScopes, joined bypassed a scope, or used a raw query).
  *
  * Users are covered by tests/Feature/Users/Api/IndexUsersTest;
- * tests/Unit/CompanyScopingTest covers the model-level equivalents. This
+ * tests/Unit/Models/Company/CompanyScopingTest covers the model-level equivalents. This
  * suite is the outer defense — controller-level and route-level.
  */
 class HttpCrossCompanyLeakTest extends TestCase
