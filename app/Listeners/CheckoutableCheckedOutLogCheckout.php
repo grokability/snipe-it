@@ -5,7 +5,6 @@ namespace App\Listeners;
 use App\Actions\CheckoutRequests\FulfillCheckoutRequestAction;
 use App\Enums\CheckoutRequestState;
 use App\Events\CheckoutableCheckedOut;
-use App\Models\Actionlog;
 use App\Models\CheckoutRequest;
 use App\Models\License;
 use App\Models\LicenseSeat;
@@ -18,8 +17,8 @@ use Illuminate\Support\Facades\Log;
  * controllers, API, imports, tinker) closes matching requests
  * automatically instead of each controller wiring the hook itself.
  *
- * Write the checkout Actionlog before fulfilling matching requests,
- * linking the exact log via checkout_actionlog_id.
+ * Reuse the checkout Actionlog already written by the caller when fulfilling
+ * matching requests, linking the exact log via checkout_actionlog_id.
  *
  * Only fulfills requests for user-target checkouts. Location and child-asset
  * targets don't correspond to a requester (requests are user-
@@ -27,25 +26,19 @@ use Illuminate\Support\Facades\Log;
  *
  * LicenseSeat checkouts map to License for the request lookup:
  * requesters ask for a License (not a specific seat), and
- * Loggable::determineLogItemType stores License::class in the
+ * Loggable::determineLogItemType identifies the parent license in the
  * checkout actionlog for the same reason.
  */
 class CheckoutableCheckedOutLogCheckout
 {
     public function handle(CheckoutableCheckedOut $event): void
     {
-        $actionlog = $event->checkoutable->logCheckout(
-            $event->note,
-            $event->checkedOutTo,
-            $event->checkoutable->last_checkout,
-            $event->originalValues,
-            $event->quantity
-        );
 
-        $this->fulfillCheckoutRequests($event, $actionlog);
+        // TODO rollup? and/or move to "Requestable?"
+        $this->fulfillCheckoutRequests($event);
     }
 
-    protected function fulfillCheckoutRequests(CheckoutableCheckedOut $event, Actionlog $actionlog): void
+    protected function fulfillCheckoutRequests(CheckoutableCheckedOut $event): void
     {
         if (! $event->checkedOutTo instanceof User) {
             return;
@@ -80,7 +73,7 @@ class CheckoutableCheckedOutLogCheckout
 
         foreach ($openRequests as $request) {
             try {
-                FulfillCheckoutRequestAction::run($request, $actionlog, $eventQty);
+                FulfillCheckoutRequestAction::run($request, $event->checkoutlog, $eventQty);
             } catch (\Throwable $e) {
                 // Never let a fulfillment failure roll back the
                 // checkout that already succeeded. Log and continue -

@@ -70,8 +70,12 @@ class OrderItemsController extends Controller
     /**
      * Authorization: if the request narrows to a specific parent,
      * require view permission on THAT parent. Otherwise fall back to
-     * requiring superuser — unfiltered "list every OrderItem" is a
+     * requiring superuser. Unfiltered "list every OrderItem" is a
      * superuser-only capability until an OrderPolicy exists.
+     *
+     * The asset_model_id branch returns the order items of every
+     * asset of that model, so callers must also hold view on the
+     * Asset class. 
      */
     private function authorizeOrderItemsRequest(Request $request): void
     {
@@ -81,6 +85,7 @@ class OrderItemsController extends Controller
 
         if ($assetModelId) {
             $this->authorize('view', AssetModel::findOrFail($assetModelId));
+            $this->authorize('view', Asset::class);
 
             return;
         }

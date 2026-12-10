@@ -207,8 +207,9 @@ class BulkAccessoriesController extends Controller
         }
 
         $overAllocated = false;
+        $checkoutLog = null;
 
-        DB::transaction(function () use ($accessory, $target, $note, $checkoutAt, &$overAllocated): void {
+        DB::transaction(function () use ($accessory, $target, $note, $checkoutAt, &$overAllocated, &$checkoutLog): void {
             $locked = Accessory::whereKey($accessory->id)->lockForUpdate()->first();
 
             if (! $locked || $locked->numRemaining() < 1) {
@@ -225,22 +226,22 @@ class BulkAccessoriesController extends Controller
                 'note' => $note,
             ]);
             $checkout->created_by = auth()->id();
-            $checkout->save();
+            $checkout->saveOrFail();
+            $checkoutLog = $locked->logCheckout($note, $target, $checkoutAt);
         });
 
         if ($overAllocated) {
             return trans('admin/accessories/message.bulk.checkout.skipped_unavailable', ['name' => $accessory->name]);
         }
 
-        event(new CheckoutableCheckedOut(
+        event((new CheckoutableCheckedOut(
             $accessory,
             $target,
             auth()->user(),
             $note,
-            [],
             1,
             false,
-        ));
+        ))->setCheckoutlog($checkoutLog));
 
         return null;
     }

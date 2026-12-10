@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\SetupStateUnknown;
 use App\Helpers\Helper;
 use App\Models\Labels\CustomUserLabel;
 use App\Models\Labels\Label;
@@ -15,6 +16,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Watson\Validating\ValidatingTrait;
 
 /**
@@ -142,19 +144,41 @@ class Setting extends Model
 
     /**
      * Check to see if setup process is complete.
-     *  Cache is expired on Setting model saved in EventServiceProvider.
+     *
+     * Returns false only when the database answers and the users or settings
+     * table is missing or empty (a fresh install). Any other database error
+     * means the state is unknown: a database outage must not look like a
+     * fresh install, because that reopens the setup wizard on an installed
+     * instance.
+     *
+     * @throws SetupStateUnknown when the database cannot be queried
      */
     public static function setupCompleted(): bool
     {
         try {
             $usercount = User::withTrashed()->count();
             $settingsCount = self::count();
-
-            return $usercount > 0 && $settingsCount > 0;
         } catch (\Throwable $th) {
-            Log::debug('User table and settings table DO NOT exist or DO NOT have records');
+            if (self::setupTablesMissing()) {
+                Log::debug('User table and/or settings table DO NOT exist');
 
-            // Catch the error if the tables dont exit
+                return false;
+            }
+
+            throw new SetupStateUnknown('Cannot determine whether setup is complete: '.$th->getMessage(), 0, $th);
+        }
+
+        return $usercount > 0 && $settingsCount > 0;
+    }
+
+    /**
+     * True only when the database answered and the users or settings table does not exist.
+     */
+    private static function setupTablesMissing(): bool
+    {
+        try {
+            return ! (Schema::hasTable('users') && Schema::hasTable('settings'));
+        } catch (\Throwable) {
             return false;
         }
     }

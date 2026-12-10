@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Components;
 
+use App\Enums\FileStorage;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AdjustQuantityRequest;
@@ -13,6 +14,7 @@ use App\Models\Component;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * This class controls all actions related to Components for
@@ -103,7 +105,29 @@ class ComponentsController extends Controller
         // supplier on the create form; editable afterwards.
         $component->default_supplier_id = $request->input('default_supplier_id', $request->input('supplier_id'));
 
-        $component = $request->handleImages($component);
+        if ($request->has('use_cloned_image')) {
+            // Authorize the source first
+            $cloned = Component::findOrFail($request->input('clone_image_from_id'));
+            $this->authorize('clone', $cloned);
+
+            $source_image = $cloned->image;
+            if ($source_image) {
+                $new_image_name = 'clone-'.date('U').'-'.$source_image;
+                // Storage::copy returns false (non-throwing default) when
+                // the source is missing or the destination write fails.
+                // Don't record a filename on the model unless the file
+                // was actually saved to disk.
+                $copied = Storage::disk('public')->copy(
+                    FileStorage::Components->publicPath().$source_image,
+                    FileStorage::Components->publicPath().$new_image_name,
+                );
+                if ($copied) {
+                    $component->image = $new_image_name;
+                }
+            }
+        } else {
+            $component = $request->handleImages($component);
+        }
 
         if ($request->input('redirect_option') === 'back') {
             session()->put(['redirect_option' => 'index']);
@@ -239,7 +263,7 @@ class ComponentsController extends Controller
     public function postRestore($id): RedirectResponse
     {
         if ($component = Component::withTrashed()->find($id)) {
-           
+
             $this->authorize('restore', $component);
 
             if ($component->deleted_at == '') {
@@ -294,6 +318,7 @@ class ComponentsController extends Controller
 
         // Show the page
         return view('components/edit')
+            ->with('cloned_model', $component)
             ->with('item', $cloned_component)
             ->with('component', $cloned_component)
             ->with('pendingRequestCount', 0);

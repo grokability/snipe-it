@@ -84,6 +84,7 @@ class FulfillmentHookTest extends TestCase
         $actor = User::factory()->create();
         $accessory = Accessory::factory()->create();
 
+        $accessory->logCheckout('Previous checkout', $user, quantity: 1);
         event(new CheckoutableCheckedOut($accessory, $user, $actor, 'Previous checkout'));
 
         $request = CheckoutRequest::factory()->create([
@@ -93,14 +94,16 @@ class FulfillmentHookTest extends TestCase
             'quantity' => 3,
         ]);
 
-        event(new CheckoutableCheckedOut($accessory, $user, $actor, 'Current checkout', [], 1));
+        $accessory->logCheckout('Current checkout', $user, quantity: 1);
+        event(new CheckoutableCheckedOut($accessory, $user, $actor, 'Current checkout', 1));
 
         $request->refresh();
 
         $this->assertSame(CheckoutRequestState::Pending, $request->state);
         $this->assertSame(1, $request->fulfilled_quantity);
 
-        event(new CheckoutableCheckedOut($accessory, $user, $actor, 'Completing checkout', [], 2));
+        $accessory->logCheckout('Completing checkout', $user, quantity: 2);
+        event(new CheckoutableCheckedOut($accessory, $user, $actor, 'Completing checkout', 2));
 
         $request->refresh();
 

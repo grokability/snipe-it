@@ -114,8 +114,9 @@ class AccessoryCheckoutController extends Controller
         // re-check availability against the locked snapshot, and only then
         // write. Mirrors the License checkout locking pattern.
         $overAllocated = false;
+        $checkoutLog = null;
 
-        DB::transaction(function () use ($accessory, $request, $target, &$overAllocated): void {
+        DB::transaction(function () use ($accessory, $request, $target, &$overAllocated, &$checkoutLog): void {
             $locked = Accessory::whereKey($accessory->id)->lockForUpdate()->first();
 
             if (! $locked || $locked->numRemaining() < $accessory->checkout_qty) {
@@ -135,23 +136,23 @@ class AccessoryCheckoutController extends Controller
                 ]);
 
                 $accessory_checkout->created_by = auth()->id();
-                $accessory_checkout->save();
+                $accessory_checkout->saveOrFail();
             }
+            $checkoutLog = $locked->logCheckout($request->input('note'), $target, null, (int) $accessory->checkout_qty);
         });
 
         if ($overAllocated) {
             return redirect()->back()->with('error', trans('admin/accessories/message.checkout.unavailable'));
         }
 
-        event(new CheckoutableCheckedOut(
+        event((new CheckoutableCheckedOut(
             $accessory,
             $target,
             auth()->user(),
             $request->input('note'),
-            [],
             $accessory->checkout_qty,
             $request->boolean('sign_in_place'),
-        ));
+        ))->setCheckoutlog($checkoutLog));
 
         $request->request->add(['checkout_to_type' => request('checkout_to_type')]);
         $request->request->add(['assigned_to' => $target->id]);
@@ -323,7 +324,7 @@ class AccessoryCheckoutController extends Controller
 
             $overAllocated = false;
 
-            DB::transaction(function () use ($accessory, $targetUser, $qty, $note, &$overAllocated): void {
+            $checkout_record = DB::transaction(function () use ($accessory, $targetUser, $qty, $note, &$overAllocated) {
                 $locked = Accessory::whereKey($accessory->id)->lockForUpdate()->first();
 
                 if (! $locked || $locked->numRemaining() < $qty) {
@@ -332,17 +333,20 @@ class AccessoryCheckoutController extends Controller
                     return;
                 }
 
+
                 for ($i = 0; $i < $qty; $i++) {
                     $accessory_checkout = new AccessoryCheckout([
-                        'accessory_id' => $accessory->id,
+                        'accessory_id' => $locked->id,
                         'created_at' => Carbon::now(),
                         'assigned_to' => $targetUser->id,
                         'assigned_type' => User::class,
                         'note' => $note,
                     ]);
                     $accessory_checkout->created_by = auth()->id();
-                    $accessory_checkout->save();
+                    $accessory_checkout->saveOrFail();
                 }
+
+                return $locked->logCheckout($note, $targetUser, null, $qty);
             });
 
             if ($overAllocated) {
@@ -354,15 +358,14 @@ class AccessoryCheckoutController extends Controller
             }
 
             try {
-                event(new CheckoutableCheckedOut(
+                DB::afterCommit(fn() => event((new CheckoutableCheckedOut(
                     $accessory,
                     $targetUser,
                     auth()->user(),
                     $note,
-                    [],
                     $qty,
                     false,
-                ));
+                ))->setCheckoutlog($checkout_record)));
             } catch (\Throwable $e) {
                 Log::warning('Bulk-fulfill event dispatch failed for request '.$requestId.': '.$e->getMessage());
             }

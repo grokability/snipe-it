@@ -198,4 +198,27 @@ class BulkCheckinComponentsTest extends TestCase
         $this->assertDatabaseMissing('components_assets', ['id' => $pivotId]);
         Event::assertDispatchedTimes(CheckoutableCheckedIn::class, 1);
     }
+
+    public function test_refused_assignment_deletion_does_not_log_or_report_a_checkin(): void
+    {
+        Event::fake([CheckoutableCheckedIn::class]);
+        $component = Component::factory()->create(['qty' => 5]);
+        $pivotId = $this->attachCheckout($component, Asset::factory()->create(), 2);
+        Event::listen('eloquent.deleting: '.ComponentAssignment::class, fn () => false);
+
+        $this->actingAs(User::factory()->superuser()->create())
+            ->post(route('components.bulkcheckin.store'), ['ids' => [$pivotId]])
+            ->assertSessionHas('success', trans_choice('admin/components/message.bulk.checkin_selected.success', 0, [
+                'count' => 0,
+                'unit_count' => 0,
+            ]));
+
+        $this->assertDatabaseHas('components_assets', ['id' => $pivotId, 'assigned_qty' => 2]);
+        $this->assertDatabaseMissing('action_logs', [
+            'item_type' => Component::class,
+            'item_id' => $component->id,
+            'action_type' => 'checkin from',
+        ]);
+        Event::assertNotDispatched(CheckoutableCheckedIn::class);
+    }
 }

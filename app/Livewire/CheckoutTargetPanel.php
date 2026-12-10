@@ -148,15 +148,13 @@ class CheckoutTargetPanel extends Component
         // what the target just received at the top of the panel, not
         // whatever the underlying relation's default order emits.
         return match ("{$this->type}:{$this->targetType}") {
-            'assets:user' => $target->assets()->with('model.category')->reorder('last_checkout', 'desc')->simplePaginate(self::PER_PAGE),
-            'licenses:user' => $target->licenses()->orderByPivot('created_at', 'desc')->simplePaginate(self::PER_PAGE),
-            'accessories:user' => $target->accessories()->reorder('accessories_checkout.created_at', 'desc')->simplePaginate(self::PER_PAGE),
-            'consumables:user' => $target->consumables()->orderByPivot('created_at', 'desc')->simplePaginate(self::PER_PAGE),
-
+            'assets:user' => $target->assets()->with('model.category')->reorder('last_checkout', 'desc')->get(),
+            'licenses:user' => $target->licenses()->orderByPivot('created_at', 'desc')->get(),
+            'accessories:user' => $target->accessories()->reorder('accessories_checkout.created_at', 'desc')->get(),
+            'consumables:user' => $target->consumables()->orderByPivot('created_at', 'desc')->get(),
             'assets:asset' => $target->assignedAssets()->reorder('last_checkout', 'desc')->simplePaginate(self::PER_PAGE),
             'licenses:asset' => $target->licenses()->orderByPivot('created_at', 'desc')->simplePaginate(self::PER_PAGE),
             'accessories:asset' => $target->assignedAccessories()->with('accessory')->orderBy('created_at', 'desc')->simplePaginate(self::PER_PAGE),
-
             'assets:location' => $target->assignedAssets()->reorder('last_checkout', 'desc')->simplePaginate(self::PER_PAGE),
             'accessories:location' => $target->assignedAccessories()->with('accessory')->orderBy('created_at', 'desc')->simplePaginate(self::PER_PAGE),
 

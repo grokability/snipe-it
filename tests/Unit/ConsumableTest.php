@@ -62,4 +62,37 @@ class ConsumableTest extends TestCase
         $this->actingAs(User::factory()->forCompany($companyA)->create());
         $this->assertEquals(2, $consumableForCompanyA->fresh()->numCheckedOut());
     }
+
+    public function test_last_order_defaults_falls_back_to_default_purchase_cost_when_order_item_price_is_null()
+    {
+        // The HasOrders created hook writes an initial OrderItem with price=null
+        // for stocked items. Without a fallback, the single-item lastOrderDefaults
+        // reads blank while the batch lastUnitCostsFor returns the template default
+        // for the same row. Both should surface default_purchase_cost.
+        $consumable = Consumable::factory()->create([
+            'default_purchase_cost' => '7.50',
+            'qty' => 5,
+        ]);
+        $this->assertNull($consumable->orderItems()->sole()->price, 'baseline: auto-created OrderItem has null price');
+
+        $defaults = $consumable->fresh()->lastOrderDefaults();
+
+        $this->assertSame(7.50, (float) $defaults['unit_cost']);
+    }
+
+    public function test_last_order_defaults_prefers_order_item_price_over_default_when_both_present()
+    {
+        // When the OrderItem has a concrete price, it beats the parent
+        // default. The "last supplier/price they actually paid" is more
+        // authoritative than the template default.
+        $consumable = Consumable::factory()->create([
+            'default_purchase_cost' => '7.50',
+            'qty' => 5,
+        ]);
+        $consumable->orderItems()->sole()->update(['price' => 1.37]);
+
+        $defaults = $consumable->fresh()->lastOrderDefaults();
+
+        $this->assertSame(1.37, (float) $defaults['unit_cost']);
+    }
 }

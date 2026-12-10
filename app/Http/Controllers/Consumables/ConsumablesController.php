@@ -113,12 +113,18 @@ class ConsumablesController extends Controller
 
             $source_image = $cloned->image;
             if ($source_image) {
-                $new_image_name = 'clone-' . date('U') . '-' . $source_image;
-                Storage::disk('public')->copy(
-                    FileStorage::Consumables->publicPath() . $source_image,
-                    FileStorage::Consumables->publicPath() . $new_image_name,
+                $new_image_name = 'clone-'.date('U').'-'.$source_image;
+                // Storage::copy returns false (non-throwing default) when
+                // the source is missing or the destination write fails.
+                // Don't record a filename on the model unless the file
+                // was actually saved to disk.
+                $copied = Storage::disk('public')->copy(
+                    FileStorage::Consumables->publicPath().$source_image,
+                    FileStorage::Consumables->publicPath().$new_image_name,
                 );
-                $consumable->image = $new_image_name;
+                if ($copied) {
+                    $consumable->image = $new_image_name;
+                }
             }
 
         } else {

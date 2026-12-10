@@ -109,6 +109,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
         'gravatar',
         'location_id',
         'phone',
+        'mobile',
         'jobtitle',
         'manager_id',
         'employee_num',

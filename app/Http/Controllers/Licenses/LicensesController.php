@@ -363,48 +363,53 @@ class LicensesController extends Controller
                 $licenses = $licenses->where('category_id', request()->input('category_id'));
             }
             $licenses = $licenses->orderBy('created_at', 'DESC');
+
+            // Header row is emitted once, before the chunk loop
+            $headers = [
+                // strtolower to prevent Excel from trying to open it as a SYLK file
+                strtolower(trans('general.id')),
+                trans('general.company'),
+                trans('general.name'),
+                trans('admin/licenses/table.license_name'),
+                trans('general.serial_number'),
+                trans('general.purchase_date'),
+                trans('general.purchase_cost'),
+                trans('general.order_number'),
+                trans('general.licenses_available'),
+                trans('admin/licenses/table.seats'),
+                trans('general.created_by'),
+                trans('general.depreciation'),
+                trans('general.updated_at'),
+                trans('admin/licenses/table.deleted_at'),
+                trans('general.email'),
+                trans('admin/hardware/form.fully_depreciated'),
+                trans('general.supplier'),
+                trans('admin/licenses/form.expiration'),
+                trans('admin/licenses/form.purchase_order'),
+                trans('admin/licenses/form.termination_date'),
+                trans('admin/licenses/form.maintained'),
+                trans('general.manufacturer'),
+                trans('general.category'),
+                trans('general.min_amt'),
+                trans('admin/licenses/form.reassignable'),
+                trans('general.requestable'),
+                trans('general.notes'),
+                trans('general.created_at'),
+            ];
+
+            fputcsv($handle, $headers, escape: '\\', eol: "\r\n");
+
+            $formatter = new EscapeFormula('`');
+
             Company::scopeCompanyables($licenses)
-                ->chunk(500, function ($licenses) use ($handle, $canViewKeys) {
-                    $headers = [
-                        // strtolower to prevent Excel from trying to open it as a SYLK file
-                        strtolower(trans('general.id')),
-                        trans('general.company'),
-                        trans('general.name'),
-                        trans('general.serial_number'),
-                        trans('general.purchase_date'),
-                        trans('general.purchase_cost'),
-                        trans('general.order_number'),
-                        trans('general.licenses_available'),
-                        trans('admin/licenses/table.seats'),
-                        trans('general.created_by'),
-                        trans('general.depreciation'),
-                        trans('general.updated_at'),
-                        trans('admin/licenses/table.deleted_at'),
-                        trans('general.email'),
-                        trans('admin/hardware/form.fully_depreciated'),
-                        trans('general.supplier'),
-                        trans('admin/licenses/form.expiration'),
-                        trans('admin/licenses/form.purchase_order'),
-                        trans('admin/licenses/form.termination_date'),
-                        trans('admin/licenses/form.maintained'),
-                        trans('general.manufacturer'),
-                        trans('general.category'),
-                        trans('general.min_amt'),
-                        trans('admin/licenses/form.reassignable'),
-                        trans('general.notes'),
-                        trans('general.created_at'),
-                    ];
-
-                    fputcsv($handle, $headers, escape: '\\', eol: "\r\n");
-
-                    $formatter = new EscapeFormula('`');
-
+                ->chunk(500, function ($licenses) use ($handle, $canViewKeys, $formatter) {
                     foreach ($licenses as $license) {
                         // Add a new row with data
                         $values = [
                             $license->id,
                             $license->company ? $license->company->name : '',
                             $license->name,
+                            $license->license_name,
                             $canViewKeys ? $license->serial : License::PRODUCT_KEY_MASK,
                             $license->purchase_date,
                             $license->purchase_cost,
@@ -426,6 +431,7 @@ class LicensesController extends Controller
                             $license->category ? $license->category->name : '',
                             $license->min_amt,
                             ($license->reassignable == '1') ? trans('general.yes') : trans('general.no'),
+                            ($license->requestable == '1') ? trans('general.yes') : trans('general.no'),
                             $license->notes,
                             $license->created_at,
                         ];

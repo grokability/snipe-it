@@ -207,7 +207,7 @@ class ConsumablePresenter extends Presenter
                 'searchable' => true,
                 'sortable' => true,
                 'title' => trans('general.total_cost'),
-                'footerFormatter' => 'sumFormatterQuantity',
+                'footerFormatter' => 'sumFormatter',
                 'class' => 'text-right text-padding-number-cell',
             ], [
                 'field' => 'notes',

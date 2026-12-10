@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Enums\ActionType;
 use App\Enums\McpScope;
 use App\Events\CheckoutableCheckedIn;
 use App\Mcp\Traits\SnipeMcpTool;
@@ -63,13 +64,17 @@ class CheckinComponentTool extends Tool
 
         $remaining = $maxCheckin - $checkinQty;
 
-        if ($remaining === 0) {
-            DB::table('components_assets')->where('id', $componentAsset->id)->delete();
-        } else {
-            DB::table('components_assets')->where('id', $componentAsset->id)->update(['assigned_qty' => $remaining]);
-        }
-
         $asset = Asset::find($componentAsset->asset_id);
+        $component->logAndSave(ActionType::CheckinFrom, function ($component) use ($remaining, $componentAsset, $asset, $request): void {
+            if ($remaining === 0) {
+                DB::table('components_assets')->where('id', $componentAsset->id)->delete();
+            } else {
+                DB::table('components_assets')->where('id', $componentAsset->id)->update(['assigned_qty' => $remaining]);
+            }
+            $component->setLogTarget($asset);
+            $component->setLogNote($request->get('note'));
+            $component->setLogActionDate(Carbon::now());
+        });
 
         event(new CheckoutableCheckedIn($component, $asset, auth()->user(), $request->get('note'), Carbon::now()));
 

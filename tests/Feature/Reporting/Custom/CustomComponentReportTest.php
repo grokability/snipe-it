@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Reporting\Custom;
 
-use App\Events\CheckoutableCheckedOut;
 use App\Models\Asset;
 use App\Models\Category;
 use App\Models\Company;
@@ -483,27 +482,13 @@ class CustomComponentReportTest extends TestCase
         $componentA = Component::factory()->checkedOutToAsset($assetA)->create(['name' => 'Component A']);
         $componentB = Component::factory()->checkedOutToAsset($assetB)->create(['name' => 'Component B']);
 
-        // we'll time travel a bit when firing these events to set the action log entries for testing.
+        // Time travel when recording checkout logs to exercise the date filter.
         $this->travel(-30)->days(
-            fn () => event(new CheckoutableCheckedOut(
-                $componentA,
-                $assetA,
-                $user,
-                '',
-                [],
-                1,
-            ))
+            fn () => $componentA->logCheckout('', $assetA, now())
         );
 
         $this->travel(-15)->days(
-            fn () => event(new CheckoutableCheckedOut(
-                $componentB,
-                $assetB,
-                $user,
-                '',
-                [],
-                1,
-            ))
+            fn () => $componentB->logCheckout('', $assetB, now())
         );
 
         $this->sendRequest([

@@ -187,7 +187,7 @@ class LicensePresenter extends Presenter
                 'sortable' => true,
                 'visible' => false,
                 'title' => trans('general.purchase_cost'),
-                'footerFormatter' => 'sumFormatterQuantity',
+                'footerFormatter' => 'sumFormatter',
                 'class' => 'text-right',
             ], [
                 'field' => 'purchase_order',

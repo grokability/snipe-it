@@ -454,15 +454,15 @@ $(function () {
              * This placeholder can be overridden with the "data-placeholder" attribute.
              */
             placeholder: '',
-            allowClear: true,
+            allowClear: link.data("allow-clear") !== false,
             dropdownParent: $ajaxDropdownParent,
             language: $('meta[name="language"]').attr('content'),
             dir: $('meta[name="language-direction"]').attr('content'),
-            
+
             ajax: {
 
                 // the baseUrl includes a trailing slash
-                url: baseUrl + 'api/v1/' + endpoint + '/selectlist',
+                url: link.data("endpoint-url") || baseUrl + 'api/v1/' + endpoint + '/selectlist',
                 dataType: 'json',
                 delay: 250,
                 headers: {

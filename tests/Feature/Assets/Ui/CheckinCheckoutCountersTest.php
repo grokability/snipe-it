@@ -9,7 +9,7 @@ use App\Models\User;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-class CheckinCheckoutCounters extends TestCase
+class CheckinCheckoutCountersTest extends TestCase
 {
     #[Test]
     public function counters()

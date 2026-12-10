@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ActionType;
 use App\Events\CheckoutableCheckedIn;
 use App\Events\CheckoutableCheckedOut;
 use App\Helpers\Helper;
@@ -423,7 +424,10 @@ class LicensesController extends Controller
 
                 $licenseSeat->assigned_to = null;
                 $licenseSeat->asset_id = null;
-                $licenseSeat->save();
+                $licenseSeat->setLogActionType(ActionType::CheckinFrom);
+                $licenseSeat->setLogTarget($displaced);
+                $licenseSeat->setLogNote($validated['notes'] ?? null);
+                $licenseSeat->saveOrFail();
 
                 if ($displaced) {
                     event(new CheckoutableCheckedIn($licenseSeat, $displaced, auth()->user(), $validated['notes'] ?? null));
@@ -444,6 +448,10 @@ class LicensesController extends Controller
 
             $licenseSeat->notes = $validated['notes'] ?? null;
             $licenseSeat->created_by = auth()->id();
+            $licenseSeat->setLogActionType(ActionType::Checkout);
+            $licenseSeat->setLogTarget($target);
+            $licenseSeat->setLogNote($validated['notes'] ?? null);
+            $licenseSeat->setLogQuantity(1);
 
             if (! $licenseSeat->save()) {
                 $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, $licenseSeat->getErrors()));
@@ -505,6 +513,9 @@ class LicensesController extends Controller
             $licenseSeat->unreassignable_seat = true;
         }
 
+        $licenseSeat->setLogActionType(ActionType::CheckinFrom);
+        $licenseSeat->setLogTarget($target);
+        $licenseSeat->setLogNote($licenseSeat->notes);
         if (! $licenseSeat->save()) {
             return response()->json(Helper::formatStandardApiResponse('error', null, $licenseSeat->getErrors()));
         }

@@ -707,8 +707,6 @@ class ComponentsController extends Controller
                         return;
                     }
 
-                    $component->assigned_to = $request->input('assigned_to');
-
                     $component->assets()->attach($component->id, [
                         'component_id' => $component->id,
                         'created_at' => Carbon::now(),
@@ -718,7 +716,7 @@ class ComponentsController extends Controller
                         'note' => $request->input('note'),
                     ]);
 
-                    $component->logCheckout($request->input('note'), $asset, null, [], $request->get('assigned_qty', 1));
+                    $locked->logCheckout($request->input('note'), $asset, null, (int) $request->get('assigned_qty', 1));
                 });
             } catch (MissingLogTarget $e) {
                 // Loggable trait fell through its target check inside the
@@ -778,21 +776,24 @@ class ComponentsController extends Controller
             // Validation passed, so let's figure out what we have to do here.
             $qty_remaining_in_checkout = ($component_assets->assigned_qty - (int) $request->input('checkin_qty', 1));
 
-            // We have to modify the record to reflect the new qty that's
-            // actually checked out.
-            $component_assets->assigned_qty = $qty_remaining_in_checkout;
-
-            Log::debug($component_asset_id.' - '.$qty_remaining_in_checkout.' remaining in record '.$component_assets->id);
-
-            DB::table('components_assets')->where('id', $component_asset_id)->update(['assigned_qty' => $qty_remaining_in_checkout]);
-
-            // If the checked-in qty is exactly the same as the assigned_qty,
-            // we can simply delete the associated components_assets record
-            if ($qty_remaining_in_checkout === 0) {
-                DB::table('components_assets')->where('id', '=', $component_asset_id)->delete();
-            }
-
             $asset = Asset::find($component_assets->asset_id);
+            DB::transaction(function () use ($component, $component_assets, $component_asset_id, $qty_remaining_in_checkout, $asset, $request): void {
+                $locked = Component::whereKey($component->id)->lockForUpdate()->firstOrFail();
+                // We have to modify the record to reflect the new qty that's
+                // actually checked out.
+                $component_assets->assigned_qty = $qty_remaining_in_checkout;
+
+                Log::debug($component_asset_id.' - '.$qty_remaining_in_checkout.' remaining in record '.$component_assets->id);
+
+                DB::table('components_assets')->where('id', $component_asset_id)->update(['assigned_qty' => $qty_remaining_in_checkout]);
+
+                // If the checked-in qty is exactly the same as the assigned_qty,
+                // we can simply delete the associated components_assets record
+                if ($qty_remaining_in_checkout === 0) {
+                    DB::table('components_assets')->where('id', '=', $component_asset_id)->delete();
+                }
+                $locked->logCheckin($asset, $request->input('note'), Carbon::now());
+            });
 
             event(new CheckoutableCheckedIn($component, $asset, auth()->user(), $request->input('note'), Carbon::now()));
 
