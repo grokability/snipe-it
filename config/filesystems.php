@@ -111,6 +111,8 @@ $config = [
             'token' => env('PRIVATE_AWS_SESSION_TOKEN'),
             'region' => env('PRIVATE_AWS_DEFAULT_REGION'),
             'bucket' => env('PRIVATE_AWS_BUCKET'),
+            'endpoint' => env('PRIVATE_AWS_ENDPOINT'),
+            'use_path_style_endpoint' => env('PRIVATE_AWS_PATH_STYLE'),
             // Root defaults differ by driver so the same disk config
             // does the right thing on both. On local, backups live
             // under storage_path("app")/backups (matches the pre-S3
