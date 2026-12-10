@@ -2,7 +2,6 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -232,11 +231,18 @@ return new class extends Migration
      */
     private function hashLegacyClientSecrets(): void
     {
-        Artisan::call('passport:hash', ['--force' => true]);
-
+        // Inline the equivalent of `php artisan passport:hash --force`
         $hasher = app('hash');
         foreach (DB::table('oauth_clients')->whereNotNull('secret')->cursor() as $client) {
-            if ($hasher->check('', $client->secret)) {
+            $secret = $client->secret;
+            if (!$hasher->isHashed($secret) || $hasher->needsRehash($secret)) {
+                $secret = $hasher->make($secret);
+                DB::table('oauth_clients')->where('id', $client->id)->update(['secret' => $secret]);
+            }
+            // Null the secret back out on any row whose
+            // hash matches the empty string so the client reverts to
+            // public.
+            if ($hasher->check('', $secret)) {
                 DB::table('oauth_clients')->where('id', $client->id)->update(['secret' => null]);
             }
         }
