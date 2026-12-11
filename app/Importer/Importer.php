@@ -689,9 +689,6 @@ abstract class Importer
         // If the full name and username is empty, bail out--we need this to extract first name (at the very least)
         if ((empty($user_array['username'])) && (empty($user_array['full_name'])) && (empty($user_array['first_name']))) {
             $this->log('Insufficient user data provided (Full name, first name or username is required) - skipping user creation.');
-            Log::debug('User array: ');
-            Log::debug(print_r($user_array, true));
-            Log::debug(print_r($row, true));
 
             return false;
         }
@@ -760,8 +757,6 @@ abstract class Importer
         // users minted as checkout targets during asset import land in
         // the DB with a null created_by, breaking blame in the user list.
         $user->created_by = $this->created_by;
-
-        Log::debug('Creating a user with the following attributes: '.print_r($user_array, true));
 
         if ($user->save()) {
             $this->log('User '.$user_array['username'].' created');
