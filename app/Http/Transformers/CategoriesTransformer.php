@@ -73,6 +73,19 @@ class CategoriesTransformer
                 'updated_at' => Helper::getFormattedDateObject($category->updated_at, 'datetime'),
             ];
 
+            if ($category->category_type === 'asset') {
+                $readyToDeployCount = (int) ($category->ready_to_deploy_count ?? 0);
+                $unassignedCount = (int) ($category->unassigned_count ?? 0);
+
+                if ($readyToDeployCount > 0) {
+                    $array['ready_to_deploy_count'] = $readyToDeployCount;
+                }
+
+                if ($unassignedCount > 0) {
+                    $array['unassigned_count'] = $unassignedCount;
+                }
+            }
+
             $permissions_array['available_actions'] = [
                 'view' => Gate::allows('view', $category),
                 'update' => Gate::allows('update', $category),
