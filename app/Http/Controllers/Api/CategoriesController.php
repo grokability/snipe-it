@@ -12,6 +12,7 @@ use App\Http\Requests\FilterRequest;
 use App\Http\Requests\ImageUploadRequest;
 use App\Http\Transformers\CategoriesTransformer;
 use App\Http\Transformers\SelectlistTransformer;
+use App\Models\Builders\AssetQueryBuilder;
 use App\Models\Category;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -68,6 +69,10 @@ class CategoriesController extends Controller
             'categories.use_default_eula',
         ])
             ->with('adminuser')
+            ->withCount([
+                'assets as ready_to_deploy_count' => fn (AssetQueryBuilder $query): AssetQueryBuilder => $query->rtd(),
+                'assets as unassigned_count' => fn (AssetQueryBuilder $query): AssetQueryBuilder => $query->whereNull('assets.assigned_to'),
+            ])
             ->withCount('accessories as accessories_count', 'consumables as consumables_count', 'components as components_count', 'licenses as licenses_count', 'models as models_count');
 
         // This invokes the Searchable model trait scopeTextSearch and will handle input by search or by advanced search filter

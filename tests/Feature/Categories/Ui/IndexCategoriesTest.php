@@ -18,6 +18,8 @@ class IndexCategoriesTest extends TestCase
     {
         $this->actingAs(User::factory()->superuser()->create())
             ->get(route('categories.index'))
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('"field":"ready_to_deploy_count","scope":"col","searchable":false,"sortable":false,"switchable":true,"title":"Ready to Deploy","visible":false')
+            ->assertSee('"field":"unassigned_count","scope":"col","searchable":false,"sortable":false,"switchable":true,"title":"Unassigned","visible":false');
     }
 }
