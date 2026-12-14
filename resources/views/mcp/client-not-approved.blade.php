@@ -13,18 +13,20 @@
                     </div>
                     <div class="box-body">
                         <p>{{ $message }}</p>
-                        <p class="text-muted">
-                            {{ trans('admin/settings/mcp.client_not_approved_name') }}
-                            <strong>{{ $client->name }}</strong>
-                        </p>
-                        @php
-                            $primaryRedirect = $client->primary_redirect_uri ?? null;
-                        @endphp
-                        @if ($primaryRedirect)
+                        @if ($client)
                             <p class="text-muted">
-                                {{ trans('admin/settings/mcp.client_not_approved_redirect') }}
-                                <code>{{ $primaryRedirect }}</code>
+                                {{ trans('admin/settings/mcp.client_not_approved_name') }}
+                                <strong>{{ $client->name }}</strong>
                             </p>
+                            @php
+                                $primaryRedirect = $client->primary_redirect_uri ?? null;
+                            @endphp
+                            @if ($primaryRedirect)
+                                <p class="text-muted">
+                                    {{ trans('admin/settings/mcp.client_not_approved_redirect') }}
+                                    <code>{{ $primaryRedirect }}</code>
+                                </p>
+                            @endif
                         @endif
                     </div>
                 </div>
