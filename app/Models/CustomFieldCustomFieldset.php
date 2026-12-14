@@ -6,6 +6,9 @@ use App\Services\CustomFieldsetCache;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
 
+/**
+ * @mixin IdeHelperCustomFieldCustomFieldset
+ */
 class CustomFieldCustomFieldset extends Pivot
 {
     protected $table = 'custom_field_custom_fieldset';

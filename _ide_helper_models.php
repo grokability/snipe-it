@@ -341,7 +341,6 @@ namespace App\Models{
  * @property int|null $depreciate
  * @property int|null $supplier_id
  * @property int|null $rtd_location_id
- * @property string|null $_snipeit_mac_address_1
  * @property string|null $accepted
  * @property \Illuminate\Support\Carbon|null $last_checkout
  * @property \Illuminate\Support\Carbon|null $expected_checkin
@@ -350,6 +349,27 @@ namespace App\Models{
  * @property int $checkout_counter
  * @property int $requests_counter
  * @property int|null $byod
+ * @property string|null $_snipeit_imei_1
+ * @property string|null $_snipeit_phone_number_2
+ * @property string|null $_snipeit_ram_3
+ * @property string|null $_snipeit_cpu_4
+ * @property string|null $_snipeit_mac_address_71fm99_5
+ * @property string|null $_snipeit_test_encrypted_6
+ * @property string|null $_snipeit_test_checkbox_7
+ * @property string|null $_snipeit_test_radio_8
+ * @property string|null $_snipeit_notes_9
+ * @property string|null $_snipeit_sample_date_10
+ * @property string|null $_snipeit_sample_datetime_11
+ * @property string|null $_snipeit__12
+ * @property string|null $_snipeit_ip_address_13
+ * @property string|null $_snipeit_operating_system_14
+ * @property string|null $_snipeit_os_version_15
+ * @property string|null $_snipeit_last_check_in_16
+ * @property string|null $_snipeit_storage_capacity_17
+ * @property string|null $_snipeit_bluetooth_mac_18
+ * @property string|null $_snipeit_ethernet_mac_19
+ * @property string|null $_snipeit_meid_20
+ * @property string|null $_snipeit_eid_21
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Accessory> $accessories
  * @property-read int|null $accessories_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Actionlog> $actionlog
@@ -381,7 +401,10 @@ namespace App\Models{
  * @property-read mixed $expires_diff_in_days
  * @property-read mixed $expires_formatted_date
  * @property-read \App\Models\AssetExternalSource|null $externalSource
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\AssetExternalSource> $externalSources
+ * @property-read int|null $external_sources_count
  * @property-read string $detailed_name
+ * @property-read object|null $display_external_source
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Actionlog> $history
  * @property-read int|null $history_count
  * @property-read mixed $last_audit_diff
@@ -517,7 +540,27 @@ namespace App\Models{
  * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereRequestsCounter($value)
  * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereRtdLocationId($value)
  * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSerial($value)
- * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeitMacAddress1($value)
+ * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeit12($value)
+ * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeitBluetoothMac18($value)
+ * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeitCpu4($value)
+ * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeitEid21($value)
+ * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeitEthernetMac19($value)
+ * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeitImei1($value)
+ * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeitIpAddress13($value)
+ * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeitLastCheckIn16($value)
+ * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeitMacAddress71fm995($value)
+ * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeitMeid20($value)
+ * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeitNotes9($value)
+ * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeitOperatingSystem14($value)
+ * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeitOsVersion15($value)
+ * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeitPhoneNumber2($value)
+ * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeitRam3($value)
+ * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeitSampleDate10($value)
+ * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeitSampleDatetime11($value)
+ * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeitStorageCapacity17($value)
+ * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeitTestCheckbox7($value)
+ * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeitTestEncrypted6($value)
+ * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSnipeitTestRadio8($value)
  * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereStatusId($value)
  * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereSupplierId($value)
  * @method static \App\Models\Builders\AssetQueryBuilder<static>|Asset whereUpdatedAt($value)
@@ -807,6 +850,8 @@ namespace App\Models{
  * @property-write mixed $status_id
  * @property-write mixed $supplier_id
  * @property-write mixed $warranty_months
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Asset> $showableAssets
+ * @property-read int|null $showable_assets_count
  * @method static \App\Models\Builders\CategoryQueryBuilder<static>|Category applyOffsetAndLimit(int $total)
  * @method static \Database\Factories\CategoryFactory factory($count = null, $state = [])
  * @method static \App\Models\Builders\CategoryQueryBuilder<static>|Category newModelQuery()
@@ -871,8 +916,15 @@ namespace App\Models{
  * @method static \App\Models\Builders\CheckoutAcceptanceQueryBuilder<static>|CheckoutAcceptance newModelQuery()
  * @method static \App\Models\Builders\CheckoutAcceptanceQueryBuilder<static>|CheckoutAcceptance newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|CheckoutAcceptance onlyTrashed()
+ * @method static \App\Models\Builders\CheckoutAcceptanceQueryBuilder<static>|CheckoutAcceptance orderByAssetTag(string $order)
+ * @method static \App\Models\Builders\CheckoutAcceptanceQueryBuilder<static>|CheckoutAcceptance orderByItemCategory(string $order)
+ * @method static \App\Models\Builders\CheckoutAcceptanceQueryBuilder<static>|CheckoutAcceptance orderByItemCompany(string $order)
+ * @method static \App\Models\Builders\CheckoutAcceptanceQueryBuilder<static>|CheckoutAcceptance orderByItemModel(string $order)
+ * @method static \App\Models\Builders\CheckoutAcceptanceQueryBuilder<static>|CheckoutAcceptance orderByItemName(string $order)
+ * @method static \App\Models\Builders\CheckoutAcceptanceQueryBuilder<static>|CheckoutAcceptance orderByTargetName(string $order)
  * @method static \App\Models\Builders\CheckoutAcceptanceQueryBuilder<static>|CheckoutAcceptance pending()
  * @method static \App\Models\Builders\CheckoutAcceptanceQueryBuilder<static>|CheckoutAcceptance query()
+ * @method static \App\Models\Builders\CheckoutAcceptanceQueryBuilder<static>|CheckoutAcceptance textSearch(string $term)
  * @method static \App\Models\Builders\CheckoutAcceptanceQueryBuilder<static>|CheckoutAcceptance visibleToCurrentUser()
  * @method static \App\Models\Builders\CheckoutAcceptanceQueryBuilder<static>|CheckoutAcceptance whereAcceptedAt($value)
  * @method static \App\Models\Builders\CheckoutAcceptanceQueryBuilder<static>|CheckoutAcceptance whereAlertOnResponseId($value)
@@ -1258,6 +1310,7 @@ namespace App\Models{
  * @property string|null $legacy_order_number
  * @property int|null $company_id
  * @property int|null $min_amt
+ * @property bool $auto_consume_on_checkout
  * @property string|null $model_number
  * @property int|null $manufacturer_id
  * @property string|null $item_no
@@ -1339,6 +1392,7 @@ namespace App\Models{
  * @method static \App\Models\Builders\ConsumableQueryBuilder<static>|Consumable requestedBy(\App\Models\User $user)
  * @method static \App\Models\Builders\ConsumableQueryBuilder<static>|Consumable textSearch($search)
  * @method static \App\Models\Builders\ConsumableQueryBuilder<static>|Consumable whereArchived($value)
+ * @method static \App\Models\Builders\ConsumableQueryBuilder<static>|Consumable whereAutoConsumeOnCheckout($value)
  * @method static \App\Models\Builders\ConsumableQueryBuilder<static>|Consumable whereCategoryId($value)
  * @method static \App\Models\Builders\ConsumableQueryBuilder<static>|Consumable whereCompanyId($value)
  * @method static \App\Models\Builders\ConsumableQueryBuilder<static>|Consumable whereCreatedAt($value)
@@ -1424,6 +1478,7 @@ namespace App\Models{
  * @property int $display_checkout
  * @property int $display_audit
  * @property-read \App\Models\User|null $adminuser
+ * @property-read \App\Models\CustomFieldCustomFieldset|null $pivot
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\CustomFieldset> $fieldset
  * @property-read int|null $fieldset_count
  * @property-read \App\Models\User|null $user
@@ -1456,6 +1511,27 @@ namespace App\Models{
  */
 	#[\AllowDynamicProperties]
 	class IdeHelperCustomField {}
+}
+
+namespace App\Models{
+/**
+ * @property int $id
+ * @property int $custom_field_id
+ * @property int $custom_fieldset_id
+ * @property int $order
+ * @property int $required
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|CustomFieldCustomFieldset newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|CustomFieldCustomFieldset newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|CustomFieldCustomFieldset query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|CustomFieldCustomFieldset whereCustomFieldId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|CustomFieldCustomFieldset whereCustomFieldsetId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|CustomFieldCustomFieldset whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|CustomFieldCustomFieldset whereOrder($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|CustomFieldCustomFieldset whereRequired($value)
+ * @mixin \Eloquent
+ */
+	#[\AllowDynamicProperties]
+	class IdeHelperCustomFieldCustomFieldset {}
 }
 
 namespace App\Models{
@@ -1494,6 +1570,7 @@ namespace App\Models{
  * @property-read mixed $expires_diff_for_humans
  * @property-read mixed $expires_diff_in_days
  * @property-read mixed $expires_formatted_date
+ * @property-read \App\Models\CustomFieldCustomFieldset|null $pivot
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\CustomField> $fields
  * @property-read int|null $fields_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\AssetModel> $models
@@ -2107,6 +2184,8 @@ namespace App\Models{
  * @property-read int|null $assets_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\AccessoryCheckout> $assignedAccessories
  * @property-read int|null $assigned_accessories_count
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Asset> $assignedAssets
+ * @property-read int|null $assigned_assets_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, Location> $children
  * @property-read int|null $children_count
  * @property-read \App\Models\Company|null $company
@@ -2456,6 +2535,71 @@ namespace App\Models{
  */
 	#[\AllowDynamicProperties]
 	class IdeHelperManufacturer {}
+}
+
+namespace App\Models{
+/**
+ * Snipe-IT OAuth client with an approval workflow on top of Passport's
+ * base Client. The status + metadata columns are populated by the DCR
+ * handler and read by the authorize/token middleware so a pending or
+ * rejected client can't complete an OAuth exchange.
+ *
+ * Registered in AuthServiceProvider via Passport::useClientModel() so
+ * every Passport code path (ClientRepository::createAuthorizationCodeGrantClient,
+ * legacy client:create artisan commands, laravel/mcp DCR) reads and
+ * writes through this subclass.
+ *
+ * @property string $status
+ * @property ?\Carbon\Carbon $approved_at
+ * @property ?string $approved_by_id
+ * @property ?string $registered_ip
+ * @property ?string $rejected_reason
+ * @property string $id
+ * @property int|null $user_id
+ * @property string $name
+ * @property string|null $secret
+ * @property string|null $provider
+ * @property string $redirect
+ * @property bool $personal_access_client
+ * @property bool $password_client
+ * @property bool $revoked
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \Laravel\Passport\AuthCode> $authCodes
+ * @property-read int|null $auth_codes_count
+ * @property-read array $grant_types
+ * @property-read \Illuminate\Foundation\Auth\User $owner
+ * @property-read string|null $plain_secret
+ * @property-read string|null $primary_redirect_uri
+ * @property-read array $redirect_uris
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \Laravel\Passport\Token> $tokens
+ * @property-read int|null $tokens_count
+ * @property-read \App\Models\User|null $user
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient existsIn(array $haystack)
+ * @method static \Laravel\Passport\Database\Factories\ClientFactory factory($count = null, $state = [])
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereApprovedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereApprovedById($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereName($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient wherePasswordClient($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient wherePersonalAccessClient($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereProvider($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereRedirect($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereRegisteredIp($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereRejectedReason($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereRevoked($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereSecret($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereStatus($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|OAuthClient whereUserId($value)
+ * @mixin \Eloquent
+ */
+	#[\AllowDynamicProperties]
+	class IdeHelperOAuthClient {}
 }
 
 namespace App\Models{
@@ -2813,7 +2957,7 @@ namespace App\Models{
  * @property-read int|null $calendar_events_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Asset> $checkoutRequests
  * @property-read int|null $checkout_requests_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \Laravel\Passport\Client> $clients
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\OAuthClient> $clients
  * @property-read int|null $clients_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Company> $companies
  * @property-read int|null $companies_count
@@ -2848,7 +2992,7 @@ namespace App\Models{
  * @property-read int|null $manages_users_count
  * @property-read \Illuminate\Notifications\DatabaseNotificationCollection<int, \Illuminate\Notifications\DatabaseNotification> $notifications
  * @property-read int|null $notifications_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \Laravel\Passport\Client> $oauthApps
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\OAuthClient> $oauthApps
  * @property-read int|null $oauth_apps_count
  * @property-read mixed $purchase_date_formatted
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ReportTemplate> $reportTemplates
@@ -3137,6 +3281,9 @@ namespace App\Models{
  * @property int $admin_cc_always
  * @property int $labels_display_model
  * @property string|null $privacy_policy_link
+ * @property string|null $mcp_trusted_custom_schemes
+ * @property string|null $mcp_trusted_redirect_domains
+ * @property string|null $mcp_auto_approve_hosts
  * @property string|null $version_footer
  * @property int $unique_serial
  * @property int $logo_print_assets
@@ -3312,6 +3459,9 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereLogo($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereLogoPrintAssets($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereManagerViewEnabled($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereMcpAutoApproveHosts($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereMcpTrustedCustomSchemes($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereMcpTrustedRedirectDomains($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereModellistDisplays($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereNameDisplayFormat($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereNavLinkColor($value)
@@ -3703,7 +3853,7 @@ namespace App\Models{
  * @property-read int|null $calendar_events_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Asset> $checkoutRequests
  * @property-read int|null $checkout_requests_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \Laravel\Passport\Client> $clients
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\OAuthClient> $clients
  * @property-read int|null $clients_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Company> $companies
  * @property-read int|null $companies_count
@@ -3738,7 +3888,7 @@ namespace App\Models{
  * @property-read int|null $manages_users_count
  * @property-read \Illuminate\Notifications\DatabaseNotificationCollection<int, \Illuminate\Notifications\DatabaseNotification> $notifications
  * @property-read int|null $notifications_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \Laravel\Passport\Client> $oauthApps
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\OAuthClient> $oauthApps
  * @property-read int|null $oauth_apps_count
  * @property-read mixed $purchase_date_formatted
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ReportTemplate> $reportTemplates
