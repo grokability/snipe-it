@@ -14,6 +14,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Models/** | .ai/rules/boost/models.md |
 | tests/** | .ai/rules/boost/tests.md |
 | app/Http/Controllers/** | .ai/rules/controllers.md |
+| app/**, tests/** | .ai/rules/csv-exports.md |
 | app/Listeners/**, app/Events/** | .ai/rules/listeners.md |
 | app/Livewire/** | .ai/rules/livewire.md |
 | database/migrations/** | .ai/rules/migrations.md |

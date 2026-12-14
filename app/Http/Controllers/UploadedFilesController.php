@@ -187,15 +187,12 @@ class UploadedFilesController extends Controller
                 return redirect()->back()->with('error', trans('general.file_upload_status.file_not_found'));
             }
 
-            $defaultDisk = config('filesystems.default');
-            if (config("filesystems.disks.$defaultDisk.driver") === 's3') {
-                return redirect()->away(Storage::temporaryUrl($storedPath, now()->addMinutes(5), [
-                    'ResponseContentType' => 'application/octet-stream',
-                    'ResponseContentDisposition' => 'attachment; filename="'.basename($import->file_path).'"',
-                ]));
-            }
-
-            return response()->download(Storage::path($storedPath));
+            // Route through the shared downloader so .csv payloads get run
+            // through EscapeFormula before being handed to the caller. The
+            // raw file we streamed back previously preserved attacker-
+            // controlled =/+/-/@ cell starters and re-exposed them when
+            // the import owner (or any superuser) re-downloaded.
+            return StorageHelper::downloader($storedPath);
 
         }
 
