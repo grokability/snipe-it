@@ -64,16 +64,6 @@ class CreateCheckoutRequestAction
             throw new AuthorizationException;
         }
 
-        // Enforce single-active-request-per-user-per-item. Without this
-        // gate the same POST fires repeatedly, adding duplicate pending
-        // rows for the same (user, item) pair. Downstream aggregators
-        // (open_requests count, admin queue, requester tab) all reason
-        // in terms of "one open row per pair" so duplicates would
-        // double-count everywhere.
-        if ($requestable->isRequestedBy($user)) {
-            throw new DuplicateCheckoutRequest;
-        }
-
         $now = date('Y-m-d H:i:s');
         $data = [
             'item' => $requestable,
@@ -89,6 +79,28 @@ class CreateCheckoutRequestAction
             'note' => $notes,
         ];
 
+        // Serialize check-and-insert under a row lock on the requestable
+        // so two concurrent POSTs cannot both observe "no active request"
+        // and both insert. Aggregators (open_requests count,
+        // admin queue, requester tab) all reason in terms of "one open
+        // row per (user, item) pair" so duplicates double-count everywhere.
+        // Counter increment stays inside the same transaction so a partial
+        // failure cannot leave the counter advanced without a matching row
+        // (or vice versa). Only Asset has the counter column (for now), so the
+        // increment is guarded on type.
+        DB::transaction(function () use ($requestable, $user, $qty, $startDate, $endDate, $notes) {
+            $locked = $requestable->newQuery()->lockForUpdate()->findOrFail($requestable->getKey());
+
+            if ($locked->isRequestedBy($user)) {
+                throw new DuplicateCheckoutRequest;
+            }
+
+            $requestable->request($qty ?? 1, $startDate, $endDate, $notes);
+            if ($requestable instanceof Asset) {
+                $requestable->increment('requests_counter', 1);
+            }
+        });
+
         $logaction = new Actionlog;
         $logaction->item_id = $requestable->getKey();
         $logaction->item_type = $requestable::class;
@@ -98,20 +110,6 @@ class CreateCheckoutRequestAction
         $logaction->target_type = User::class;
         $logaction->location_id = $user->location_id ?? null;
         $logaction->logaction('requested');
-
-        // Row write + counter increment share one transaction so a
-        // partial failure can't leave the counter incremented without a
-        // matching row (or vice versa). Counter is the denormalized
-        // fast-path for open-request reads on the assets list; state
-        // on the row is the source of truth, counter is a materialized
-        // view kept in sync at write time. Only Asset carries the
-        // counter column, so the increment is guarded on type.
-        DB::transaction(function () use ($requestable, $qty, $startDate, $endDate, $notes) {
-            $requestable->request($qty ?? 1, $startDate, $endDate, $notes);
-            if ($requestable instanceof Asset) {
-                $requestable->increment('requests_counter', 1);
-            }
-        });
 
         $settings = Setting::getSettings();
         if ($settings->alert_email != '' && $settings->alerts_enabled == '1' && ! config('app.lock_passwords')) {
