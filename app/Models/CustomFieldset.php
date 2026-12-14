@@ -102,6 +102,14 @@ class CustomFieldset extends SnipeModel
             }
         }
 
+        if ($this->fields_count !== null) {
+            if ($this->fields_count > 0) {
+                return false;
+            }
+        } elseif ($this->fields()->reorder()->exists()) {
+            return false;
+        }
+
         return true;
     }
 

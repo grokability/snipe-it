@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AssetModel;
 use App\Models\CustomField;
 use App\Models\CustomFieldset;
+use App\Services\CustomFieldsetCache;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 /**
@@ -193,22 +195,25 @@ class CustomFieldsetsController extends Controller
      */
     public function destroy($id): RedirectResponse
     {
-        $fieldset = CustomFieldset::find($id);
+        $this->authorize('delete', CustomFieldset::class);
 
-        $this->authorize('delete', $fieldset);
+        return DB::transaction(function () use ($id): RedirectResponse {
+            $fieldset = CustomFieldset::lockForUpdate()->find($id);
 
-        if ($fieldset) {
-            $models = AssetModel::where('fieldset_id', '=', $id);
-            if ($models->count() == 0) {
-                $fieldset->delete();
+            if ($fieldset) {
+                $this->authorize('delete', $fieldset);
 
-                return redirect()->route('fields.index')->withFragment('fieldsets')->with('success', trans('admin/custom_fields/message.fieldset.delete.success'));
+                if ($fieldset->isDeletable()) {
+                    $fieldset->delete();
+
+                    return redirect()->route('fields.index')->withFragment('fieldsets')->with('success', trans('admin/custom_fields/message.fieldset.delete.success'));
+                }
+
+                return redirect()->route('fields.index')->withFragment('fieldsets')->with('error', trans('admin/custom_fields/message.fieldset.delete.in_use'));
             }
 
-            return redirect()->route('fields.index')->withFragment('fieldsets')->with('error', trans('admin/custom_fields/message.fieldset.delete.in_use'));
-        }
-
-        return redirect()->route('fields.index')->withFragment('fieldsets')->with('error', trans('admin/custom_fields/message.fieldset.does_not_exist'));
+            return redirect()->route('fields.index')->withFragment('fieldsets')->with('error', trans('admin/custom_fields/message.fieldset.does_not_exist'));
+        });
     }
 
     /**
@@ -220,23 +225,40 @@ class CustomFieldsetsController extends Controller
      */
     public function associate(Request $request, $id): RedirectResponse
     {
-        $set = CustomFieldset::find($id);
+        $this->authorize('update', CustomFieldset::class);
 
-        $this->authorize('update', $set);
-
-        if ($request->filled('field_id')) {
-            foreach ($set->fields as $field) {
-                if ($field->id == $request->input('field_id')) {
-                    return redirect()->route('fieldsets.show', [$id])->withInput()->withErrors(['field_id' => trans('admin/custom_fields/message.field.already_added')]);
-                }
+        if (! $request->filled('field_id')) {
+            $set = CustomFieldset::find($id);
+            if ($set) {
+                $this->authorize('update', $set);
             }
 
-            $set->fields()->attach($request->input('field_id'), ['required' => ($request->input('required') == 'on'), 'order' => (int) $request->input('order', 1)]);
-
-            return redirect()->route('fieldsets.show', [$id])->with('success', trans('admin/custom_fields/message.field.create.assoc_success'));
+            return redirect()->route('fieldsets.show', [$id])->with('error', trans('admin/custom_fields/message.field.none_selected'));
         }
 
-        return redirect()->route('fieldsets.show', [$id])->with('error', trans('admin/custom_fields/message.field.none_selected'));
+        try {
+            return DB::transaction(function () use ($request, $id): RedirectResponse {
+                $fieldId = (int) $request->input('field_id');
+                CustomField::lockForUpdate()->findOrFail($fieldId);
+                $set = CustomFieldset::lockForUpdate()->find($id);
+
+                if (! $set) {
+                    return redirect()->route('fields.index')->withFragment('fieldsets')->with('error', trans('admin/custom_fields/message.fieldset.does_not_exist'));
+                }
+
+                $this->authorize('update', $set);
+
+                if ($set->fields()->whereKey($fieldId)->exists()) {
+                    return redirect()->route('fieldsets.show', [$id])->withInput()->withErrors(['field_id' => trans('admin/custom_fields/message.field.already_added')]);
+                }
+
+                $set->fields()->attach($fieldId, ['required' => ($request->input('required') == 'on'), 'order' => (int) $request->input('order', 1)]);
+
+                return redirect()->route('fieldsets.show', [$id])->with('success', trans('admin/custom_fields/message.field.create.assoc_success'));
+            });
+        } catch (UniqueConstraintViolationException) {
+            return redirect()->route('fieldsets.show', [$id])->withInput()->withErrors(['field_id' => trans('admin/custom_fields/message.field.already_added')]);
+        }
     }
 
     /**
@@ -249,10 +271,28 @@ class CustomFieldsetsController extends Controller
     public function makeFieldRequired($fieldset_id, $field_id): RedirectResponse
     {
         $this->authorize('update', CustomField::class);
-        $field = CustomField::findOrFail($field_id);
-        $fieldset = CustomFieldset::findOrFail($fieldset_id);
-        $fields[$field->id] = ['required' => 1];
-        $fieldset->fields()->syncWithoutDetaching($fields);
+
+        $result = DB::transaction(function () use ($fieldset_id, $field_id): array {
+            $field = CustomField::lockForUpdate()->findOrFail($field_id);
+            $fieldset = CustomFieldset::lockForUpdate()->findOrFail($fieldset_id);
+
+            if (! $fieldset->fields()->whereKey($field->id)->exists()) {
+                return ['attached' => false, 'updated' => 0];
+            }
+
+            $updated = $fieldset->fields()->updateExistingPivot($field->id, ['required' => 1]);
+
+            return ['attached' => true, 'updated' => $updated];
+        });
+
+        if (! $result['attached']) {
+            return redirect()->route('fieldsets.show', ['fieldset' => $fieldset_id])
+                ->with('error', trans('admin/custom_fields/message.field.update.error'));
+        }
+
+        if ($result['updated'] > 0) {
+            app(CustomFieldsetCache::class)->clear();
+        }
 
         return redirect()->route('fieldsets.show', ['fieldset' => $fieldset_id])
             ->with('success', trans('Field successfully set to required'));
@@ -268,10 +308,28 @@ class CustomFieldsetsController extends Controller
     public function makeFieldOptional($fieldset_id, $field_id): RedirectResponse
     {
         $this->authorize('update', CustomField::class);
-        $field = CustomField::findOrFail($field_id);
-        $fieldset = CustomFieldset::findOrFail($fieldset_id);
-        $fields[$field->id] = ['required' => 0];
-        $fieldset->fields()->syncWithoutDetaching($fields);
+
+        $result = DB::transaction(function () use ($fieldset_id, $field_id): array {
+            $field = CustomField::lockForUpdate()->findOrFail($field_id);
+            $fieldset = CustomFieldset::lockForUpdate()->findOrFail($fieldset_id);
+
+            if (! $fieldset->fields()->whereKey($field->id)->exists()) {
+                return ['attached' => false, 'updated' => 0];
+            }
+
+            $updated = $fieldset->fields()->updateExistingPivot($field->id, ['required' => 0]);
+
+            return ['attached' => true, 'updated' => $updated];
+        });
+
+        if (! $result['attached']) {
+            return redirect()->route('fieldsets.show', ['fieldset' => $fieldset_id])
+                ->with('error', trans('admin/custom_fields/message.field.update.error'));
+        }
+
+        if ($result['updated'] > 0) {
+            app(CustomFieldsetCache::class)->clear();
+        }
 
         return redirect()->route('fieldsets.show', ['fieldset' => $fieldset_id])
             ->with('success', trans('Field successfully set to optional'));

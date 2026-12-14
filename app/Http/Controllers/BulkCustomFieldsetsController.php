@@ -6,6 +6,7 @@ use App\Exceptions\Handler;
 use App\Models\CustomFieldset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class BulkCustomFieldsetsController extends Controller
 {
@@ -28,20 +29,27 @@ class BulkCustomFieldsetsController extends Controller
         $errors = [];
         $success_count = 0;
         foreach ($ids as $id) {
-            $fieldset = CustomFieldset::find($id);
-            if (is_null($fieldset)) {
-                $errors[] = trans('admin/custom_fields/message.fieldset.does_not_exist');
-
-                continue;
-            }
-            if (! $fieldset->isDeletable()) {
-                $errors[] = trans('admin/custom_fields/message.fieldset.delete.in_use_named', ['name' => $fieldset->name]);
-
-                continue;
-            }
             try {
-                $fieldset->delete();
-                $success_count++;
+                $result = DB::transaction(function () use ($id): array {
+                    $fieldset = CustomFieldset::lockForUpdate()->find($id);
+                    if (is_null($fieldset)) {
+                        return ['status' => 'missing', 'name' => null];
+                    }
+                    if (! $fieldset->isDeletable()) {
+                        return ['status' => 'in_use', 'name' => $fieldset->name];
+                    }
+                    $fieldset->delete();
+
+                    return ['status' => 'deleted', 'name' => $fieldset->name];
+                });
+
+                if ($result['status'] === 'missing') {
+                    $errors[] = trans('admin/custom_fields/message.fieldset.does_not_exist');
+                } elseif ($result['status'] === 'in_use') {
+                    $errors[] = trans('admin/custom_fields/message.fieldset.delete.in_use_named', ['name' => $result['name']]);
+                } else {
+                    $success_count++;
+                }
             } catch (\Throwable $e) {
                 Handler::reportOrRethrow($e);
                 $errors[] = trans('general.something_went_wrong');
