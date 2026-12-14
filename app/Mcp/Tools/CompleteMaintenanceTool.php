@@ -68,6 +68,9 @@ class CompleteMaintenanceTool extends Tool
         }
 
         $maintenance->fill(array_merge($input, $validated));
+        // completed_at / completed_by are not fillable. Set by
+        // direct assignment so attribution is always auth()->id().
+        $maintenance->completed_at = $completedAt;
         $maintenance->completed_by = auth()->id();
 
         if ($maintenance->save()) {

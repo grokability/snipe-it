@@ -103,10 +103,11 @@ class CreateMaintenanceTool extends Tool
         $maintenance->fill(array_merge($input, $validated));
         $maintenance->created_by = auth()->id();
 
-        // Actual completion marks the maintenance as done. Snipe-IT
-        // stamps completed_by to the acting user any time completed_at
-        // is set, so the audit trail attributes the close-out.
+        // Actual completion marks the maintenance as done. Both
+        // completion fields are set via direct assignment (not fill)
+        // so attribution is always auth()->id(), never caller input.
         if ($request->filled('completed_at')) {
+            $maintenance->completed_at = $request->get('completed_at');
             $maintenance->completed_by = auth()->id();
         }
 
