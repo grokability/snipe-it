@@ -1015,7 +1015,8 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
             return false;
         }
 
-        return ($permissions[$section] ?? null) === '-1';
+        // Normalize to string so numeric and string -1 both read as deny.
+        return (string) ($permissions[$section] ?? '') === '-1';
     }
 
     /**
