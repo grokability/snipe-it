@@ -284,8 +284,34 @@ class OffboardUserTool extends Tool
                     event(new CheckoutableCheckedIn($seat, $user, $actor, $note));
                 }
 
-                User::whereIn('id', $managedUsers->pluck('id'))->update(['manager_id' => null]);
-                Location::whereIn('id', $managedLocations->pluck('id'))->update(['manager_id' => null]);
+                // Per-row saves instead of a bulk mass-update so model
+                // events (Loggable updated action log, observers) fire
+                // for each manager_id change and the audit trail reflects
+                // what actually happened to each row. Re-fetch under the
+                // lock in case another transaction already nulled the
+                // pointer or pointed it elsewhere between preview and
+                // commit.
+                foreach ($managedUsers as $previewed) {
+                    $managed = User::whereKey($previewed->id)->lockForUpdate()->first();
+                    if (! $managed || (int) $managed->manager_id !== $user->id) {
+                        continue;
+                    }
+                    $managed->manager_id = null;
+                    if (! $managed->save()) {
+                        $failures[] = "managed user {$managed->id}: manager cleanup failed";
+                    }
+                }
+
+                foreach ($managedLocations as $previewed) {
+                    $managed = Location::whereKey($previewed->id)->lockForUpdate()->first();
+                    if (! $managed || (int) $managed->manager_id !== $user->id) {
+                        continue;
+                    }
+                    $managed->manager_id = null;
+                    if (! $managed->save()) {
+                        $failures[] = "managed location {$managed->id}: manager cleanup failed";
+                    }
+                }
 
                 if (! $user->delete()) {
                     $failures[] = 'user soft-delete failed';
