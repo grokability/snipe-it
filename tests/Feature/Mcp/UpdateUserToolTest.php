@@ -102,6 +102,45 @@ class UpdateUserToolTest extends TestCase
         $this->assertTrue(Hash::check('newpassword99', $user->fresh()->password));
     }
 
+    public function test_demo_lock_blocks_auth_field_edits_even_for_authorized_actor()
+    {
+        // The actor normally holds canEditAuthFields on this target, so
+        // the denial surfaces the demo-mode message rather than a
+        // generic permission error. Matches the REST path's composition
+        // of canEditAuthFields with editableOnDemo.
+        config()->set('app.lock_passwords', true);
+
+        $user = User::factory()->create(['email' => 'before@example.com']);
+        $originalPassword = $user->password;
+
+        $this->actingAs(User::factory()->superuser()->create());
+
+        $response = $this->handle([
+            'id' => $user->id,
+            'password' => 'newpassword99',
+        ])->responses()->first();
+
+        $this->assertTrue($response->isError());
+        $this->assertSame($originalPassword, $user->fresh()->password);
+    }
+
+    public function test_demo_lock_does_not_block_non_auth_field_edits()
+    {
+        // first_name is not in GATED_AUTH_FIELDS, so the demo lock does
+        // not apply. Same as the REST path.
+        config()->set('app.lock_passwords', true);
+
+        $user = User::factory()->create(['first_name' => 'Old']);
+        $this->actingAs(User::factory()->superuser()->create());
+
+        $this->handle([
+            'id' => $user->id,
+            'first_name' => 'New',
+        ]);
+
+        $this->assertSame('New', $user->fresh()->first_name);
+    }
+
     public function test_updates_multiple_fields_at_once()
     {
         $user = User::factory()->create();

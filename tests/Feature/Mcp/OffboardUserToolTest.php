@@ -127,6 +127,21 @@ class OffboardUserToolTest extends TestCase
         ]);
     }
 
+    public function test_demo_lock_blocks_offboard_for_authorized_actor(): void
+    {
+        // Actor normally holds delete + canEditAuthFields on the target,
+        // so the demo denial surfaces the demo-mode message rather than
+        // the generic not-found probe-safe response.
+        config()->set('app.lock_passwords', true);
+
+        $user = User::factory()->create(['username' => 'leaver']);
+
+        $response = $this->handle(['username' => 'leaver', 'dry_run' => false])->responses()->first();
+
+        $this->assertTrue($response->isError());
+        $this->assertNull($user->fresh()->deleted_at);
+    }
+
     public function test_execute_soft_deletes_the_user()
     {
         $user = User::factory()->create(['username' => 'leaver']);

@@ -115,6 +115,13 @@ class OffboardUserTool extends Tool
             return Response::make(Response::error(trans('mcp.user_not_found')));
         }
 
+        // Caller has the normal perms, so no information-disclosure risk
+        // in telling them specifically that the demo lock is what's
+        // blocking the offboard.
+        if (! Gate::allows('editableOnDemo')) {
+            return Response::make(Response::error(trans('general.feature_disabled')));
+        }
+
         // Cross-company guard. The target user resolution + Gate check
         // above already blocks a non-superuser from offboarding a user
         // whose companies are entirely disjoint from the actor's, but a

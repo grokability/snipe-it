@@ -116,6 +116,40 @@ class DeleteUserToolTest extends TestCase
         $this->assertNotSoftDeleted('users', ['id' => $superuser->id]);
     }
 
+    public function test_demo_lock_blocks_single_delete_for_authorized_actor()
+    {
+        // Actor normally holds delete + canEditAuthFields on the target,
+        // so the demo denial surfaces the demo-mode message rather than
+        // the generic not-found probe-safe response.
+        config()->set('app.lock_passwords', true);
+
+        $this->actingAs(User::factory()->superuser()->create());
+        $user = User::factory()->create();
+
+        $response = $this->handle(['id' => $user->id])->responses()->first();
+
+        $this->assertTrue($response->isError());
+        $this->assertNotSoftDeleted('users', ['id' => $user->id]);
+    }
+
+    public function test_demo_lock_blocks_bulk_delete(): void
+    {
+        config()->set('app.lock_passwords', true);
+
+        $this->actingAs(User::factory()->superuser()->create());
+        $a = User::factory()->create();
+        $b = User::factory()->create();
+
+        $response = $this->handle([
+            'ids' => [$a->id, $b->id],
+            'dry_run' => false,
+        ])->responses()->first();
+
+        $this->assertTrue($response->isError());
+        $this->assertNotSoftDeleted('users', ['id' => $a->id]);
+        $this->assertNotSoftDeleted('users', ['id' => $b->id]);
+    }
+
     public function test_bulk_delete_by_ids_skips_admin_in_batch()
     {
         $regular = User::factory()->create();

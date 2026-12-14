@@ -103,6 +103,14 @@ class DeleteUserTool extends Tool
             return $this->handleSingle($request);
         }
 
+        // Bulk and filter shapes are destructive no matter which target
+        // row is hit, so the demo lock is a whole-operation gate here.
+        // The single path checks this per-target after the probe-safe
+        // denial merge.
+        if (! Gate::allows('editableOnDemo')) {
+            return Response::make(Response::error(trans('general.feature_disabled')));
+        }
+
         $request->merge($this->resolveForeignKeys($request));
 
         $targets = $shape === 'array'
@@ -194,6 +202,13 @@ class DeleteUserTool extends Tool
         // / emails exist.
         if (! $user || ! Gate::allows('delete', $user) || ! Gate::allows('canEditAuthFields', $user)) {
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.user')])));
+        }
+
+        // Caller has the normal perms, so no information-disclosure risk
+        // in telling them specifically that the demo lock is what's
+        // blocking the delete.
+        if (! Gate::allows('editableOnDemo')) {
+            return Response::make(Response::error(trans('general.feature_disabled')));
         }
 
         if ($user->id === auth()->id()) {

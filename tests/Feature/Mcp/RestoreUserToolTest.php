@@ -58,6 +58,22 @@ class RestoreUserToolTest extends TestCase
         $this->assertSoftDeleted('users', ['id' => $user->id]);
     }
 
+    public function test_demo_lock_blocks_restore_for_authorized_actor(): void
+    {
+        // Actor normally holds delete + canEditAuthFields on the target,
+        // so the demo denial surfaces the demo-mode message rather than
+        // the generic not-found probe-safe response.
+        config()->set('app.lock_passwords', true);
+
+        $user = User::factory()->create();
+        $user->delete();
+
+        $response = $this->handle(['id' => $user->id])->responses()->first();
+
+        $this->assertTrue($response->isError());
+        $this->assertSoftDeleted('users', ['id' => $user->id]);
+    }
+
     public function test_non_admin_with_users_delete_cannot_restore()
     {
         // Policy's delete() returns false when the target is trashed,

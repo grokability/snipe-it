@@ -65,14 +65,24 @@ class UpdateUserTool extends Tool
         // change any User::GATED_AUTH_FIELDS without permission fails
         // cleanly rather than silently dropping (or worse, persisting)
         // the field. Keep the MCP-side aliases that map to gated keys
-        // (new_username -> username, new_email -> email) in sync.
+        // (new_username -> username, new_email -> email) in sync. Compose
+        // canEditAuthFields with editableOnDemo the same way the REST
+        // path does so the demo lock applies regardless of surface. Split
+        // the error paths so a caller who would normally be allowed sees
+        // the demo-specific message rather than a generic permission
+        // denial.
         $canEditAuthFields = Gate::allows('canEditAuthFields', $user);
+        $editableOnDemo = Gate::allows('editableOnDemo');
         $gatedAliases = ['new_username', 'new_email'];
         $wantsAuthEdit = count(array_intersect(User::GATED_AUTH_FIELDS, array_keys($request->all()))) > 0
             || collect($gatedAliases)->contains(fn ($alias) => $request->filled($alias));
 
         if ($wantsAuthEdit && ! $canEditAuthFields) {
             return Response::make(Response::error(trans('mcp.cannot_edit_auth_fields')));
+        }
+
+        if ($wantsAuthEdit && ! $editableOnDemo) {
+            return Response::make(Response::error(trans('admin/users/table.lock_passwords')));
         }
 
         $resolvedFks = $this->resolveForeignKeys($request);
