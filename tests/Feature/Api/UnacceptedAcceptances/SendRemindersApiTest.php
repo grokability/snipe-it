@@ -31,6 +31,30 @@ class SendRemindersApiTest extends TestCase
     }
 
     #[Test]
+    public function non_superuser_cannot_trigger_install_wide_dispatch(): void
+    {
+        // The install-wide branch (empty or missing ids) is an admin
+        // operation. A baseline checkout grant is enough for id-scoped
+        // reminders but must not reach the dispatch-to-all branch.
+        Notification::fake();
+
+        $target = User::factory()->create(['email' => 'target@example.test']);
+        CheckoutAcceptance::factory()->pending()->create(['assigned_to_id' => $target->id]);
+
+        $actor = User::factory()->checkoutAccessories()->create();
+
+        $this->actingAsForApi($actor)
+            ->postJson(route('api.unaccepted-acceptances.send-reminders'), ['ids' => []])
+            ->assertForbidden();
+
+        $this->actingAsForApi($actor)
+            ->postJson(route('api.unaccepted-acceptances.send-reminders'))
+            ->assertForbidden();
+
+        Notification::assertNothingSent();
+    }
+
+    #[Test]
     public function missing_ids_sends_to_every_pending_assignee(): void
     {
         Notification::fake();
