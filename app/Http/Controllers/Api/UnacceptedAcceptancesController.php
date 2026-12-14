@@ -31,7 +31,7 @@ class UnacceptedAcceptancesController extends Controller
         if ($request->boolean('deleted')) {
             $query->onlyTrashed();
         }
-        
+
         if ($request->filled('filter') || $request->filled('search')) {
             $query->TextSearch($request->input('filter') ?: $request->input('search'));
         }
@@ -88,6 +88,16 @@ class UnacceptedAcceptancesController extends Controller
         $ids = array_values(array_unique(array_map('intval', $request->validated('ids') ?? [])));
 
         if ($ids === []) {
+            // The install-wide dispatch is an admin operation. Baseline
+            // checkout permission is enough for id-scoped reminders but
+            // not for sending to every pending acceptance in the system.
+            if (! auth()->user()?->isSuperUser()) {
+                return response()->json(
+                    Helper::formatStandardApiResponse('error', null, trans('general.insufficient_permissions')),
+                    403,
+                );
+            }
+
             $result = SendAcceptanceReminder::dispatchAll();
 
             return response()->json(
