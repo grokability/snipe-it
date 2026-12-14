@@ -32,17 +32,31 @@ class EnsureOAuthClientApproved
             return $next($request);
         }
 
+        $hasClientHint = $request->filled('client_id') || $request->getUser() !== null;
         $clientId = $this->resolveClientId($request);
+
         if ($clientId === null) {
-            // No client_id present in the request shape we know how to
-            // read. Let Passport's own validation surface the missing-
-            // parameter error so the operator gets the OAuth-standard
-            // response rather than our client-not-approved page.
-            return $next($request);
+            // If the request sent nothing identifying, let Passport's
+            // own validation surface the missing-parameter error. If
+            // they did send something but it did not resolve to a
+            // known value, deny so an unresolved identifier cannot
+            // squeak through the gate.
+            if (! $hasClientHint) {
+                return $next($request);
+            }
+
+            return $this->denyResponse($request, null);
         }
 
         $client = OAuthClient::find($clientId);
-        if ($client === null || $client->isApproved()) {
+        if ($client === null) {
+            // The client identifier was well-formed but nothing matches.
+            // Treat as denied rather than pass-through, so a normalization
+            // mismatch between the gate and the grant does not let an
+            // unknown client through.
+            return $this->denyResponse($request, null);
+        }
+        if ($client->isApproved()) {
             return $next($request);
         }
 
@@ -51,7 +65,12 @@ class EnsureOAuthClientApproved
 
     private function isOAuthFlowRoute(Request $request): bool
     {
-        $path = trim($request->path(), '/');
+        // decodedPath() applies urldecode, so percent-encoded forms of
+        // the path segment (e.g. /o%61uth/token) match the same literal
+        // as /oauth/token. The router does the same decode before
+        // dispatching to Passport, so without this normalization the
+        // gate and the grant evaluate different request identities.
+        $path = trim($request->decodedPath(), '/');
 
         return str_starts_with($path, 'oauth/authorize')
             || $path === 'oauth/token';
@@ -71,18 +90,24 @@ class EnsureOAuthClientApproved
             return $clientId;
         }
 
+        // Normalize Basic credentials so leading or trailing whitespace
+        // on the username field cannot misalign the lookup with the
+        // normalization Passport performs before validating the client.
         $basic = $request->getUser();
-        if (is_string($basic) && $basic !== '') {
-            return $basic;
+        if (is_string($basic)) {
+            $basic = trim($basic);
+            if ($basic !== '') {
+                return $basic;
+            }
         }
 
         return null;
     }
 
-    private function denyResponse(Request $request, OAuthClient $client): Response
+    private function denyResponse(Request $request, ?OAuthClient $client): Response
     {
-        $isToken = trim($request->path(), '/') === 'oauth/token';
-        $message = $client->isRejected()
+        $isToken = trim($request->decodedPath(), '/') === 'oauth/token';
+        $message = $client?->isRejected()
             ? trans('admin/settings/mcp.client_rejected_message')
             : trans('admin/settings/mcp.client_pending_message');
 
