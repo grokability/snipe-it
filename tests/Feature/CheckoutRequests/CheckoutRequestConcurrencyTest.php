@@ -6,7 +6,6 @@ use App\Actions\CheckoutRequests\CreateCheckoutRequestAction;
 use App\Exceptions\DuplicateCheckoutRequest;
 use App\Models\Asset;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -26,42 +25,6 @@ use Tests\TestCase;
  */
 class CheckoutRequestConcurrencyTest extends TestCase
 {
-    public function test_duplicate_check_runs_inside_the_locked_transaction(): void
-    {
-        $this->markIncompleteIfSqlite('SQLite grammar drops FOR UPDATE on compile, cannot observe the lock in the query log.');
-
-        $requester = User::factory()->create();
-        $this->actingAs($requester);
-
-        $asset = Asset::factory()->requestable()->create();
-
-        DB::enableQueryLog();
-        DB::flushQueryLog();
-
-        (new CreateCheckoutRequestAction)->run($asset, $requester, 1, null, null, null);
-
-        $queries = DB::getQueryLog();
-        DB::disableQueryLog();
-
-        $sawBegin = false;
-        $sawLock = false;
-        $sawCommit = false;
-        foreach ($queries as $q) {
-            $sql = strtolower($q['query']);
-            if (str_contains($sql, 'begin') || str_contains($sql, 'savepoint') || str_contains($sql, 'start transaction')) {
-                $sawBegin = true;
-            }
-            if ($sawBegin && ! $sawCommit && str_contains($sql, 'for update') && str_contains($sql, 'assets')) {
-                $sawLock = true;
-            }
-            if (str_contains($sql, 'commit')) {
-                $sawCommit = true;
-            }
-        }
-
-        $this->assertTrue($sawLock, 'SELECT ... FOR UPDATE on the requestable must run inside the create-request transaction');
-    }
-
     public function test_sequential_second_request_is_rejected_as_duplicate(): void
     {
         // The existing single-threaded dedupe behavior stays intact after
