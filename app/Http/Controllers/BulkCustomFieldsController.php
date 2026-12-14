@@ -6,6 +6,7 @@ use App\Exceptions\Handler;
 use App\Models\CustomField;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class BulkCustomFieldsController extends Controller
 {
@@ -28,20 +29,27 @@ class BulkCustomFieldsController extends Controller
         $errors = [];
         $success_count = 0;
         foreach ($ids as $id) {
-            $field = CustomField::find($id);
-            if (is_null($field)) {
-                $errors[] = trans('admin/custom_fields/message.field.invalid');
-
-                continue;
-            }
-            if (! $field->isDeletable()) {
-                $errors[] = trans('admin/custom_fields/message.field.delete.in_use_named', ['name' => $field->name]);
-
-                continue;
-            }
             try {
-                $field->delete();
-                $success_count++;
+                $result = DB::transaction(function () use ($id): array {
+                    $field = CustomField::lockForUpdate()->find($id);
+                    if (is_null($field)) {
+                        return ['status' => 'missing', 'name' => null];
+                    }
+                    if (! $field->isDeletable()) {
+                        return ['status' => 'in_use', 'name' => $field->name];
+                    }
+                    $field->delete();
+
+                    return ['status' => 'deleted', 'name' => $field->name];
+                });
+
+                if ($result['status'] === 'missing') {
+                    $errors[] = trans('admin/custom_fields/message.field.invalid');
+                } elseif ($result['status'] === 'in_use') {
+                    $errors[] = trans('admin/custom_fields/message.field.delete.in_use_named', ['name' => $result['name']]);
+                } else {
+                    $success_count++;
+                }
             } catch (\Throwable $e) {
                 Handler::reportOrRethrow($e);
                 $errors[] = trans('general.something_went_wrong');

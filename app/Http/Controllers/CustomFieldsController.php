@@ -6,6 +6,7 @@ use App\Models\CustomField;
 use App\Models\CustomFieldset;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 
 /**
  * This controller handles all actions related to Custom Asset Fields for
@@ -65,24 +66,40 @@ class CustomFieldsController extends Controller
     public function deleteFieldFromFieldset($field_id, $fieldset_id): RedirectResponse
     {
         $this->authorize('update', CustomField::class);
-        $field = CustomField::find($field_id);
 
         // Check that the field exists - this is mostly related to the demo, where we
         // rewrite the data every x minutes, so it's possible someone might be disassociating
         // a field from a fieldset just as we're wiping the database
-        if (($field) && ($fieldset_id)) {
+        if (! $fieldset_id) {
+            return redirect()->back()->with('error', trans('admin/custom_fields/message.field.delete.error'));
+        }
 
-            if ($field->fieldset()->detach($fieldset_id)) {
-                return redirect()->route('fieldsets.show', ['fieldset' => $fieldset_id])
-                    ->with('success', trans('admin/custom_fields/message.field.delete.success'));
-            } else {
-                return redirect()->back()->with('error', trans('admin/custom_fields/message.field.delete.error'))
-                    ->withInput();
+        $result = DB::transaction(function () use ($field_id, $fieldset_id): string {
+            $field = CustomField::lockForUpdate()->find($field_id);
+            $fieldset = CustomFieldset::lockForUpdate()->find($fieldset_id);
+
+            if (! $field || ! $fieldset) {
+                return 'missing';
             }
+
+            if ($fieldset->fields()->detach($field->id)) {
+                return 'detached';
+            }
+
+            return 'not_attached';
+        });
+
+        if ($result === 'detached') {
+            return redirect()->route('fieldsets.show', ['fieldset' => $fieldset_id])
+                ->with('success', trans('admin/custom_fields/message.field.delete.success'));
+        }
+
+        if ($result === 'not_attached') {
+            return redirect()->back()->with('error', trans('admin/custom_fields/message.field.delete.error'))
+                ->withInput();
         }
 
         return redirect()->back()->with('error', trans('admin/custom_fields/message.field.delete.error'));
-
     }
 
     /**
@@ -96,10 +113,30 @@ class CustomFieldsController extends Controller
     {
         $this->authorize('delete', CustomField::class);
 
-        if (($field->fieldset) && ($field->fieldset->count() > 0)) {
+        $result = DB::transaction(function () use ($field): string {
+            $lockedField = CustomField::lockForUpdate()->find($field->id);
+
+            if (! $lockedField) {
+                return 'missing';
+            }
+
+            if ($lockedField->fieldset()->exists()) {
+                return 'in_use';
+            }
+
+            $lockedField->delete();
+
+            return 'deleted';
+        });
+
+        if ($result === 'in_use') {
             return redirect()->back()->with('error', trans('admin/custom_fields/message.field.delete.in_use'));
         }
-        $field->delete();
+
+        if ($result === 'missing') {
+            return redirect()->route('fields.index')
+                ->with('error', trans('admin/custom_fields/message.field.invalid'));
+        }
 
         return redirect()->route('fields.index')
             ->with('success', trans('admin/custom_fields/message.field.delete.success'));

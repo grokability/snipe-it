@@ -4,6 +4,9 @@ namespace App\Livewire;
 
 use App\Models\CustomField;
 use App\Models\CustomFieldset;
+use App\Services\CustomFieldsetCache;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -193,14 +196,26 @@ class FieldsetFieldPicker extends Component
         $fieldset = $this->fieldset();
         $this->authorize('update', $fieldset);
 
-        $attached = $fieldset->fields;
-        $attachedIds = $attached->pluck('id')->map(fn ($x) => (int) $x)->all();
-        if (in_array($fieldId, $attachedIds, true)) {
-            return;
-        }
+        try {
+            DB::transaction(function () use ($fieldset, $fieldId): void {
+                $field = CustomField::lockForUpdate()->find($fieldId);
+                if (! $field) {
+                    return;
+                }
 
-        $nextOrder = ((int) $attached->max(fn ($f) => (int) ($f->pivot->order ?? 0))) + 1;
-        $fieldset->fields()->attach($fieldId, ['order' => $nextOrder, 'required' => false]);
+                $lockedFieldset = CustomFieldset::lockForUpdate()->findOrFail($fieldset->id);
+                $attached = $lockedFieldset->fields;
+                $attachedIds = $attached->pluck('id')->map(fn ($x) => (int) $x)->all();
+                if (in_array($fieldId, $attachedIds, true)) {
+                    return;
+                }
+
+                $nextOrder = ((int) $attached->max(fn ($f) => (int) ($f->pivot->order ?? 0))) + 1;
+                $lockedFieldset->fields()->attach($fieldId, ['order' => $nextOrder, 'required' => false]);
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Concurrent attach already linked this field.
+        }
         $this->invalidateFieldsRelation();
     }
 
@@ -209,7 +224,10 @@ class FieldsetFieldPicker extends Component
         $fieldset = $this->fieldset();
         $this->authorize('update', $fieldset);
 
-        $fieldset->fields()->detach($fieldId);
+        DB::transaction(function () use ($fieldset, $fieldId): void {
+            $lockedFieldset = CustomFieldset::lockForUpdate()->findOrFail($fieldset->id);
+            $lockedFieldset->fields()->detach($fieldId);
+        });
         $this->invalidateFieldsRelation();
         $this->selectedFieldIds = array_values(array_diff($this->selectedFieldIds, [$fieldId]));
     }
@@ -219,15 +237,20 @@ class FieldsetFieldPicker extends Component
         $fieldset = $this->fieldset();
         $this->authorize('update', $fieldset);
 
-        $pivot = $fieldset->fields->firstWhere('id', $fieldId)?->pivot;
-        if (! $pivot) {
-            return;
-        }
+        $updated = DB::transaction(function () use ($fieldset, $fieldId): int {
+            $lockedFieldset = CustomFieldset::lockForUpdate()->findOrFail($fieldset->id);
+            $pivot = $lockedFieldset->fields->firstWhere('id', $fieldId)?->pivot;
+            if (! $pivot) {
+                return 0;
+            }
 
-        $fieldset->fields()->updateExistingPivot($fieldId, [
-            'required' => ! $pivot->required,
-            'order' => $pivot->order,
-        ]);
+            return $lockedFieldset->fields()->updateExistingPivot($fieldId, [
+                'required' => ! $pivot->required,
+            ]);
+        });
+        if ($updated > 0) {
+            app(CustomFieldsetCache::class)->clear();
+        }
         $this->invalidateFieldsRelation();
     }
 
@@ -237,7 +260,11 @@ class FieldsetFieldPicker extends Component
         $this->authorize('update', $fieldset);
 
         if (! empty($this->selectedFieldIds)) {
-            $fieldset->fields()->detach($this->selectedFieldIds);
+            $selectedIds = $this->selectedFieldIds;
+            DB::transaction(function () use ($fieldset, $selectedIds): void {
+                $lockedFieldset = CustomFieldset::lockForUpdate()->findOrFail($fieldset->id);
+                $lockedFieldset->fields()->detach($selectedIds);
+            });
             $this->invalidateFieldsRelation();
         }
         $this->selectedFieldIds = [];
@@ -257,27 +284,43 @@ class FieldsetFieldPicker extends Component
             return;
         }
 
-        $attached = $fieldset->fields;
-        $attachedIds = $attached->pluck('id')->map(fn ($x) => (int) $x)->all();
+        $requestedIds = array_values(array_unique(array_map('intval', $this->selectedAvailableIds)));
+        $lockIds = $requestedIds;
+        sort($lockIds);
 
-        $toAttach = array_values(array_diff(
-            array_map('intval', $this->selectedAvailableIds),
-            $attachedIds
-        ));
+        try {
+            DB::transaction(function () use ($fieldset, $requestedIds, $lockIds): void {
+                $existingFieldIds = CustomField::whereIn('id', $lockIds)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->pluck('id')
+                    ->map(fn ($x) => (int) $x)
+                    ->all();
 
-        if (empty($toAttach)) {
-            $this->selectedAvailableIds = [];
+                $lockedFieldset = CustomFieldset::lockForUpdate()->findOrFail($fieldset->id);
+                $attached = $lockedFieldset->fields;
+                $attachedIds = $attached->pluck('id')->map(fn ($x) => (int) $x)->all();
 
-            return;
+                $toAttach = array_values(array_diff(
+                    array_values(array_intersect($requestedIds, $existingFieldIds)),
+                    $attachedIds
+                ));
+
+                if (empty($toAttach)) {
+                    return;
+                }
+
+                $nextOrder = ((int) $attached->max(fn ($f) => (int) ($f->pivot->order ?? 0))) + 1;
+                $pivot = [];
+                foreach ($toAttach as $id) {
+                    $pivot[$id] = ['order' => $nextOrder, 'required' => false];
+                    $nextOrder++;
+                }
+                $lockedFieldset->fields()->syncWithoutDetaching($pivot);
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Concurrent attach already linked one or more selected fields.
         }
-
-        $nextOrder = ((int) $attached->max(fn ($f) => (int) ($f->pivot->order ?? 0))) + 1;
-        $pivot = [];
-        foreach ($toAttach as $id) {
-            $pivot[$id] = ['order' => $nextOrder, 'required' => false];
-            $nextOrder++;
-        }
-        $fieldset->fields()->syncWithoutDetaching($pivot);
         $this->invalidateFieldsRelation();
 
         $this->selectedAvailableIds = [];
@@ -339,11 +382,19 @@ class FieldsetFieldPicker extends Component
         }
 
         $selected = array_map('intval', $this->selectedFieldIds);
-        foreach ($fieldset->fields->whereIn('id', $selected) as $field) {
-            $fieldset->fields()->updateExistingPivot($field->id, [
-                'required' => $required,
-                'order' => $field->pivot->order,
-            ]);
+        $updated = DB::transaction(function () use ($fieldset, $selected, $required): int {
+            $lockedFieldset = CustomFieldset::lockForUpdate()->findOrFail($fieldset->id);
+            $count = 0;
+            foreach ($lockedFieldset->fields->whereIn('id', $selected) as $field) {
+                $count += $lockedFieldset->fields()->updateExistingPivot($field->id, [
+                    'required' => $required,
+                ]);
+            }
+
+            return $count;
+        });
+        if ($updated > 0) {
+            app(CustomFieldsetCache::class)->clear();
         }
         $this->invalidateFieldsRelation();
     }
@@ -358,40 +409,44 @@ class FieldsetFieldPicker extends Component
         $fieldset = $this->fieldset();
         $this->authorize('update', $fieldset);
 
-        // Lean on the relation's magic property so Laravel loads the
-        // full belongsToMany select (including the aliased pivot
-        // columns required by the relation's own orderBy('pivot_order')).
-        $orderedPairs = [];
-        foreach ($fieldset->fields as $field) {
-            $orderedPairs[] = [
-                'id' => (int) $field->id,
-                'required' => (bool) $field->pivot->required,
-            ];
-        }
+        DB::transaction(function () use ($fieldset, $id, $position): void {
+            $lockedFieldset = CustomFieldset::lockForUpdate()->findOrFail($fieldset->id);
 
-        $moved = null;
-        foreach ($orderedPairs as $i => $pair) {
-            if ($pair['id'] === $id) {
-                $moved = $pair;
-                array_splice($orderedPairs, $i, 1);
-                break;
+            // Lean on the relation's magic property so Laravel loads the
+            // full belongsToMany select (including the aliased pivot
+            // columns required by the relation's own orderBy('pivot_order')).
+            $orderedPairs = [];
+            foreach ($lockedFieldset->fields as $field) {
+                $orderedPairs[] = [
+                    'id' => (int) $field->id,
+                    'required' => (bool) $field->pivot->required,
+                ];
             }
-        }
-        if ($moved === null) {
-            return;
-        }
 
-        $insertAt = max(0, min($position, count($orderedPairs)));
-        array_splice($orderedPairs, $insertAt, 0, [$moved]);
+            $moved = null;
+            foreach ($orderedPairs as $i => $pair) {
+                if ($pair['id'] === $id) {
+                    $moved = $pair;
+                    array_splice($orderedPairs, $i, 1);
+                    break;
+                }
+            }
+            if ($moved === null) {
+                return;
+            }
 
-        $pivot = [];
-        foreach ($orderedPairs as $i => $pair) {
-            $pivot[$pair['id']] = [
-                'order' => $i + 1,
-                'required' => $pair['required'],
-            ];
-        }
-        $fieldset->fields()->sync($pivot);
+            $insertAt = max(0, min($position, count($orderedPairs)));
+            array_splice($orderedPairs, $insertAt, 0, [$moved]);
+
+            $pivot = [];
+            foreach ($orderedPairs as $i => $pair) {
+                $pivot[$pair['id']] = [
+                    'order' => $i + 1,
+                    'required' => $pair['required'],
+                ];
+            }
+            $lockedFieldset->fields()->syncWithoutDetaching($pivot);
+        });
         $this->invalidateFieldsRelation();
     }
 

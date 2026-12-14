@@ -9,8 +9,8 @@ use App\Services\CustomFieldsetCache;
 use EasySlugger\Utf8Slugger;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
@@ -435,8 +435,10 @@ class CustomField extends Model
             }
         );
 
-        // Drop the assets column if we've deleted it from custom fields
-        self::deleting(
+        // Drop the assets column after the custom_fields row is deleted and
+        // any surrounding transaction commits so InnoDB's implicit DDL commit
+        // cannot break active transactions or release row locks early.
+        self::deleted(
             function ($custom_field) {
                 // Guard against orphans from an earlier bug that could leave
                 // db_column empty. There's no column to drop in that case;
@@ -445,15 +447,20 @@ class CustomField extends Model
                 if (empty($custom_field->db_column)) {
                     return true;
                 }
-                if (! Schema::hasColumn(self::$table_name, $custom_field->db_column)) {
-                    return true;
-                }
 
-                return Schema::table(
-                    self::$table_name, function ($table) use ($custom_field) {
-                        $table->dropColumn($custom_field->db_column);
+                DB::afterCommit(function () use ($custom_field): void {
+                    if (! Schema::hasColumn(self::$table_name, $custom_field->db_column)) {
+                        return;
                     }
-                );
+
+                    Schema::table(
+                        self::$table_name, function ($table) use ($custom_field) {
+                            $table->dropColumn($custom_field->db_column);
+                        }
+                    );
+                });
+
+                return true;
             }
         );
     }
@@ -542,7 +549,7 @@ class CustomField extends Model
                 'type' => 'enum',
                 'label' => trans('admin/custom_fields/general.field_element'),
                 'options' => collect(self::ELEMENT_KEYS)
-                    ->map(fn($k) => ['value' => $k, 'label' => trans('admin/custom_fields/general.types.' . $k)])
+                    ->map(fn ($k) => ['value' => $k, 'label' => trans('admin/custom_fields/general.types.'.$k)])
                     ->toArray(),
             ],
             [
