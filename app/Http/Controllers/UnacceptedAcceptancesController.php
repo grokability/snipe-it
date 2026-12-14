@@ -2,11 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Accessory;
+use App\Models\Asset;
 use App\Models\CheckoutAcceptance;
+use App\Models\Component;
+use App\Models\Consumable;
+use App\Models\License;
+use App\Models\LicenseSeat;
 use App\Notifications\UnacceptedAssetReminderNotification;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Unaccepted-acceptances
@@ -56,7 +63,20 @@ class UnacceptedAcceptancesController extends Controller
 
         $acceptance = CheckoutAcceptance::pending()->find($acceptanceId);
 
-        if (! $acceptance || ! $acceptance->isAccessibleToCurrentUser()) {
+        // Gate on the concrete checkoutable's view policy so an actor
+        // whose checkout grant is for one item type cannot delete
+        // acceptances that belong to a type they cannot see. Resolved
+        // from the row's checkoutable_type string without loading the
+        // relation so no extra queries fire for this single-row path.
+        $policyClass = $acceptance?->checkoutable_type === LicenseSeat::class
+            ? License::class
+            : $acceptance?->checkoutable_type;
+
+        $canDeleteType = $policyClass !== null
+            && in_array($policyClass, [Asset::class, Accessory::class, Component::class, Consumable::class, License::class], true)
+            && Gate::allows('view', $policyClass);
+
+        if (! $acceptance || ! $canDeleteType || ! $acceptance->isAccessibleToCurrentUser()) {
             return redirect()->route('unaccepted-acceptances.index')->with('error', trans('general.bad_data'));
         }
 
