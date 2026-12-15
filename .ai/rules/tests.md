@@ -51,9 +51,10 @@ In this order:
 2. The file's docblock, if it has one, directly above `namespace` with one blank line between them. This is where a former class docblock goes, and any `//` or `/* */` comment that sat above the class.
 3. `namespace` matching the directory (`Tests\Unit\Actions\Permissions`). Never leave it out, and never invent a namespace that differs from the directory.
 4. `use` imports.
-5. File-level `const` and functions.
-6. `beforeEach`.
-7. The tests.
+5. `pest()->group('x');` if the original class had `#[Group('x')]`, then `uses(Trait::class);` on its own line.
+6. File-level `const` and functions.
+7. `beforeEach`.
+8. The tests.
 
 ### Tests
 - Write `test('…', function () { … })`. The description is the old method name as lowercase words, with the `test_` prefix dropped: `test_it_decodes_valid_json_objects` becomes `test('it decodes valid json objects', …)`. Don't reword descriptions during a conversion.
@@ -98,4 +99,4 @@ In this order:
 - `Tests\Concerns` interfaces. A Pest file can't implement one.
 
 ### Comments
-Every comment from the original file survives, next to the same code. `tests/Support/PestConversion/comment-check.php` checks this.
+Every comment from the original file survives, next to the same code. `tests/Support/PestConversion/comment-check.php` checks this. Exception: a data provider's `@return` docblock is dropped along with the provider method.
