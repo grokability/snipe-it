@@ -64,12 +64,15 @@ In this order:
 - Use `expect()`. Convert any `$this->assert…` that drift leaves behind.
 - Keep `$this->assert…` only when there is an explicit reason:
   - no Pest matcher exists, as with Laravel and `TestCase` assertions (`assertDatabaseHas`, `assertHasTheseActionLogs`);
-  - an `assertContains`/`assertNotContains`(`Equals`) call carries a message, since `toContain` takes none.
+  - an `assertContains`/`assertNotContains`(`Equals`) call carries a message, since `toContain` takes none;
+  - an `assertStringContainsString`/`assertStringNotContainsString` call carries a message, for the same reason;
+  - a negated assertion (`assertNotSame`, `assertNotEmpty`) carries a message. After `->not`, Pest truncates the message and prints it as if it were an expected value.
 - Carry assertion messages over: pass the matcher's `$message` argument, or `message:` for `toHaveKey`/`toHaveProperty`.
 - `$this->expectException…` may stay. Don't convert it to `->throws()`.
 
 ### Fixtures and state
 - `setUp` becomes `beforeEach`. Put a fixture in `beforeEach` only if every test in the file needs it, and create the rest inside the tests that use them. A test that counts rows or checks an empty state changes meaning if it inherits a fixture.
+- `tearDown` becomes `afterEach`, without the `parent::tearDown()` call.
 - Never hold state in a file-level `$variable`. Tests don't capture it, and factories at file scope run before the app boots.
 - No `/** @var */` docblocks on `beforeEach` assignments.
 - Never name a `$this->` property after a `Tests\TestCase` property (`$settings`, or any of its private properties).
