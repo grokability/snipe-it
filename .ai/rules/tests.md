@@ -72,6 +72,7 @@ In this order:
 
 ### Assertions
 - Use `expect()`. Convert any `$this->assert…` that drift leaves behind.
+- Put the value the code produced in `expect()` and the expected value in the matcher. When the original equality assertion had its arguments reversed (`assertEquals($field->format, 'IP')`), swap them: `expect($field->format)->toEqual('IP')`.
 - Keep `$this->assert…` only when there is an explicit reason:
   - no Pest matcher exists, as with Laravel and `TestCase` assertions (`assertDatabaseHas`, `assertHasTheseActionLogs`);
   - an `assertContains`/`assertNotContains`(`Equals`) call carries a message, since `toContain` takes none;
@@ -109,4 +110,6 @@ In this order:
 - `Tests\Concerns` interfaces. A Pest file can't implement one.
 
 ### Comments
-Every comment from the original file survives, next to the same code. `tests/Support/PestConversion/comment-check.php` checks this. Exception: a data provider's `@return` docblock is dropped along with the provider method.
+Every comment from the original file survives word for word, next to the same code. `tests/Support/PestConversion/comment-check.php` checks this. Exceptions:
+- A comment that names a test method which is now a Pest test names the new description instead, in quotes: `test_auto_increment_big` becomes `'auto increment big'`.
+- A data provider's `@return` docblock is dropped along with the provider method.
