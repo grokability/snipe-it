@@ -6,6 +6,7 @@ use App\Http\Middleware\RecoverLegacyPassportSession;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Support\Facades\Route;
 use Laravel\Passport\Client;
+use Laravel\Passport\ClientRepository;
 
 /*
 |--------------------------------------------------------------------------
@@ -29,18 +30,13 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
             ], 404);
     });
 
-    Route::withoutMiddleware(['api'])->get('/client', function () {
-        // Mobile is a PKCE/public client, so secret MUST be null.
-        $client = Client::firstOrCreate(
-            ['redirect' => 'com.grokability.snipeitmobile://home'],
-            [
-                'name' => 'Snipe-IT Mobile App',
-                'user_id' => null,
-                'secret' => null,
-                'personal_access_client' => false,
-                'password_client' => false,
-                'revoked' => false,
-            ]);
+    Route::withoutMiddleware(['api'])->get('/client', function (ClientRepository $clients) {
+        $client = Client::where('name', 'Snipe-IT Mobile App')->first()
+            ?? $clients->createAuthorizationCodeGrantClient(
+                name: 'Snipe-IT Mobile App',
+                redirectUris: ['com.grokability.snipeitmobile://home'],
+                confidential: false,
+            );
 
         return response()->json([
             'client_id' => $client->id,
