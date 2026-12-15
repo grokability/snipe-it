@@ -50,8 +50,10 @@ class LicenseSeatUpdateCheckinPermissionTest extends TestCase
         $this->assertNull($seat->assigned_to);
     }
 
-    public function test_seat_update_that_reassigns_still_only_requires_checkout_permission(): void
+    public function test_seat_update_that_reassigns_an_occupied_seat_requires_checkin_permission(): void
     {
+        // Reassigning an occupied seat implicitly checks IN the old license holder, so the caller must hold
+        // licenses.checkin even though the HTTP verb looks like a pure update.
         $license = License::factory()->create();
         $oldAssignee = User::factory()->create();
         $newAssignee = User::factory()->create();
@@ -60,6 +62,30 @@ class LicenseSeatUpdateCheckinPermissionTest extends TestCase
         ]);
 
         $actor = User::factory()->checkoutLicenses()->viewLicenses()->create();
+
+        $this->actingAsForApi($actor)
+            ->patchJson(route('api.licenses.seats.update', ['license' => $license->id, 'seat' => $seat->id]), [
+                'assigned_to' => $newAssignee->id,
+            ])
+            ->assertForbidden();
+
+        $seat->refresh();
+        $this->assertSame($oldAssignee->id, $seat->assigned_to, 'The occupied seat must not be reassigned when the caller lacks licenses.checkin.');
+    }
+
+    public function test_seat_update_that_reassigns_an_occupied_seat_succeeds_when_both_permissions_are_granted(): void
+    {
+        // Positive counter-case to the above. Same reassignment flow
+        // succeeds once the caller holds both licenses.checkout and
+        // licenses.checkin.
+        $license = License::factory()->create();
+        $oldAssignee = User::factory()->create();
+        $newAssignee = User::factory()->create();
+        $seat = LicenseSeat::factory()->for($license)->create([
+            'assigned_to' => $oldAssignee->id,
+        ]);
+
+        $actor = User::factory()->checkoutLicenses()->checkinLicenses()->viewLicenses()->create();
 
         $this->actingAsForApi($actor)
             ->patchJson(route('api.licenses.seats.update', ['license' => $license->id, 'seat' => $seat->id]), [
