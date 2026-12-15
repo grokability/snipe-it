@@ -92,10 +92,10 @@ class IntuneAdapter extends PushableSyncAdapter
             ],
             [
                 'key' => 'fetch_custom_attributes',
-                'label' => 'Fetch macOS custom attributes',
+                'label' => trans('admin/settings/sync_adapters.intune_fetch_custom_attributes_label'),
                 'type' => 'checkbox',
                 'required' => false,
-                'help' => 'Requires Microsoft Graph DeviceManagementScripts.Read.All. Map values using Custom Extras with the source path customAttributes.<attribute name>.',
+                'help' => trans('admin/settings/sync_adapters.intune_fetch_custom_attributes_help'),
             ],
             [
                 'key' => 'scope_tag_filter',
