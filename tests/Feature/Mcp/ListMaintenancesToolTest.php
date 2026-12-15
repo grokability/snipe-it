@@ -146,6 +146,7 @@ class ListMaintenancesToolTest extends TestCase
         $asset = Asset::factory()->laptopZenbook()->create();
         $maintenance = Maintenance::factory()->create([
             'asset_id' => $asset->id,
+            'start_date' => '2026-01-01 00:00:00',
             'completed_at' => '2026-05-10 14:00:00',
         ]);
 

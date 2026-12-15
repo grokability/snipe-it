@@ -102,6 +102,7 @@ class MaintenanceCompletedByMassAssignmentTest extends TestCase
         $existingCompletedAt = '2026-01-15 12:00:00';
         $maintenance = Maintenance::factory()->create([
             'asset_id' => $asset->id,
+            'start_date' => '2026-01-01 00:00:00',
             'completed_at' => $existingCompletedAt,
             'completed_by' => User::factory()->superuser()->create()->id,
         ]);
