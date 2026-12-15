@@ -91,6 +91,13 @@ class IntuneAdapter extends PushableSyncAdapter
                 'help' => trans('admin/settings/sync_adapters.intune_client_secret_help'),
             ],
             [
+                'key' => 'fetch_custom_attributes',
+                'label' => 'Fetch macOS custom attributes',
+                'type' => 'checkbox',
+                'required' => false,
+                'help' => 'Requires Microsoft Graph DeviceManagementScripts.Read.All. Map values using Custom Extras with the source path customAttributes.<attribute name>.',
+            ],
+            [
                 'key' => 'scope_tag_filter',
                 'label' => trans('admin/settings/sync_adapters.intune_scope_tag_filter_label'),
                 'required' => false,
@@ -187,6 +194,29 @@ class IntuneAdapter extends PushableSyncAdapter
         $scopeTagIds = $this->resolveScopeTagFilter($client);
         $scopeTagSet = is_array($scopeTagIds) ? array_flip($scopeTagIds) : null;
 
+        // Fetch once per pull, not once per managed device. Disabled by
+        // default so existing Intune instances need no additional scopes.
+        $customAttributesByDevice = [];
+
+        if ($this->fetchesCustomAttributes()) {
+            try {
+                $customAttributesByDevice =
+                    $client->customAttributesByDevice();
+            } catch (
+                \Illuminate\Http\Client\RequestException |
+                \Illuminate\Http\Client\ConnectionException |
+                \RuntimeException $e
+            ) {
+                Log::channel('sync-adapters')->warning(
+                    sprintf(
+                        '%s: Unable to retrieve optional Intune custom attributes: %s',
+                        $this->name(),
+                        $e->getMessage()
+                    )
+                );
+            }
+        }
+
         foreach ($client->managedDevices() as $device) {
             // Scope-tag filtering is client-side (see #19849). Graph
             // does not expose a working server-side $filter on
@@ -201,8 +231,27 @@ class IntuneAdapter extends PushableSyncAdapter
             if ($fetchPerDeviceDetails) {
                 $this->fillPerDeviceEnrichment($client, $device);
             }
+
+            // The keys are the original Intune attribute names. Keep
+            // missing/failed results absent rather than inventing values.
+            $deviceId = $device['id'] ?? null;
+            if (is_string($deviceId) && isset($customAttributesByDevice[$deviceId])) {
+                $device['customAttributes'] = $customAttributesByDevice[$deviceId];
+            }
             yield $this->normalize($device);
         }
+    }
+
+    /**
+     * Opt-in to the additional Graph beta custom attribute queries.
+     * The adapter's regular inventory pull stays unchanged by default.
+     */
+    public function fetchesCustomAttributes(): bool
+    {
+        return \App\Models\SyncAdapterConfig::get(
+            $this->instance->id,
+            'fetch_custom_attributes'
+        ) === '1';
     }
 
     /**
