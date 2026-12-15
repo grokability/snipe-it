@@ -54,7 +54,9 @@ class LicenseSeatUpdateCheckinPermissionTest extends TestCase
     {
         // Reassigning an occupied seat implicitly checks IN the old license holder, so the caller must hold
         // licenses.checkin even though the HTTP verb looks like a pure update.
-        $license = License::factory()->create();
+        // Pin reassignable so the factory's random boolean does not
+        // short-circuit the test through the reassignable=false path.
+        $license = License::factory()->create(['reassignable' => true]);
         $oldAssignee = User::factory()->create();
         $newAssignee = User::factory()->create();
         $seat = LicenseSeat::factory()->for($license)->create([
@@ -77,8 +79,10 @@ class LicenseSeatUpdateCheckinPermissionTest extends TestCase
     {
         // Positive counter-case to the above. Same reassignment flow
         // succeeds once the caller holds both licenses.checkout and
-        // licenses.checkin.
-        $license = License::factory()->create();
+        // licenses.checkin. Pin reassignable=true so the factory's
+        // random boolean does not route through the reassignable=false
+        // rejection path.
+        $license = License::factory()->create(['reassignable' => true]);
         $oldAssignee = User::factory()->create();
         $newAssignee = User::factory()->create();
         $seat = LicenseSeat::factory()->for($license)->create([
