@@ -41,6 +41,15 @@ The same trap applies to any runtime DDL, notably `Schema::table()` — which is
 Tell: the test that runs the DDL looks fast; the *next* test pays. A test suddenly reporting ~1,690 queries is paying
 for a re-migration.
 
+## Tests that only work on one database driver
+
+CI runs the suite on SQLite, MySQL and Postgres. When a test can't work on one of them, call the matching helper from `Tests\Support\CanSkipTests` (already on `Tests\TestCase`) as the first line of the test:
+
+- `$this->markIncompleteIfSqlite('…')` when it needs something SQLite lacks, such as `FOR UPDATE` locks.
+- `$this->markIncompleteIfMySQL('…')` when it can't run on MySQL, such as DDL that breaks the test transaction.
+
+Always pass a message that says why: `'SQLite grammar drops FOR UPDATE on compile, cannot observe the lock in the query log.'`, not `'This test is not compatible with SQLite'`. Don't check `config('database.default')` by hand: it holds the connection's name, not its driver. Use a helper only for a real driver limit, never to silence a failure you haven't explained.
+
 ## Pest test files
 
 These rules describe a test file converted from a PHPUnit class to Pest. Class-based files that haven't been converted keep the rules above.
@@ -69,7 +78,7 @@ In this order:
   - an `assertStringContainsString`/`assertStringNotContainsString` call carries a message, for the same reason;
   - a negated assertion (`assertNotSame`, `assertNotEmpty`) carries a message. After `->not`, Pest truncates the message and prints it as if it were an expected value.
 - Carry assertion messages over: pass the matcher's `$message` argument, or `message:` for `toHaveKey`/`toHaveProperty`.
-- `$this->expectException…` may stay. Don't convert it to `->throws()`.
+- Write `$this->expectException…` as `test()->expectException…` (it is protected, see "Constants and helpers"). Don't convert it to `->throws()`.
 
 ### Fixtures and state
 - `setUp` becomes `beforeEach`. Put a fixture in `beforeEach` only if every test in the file needs it, and create the rest inside the tests that use them. A test that counts rows or checks an empty state changes meaning if it inherits a fixture.
@@ -86,6 +95,7 @@ In this order:
 - A helper that needs the test case calls `test()->method()`.
   - Use `app()`, never `test()->app`.
   - Never change a property in place through `test()` (`test()->x[] = …`, `test()->x++`). Assign the whole value: `test()->x = [...test()->x, $v]`.
+- Call PHPUnit's protected methods through `test()`, in tests and hooks as well as helpers: the mock matchers (`->expects(test()->once())`, `never()`, `exactly()`, `any()`, `atLeastOnce()`) and `test()->expectException…`. `$this->` works too, but PhpStorm flags it as protected access. Everything else stays on `$this` in tests and hooks, including Laravel's methods (`$this->assertDatabaseHas()`, `$this->actingAs()`).
 - A data provider shared through a trait becomes a `dataset()` in `tests/Datasets/`.
 
 ### Datasets
