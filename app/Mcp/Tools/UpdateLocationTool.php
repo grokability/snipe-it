@@ -19,10 +19,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 #[Name('update_location')]
 #[Title('Update Location')]
 #[Description('Update fields on a Snipe-IT location identified by numeric ID or name')]
+#[IsIdempotent]
 class UpdateLocationTool extends Tool
 {
     use ResolvesForeignKeyByName;

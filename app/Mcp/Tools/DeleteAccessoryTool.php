@@ -23,6 +23,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Throwable;
 
 /**
@@ -37,6 +38,7 @@ use Throwable;
 #[Name('delete_accessory')]
 #[Title('Delete Accessory')]
 #[Description('Soft-delete one accessory by identifier, several by identifier array, or many by filter. Accessories must have no units currently checked out. Filter and array shapes default to dry_run=true for preview-first safety.')]
+#[IsDestructive]
 class DeleteAccessoryTool extends Tool
 {
     use ResolvesForeignKeyByName;
@@ -62,7 +64,7 @@ class DeleteAccessoryTool extends Tool
         // Gate the preview: the dry-run shape returns record names,
         // ids and a total_matched count, so a caller without view OR
         // delete would otherwise be able to enumerate records.
-        if (!Gate::allows('index', Accessory::class) && !Gate::allows('delete', Accessory::class)) {
+        if (! Gate::allows('index', Accessory::class) && ! Gate::allows('delete', Accessory::class)) {
             return Response::make(Response::error(trans('mcp.unauthorized')));
         }
 

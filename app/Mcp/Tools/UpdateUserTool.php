@@ -21,10 +21,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 #[Name('update_user')]
 #[Title('Update User')]
 #[Description('Update fields on a Snipe-IT user identified by numeric ID, username, or email address')]
+#[IsIdempotent]
 class UpdateUserTool extends Tool
 {
     use ResolvesForeignKeyByName;

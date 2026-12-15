@@ -13,10 +13,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('delete_supplier')]
 #[Title('Delete Supplier')]
 #[Description('Soft-delete a Snipe-IT supplier identified by numeric ID or name')]
+#[IsDestructive]
 class DeleteSupplierTool extends Tool
 {
     use SnipeMcpTool;

@@ -23,6 +23,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Throwable;
 
 /**
@@ -44,6 +45,7 @@ use Throwable;
 #[Name('delete_component')]
 #[Title('Delete Component')]
 #[Description('Soft-delete one component by identifier, several by identifier array, or many by filter. Components must have no units currently checked out to assets. Filter and array shapes default to dry_run=true for preview-first safety.')]
+#[IsDestructive]
 class DeleteComponentTool extends Tool
 {
     use ResolvesForeignKeyByName;

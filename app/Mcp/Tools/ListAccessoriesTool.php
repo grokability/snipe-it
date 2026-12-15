@@ -22,10 +22,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_accessories')]
 #[Title('List Accessories')]
 #[Description('Search and list Snipe-IT accessories with optional filtering by keyword, company, category, manufacturer, location, and low-stock status')]
+#[IsReadOnly]
 class ListAccessoriesTool extends Tool
 {
     use ResolvesForeignKeyByName;

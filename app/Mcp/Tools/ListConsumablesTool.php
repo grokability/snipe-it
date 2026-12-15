@@ -21,10 +21,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_consumables')]
 #[Title('List Consumables')]
 #[Description('Search and list Snipe-IT consumables with optional filtering by keyword, company, category, manufacturer, location, and pagination')]
+#[IsReadOnly]
 class ListConsumablesTool extends Tool
 {
     use ResolvesForeignKeyByName;

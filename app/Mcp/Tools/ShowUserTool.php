@@ -15,10 +15,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('show_user')]
 #[Title('Show User')]
 #[Description('Look up a single Snipe-IT user by numeric ID, username, or email address')]
+#[IsReadOnly]
 class ShowUserTool extends Tool
 {
     use SnipeMcpTool;

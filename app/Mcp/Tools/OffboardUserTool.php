@@ -21,6 +21,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use RuntimeException;
 use Throwable;
 
@@ -49,6 +50,7 @@ use Throwable;
 #[Name('offboard_user')]
 #[Title('Offboard User')]
 #[Description('Atomically offboard a user: preview or execute check-in of every assigned asset/accessory/license seat, clear manager references on dependent users and locations, and deactivate the account. Defaults to dry_run so no changes are made without explicit confirmation.')]
+#[IsDestructive]
 class OffboardUserTool extends Tool
 {
     use SnipeMcpTool;

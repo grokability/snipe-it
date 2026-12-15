@@ -13,10 +13,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('delete_maintenance')]
 #[Title('Delete Maintenance')]
 #[Description('Soft-delete a maintenance record by numeric ID')]
+#[IsDestructive]
 class DeleteMaintenanceTool extends Tool
 {
     use SnipeMcpTool;

@@ -15,10 +15,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('reset_2fa')]
 #[Title('Reset Two-Factor Authentication')]
 #[Description('Reset two-factor authentication for a Snipe-IT user')]
+#[IsDestructive]
 class Reset2FATool extends Tool
 {
     use SnipeMcpTool;

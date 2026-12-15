@@ -14,10 +14,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('show_user_permissions')]
 #[Title('Show User Permissions')]
 #[Description('Return the effective permission set for a user, merging their individual grants/denials with inherited group permissions. Omit all identifiers to query the currently authenticated user.')]
+#[IsReadOnly]
 class ShowUserPermissionsTool extends Tool
 {
     use SnipeMcpTool;

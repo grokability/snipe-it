@@ -16,10 +16,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 #[Name('update_depreciation')]
 #[Title('Update Depreciation')]
 #[Description('Update fields on a Snipe-IT depreciation schedule identified by numeric ID or name')]
+#[IsIdempotent]
 class UpdateDepreciationTool extends Tool
 {
     use SnipeMcpTool;

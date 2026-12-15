@@ -14,10 +14,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_status_labels')]
 #[Title('List Status Labels')]
 #[Description('Search and list Snipe-IT status labels with optional filtering and pagination')]
+#[IsReadOnly]
 class ListStatusLabelsTool extends Tool
 {
     use SnipeMcpTool;

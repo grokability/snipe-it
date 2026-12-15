@@ -22,10 +22,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 #[Name('update_asset')]
 #[Title('Update Asset')]
 #[Description('Update fields on a Snipe-IT asset identified by asset tag, serial, or numeric ID')]
+#[IsIdempotent]
 class UpdateAssetTool extends Tool
 {
     use ResolvesForeignKeyByName;

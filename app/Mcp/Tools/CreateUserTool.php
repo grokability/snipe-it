@@ -84,7 +84,7 @@ class CreateUserTool extends Tool
 
         // Resolve the requested company before save
         $requestedCompanyIds = [];
-        if (!empty($input['company_id'])) {
+        if (! empty($input['company_id'])) {
             $requestedCompanyIds = [(int) $input['company_id']];
         }
         $permittedCompanyIds = Company::getIdsForCurrentUser($requestedCompanyIds);
@@ -102,13 +102,13 @@ class CreateUserTool extends Tool
             $actor = auth()->user();
             $creatorIsSuper = (bool) $actor?->isSuperUser();
             $creatorHasCompanies = (bool) $actor?->companies()->exists();
-            $strictFmcs = $settings->full_multiple_companies_support && !$settings->null_company_is_floater;
+            $strictFmcs = $settings->full_multiple_companies_support && ! $settings->null_company_is_floater;
 
-            if ($strictFmcs && !$creatorIsSuper && $creatorHasCompanies) {
+            if ($strictFmcs && ! $creatorIsSuper && $creatorHasCompanies) {
                 return Response::make(Response::error(trans('validation.fmcs_company', ['attribute' => trans('general.company')])));
             }
 
-            if (!$actor?->canGrantFloaterStatus()) {
+            if (! $actor?->canGrantFloaterStatus()) {
                 return Response::make(Response::error(trans('admin/users/general.cannot_make_floater')));
             }
         }
@@ -116,7 +116,7 @@ class CreateUserTool extends Tool
         // Validate the group-ids payload up front so the transaction below
         // is a straight-line succeed-or-rollback instead of needing to
         // unwind an already-saved user record.
-        if ($request->filled('group_ids') && !auth()->user()->isSuperUser()) {
+        if ($request->filled('group_ids') && ! auth()->user()->isSuperUser()) {
             return Response::make(Response::error(trans('mcp.superadmin_required_for_groups')));
         }
 
@@ -140,7 +140,7 @@ class CreateUserTool extends Tool
             &$errorMessage,
             &$groupIds
         ) {
-            if (!$user->save()) {
+            if (! $user->save()) {
                 $saveFailed = true;
                 $errorMessage = $user->getErrors()->first();
 

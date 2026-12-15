@@ -18,10 +18,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 #[Name('update_profile')]
 #[Title('Update Profile')]
 #[Description('Update the authenticated user\'s own profile information')]
+#[IsIdempotent]
 class UpdateProfileTool extends Tool
 {
     use ResolvesForeignKeyByName;
