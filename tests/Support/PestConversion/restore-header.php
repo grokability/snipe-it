@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Put back the header that `pest --drift` deletes: the `namespace` line and the comments above it.
+ * Put back the header that `pest --drift` deletes: the `namespace` line, the comments above it, and
+ * the imports that only work without a namespace.
  *
  * Usage (from the repo root): php tests/Support/PestConversion/restore-header.php <file> [ref=HEAD | path to the original file]
  *
@@ -9,7 +10,9 @@
  *   - the `namespace` line;
  *   - every comment between `<?php` (or `declare(...)`) and `namespace` (the file docblock);
  *   - every comment directly above the file's class (docblock, `//` or `/* *\/`), skipping
- *     attributes and modifiers in between. The class is the one named after the file, else the first.
+ *     attributes and modifiers in between. The class is the one named after the file, else the first;
+ *   - every import without a backslash in its name (`use PDO;`). Drift drops these because global
+ *     classes need no import in a file without a namespace. With the namespace back, they do.
  * and writes them into <file>, in place, as:
  *
  *   <?php
@@ -22,7 +25,7 @@
  *
  *   namespace X;
  *
- *   <rest of the converted file>
+ *   <rest of the converted file, with the dropped imports back in their original order>
  *
  * The blank line above `namespace` is what Pint's blank_lines_before_namespace wants, so Pint
  * leaves the header alone. A comment drift kept somewhere else in the file is moved, not copied.
@@ -221,6 +224,49 @@ function originalHeader(string $source, string $file): array
     return $result;
 }
 
+/**
+ * Top-level `use ...;` lines above the first class, in order.
+ *
+ * @return list<string>
+ */
+function importLines(string $source): array
+{
+    $beforeClass = preg_split('~^(?:(?:final|abstract|readonly)\s+)*class\s~m', $source, 2)[0];
+    preg_match_all('~^use\s[^;(]+;~m', $beforeClass, $matches);
+
+    return $matches[0];
+}
+
+/**
+ * Put the original's single-segment imports back, each before the import that followed it.
+ *
+ * @return array{string, list<string>} the new source and the restored lines
+ */
+function restoreImports(string $original, string $converted): array
+{
+    $imports = importLines($original);
+    $restored = [];
+    for ($i = count($imports) - 1; $i >= 0; $i--) {
+        $present = importLines($converted);
+        if (! preg_match('~^use\s+(?:(?:function|const)\s+)?\\\\?\w+(?:\s+as\s+\w+)?\s*;$~', $imports[$i]) || in_array($imports[$i], $present, true)) {
+            continue;
+        }
+        $following = array_values(array_intersect(array_slice($imports, $i + 1), $present));
+        if ($following !== []) {
+            $at = strpos($converted, $following[0]);
+            $converted = substr_replace($converted, $imports[$i]."\n", $at, 0);
+        } elseif ($present !== []) {
+            $last = end($present);
+            $converted = substr_replace($converted, "\n".$imports[$i], strpos($converted, $last) + strlen($last), 0);
+        } else {
+            $converted = $imports[$i]."\n\n".$converted;
+        }
+        array_unshift($restored, $imports[$i]);
+    }
+
+    return [$converted, $restored];
+}
+
 function normalize(string $comment): string
 {
     return preg_replace('~\s+~', ' ', trim($comment));
@@ -295,16 +341,19 @@ for ($k = $bodyStart; $k < count($keepTokens); $k++) {
 }
 $rest .= $pendingWhitespace ?? '';
 
+[$rest, $restoredImports] = restoreImports($old, ltrim($rest));
+
 $blocks = [...$toRestore, $header['namespace']];
-$output = rtrim($prefix)."\n\n".implode("\n\n", $blocks)."\n\n".ltrim($rest);
+$output = rtrim($prefix)."\n\n".implode("\n\n", $blocks)."\n\n".$rest;
 
 file_put_contents($file, $output);
 
-printf("RESTORED %s: %s, %d file comment block(s), %d class comment block(s)%s%s\n",
+printf("RESTORED %s: %s, %d file comment block(s), %d class comment block(s)%s%s%s\n",
     $file,
     $header['namespace'],
     count($header['file']),
     count($header['class']),
     $moved ? ", $moved comment(s) moved up from the body" : '',
+    $restoredImports ? ', import(s) put back: '.implode(' ', $restoredImports) : '',
     $header['className'] === null ? ' (WARNING: no class found in the original)' : ($header['className'] !== basename($file, '.php') ? " (WARNING: used class {$header['className']})" : ''));
 exit(0);
