@@ -15,10 +15,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_locations')]
 #[Title('List Locations')]
 #[Description('Search and list Snipe-IT locations with optional filtering and pagination')]
+#[IsReadOnly]
 class ListLocationsTool extends Tool
 {
     use ResolvesForeignKeyByName;

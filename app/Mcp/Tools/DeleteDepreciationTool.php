@@ -13,10 +13,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('delete_depreciation')]
 #[Title('Delete Depreciation')]
 #[Description('Soft-delete a Snipe-IT depreciation schedule by numeric ID or name')]
+#[IsDestructive]
 class DeleteDepreciationTool extends Tool
 {
     use SnipeMcpTool;

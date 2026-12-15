@@ -14,10 +14,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('delete_group')]
 #[Title('Delete Group')]
 #[Description('Delete a Snipe-IT permission group by ID or name. The group must have no users assigned.')]
+#[IsDestructive]
 class DeleteGroupTool extends Tool
 {
     use SnipeMcpTool;

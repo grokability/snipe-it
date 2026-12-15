@@ -13,10 +13,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('delete_department')]
 #[Title('Delete Department')]
 #[Description('Soft-delete a Snipe-IT department. The department must have no users assigned to it.')]
+#[IsDestructive]
 class DeleteDepartmentTool extends Tool
 {
     use SnipeMcpTool;

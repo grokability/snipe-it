@@ -14,10 +14,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_categories')]
 #[Title('List Categories')]
 #[Description('Search and list Snipe-IT categories with optional filtering by type and pagination')]
+#[IsReadOnly]
 class ListCategoriesTool extends Tool
 {
     use SnipeMcpTool;

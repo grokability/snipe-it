@@ -20,10 +20,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_users')]
 #[Title('List Users')]
 #[Description('Search and list Snipe-IT users with optional filtering by keyword, company, department, and location')]
+#[IsReadOnly]
 class ListUsersTool extends Tool
 {
     use ResolvesForeignKeyByName;

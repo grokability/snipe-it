@@ -17,10 +17,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 #[Name('update_maintenance_type')]
 #[Title('Update Maintenance Type')]
 #[Description('Rename or re-color a maintenance type by numeric ID or current name')]
+#[IsIdempotent]
 class UpdateMaintenanceTypeTool extends Tool
 {
     use SnipeMcpTool;

@@ -14,10 +14,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('show_manufacturer')]
 #[Title('Show Manufacturer')]
 #[Description('Show details of a Snipe-IT manufacturer identified by numeric ID or name')]
+#[IsReadOnly]
 class ShowManufacturerTool extends Tool
 {
     use SnipeMcpTool;

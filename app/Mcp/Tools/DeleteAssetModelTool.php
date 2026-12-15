@@ -13,10 +13,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('delete_asset_model')]
 #[Title('Delete Asset Model')]
 #[Description('Soft-delete a Snipe-IT asset model by numeric ID or name')]
+#[IsDestructive]
 class DeleteAssetModelTool extends Tool
 {
     use SnipeMcpTool;

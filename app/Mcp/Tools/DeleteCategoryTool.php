@@ -13,10 +13,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('delete_category')]
 #[Title('Delete Category')]
 #[Description('Soft-delete a Snipe-IT category. The category must have no items assigned to it.')]
+#[IsDestructive]
 class DeleteCategoryTool extends Tool
 {
     use SnipeMcpTool;

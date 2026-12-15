@@ -13,10 +13,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('delete_location')]
 #[Title('Delete Location')]
 #[Description('Soft-delete a Snipe-IT location by numeric ID or name')]
+#[IsDestructive]
 class DeleteLocationTool extends Tool
 {
     use SnipeMcpTool;

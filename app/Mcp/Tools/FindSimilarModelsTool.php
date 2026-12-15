@@ -15,6 +15,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 /**
  * Suggest replacement / alternative AssetModel candidates for a given
@@ -34,6 +35,7 @@ use Laravel\Mcp\Server\Tool;
 #[Name('find_similar_models')]
 #[Title('Find Similar Asset Models')]
 #[Description('Find AssetModel candidates similar to a given source model, ranked by category / manufacturer / name-token overlap and stock availability. Use for bulk replacement planning.')]
+#[IsReadOnly]
 class FindSimilarModelsTool extends Tool
 {
     use SnipeMcpTool;

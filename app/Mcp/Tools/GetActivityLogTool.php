@@ -17,10 +17,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_activity_log')]
 #[Title('Get Activity Log')]
 #[Description('Retrieve the Snipe-IT activity log with optional filtering by item type, item ID, user, and action type')]
+#[IsReadOnly]
 class GetActivityLogTool extends Tool
 {
     use SnipeMcpTool;

@@ -44,10 +44,10 @@ class MarkConsumableOutstandingConsumedTool extends Tool
 
         $consumable = $this->resolveConsumable($request);
 
-        if (!$consumable || !Gate::allows('checkout', $consumable)) {
+        if (! $consumable || ! Gate::allows('checkout', $consumable)) {
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.consumable')])));
         }
-        
+
         $stamped = ConsumableAssignment::where('consumable_id', $consumable->id)
             ->whereNull('consumed_at')
             ->update(['consumed_at' => now()]);

@@ -18,10 +18,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_maintenances')]
 #[Title('List Maintenances')]
 #[Description('List asset maintenances with optional filtering by asset and pagination')]
+#[IsReadOnly]
 class ListMaintenancesTool extends Tool
 {
     use ResolvesForeignKeyByName;

@@ -15,10 +15,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_user_assets')]
 #[Title('Get User Assets')]
 #[Description('Return all assets currently checked out to a Snipe-IT user')]
+#[IsReadOnly]
 class GetUserAssetsTool extends Tool
 {
     use SnipeMcpTool;
