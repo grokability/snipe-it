@@ -124,13 +124,16 @@ class ShowUserToolTest extends TestCase
         $this->assertIsInt($content['licenses_count']);
     }
 
-    public function test_response_includes_company_and_department()
+    public function test_response_includes_companies_department_and_location()
     {
+        // Companies is a pivot list now, not a scalar. Department and
+        // location still live on the users table directly.
         $user = User::factory()->create();
 
         $content = $this->handle(['id' => $user->id])->getStructuredContent();
 
-        $this->assertArrayHasKey('company', $content);
+        $this->assertArrayHasKey('companies', $content);
+        $this->assertIsArray($content['companies']);
         $this->assertArrayHasKey('department', $content);
         $this->assertArrayHasKey('location', $content);
     }

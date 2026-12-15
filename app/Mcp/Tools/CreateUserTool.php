@@ -36,7 +36,6 @@ class CreateUserTool extends Tool
      * @var list<array{0: string, 1: string, 2: class-string<\Illuminate\Database\Eloquent\Model>}>
      */
     protected array $foreignKeys = [
-        ['company_id', 'company_name', Company::class],
         ['department_id', 'department_name', Department::class],
         ['location_id', 'location_name', Location::class],
     ];
@@ -82,10 +81,15 @@ class CreateUserTool extends Tool
             return Response::make(Response::error($e->validator->errors()->first()));
         }
 
-        // Resolve the requested company before save
+        // Resolve the requested company memberships before save. The
+        // user-to-company relationship lives on the company_user pivot,
+        // so the MCP surface only exposes the plural company_ids payload.
         $requestedCompanyIds = [];
-        if (! empty($input['company_id'])) {
-            $requestedCompanyIds = [(int) $input['company_id']];
+        if ($request->has('company_ids')) {
+            $requestedCompanyIds = array_values(array_filter(array_map(
+                'intval',
+                (array) $request->get('company_ids'),
+            )));
         }
         $permittedCompanyIds = Company::getIdsForCurrentUser($requestedCompanyIds);
 
@@ -186,8 +190,7 @@ class CreateUserTool extends Tool
             'jobtitle' => $schema->string()->description('Job title'),
             'phone' => $schema->string()->description('Phone number'),
             'mobile' => $schema->string()->description('Mobile number'),
-            'company_id' => $schema->number()->description('Company ID (defaults to the authenticated user\'s company). Alternative: company_name.'),
-            'company_name' => $schema->string()->description('Company name. Resolved to an ID server-side.'),
+            'company_ids' => $schema->array()->description('Array of Company IDs the new user should belong to. Defaults to the authenticated user\'s companies. Example: [1, 3]'),
             'department_id' => $schema->number()->description('Department ID. Alternative: department_name.'),
             'department_name' => $schema->string()->description('Department name. Resolved to an ID server-side.'),
             'location_id' => $schema->number()->description('Location ID. Alternative: location_name.'),

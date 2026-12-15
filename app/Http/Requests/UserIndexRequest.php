@@ -30,6 +30,8 @@ class UserIndexRequest extends FormRequest
             'search' => 'nullable|string|max:255',
             'filter' => 'nullable|array',
             'company_id' => 'nullable|integer|exists:companies,id',
+            'company_ids' => 'nullable|array',
+            'company_ids.*' => 'integer|exists:companies,id',
             'department_id' => 'nullable|integer|exists:departments,id',
             'location_id' => 'nullable|integer|exists:locations,id',
             // Login-access flag, not a "still with the company" signal.
