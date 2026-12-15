@@ -3,6 +3,7 @@
 namespace Tests\Feature\Mcp;
 
 use App\Mcp\Tools\UpdateUserTool;
+use App\Models\Company;
 use App\Models\Department;
 use App\Models\Group;
 use App\Models\Location;
@@ -324,18 +325,149 @@ class UpdateUserToolTest extends TestCase
         $this->assertTrue($user->fresh()->groups->contains($group->id));
     }
 
-    public function test_non_superadmin_cannot_assign_group_ids()
+    public function test_non_superadmin_group_ids_payload_is_skipped_with_warning_not_a_hard_error()
     {
-        $user = User::factory()->create();
+        // Matches Api\UsersController::update's silent-skip behavior for
+        // non-superuser callers. The rest of the update still commits
+        // and the response flags the dropped group assignment in a
+        // warnings[] entry so the caller knows why their groups didn't
+        // land.
+        $user = User::factory()->create(['first_name' => 'Old-Name']);
         $group = Group::factory()->create();
 
-        $response = $this->handle([
+        $content = $this->handle([
             'id' => $user->id,
+            'first_name' => 'New-Name',
             'group_ids' => [$group->id],
+        ])->getStructuredContent();
+
+        $this->assertTrue($content['success']);
+        $this->assertArrayHasKey('warnings', $content);
+        $this->assertNotEmpty($content['warnings']);
+        $this->assertSame('New-Name', $user->fresh()->first_name, 'The non-group portion of the update must still commit.');
+        $this->assertFalse($user->fresh()->groups->contains($group->id), 'Group sync must be dropped when the acting user is not a superuser.');
+    }
+
+    public function test_company_ids_update_syncs_company_user_pivot(): void
+    {
+        // Regression for the Rollbar #473319654770 trace. The pre-fix
+        // tool wrote $user->company_id directly, which 500s because
+        // users.company_id was renamed to users.legacy_company_id when
+        // membership moved to the company_user pivot. The fix mirrors
+        // Api\UsersController::update's company_ids branch: a full
+        // replacement sync routed through
+        // syncCompaniesPreservingInvisibleTo.
+        $this->actingAs(User::factory()->superuser()->create());
+        [$oldCompany, $newCompanyA, $newCompanyB] = Company::factory()->count(3)->create();
+        $user = User::factory()->forCompany($oldCompany->id)->create();
+
+        $content = $this->handle([
+            'id' => $user->id,
+            'company_ids' => [$newCompanyA->id, $newCompanyB->id],
+        ])->getStructuredContent();
+
+        $this->assertTrue($content['success']);
+        $this->assertDatabaseHas('company_user', ['user_id' => $user->id, 'company_id' => $newCompanyA->id]);
+        $this->assertDatabaseHas('company_user', ['user_id' => $user->id, 'company_id' => $newCompanyB->id]);
+        $this->assertDatabaseMissing('company_user', ['user_id' => $user->id, 'company_id' => $oldCompany->id]);
+    }
+
+    public function test_company_ids_replacement_preserves_invisible_to_editor_memberships(): void
+    {
+        // Plural company_ids payload does a full replacement sync, but
+        // syncCompaniesPreservingInvisibleTo must keep memberships the
+        // editor cannot see. Editor is in [A, B]. Target is in [A, B, C]
+        // (C is invisible to editor). Editor sends company_ids=[B]. End
+        // state must be [B, C]: A dropped because editor could see it
+        // and chose to remove it, B kept because it is in the payload,
+        // C kept because it is invisible to the editor.
+        $this->settings->enableMultipleFullCompanySupport();
+
+        [$companyA, $companyB, $companyC] = Company::factory()->count(3)->create();
+
+        $editor = User::factory()->editUsers()->create();
+        $editor->companies()->syncWithoutDetaching([$companyA->id, $companyB->id]);
+        $this->actingAs($editor);
+
+        $target = User::factory()->create();
+        \DB::table('company_user')->insert([
+            ['user_id' => $target->id, 'company_id' => $companyA->id],
+            ['user_id' => $target->id, 'company_id' => $companyB->id],
+            ['user_id' => $target->id, 'company_id' => $companyC->id],
+        ]);
+
+        $this->handle([
+            'id' => $target->id,
+            'company_ids' => [$companyB->id],
+        ])->getStructuredContent();
+
+        $this->assertDatabaseMissing('company_user', ['user_id' => $target->id, 'company_id' => $companyA->id]);
+        $this->assertDatabaseHas('company_user', ['user_id' => $target->id, 'company_id' => $companyB->id]);
+        $this->assertDatabaseHas(
+            'company_user',
+            ['user_id' => $target->id, 'company_id' => $companyC->id],
+        );
+    }
+
+    public function test_company_ids_rejects_unpermitted_company(): void
+    {
+        $this->settings->enableMultipleFullCompanySupport();
+
+        [$companyA, $companyB] = Company::factory()->count(2)->create();
+
+        $editor = User::factory()->editUsers()->forCompany($companyA->id)->create();
+        $this->actingAs($editor);
+
+        $target = User::factory()->forCompany($companyA->id)->create();
+
+        $response = $this->handle([
+            'id' => $target->id,
+            'company_ids' => [$companyA->id, $companyB->id],
         ]);
 
         $this->assertTrue($response->responses()->first()->isError());
-        $this->assertFalse($user->fresh()->groups->contains($group->id));
+        $this->assertDatabaseMissing('company_user', ['user_id' => $target->id, 'company_id' => $companyB->id]);
+    }
+
+    public function test_cross_tenant_company_id_is_rejected(): void
+    {
+        // Mirror of CreateUserTool::test_cross_tenant_company_id_is_rejected_without_persisting_user.
+        // An actor scoped to Company A cannot relocate an existing user
+        // into Company B. Fails pre-save, returns an error response, and
+        // the target's existing pivot is left untouched.
+        $this->settings->enableMultipleFullCompanySupport();
+
+        [$companyA, $companyB] = Company::factory()->count(2)->create();
+        $actor = User::factory()->editUsers()->forCompany($companyA->id)->create();
+        $this->actingAs($actor);
+
+        $target = User::factory()->forCompany($companyA->id)->create();
+
+        $response = $this->handle([
+            'id' => $target->id,
+            'company_ids' => [$companyB->id],
+        ]);
+
+        $this->assertTrue($response->responses()->first()->isError());
+        $this->assertDatabaseMissing('company_user', ['user_id' => $target->id, 'company_id' => $companyB->id]);
+        $this->assertDatabaseHas('company_user', ['user_id' => $target->id, 'company_id' => $companyA->id]);
+    }
+
+    public function test_update_without_company_id_leaves_pivot_untouched(): void
+    {
+        $this->actingAs(User::factory()->superuser()->create());
+        $company = Company::factory()->create();
+        $user = User::factory()->forCompany($company->id)->create();
+
+        $this->handle([
+            'id' => $user->id,
+            'first_name' => 'Renamed',
+        ]);
+
+        $fresh = $user->fresh();
+        $this->assertSame('Renamed', $fresh->first_name);
+        $this->assertTrue($fresh->companies->contains($company->id));
+        $this->assertCount(1, $fresh->companies);
     }
 
     public function test_group_ids_replaces_existing_groups()

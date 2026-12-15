@@ -37,7 +37,7 @@ class ShowUserTool extends Tool
             'email' => 'nullable|string|max:191',
         ]);
 
-        $with = ['company', 'department', 'userloc', 'manager', 'groups'];
+        $with = ['companies', 'department', 'userloc', 'manager', 'groups'];
 
         if ($request->filled('id')) {
             $user = User::with($with)
@@ -71,8 +71,7 @@ class ShowUserTool extends Tool
                 'jobtitle' => $user->jobtitle,
                 'phone' => $user->phone,
                 'mobile' => $user->mobile,
-                'company' => $user->company?->name,
-                'company_id' => $user->company_id,
+                'companies' => $user->companies->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values()->all(),
                 'department' => $user->department?->name,
                 'department_id' => $user->department_id,
                 'location' => $user->userloc?->name,
