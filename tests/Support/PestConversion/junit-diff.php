@@ -4,7 +4,9 @@
  * Compare per-test assertion counts between two --log-junit files.
  *
  * Usage: php tests/Support/PestConversion/junit-diff.php before.xml after.xml
- * Tests are matched by name, normalised so `test_foo_bar` (PHPUnit) matches `foo bar` (Pest).
+ * Tests are matched by class plus name, normalised so `test_foo_bar` (PHPUnit) matches `foo bar` (Pest),
+ * and Pest's `with data set "dataset "x""` matches PHPUnit's `with data set "x"`. The class is part of the
+ * key so same-named tests in different files are compared separately instead of overwriting each other.
  * Exit code 0 when every test is present on both sides with the same assertion count and status.
  */
 [$_, $before, $after] = $argv;
@@ -14,10 +16,12 @@ function cases(string $path): array
 {
     $cases = [];
     foreach ((new SimpleXMLElement(file_get_contents($path)))->xpath('//testcase') as $case) {
-        $name = strtolower(trim(preg_replace('~^test_|^__pest_evaluable_|[_\s]+~', ' ', (string) $case['name'])));
+        $name = preg_replace('~ with data set "dataset "(.*)""$~', ' with data set "$1"', (string) $case['name']);
+        $name = strtolower(trim(preg_replace('~^test_|^__pest_evaluable_|[_\s]+~', ' ', $name)));
         $name = preg_replace('~\s+~', ' ', $name);
+        $key = ((string) $case['class']).' :: '.$name;
         $status = isset($case->failure) || isset($case->error) ? 'failed' : (isset($case->skipped) ? 'skipped' : 'passed');
-        $cases[$name] = ['assertions' => (int) $case['assertions'], 'status' => $status];
+        $cases[$key] = ['assertions' => (int) $case['assertions'], 'status' => $status];
     }
 
     return $cases;
