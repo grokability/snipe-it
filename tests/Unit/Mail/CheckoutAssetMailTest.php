@@ -7,9 +7,20 @@ use App\Models\Asset;
 use App\Models\CheckoutAcceptance;
 use App\Models\Location;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 
-dataset('data', function () {
-    yield 'Asset requiring acceptance' => [
+test('subject line and opening', function (Asset $asset, ?CheckoutAcceptance $acceptance, bool $firstTimeSending, string $expectedSubject, string $expectedOpening) {
+    (new CheckoutAssetMail(
+        $asset,
+        User::factory()->create(),
+        User::factory()->create(),
+        $acceptance,
+        'A note goes here',
+        $firstTimeSending,
+    ))->assertHasSubject($expectedSubject)
+        ->assertSeeInText($expectedOpening);
+})->with([
+    'Asset requiring acceptance' => [
         function () {
             $asset = Asset::factory()->requiresAcceptance()->create();
 
@@ -21,9 +32,9 @@ dataset('data', function () {
                 'expected_opening' => 'A new item has been checked out under your name that requires acceptance, details are below.',
             ];
         },
-    ];
+    ],
 
-    yield 'Asset not requiring acceptance' => [
+    'Asset not requiring acceptance' => [
         function () {
             $asset = Asset::factory()->doesNotRequireAcceptance()->create();
 
@@ -35,9 +46,9 @@ dataset('data', function () {
                 'expected_opening' => 'A new item has been checked out under your name, details are below.',
             ];
         },
-    ];
+    ],
 
-    yield 'Reminder' => [
+    'Reminder' => [
         function () {
             return [
                 'asset' => Asset::factory()->requiresAcceptance()->create(),
@@ -47,71 +58,41 @@ dataset('data', function () {
                 'expected_opening' => 'An item was recently checked out under your name that requires acceptance, details are below.',
             ];
         },
-    ];
-});
+    ],
+]);
 
-test('subject line and opening', function ($data) {
-    [
-        'asset' => $asset,
-        'acceptance' => $acceptance,
-        'first_time_sending' => $firstTimeSending,
-        'expected_subject' => $expectedSubject,
-        'expected_opening' => $expectedOpening,
-    ] = $data;
-
-    (new CheckoutAssetMail(
-        $asset,
-        User::factory()->create(),
-        User::factory()->create(),
-        $acceptance,
-        'A note goes here',
-        $firstTimeSending,
-    ))->assertHasSubject($expectedSubject)
-        ->assertSeeInText($expectedOpening);
-})->with('data');
-
-dataset('checkoutTargetsWithLocation', function () {
-    yield 'User' => [
-        function () {
-            return [
-                'target' => User::factory()
-                    ->forLocation(['name' => 'Tatooine'])
-                    ->create(),
-                'expected_location_name' => 'Tatooine',
-            ];
-        },
-    ];
-
-    yield 'Asset' => [
-        function () {
-            return [
-                'target' => Asset::factory()
-                    ->forLocation(['name' => 'Hoth'])
-                    ->create(),
-                'expected_location_name' => 'Hoth',
-            ];
-        },
-    ];
-
-    yield 'Location' => [
-        function () {
-            return [
-                'target' => Location::factory()->create(['name' => 'Echo Base']),
-                'expected_location_name' => 'Echo Base',
-            ];
-        },
-    ];
-});
-
-test('shows location of checkout target', function ($data) {
-    ['target' => $target, 'expected_location_name' => $expectedLocationName] = $data;
-
+test('shows location of checkout target', function (Model $target, string $expectedLocationName) {
     $r2d2 = Asset::factory()->create();
 
     $mail = new CheckoutAssetMail($r2d2, $target, User::factory()->create(), null, null);
 
     $mail->assertSeeInOrderInText([trans('general.location'), $expectedLocationName]);
-})->with('checkoutTargetsWithLocation');
+})->with([
+    'User' => [
+        fn () => [
+            'target' => User::factory()
+                ->forLocation(['name' => 'Tatooine'])
+                ->create(),
+            'expected_location_name' => 'Tatooine',
+        ],
+    ],
+
+    'Asset' => [
+        fn () => [
+            'target' => Asset::factory()
+                ->forLocation(['name' => 'Hoth'])
+                ->create(),
+            'expected_location_name' => 'Hoth',
+        ],
+    ],
+
+    'Location' => [
+        fn () => [
+            'target' => Location::factory()->create(['name' => 'Echo Base']),
+            'expected_location_name' => 'Echo Base',
+        ],
+    ],
+]);
 
 test('does not show location when user has no location', function () {
     $han = User::factory()->create(['location_id' => null]);
