@@ -287,4 +287,129 @@ class IntuneClient
                 ->timeout(30)
         );
     }
+
+    /**
+     * Retrieve a paginated Microsoft Graph collection using the existing
+     * authenticated request and safe cursor rebasing.
+     *
+     * @param  array<string, string>  $query
+     * @return array<int, array<string, mixed>>
+     */
+    private function customAttributeGraphCollection(string $url, array $query = []): array
+    {
+        $graphOrigin = $this->origin($this->graphBaseUrl);
+        if ($graphOrigin === null) {
+            throw new \RuntimeException('Invalid configured Microsoft Graph base URL.');
+        }
+
+        $items = [];
+        $visited = [];
+
+        do {
+            if (isset($visited[$url])) {
+                throw new \RuntimeException('Microsoft Graph pagination loop detected.');
+            }
+            $visited[$url] = true;
+
+            // Do not pass an empty query array: it would strip the skiptoken
+            // embedded in an @odata.nextLink URL (see #19916).
+            $response = ($query === []
+                ? $this->request()->get($url)
+                : $this->request()->get($url, $query))
+                ->throw()
+                ->json();
+
+            if (! is_array($response) || ! is_array($response['value'] ?? null)) {
+                throw new \RuntimeException('Invalid Microsoft Graph collection response.');
+            }
+
+            foreach ($response['value'] as $item) {
+                if (is_array($item)) {
+                    $items[] = $item;
+                }
+            }
+
+            $nextLink = $response['@odata.nextLink'] ?? null;
+            if ($nextLink !== null && (! is_string($nextLink) || $nextLink === '')) {
+                throw new \RuntimeException('Invalid Microsoft Graph pagination cursor.');
+            }
+            $url = $this->rebasedCursor($nextLink, $graphOrigin);
+            if ($nextLink !== null && $url === null) {
+                throw new \RuntimeException('Could not rebase Microsoft Graph pagination cursor.');
+            }
+            $query = [];
+        } while ($url !== null);
+
+        return $items;
+    }
+
+    /**
+     * List macOS custom attribute script definitions (Graph beta).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function customAttributeScripts(): array
+    {
+        $url = rtrim($this->graphBaseUrl, '/').'/beta/deviceManagement/deviceCustomAttributeShellScripts';
+
+        return $this->customAttributeGraphCollection($url);
+    }
+
+    /**
+     * List the per-device run states of a macOS custom attribute script.
+     * The managedDevice expansion must be verified against the tenant's
+     * Graph beta API before enabling this in production syncs.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function customAttributeDeviceResults(string $scriptId): array
+    {
+        $url = rtrim($this->graphBaseUrl, '/')
+            .'/beta/deviceManagement/deviceCustomAttributeShellScripts/'
+            .rawurlencode($scriptId).'/deviceRunStates';
+
+        return $this->customAttributeGraphCollection($url, ['$expand' => 'managedDevice']);
+    }
+
+    /**
+     * Index successful non-empty macOS custom attribute results by the
+     * Intune managed device ID. Failed runs are ignored, not overwritten.
+     *
+     * @return array<string, array<string, string>>
+     */
+    public function customAttributesByDevice(): array
+    {
+        $attributesByDevice = [];
+
+        foreach ($this->customAttributeScripts() as $script) {
+            $scriptId = $script['id'] ?? null;
+            $name = $script['customAttributeName'] ?? $script['displayName'] ?? null;
+
+            if (! is_string($scriptId) || $scriptId === ''
+                || ! is_string($name) || $name === '') {
+                continue;
+            }
+
+            foreach ($this->customAttributeDeviceResults($scriptId) as $result) {
+                if (($result['runState'] ?? null) !== 'success') {
+                    continue;
+                }
+
+                $deviceId = $result['managedDevice']['id'] ?? null;
+                $value = $result['resultMessage'] ?? null;
+
+                if (! is_string($deviceId) || $deviceId === '' || ! is_string($value)) {
+                    continue;
+                }
+
+                $value = trim($value);
+
+                if ($value !== '') {
+                    $attributesByDevice[$deviceId][$name] = $value;
+                }
+            }
+        }
+
+        return $attributesByDevice;
+    }
 }
