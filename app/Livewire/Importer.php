@@ -371,7 +371,6 @@ class Importer extends Component
         $this->importTypes = [
             'accessory' => trans('general.accessories'),
             'asset' => trans('general.assets'),
-            'assetHistory' => trans('general.assets').' - '.trans('general.import-history'),
             'assetModel' => trans('general.asset_models'),
             'component' => trans('general.components'),
             'consumable' => trans('general.consumables'),
@@ -382,6 +381,20 @@ class Importer extends Component
             'manufacturer' => trans('general.manufacturers'),
             'category' => trans('general.categories'),
         ];
+
+        // assetHistory rewrites point-in-time truth (checkouts to users
+        // who have since moved tenants or been soft-deleted). Scope the
+        // surface to superusers so the "walks withoutGlobalScopes +
+        // withTrashed" semantic cannot be exercised by company-scoped
+        // callers. The importer's own authorize('import') check already
+        // gated the UI, but any import-permission holder could pick
+        // assetHistory and reach the cross-tenant lookup.
+        if (auth()->user()?->isSuperUser()) {
+            $this->importTypes = array_merge(
+                ['assetHistory' => trans('general.assets').' - '.trans('general.import-history')],
+                $this->importTypes,
+            );
+        }
 
         /**
          * These are the item-type specific columns

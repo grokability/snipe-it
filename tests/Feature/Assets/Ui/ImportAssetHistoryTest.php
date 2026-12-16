@@ -88,7 +88,7 @@ class ImportAssetHistoryTest extends TestCase
 
     public function test_asset_history_import_creates_actionlogs_and_assigns_user(): void
     {
-        $actor = User::factory()->canImport()->create();
+        $actor = User::factory()->canImport()->superuser()->create();
         $target = User::factory()->create(['username' => 'target.user']);
         $asset = Asset::factory()->create([
             'asset_tag' => 'AHIST-1',
@@ -144,7 +144,7 @@ class ImportAssetHistoryTest extends TestCase
 
     public function test_asset_history_import_does_not_reassign_when_checkin_is_past(): void
     {
-        $actor = User::factory()->canImport()->create();
+        $actor = User::factory()->canImport()->superuser()->create();
         $target = User::factory()->create(['username' => 'past.user']);
         $asset = Asset::factory()->create([
             'asset_tag' => 'AHIST-2',
@@ -193,7 +193,7 @@ class ImportAssetHistoryTest extends TestCase
 
     public function test_asset_history_import_skips_unknown_asset_tag(): void
     {
-        $actor = User::factory()->canImport()->create();
+        $actor = User::factory()->canImport()->superuser()->create();
         User::factory()->create(['username' => 'someone']);
 
         $file = AssetHistoryImportFileBuilder::new([
@@ -227,7 +227,7 @@ class ImportAssetHistoryTest extends TestCase
 
     public function test_asset_history_import_skips_row_when_user_not_matched(): void
     {
-        $actor = User::factory()->canImport()->create();
+        $actor = User::factory()->canImport()->superuser()->create();
         $asset = Asset::factory()->create([
             'asset_tag' => 'AHIST-3',
             'assigned_to' => null,
@@ -268,7 +268,7 @@ class ImportAssetHistoryTest extends TestCase
     {
         // Ensures the resulting state is
         // the same shape Snipe-IT itself would produce via a UI checkout.
-        $actor = User::factory()->canImport()->create();
+        $actor = User::factory()->canImport()->superuser()->create();
         $location = Location::factory()->create(['name' => 'Fundo Chao']);
         $asset = Asset::factory()->create([
             'asset_tag' => 'AHIST-LOC-1',
@@ -318,7 +318,7 @@ class ImportAssetHistoryTest extends TestCase
     {
         // Backwards-compat with pre-target-type CSVs: Name should still
         // resolve as a user when the CSV has no target_type column.
-        $actor = User::factory()->canImport()->create();
+        $actor = User::factory()->canImport()->superuser()->create();
         $target = User::factory()->create(['username' => 'legacy.compat.user']);
         $asset = Asset::factory()->create([
             'asset_tag' => 'AHIST-LEGACY-1',
@@ -362,7 +362,7 @@ class ImportAssetHistoryTest extends TestCase
         // needs to migrate through ("student damaged screen",
         // "shipped to remote site"). CSV Notes column value takes over
         // the actionlog note field so that context lands with the row.
-        $actor = User::factory()->canImport()->create();
+        $actor = User::factory()->canImport()->superuser()->create();
         $target = User::factory()->create(['username' => 'note.receiver']);
         $asset = Asset::factory()->create([
             'asset_tag' => 'AHIST-NOTE-1',
@@ -405,7 +405,7 @@ class ImportAssetHistoryTest extends TestCase
         // actionlog still gets the auto-generated "imported by X from
         // history importer" line so the audit trail records how the
         // row landed.
-        $actor = User::factory()->canImport()->create();
+        $actor = User::factory()->canImport()->superuser()->create();
         $target = User::factory()->create(['username' => 'nonote.user']);
         $asset = Asset::factory()->create([
             'asset_tag' => 'AHIST-NOTE-2',
@@ -450,7 +450,7 @@ class ImportAssetHistoryTest extends TestCase
         // user would produce a "user not matched" error for every row
         // and hide the actual cause. Reject with the actual bad value
         // in the message so the operator can fix their CSV.
-        $actor = User::factory()->canImport()->create();
+        $actor = User::factory()->canImport()->superuser()->create();
         $asset = Asset::factory()->create([
             'asset_tag' => 'AHIST-TT-BAD',
             'assigned_to' => null,
@@ -494,7 +494,7 @@ class ImportAssetHistoryTest extends TestCase
         // any existing location should surface a per-row error and NOT
         // touch the asset's assignment. Same shape as the user
         // not-matched case, distinct message.
-        $actor = User::factory()->canImport()->create();
+        $actor = User::factory()->canImport()->superuser()->create();
         $asset = Asset::factory()->create([
             'asset_tag' => 'AHIST-LOC-MISS',
             'assigned_to' => null,
