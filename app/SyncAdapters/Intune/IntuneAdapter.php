@@ -193,7 +193,7 @@ class IntuneAdapter extends PushableSyncAdapter
 
         parent::saveConfig($request);
 
-        foreach ($this->adminDefinedExtras() as $fieldKey => $path) {
+        foreach (array_keys($this->adminDefinedExtras()) as $fieldKey) {
             // Only initialize mappings for newly added custom destinations.
             if (isset($before[$fieldKey]) || ! str_starts_with($fieldKey, 'custom:')) {
                 continue;
