@@ -96,3 +96,5 @@ storage/ldap_client_tls.key
 boost.json
 opencode.json
 /.ai/mcp
+
+/public/build
