@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ItemImportRequest;
 use App\Http\Transformers\ImportsTransformer;
 use App\Models\Import;
+use App\Traits\LocksLongRunningOperation;
 use Illuminate\Database\Eloquent\JsonEncodingException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
@@ -23,6 +24,8 @@ use Onnov\DetectEncoding\EncodingDetector;
 
 class ImportController extends Controller
 {
+    use LocksLongRunningOperation;
+
     /**
      * Display a listing of the resource.
      */
@@ -287,14 +290,6 @@ class ImportController extends Controller
             return response()->json(Helper::formatStandardApiResponse('error', null, trans('general.feature_disabled')), 422);
         }
 
-        // Run a backup immediately before processing
-        if ($request->input('run-backup')) {
-            Log::debug('Backup manually requested via importer');
-            Artisan::call('snipeit:backup', ['--filename' => 'pre-import-backup-'.date('Y-m-d-H-i-s')]);
-        } else {
-            Log::debug('NO BACKUP requested via importer');
-        }
-
         $import = Import::find($import_id);
 
         // Non-owners get the same "not found" branch as a missing record so we
@@ -305,6 +300,42 @@ class ImportController extends Controller
             $error[0][0] = trans('validation.exists', ['attribute' => 'file']);
 
             return response()->json(Helper::formatStandardApiResponse('import-errors', null, $error), 500);
+        }
+
+        // Pre-import backup runs after the import row is known to exist
+        // and to belong to the caller, under the shared backup/restore
+        // mutex, and at most once per import. The stamp is a
+        // compare-and-set latch inside the lock so the Livewire
+        // client's slice-0-only rule holds server-side: an API caller
+        // that sends `run-backup=1` on every slice gets exactly one
+        // backup for that import regardless.
+        if ($request->input('run-backup')) {
+            if (! $this->acquireOperationLock(self::BACKUP_RESTORE_LOCK)) {
+                return response()->json(Helper::formatStandardApiResponse(
+                    'error',
+                    null,
+                    $this->operationAlreadyRunningMessage('general.backup_or_restore')
+                ), 409);
+            }
+
+            try {
+                $stamped = Import::where('id', $import->id)
+                    ->whereNull('pre_import_backup_at')
+                    ->update(['pre_import_backup_at' => now()]);
+
+                if ($stamped === 0) {
+                    Log::debug('Pre-import backup already taken for this import, skipping', [
+                        'import_id' => $import->id,
+                    ]);
+                } else {
+                    Log::debug('Backup manually requested via importer');
+                    Artisan::call('snipeit:backup', ['--filename' => 'pre-import-backup-'.date('Y-m-d-H-i-s')]);
+                }
+            } finally {
+                $this->releaseOperationLock(self::BACKUP_RESTORE_LOCK);
+            }
+        } else {
+            Log::debug('NO BACKUP requested via importer');
         }
 
         // Per-import processing mutex. Two calls into process() for the

@@ -37,6 +37,14 @@ use Illuminate\Support\Facades\Cache;
  */
 trait LocksLongRunningOperation
 {
+    /**
+     * Shared cache key for the backup / restore mutex. Both the manual
+     * backup/restore flow in SettingsController and the pre-import
+     * backup in the API ImportController serialize on this key so a
+     * backup, a restore, and a pre-import backup can never overlap.
+     */
+    public const BACKUP_RESTORE_LOCK = 'backup-restore:running';
+
     protected function acquireOperationLock(string $key, int $ttlMinutes = 30): bool
     {
         return Cache::store('file')->add($key, true, now()->addMinutes($ttlMinutes));
