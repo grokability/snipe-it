@@ -7,9 +7,9 @@ use App\Models\SyncAdapterConfig;
 use App\SyncAdapters\HostInventoryRecord;
 use App\SyncAdapters\PushableSyncAdapter;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Http\Request;
 
 /**
  * Microsoft Intune adapter. Pulls managed devices from Microsoft Graph
@@ -239,8 +239,8 @@ class IntuneAdapter extends PushableSyncAdapter
                 $customAttributesByDevice =
                     $client->customAttributesByDevice();
             } catch (
-                \Illuminate\Http\Client\RequestException |
-                \Illuminate\Http\Client\ConnectionException |
+                \Illuminate\Http\Client\RequestException|
+                \Illuminate\Http\Client\ConnectionException|
                 \RuntimeException $e
             ) {
                 Log::channel('sync-adapters')->warning(
