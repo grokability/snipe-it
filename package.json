@@ -21,12 +21,13 @@
         "axios": "^1.20.0",
         "eonasdan-bootstrap-datetimepicker": "^4.17.49",
         "jquery": "^3.7.1",
-        "laravel-mix": "^6.0.49",
         "lodash": "^4.17.24",
         "moment": "^2.31.0",
         "playwright": "^1.61.1",
         "postcss": "^8.5.12",
-        "webpack": "5.105.0"
+        "webpack": "5.105.0",
+        "vite": "^3.0.2",
+        "laravel-vite-plugin": "^0.6.0"
     },
     "dependencies": {
         "@fortawesome/fontawesome-free": "^6.7.2",
