@@ -1098,6 +1098,7 @@
 
         {{-- Javascript files --}}
         <script src="{{ url(mix('js/dist/all.js')) }}" nonce="{{ csrf_token() }}"></script>
+        <template id="deferred-page-scripts">
         <script src="{{ url('js/select2/i18n/'.Helper::mapBackToLegacyLocale(app()->getLocale()).'.js') }}"></script>
 
         {{-- Page level javascript --}}
@@ -1498,6 +1499,8 @@
         @endif
 
         @include('partials.theme-mode-toggle')
+        </template>
+        @include('partials.deferred-scripts')
 
         </body>
 </html>

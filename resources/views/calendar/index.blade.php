@@ -26,7 +26,7 @@
 @section('moar_scripts')
     <script src="{{ url(mix('js/dist/snipeit-calendar.js')) }}" nonce="{{ csrf_token() }}"></script>
     <script nonce="{{ csrf_token() }}">
-        document.addEventListener('DOMContentLoaded', function () {
+        $(function () {
             var config = {
                 events: '{{ route('api.calendar.events') }}',
                 direction: '{{ \App\Helpers\Helper::determineLanguageDirection() }}',

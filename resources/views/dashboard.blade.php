@@ -77,7 +77,7 @@
                  See resources/views/blade/dashboard/today-calendar.blade.php. --}}
             <script src="{{ url(mix('js/dist/snipeit-calendar.js')) }}" nonce="{{ csrf_token() }}"></script>
             <script nonce="{{ csrf_token() }}">
-                document.addEventListener('DOMContentLoaded', function () {
+                $(function () {
                     // Format list-view day-group labels. Compares the
                     // group's date to today's local Y-M-D so the
                     // "Today" / "Tomorrow" swap survives a browser
