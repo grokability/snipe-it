@@ -11,6 +11,7 @@ use App\Models\Group;
 use App\Models\Location;
 use App\Models\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -36,7 +37,6 @@ class UpdateUserTool extends Tool
      * @var list<array{0: string, 1: string, 2: class-string<\Illuminate\Database\Eloquent\Model>}>
      */
     protected array $foreignKeys = [
-        ['company_id', 'company_name', Company::class],
         ['department_id', 'department_name', Department::class],
         ['location_id', 'location_name', Location::class],
     ];
@@ -119,37 +119,92 @@ class UpdateUserTool extends Tool
 
         $user->fill(array_merge($input, $validated));
 
-        if (! empty($input['company_id'])) {
-            $user->company_id = Company::getIdForCurrentUser($input['company_id']);
+        // Resolve requested company membership. User-to-company
+        // membership lives on the company_user pivot, and the MCP
+        // surface only exposes the plural company_ids payload.
+        // Every requested id must be in the actor's permitted set or the whole update is
+        // rejected pre-save.
+        $permittedReplacementIds = null;
+
+        if ($request->has('company_ids')) {
+            $requestedCompanyIds = array_values(array_filter(array_map(
+                'intval',
+                (array) $request->get('company_ids'),
+            )));
+            $permittedCompanyIds = Company::getIdsForCurrentUser($requestedCompanyIds);
+
+            if (count($requestedCompanyIds) !== count($permittedCompanyIds)) {
+                return Response::make(Response::error(trans('admin/users/message.error.company_not_permitted')));
+            }
+
+            $permittedReplacementIds = $permittedCompanyIds;
         }
 
-        if ($user->save()) {
-            $groupIds = null;
-            if ($request->filled('group_ids') && auth()->user()->isSuperUser()) {
+        // Group sync requires superuser. If the caller asked for it but
+        // is not one, surface a warning in the response instead of
+        // failing the whole update, matching Api\UsersController::update
+        // which silently skips the group sync on non-superusers.
+        $groupSyncSkippedReason = null;
+        if ($request->filled('group_ids') && !auth()->user()->isSuperUser()) {
+            $groupSyncSkippedReason = trans('mcp.superadmin_required_for_groups');
+        }
+
+        $saveFailed = false;
+        $errorMessage = null;
+        $groupIds = null;
+
+        DB::transaction(function () use (
+            $user,
+            $request,
+            $permittedReplacementIds,
+            $groupSyncSkippedReason,
+            &$saveFailed,
+            &$errorMessage,
+            &$groupIds,
+        ) {
+            if (!$user->save()) {
+                $saveFailed = true;
+                $errorMessage = $user->getErrors()->first();
+
+                return;
+            }
+
+            if ($permittedReplacementIds !== null) {
+                $user->syncCompaniesPreservingInvisibleTo(auth()->user(), $permittedReplacementIds);
+            }
+
+            if ($request->filled('group_ids') && $groupSyncSkippedReason === null) {
                 $groupIds = Group::whereIn('id', $request->get('group_ids'))->pluck('id')->all();
                 $user->groups()->sync($groupIds);
-            } elseif ($request->filled('group_ids')) {
-                return Response::make(Response::error(trans('mcp.superadmin_required_for_groups')));
             }
+        });
 
-            $content = [
-                'success' => true,
-                'message' => trans('mcp.user_updated', ['username' => $user->username]),
-                'id' => $user->id,
-                'username' => $user->username,
-                'email' => $user->email,
-            ];
-            if ($groupIds !== null) {
-                $content['group_ids'] = $groupIds;
-            }
-
-            return $this->structuredResponse(
-                trans('mcp.user_updated', ['username' => $user->username]),
-                $content
-            );
+        if ($saveFailed) {
+            return Response::make(Response::error(trans('mcp.update_failed', ['error' => $errorMessage])));
         }
 
-        return Response::make(Response::error(trans('mcp.update_failed', ['error' => $user->getErrors()->first()])));
+        $message = trans('mcp.user_updated', ['username' => $user->username]);
+        $warnings = [];
+        if ($groupSyncSkippedReason !== null) {
+            $warnings[] = $groupSyncSkippedReason;
+            $message .= ' ' . $groupSyncSkippedReason;
+        }
+
+        $content = [
+            'success' => true,
+            'message' => $message,
+            'id' => $user->id,
+            'username' => $user->username,
+            'email' => $user->email,
+        ];
+        if ($groupIds !== null) {
+            $content['group_ids'] = $groupIds;
+        }
+        if ($warnings !== []) {
+            $content['warnings'] = $warnings;
+        }
+
+        return $this->structuredResponse($message, $content);
     }
 
     private function resolveUser(Request $request): ?User
@@ -182,8 +237,7 @@ class UpdateUserTool extends Tool
             'jobtitle' => $schema->string()->description('Job title'),
             'phone' => $schema->string()->description('Phone number'),
             'mobile' => $schema->string()->description('Mobile number'),
-            'company_id' => $schema->number()->description('Company ID. Alternative: company_name.'),
-            'company_name' => $schema->string()->description('Company name. Resolved to an ID server-side.'),
+            'company_ids' => $schema->array()->description('Array of Company IDs that the user should belong to AFTER this update. Full replacement sync. Memberships in companies the acting user cannot see are preserved. Example: [1, 3]'),
             'department_id' => $schema->number()->description('Department ID. Alternative: department_name.'),
             'department_name' => $schema->string()->description('Department name. Resolved to an ID server-side.'),
             'location_id' => $schema->number()->description('Location ID. Alternative: location_name.'),

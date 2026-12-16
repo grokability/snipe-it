@@ -141,6 +141,65 @@ class ListLicensesToolTest extends TestCase
         $this->assertContains('Office Enterprise 365', $names);
     }
 
+    public function test_viewer_without_viewkeys_cannot_oracle_serial_through_filter(): void
+    {
+        $target = License::factory()->create([
+            'name' => 'OracleTarget-' . now()->timestamp,
+            'serial' => 'SERIAL-SENTINEL-ABCXYZ',
+        ]);
+        License::factory()->create(['name' => 'Decoy', 'serial' => 'DECOY-KEY-12345']);
+
+        $hitCandidate = $this->handle(['filter' => ['serial' => 'SERIAL-SENTINEL-ABC']])->getStructuredContent();
+        $missCandidate = $this->handle(['filter' => ['serial' => 'ZZZZ-NOT-A-REAL-KEY']])->getStructuredContent();
+
+        $this->assertSame(
+            $missCandidate['total'],
+            $hitCandidate['total'],
+            'A licenses.view-only caller must not see different totals between a serial substring that matches and one that does not. Equal totals means the oracle is closed.'
+        );
+
+        // Non-serial filter still works for the same caller.
+        $byName = $this->handle(['filter' => ['name' => $target->name]])->getStructuredContent();
+        $this->assertGreaterThan(0, $byName['total']);
+    }
+
+    public function test_viewer_without_viewkeys_cannot_oracle_serial_through_free_text_search(): void
+    {
+        // Free-text search hits the same TextSearch path. After the
+        // fix, the serial column is not in the OR-ed set, so a serial-
+        // matching search term returns the same total as a non-matching
+        // one (both effectively empty since neither matches other
+        // searchable columns).
+        License::factory()->create([
+            'name' => 'FreeTextTarget-' . now()->timestamp,
+            'serial' => 'FREESEARCH-SENTINEL-999',
+        ]);
+
+        $hitCandidate = $this->handle(['search' => 'FREESEARCH-SENTINEL'])->getStructuredContent();
+        $missCandidate = $this->handle(['search' => 'ZZZZ-NOPE-NOT-HERE'])->getStructuredContent();
+
+        $this->assertSame(
+            $missCandidate['total'],
+            $hitCandidate['total'],
+            'Free-text search must not reveal licenses.serial membership through the row count.'
+        );
+    }
+
+    public function test_viewer_with_viewkeys_can_search_on_serial(): void
+    {
+        $this->actingAs(User::factory()->viewLicenses()->viewKeysLicenses()->create());
+
+        $target = License::factory()->create([
+            'name' => 'KeysTarget-' . now()->timestamp,
+            'serial' => 'KEYS-SENTINEL-777',
+        ]);
+        License::factory()->create(['name' => 'Decoy', 'serial' => 'OTHER-KEY']);
+
+        $hit = $this->handle(['filter' => ['serial' => 'KEYS-SENTINEL']])->getStructuredContent();
+        $names = array_column($hit['licenses'], 'name');
+        $this->assertContains($target->name, $names, 'A viewer holding licenses.keys must still be able to search by serial.');
+    }
+
     public function test_response_includes_lifecycle_fields_and_notes()
     {
         $license = License::factory()->create(['name' => 'Marker License', 'seats' => 25]);

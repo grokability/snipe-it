@@ -91,6 +91,48 @@ class Action1AdapterTest extends TestCase
         $this->assertSame('Finance department laptop', $record->extra['action1_comment']);
     }
 
+    public function test_parses_action1_native_last_seen_format()
+    {
+        $adapter = $this->configuredAdapter();
+
+        $endpoint = $this->endpoint(id: 'guid-ts');
+        $endpoint['last_seen'] = '2026-12-11_10-10-02';
+
+        Http::fake([
+            '*/oauth2/token' => Http::response(['access_token' => 'stub-bearer', 'expires_in' => 3600]),
+            '*/endpoints/managed/*' => Http::response($this->pagedResponse([$endpoint])),
+        ]);
+
+        $records = iterator_to_array($adapter->pull());
+
+        $this->assertCount(1, $records);
+        $this->assertNotNull($records[0]->lastSeen);
+        $this->assertSame('2026-12-11 10:10:02', $records[0]->lastSeen->utc()->format('Y-m-d H:i:s'));
+    }
+
+    public function test_unparseable_last_seen_does_not_abort_the_pull()
+    {
+        $adapter = $this->configuredAdapter();
+
+        $broken = $this->endpoint(id: 'guid-broken', name: 'broken-host');
+        $broken['last_seen'] = 'not-a-date';
+        $valid = $this->endpoint(id: 'guid-valid', name: 'valid-host');
+        $valid['last_seen'] = '2026-12-11_10-10-02';
+
+        Http::fake([
+            '*/oauth2/token' => Http::response(['access_token' => 'stub-bearer', 'expires_in' => 3600]),
+            '*/endpoints/managed/*' => Http::response($this->pagedResponse([$broken, $valid])),
+        ]);
+
+        $records = iterator_to_array($adapter->pull());
+
+        $this->assertCount(2, $records);
+        $this->assertSame('guid-broken', $records[0]->sourceId);
+        $this->assertNull($records[0]->lastSeen);
+        $this->assertSame('guid-valid', $records[1]->sourceId);
+        $this->assertNotNull($records[1]->lastSeen);
+    }
+
     public function test_pagination_walks_every_page()
     {
         $adapter = $this->configuredAdapter();

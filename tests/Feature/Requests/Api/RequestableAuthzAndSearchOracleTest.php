@@ -344,6 +344,110 @@ class RequestableAuthzAndSearchOracleTest extends TestCase
         $this->assertSame(0, $miss);
     }
 
+    public function test_assets_requestable_sort_cannot_oracle_purchase_cost(): void
+    {
+        // purchase_cost is not projected by the requestable transformer.
+        // Allowing it as a sort key let a caller order rows by the
+        // restricted value and read the ordering directly.
+        $cheap = $this->seedRequestableAsset(['name' => 'cheap-asset', 'purchase_cost' => '10.00']);
+        $pricey = $this->seedRequestableAsset(['name' => 'pricey-asset', 'purchase_cost' => '9000.00']);
+
+        // Rig created_at so the default sort returns cheap FIRST and
+        // pricey SECOND. If purchase_cost sorting is honored, asc order
+        // reverses that ordering.
+        $cheap->created_at = now()->subMinutes(5);
+        $cheap->save();
+        $pricey->created_at = now();
+        $pricey->save();
+
+        $caller = User::factory()->viewRequestableAssets()->create();
+
+        $names = array_column(
+            $this->actingAsForApi($caller)
+                ->getJson(route('api.assets.requestable', [
+                    'sort' => 'purchase_cost',
+                    'order' => 'asc',
+                ]))
+                ->assertOk()
+                ->json('rows'),
+            'name'
+        );
+
+        $cheapIdx = array_search('cheap-asset', $names, true);
+        $priceyIdx = array_search('pricey-asset', $names, true);
+        $this->assertNotFalse($cheapIdx);
+        $this->assertNotFalse($priceyIdx);
+        $this->assertGreaterThan(
+            $cheapIdx,
+            $priceyIdx,
+            'sort=purchase_cost must be rejected. If it were honored, pricey (9000) would come after cheap (10) in asc order AND after the default created_at order, so the assertion is on the default-order outcome.'
+        );
+    }
+
+    public function test_assets_requestable_sort_cannot_oracle_hidden_custom_field(): void
+    {
+        $field = CustomField::factory()->create([
+            'name' => 'Hidden Sort Target',
+            'show_in_requestable_list' => '0',
+            'field_encrypted' => 0,
+        ]);
+        $fieldset = CustomFieldset::factory()->create(['name' => 'Hidden Sort Fieldset']);
+        $fieldset->fields()->attach($field, ['order' => 1, 'required' => false]);
+
+        // Two assets with reversed hidden-field values vs created_at
+        // order so an honored sort would flip their ordering.
+        $a = $this->seedRequestableAsset(['name' => 'first-by-default'], $fieldset);
+        $a->{$field->db_column_name()} = 'zzz-late-in-alpha';
+        $a->created_at = now()->subMinutes(5);
+        $a->save();
+
+        $b = $this->seedRequestableAsset(['name' => 'second-by-default'], $fieldset);
+        $b->{$field->db_column_name()} = 'aaa-early-in-alpha';
+        $b->created_at = now();
+        $b->save();
+
+        $caller = User::factory()->viewRequestableAssets()->create();
+
+        $names = array_column(
+            $this->actingAsForApi($caller)
+                ->getJson(route('api.assets.requestable', [
+                    'sort' => $field->db_column_name(),
+                    'order' => 'asc',
+                ]))
+                ->assertOk()
+                ->json('rows'),
+            'name'
+        );
+
+        $this->assertLessThan(
+            array_search('second-by-default', $names, true),
+            array_search('first-by-default', $names, true),
+            'sort by a show_in_requestable_list=0 field must be rejected. Honoring it would reverse the default created_at ordering.'
+        );
+    }
+
+    public function test_assets_requestable_sort_by_visible_fields_still_works(): void
+    {
+        $this->seedRequestableAsset(['name' => 'b-asset']);
+        $this->seedRequestableAsset(['name' => 'a-asset']);
+
+        $caller = User::factory()->viewRequestableAssets()->create();
+
+        $names = array_column(
+            $this->actingAsForApi($caller)
+                ->getJson(route('api.assets.requestable', ['sort' => 'name', 'order' => 'asc']))
+                ->assertOk()
+                ->json('rows'),
+            'name'
+        );
+
+        $this->assertLessThan(
+            array_search('b-asset', $names, true),
+            array_search('a-asset', $names, true),
+            'sort by name must still work on the requestable endpoint.'
+        );
+    }
+
     private function seedRequestableAsset(array $overrides = [], ?CustomFieldset $fieldset = null): Asset
     {
         $status = Statuslabel::where('name', 'Ready to Deploy')->first()

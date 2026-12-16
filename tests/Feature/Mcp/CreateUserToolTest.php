@@ -219,7 +219,7 @@ class CreateUserToolTest extends TestCase
             'first_name' => 'Cross',
             'username' => 'cross.tenant.mcp',
             'password' => 'secret123456',
-            'company_id' => $companyB->id,
+            'company_ids' => [$companyB->id],
         ]);
 
         $this->assertTrue($response->responses()->first()->isError());
@@ -305,7 +305,7 @@ class CreateUserToolTest extends TestCase
             'first_name' => 'Legit',
             'username' => 'legit.tenant.mcp',
             'password' => 'secret123456',
-            'company_id' => $companyA->id,
+            'company_ids' => [$companyA->id],
         ])->getStructuredContent();
 
         $this->assertTrue($content['success']);

@@ -66,12 +66,18 @@ class SaveUserRequest extends FormRequest
                 $rules['username'] = 'required_unless:ldap_import,1|string|min:1';
                 $rules['password'] = Setting::passwordComplexityRulesSaving('update').'|confirmed';
                 $rules['company_id'] = ['nullable', 'integer', 'exists:companies,id', new UserCannotSwitchCompaniesIfItemsAssigned];
+                // Plural company_ids payload hits the same assigned-items
+                // boundary. Pre-fix the rule only ran on company_id, so
+                // callers could sidestep it by posting company_ids
+                // instead. GHSA-vm72-j3v4-469p.
+                $rules['company_ids'] = ['nullable', 'array', new UserCannotSwitchCompaniesIfItemsAssigned];
                 break;
 
                 // Save only what's passed
             case 'PATCH':
                 $rules['password'] = Setting::passwordComplexityRulesSaving('update');
                 $rules['company_id'] = ['nullable', 'integer', 'exists:companies,id', new UserCannotSwitchCompaniesIfItemsAssigned];
+                $rules['company_ids'] = ['nullable', 'array', new UserCannotSwitchCompaniesIfItemsAssigned];
                 break;
 
             default:

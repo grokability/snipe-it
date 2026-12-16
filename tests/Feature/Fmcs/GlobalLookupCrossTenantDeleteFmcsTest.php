@@ -7,6 +7,7 @@ use App\Models\Asset;
 use App\Models\AssetModel;
 use App\Models\Category;
 use App\Models\Company;
+use App\Models\Department;
 use App\Models\Manufacturer;
 use App\Models\Statuslabel;
 use App\Models\Supplier;
@@ -108,5 +109,43 @@ class GlobalLookupCrossTenantDeleteFmcsTest extends TestCase
             ->assertStatusMessageIs('error');
 
         $this->assertNotSoftDeleted($supplier);
+    }
+
+    public function test_company_a_cannot_bulk_delete_statuslabel_referenced_by_company_b_asset(): void
+    {
+        // GHSA-hw7g-523f-qpx9: the bulk-delete route delegates to
+        // DestroyStatuslabelAction, which previously loadCount()'d
+        // referencing assets under the tenant scope and read 0 for a
+        // label used only by other tenants, letting the guard misfire.
+        $this->settings->enableMultipleFullCompanySupport();
+
+        $statuslabel = Statuslabel::factory()->rtd()->create();
+        Asset::factory()->for($this->companyB)->create(['status_id' => $statuslabel->id]);
+
+        $actorInA = User::factory()->forCompany($this->companyA)->deleteStatusLabels()->create();
+
+        $this->actingAs($actorInA)
+            ->from(route('statuslabels.index'))
+            ->post(route('statuslabels.bulk.delete'), ['ids' => [$statuslabel->id]])
+            ->assertRedirect(route('statuslabels.index'));
+
+        $this->assertNotSoftDeleted($statuslabel);
+    }
+
+    public function test_company_a_cannot_bulk_delete_department_referenced_by_company_b_user(): void
+    {
+        $this->settings->enableMultipleFullCompanySupport();
+
+        $department = Department::factory()->create();
+        $this->companyB->users()->save(User::factory()->make(['department_id' => $department->id]));
+
+        $actorInA = User::factory()->forCompany($this->companyA)->deleteDepartments()->create();
+
+        $this->actingAs($actorInA)
+            ->from(route('departments.index'))
+            ->post(route('departments.bulk.delete'), ['ids' => [$department->id]])
+            ->assertRedirect(route('departments.index'));
+
+        $this->assertNotSoftDeleted($department);
     }
 }

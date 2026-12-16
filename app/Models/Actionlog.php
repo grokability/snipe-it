@@ -6,6 +6,7 @@ use App\Enums\ActionSource;
 use App\Enums\ActionType;
 use App\Enums\FileStorage;
 use App\Models\Builders\ActionlogQueryBuilder;
+use App\Models\Contracts\CompanyableChild;
 use App\Models\Traits\CompanyableTrait;
 use App\Models\Traits\Searchable;
 use App\Presenters\ActionlogPresenter;
@@ -27,6 +28,7 @@ use Illuminate\Support\Str;
  * checkouts, checkins, and updates).
  *
  * @version v1.0
+ *
  * @mixin IdeHelperActionlog
  */
 class Actionlog extends SnipeModel
@@ -64,6 +66,13 @@ class Actionlog extends SnipeModel
      * @var array<class-string, string>|null
      */
     private static ?array $scalarCompanyItemTablesCache = null;
+
+    /**
+     * Process-wide cache for companyableChildItemTables().
+     *
+     * @var array<class-string, string>|null
+     */
+    private static ?array $companyableChildItemTablesCache = null;
 
     /**
      * Mask the diff blob on read when it carries license-key values the
@@ -138,7 +147,7 @@ class Actionlog extends SnipeModel
 
         $map = [];
         foreach (glob(app_path('Models/*.php')) ?: [] as $file) {
-            $class = 'App\\Models\\' . basename($file, '.php');
+            $class = 'App\\Models\\'.basename($file, '.php');
 
             // Action logs don't log themselves, so self-reference is a
             // dead branch. Skipping keeps the subquery list tight.
@@ -146,7 +155,7 @@ class Actionlog extends SnipeModel
                 continue;
             }
 
-            if (!class_exists($class) || !is_subclass_of($class, Model::class)) {
+            if (! class_exists($class) || ! is_subclass_of($class, Model::class)) {
                 continue;
             }
 
@@ -154,7 +163,7 @@ class Actionlog extends SnipeModel
                 continue;
             }
 
-            if (!in_array(CompanyableTrait::class, class_uses_recursive($class), true)) {
+            if (! in_array(CompanyableTrait::class, class_uses_recursive($class), true)) {
                 continue;
             }
 
@@ -165,7 +174,7 @@ class Actionlog extends SnipeModel
             $hasCompanyColumn = static::$companyColumnCache[$table]
                 ??= Schema::hasColumn($table, 'company_id');
 
-            if (!$hasCompanyColumn) {
+            if (! $hasCompanyColumn) {
                 continue;
             }
 
@@ -176,20 +185,74 @@ class Actionlog extends SnipeModel
     }
 
     /**
+     * All App\Models classes that implement CompanyableChild. These are
+     * tenant-scoped via a parent relation (Maintenance -> Asset,
+     * LicenseSeat -> License, AccessoryCheckout -> Accessory, etc.) and
+     * carry no `company_id` column of their own, so NULL-company
+     * action_logs rows written for these item_types historically fell
+     * into the "safe global config" branch of applyCrossCompanyScope
+     * and leaked cross-tenant. GHSA-q97p-vcgp-rpf5.
+     *
+     * Cached process-wide: the CompanyableChild set is stable within a
+     * request lifecycle.
+     *
+     * @return array<class-string, string>
+     */
+    public static function companyableChildItemTables(): array
+    {
+        if (self::$companyableChildItemTablesCache !== null) {
+            return self::$companyableChildItemTablesCache;
+        }
+
+        $map = [];
+        foreach (glob(app_path('Models/*.php')) ?: [] as $file) {
+            $class = 'App\\Models\\'.basename($file, '.php');
+
+            if ($class === self::class) {
+                continue;
+            }
+
+            if (! class_exists($class) || ! is_subclass_of($class, Model::class)) {
+                continue;
+            }
+
+            if ((new \ReflectionClass($class))->isAbstract()) {
+                continue;
+            }
+
+            if (! is_subclass_of($class, CompanyableChild::class)) {
+                continue;
+            }
+
+            /** @var Model $instance */
+            $instance = app($class);
+            $map[$class] = $instance->getTable();
+        }
+
+        return self::$companyableChildItemTablesCache = $map;
+    }
+
+    /**
      * Apply tenant scoping to an action_logs query for the given caller
      * company IDs. Delegated to from Company::scopeCompanyables so every
      * reader of the action_logs table (API, UI, MCP, importer) flows
      * through the same rule set.
      *
-     * Covers GHSA-mch3-g6rh-gj22 (User-item PII) and
+     * Covers GHSA-mch3-g6rh-gj22 (User-item PII),
      * GHSA-m955-p5pg-78mv (scalar-column tenant-scoped NULL-company
-     * historical rows).
+     * historical rows), and GHSA-q97p-vcgp-rpf5 (Company + CompanyableChild
+     * types: Maintenance notes, LicenseSeat lifecycle, Company diffs).
      */
     public static function applyCrossCompanyScope(Builder $query, array $companyIds): Builder
     {
         $userClass = User::class;
         $scalarCompanyItems = self::scalarCompanyItemTables();
-        $allTenantScopedTypes = array_merge(array_keys($scalarCompanyItems), [$userClass]);
+        $companyableChildItems = self::companyableChildItemTables();
+        $allTenantScopedTypes = array_merge(
+            array_keys($scalarCompanyItems),
+            array_keys($companyableChildItems),
+            [$userClass, Company::class],
+        );
 
         return $query->where(function ($q) use ($companyIds, $allTenantScopedTypes) {
             $q->whereIn('action_logs.company_id', $companyIds)
@@ -504,13 +567,35 @@ class Actionlog extends SnipeModel
     }
 
     /**
-     * Resolve company_id from a model class and ID, but only if that model's
-     * table has a company_id column.
+     * Resolve company_id from a model class and ID.
+     *
+     * Two paths:
+     *
+     * 1. The model's table has a scalar `company_id` column: read it directly.
+     * 2. The model class IS `Company`: the row *is* the company, so `id` is
+     *    the company_id. Without this branch Company action_logs stamp NULL
+     *    and leak to every tenant via the "safe global config" fallback in
+     *    applyCrossCompanyScope. GHSA-q97p-vcgp-rpf5.
+     *
+     * CompanyableChild models (Maintenance, LicenseSeat, AccessoryCheckout,
+     * ...) intentionally return null here. Their tenant visibility is
+     * inherited dynamically from the parent via CompanyableChildScope,
+     * so a NULL-company action_log row follows the parent on transfer.
+     * applyCrossCompanyScope handles those rows through the NULL-company
+     * path by delegating to the child model's own scope. Stamping a
+     * parent snapshot at write time would freeze the row to today's
+     * owner and break inheritance after an asset transfer.
      */
     protected static function resolveCompanyIdFromModelClass(?string $modelClass, ?int $id): ?int
     {
         if (! $modelClass || ! $id || ! class_exists($modelClass) || ! is_subclass_of($modelClass, Model::class)) {
             return null;
+        }
+
+        if (is_subclass_of($modelClass, Company::class) || $modelClass === Company::class) {
+            return Company::withoutGlobalScopes()
+                ->whereKey($id)
+                ->value('id');
         }
 
         /** @var Model $instance */
@@ -520,14 +605,13 @@ class Actionlog extends SnipeModel
         $hasCompanyColumn = static::$companyColumnCache[$table]
             ??= Schema::hasColumn($table, 'company_id');
 
-        if (! $hasCompanyColumn) {
-            return null;
+        if ($hasCompanyColumn) {
+            return $modelClass::withoutGlobalScopes()
+                ->whereKey($id)
+                ->value('company_id');
         }
 
-        return $modelClass::withoutGlobalScopes()
-            ->whereKey($id)
-            ->value('company_id');
-
+        return null;
     }
 
     /**

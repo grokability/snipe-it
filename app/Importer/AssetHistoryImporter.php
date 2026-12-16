@@ -182,6 +182,13 @@ class AssetHistoryImporter extends Importer
             return;
         }
 
+        // No canCheckoutTo / FMCS / soft-delete gate here on purpose.
+        // Asset-history import reconstructs past checkouts, where the
+        // target may legitimately be a user who has since moved
+        // tenants or been soft-deleted. Current scope state does not
+        // validate point-in-time truth, so the resolver intentionally
+        // walks withoutGlobalScopes + withTrashed below.
+
         // Optional per-row note from the CSV.
         $csvNote = trim((string) $this->findCsvMatch($row, 'notes'));
         $checkoutNote = $csvNote !== ''
@@ -302,32 +309,40 @@ class AssetHistoryImporter extends Importer
             return null;
         }
 
-        $base = User::generateFormattedNameFromFullName(Setting::getSettings()->username_format, $name);
-        $query = User::where('username', '=', $base['username']);
+        $base = User::generateFormattedNameFromFullName($name, Setting::getSettings()->username_format);
 
-        if ($this->matchFirstnameLastname) {
-            $firstDotLast = User::generateFormattedNameFromFullName('firstname.lastname', $name);
-            $query->orWhere('username', '=', $firstDotLast['username']);
-        }
+        // Historical-rewrite surface: ignore the global
+        // CompanyableScope and SoftDeletingScope so the resolver can
+        // find users who have since moved tenants or been
+        // soft-deleted.
+        return User::withoutGlobalScopes()
+            ->withTrashed()
+            ->where(function ($q) use ($base, $name) {
+                $q->where('username', '=', $base['username']);
 
-        if ($this->matchFlastname) {
-            $flastname = User::generateFormattedNameFromFullName('filastname', $name);
-            $query->orWhere('username', '=', $flastname['username']);
-        }
+                if ($this->matchFirstnameLastname) {
+                    $firstDotLast = User::generateFormattedNameFromFullName($name, 'firstname.lastname');
+                    $q->orWhere('username', '=', $firstDotLast['username']);
+                }
 
-        if ($this->matchFirstname) {
-            $firstname = User::generateFormattedNameFromFullName('firstname', $name);
-            $query->orWhere('username', '=', $firstname['username']);
-        }
+                if ($this->matchFlastname) {
+                    $flastname = User::generateFormattedNameFromFullName($name, 'filastname');
+                    $q->orWhere('username', '=', $flastname['username']);
+                }
 
-        if ($this->matchEmail) {
-            $query->orWhere('email', '=', User::generateEmailFromFullName($name));
-        }
+                if ($this->matchFirstname) {
+                    $firstname = User::generateFormattedNameFromFullName($name, 'firstname');
+                    $q->orWhere('username', '=', $firstname['username']);
+                }
 
-        if ($this->matchUsername) {
-            $query->orWhere('username', '=', $name);
-        }
+                if ($this->matchEmail) {
+                    $q->orWhere('email', '=', User::generateEmailFromFullName($name));
+                }
 
-        return $query->first();
+                if ($this->matchUsername) {
+                    $q->orWhere('username', '=', $name);
+                }
+            })
+            ->first();
     }
 }

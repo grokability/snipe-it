@@ -253,6 +253,8 @@ return [
     'intune_tenant_id_help' => 'Copy your Azure AD tenant\'s Directory (tenant) ID from Microsoft Entra admin center -> Overview.',
     'intune_client_id_help' => 'Register an application in Microsoft Entra ID -> App registrations, then copy the Application (client) ID. Grant the DeviceManagementManagedDevices.Read.All Microsoft Graph application permission for pull. Add DeviceManagementManagedDevices.ReadWrite.All to push composed notes back to Intune, and DeviceManagementConfiguration.Read.All to filter devices by scope tag name rather than ID. Admin consent is required.',
     'intune_client_secret_help' => 'Generate under your app registration -> Certificates & secrets -> New client secret. Copy the value immediately (Azure only shows it once).',
+    'intune_fetch_custom_attributes_label' => 'Fetch macOS custom attributes',
+    'intune_fetch_custom_attributes_help' => 'Requires Microsoft Graph DeviceManagementScripts.Read.All. Map values using Custom Extras with the source path customAttributes.<attribute name>.',
     'intune_extra_compliance_state' => 'Intune Compliance State',
     'intune_extra_enrolled_at' => 'Intune Enrolled At',
     'intune_extra_management_agent' => 'Intune Management Agent',
