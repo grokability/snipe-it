@@ -47,7 +47,7 @@
 
                     <x-slot:buttons>
                         <x-button.edit :item="$department" :route="route('departments.edit', $department->id)"/>
-                        <x-button.delete :item="$department"/>
+                        <x-button.delete :item="$department" sharedLookup />
                     </x-slot:buttons>
 
                 </x-info-panel>

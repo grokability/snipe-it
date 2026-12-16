@@ -13,6 +13,7 @@ use App\Http\Requests\ImageUploadRequest;
 use App\Http\Transformers\CategoriesTransformer;
 use App\Http\Transformers\SelectlistTransformer;
 use App\Models\Category;
+use App\Models\CompanyableScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -68,7 +69,22 @@ class CategoriesController extends Controller
             'categories.use_default_eula',
         ])
             ->with('adminuser')
-            ->withCount('accessories as accessories_count', 'consumables as consumables_count', 'components as components_count', 'licenses as licenses_count', 'models as models_count');
+            ->withCount('accessories as accessories_count', 'consumables as consumables_count', 'components as components_count', 'licenses as licenses_count', 'models as models_count')
+            // Preload scope-stripped exists flags for Category::isDeletable
+            // so the datatable disabled-state matches the destroy Action's
+            // cross-tenant count. isDeletable picks a single relation by
+            // category_type plus `models` for asset categories, but a
+            // datatable can mix categories of different types so all five
+            // type-specific has_any_* flags are preloaded. `models` is
+            // not Companyable so no scope-strip on that one.
+            ->withExists([
+                'assets as has_any_assets' => fn ($q) => $q->withoutGlobalScope(CompanyableScope::class),
+                'accessories as has_any_accessories' => fn ($q) => $q->withoutGlobalScope(CompanyableScope::class),
+                'components as has_any_components' => fn ($q) => $q->withoutGlobalScope(CompanyableScope::class),
+                'consumables as has_any_consumables' => fn ($q) => $q->withoutGlobalScope(CompanyableScope::class),
+                'licenses as has_any_licenses' => fn ($q) => $q->withoutGlobalScope(CompanyableScope::class),
+                'models as has_any_models',
+            ]);
 
         // This invokes the Searchable model trait scopeTextSearch and will handle input by search or by advanced search filter
         if ($request->filled('filter') || $request->filled('search')) {

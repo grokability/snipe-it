@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\StatusLabels\DestroyStatuslabelAction;
 use App\Enums\StatusLabelType;
+use App\Exceptions\ItemStillHasAssets;
 use App\Helpers\Helper;
-use App\Models\CompanyableScope;
 use App\Models\Statuslabel;
 use App\Rules\CssColor;
 use Illuminate\Contracts\View\View;
@@ -139,18 +140,16 @@ class StatuslabelsController extends Controller
     public function destroy($statuslabelId): RedirectResponse
     {
         $this->authorize('delete', Statuslabel::class);
-        // Check if the Statuslabel exists
         if (is_null($statuslabel = Statuslabel::find($statuslabelId))) {
             return redirect()->route('statuslabels.index')->with('error', trans('admin/statuslabels/message.not_found'));
         }
 
-        // Check that there are no assets associated across any company under FMCS
-        if ($statuslabel->assets()->withoutGlobalScope(CompanyableScope::class)->count() == 0) {
-            $statuslabel->delete();
-
-            return redirect()->route('statuslabels.index')->with('success', trans('admin/statuslabels/message.delete.success'));
+        try {
+            DestroyStatuslabelAction::run($statuslabel);
+        } catch (ItemStillHasAssets $e) {
+            return redirect()->route('statuslabels.index')->with('error', trans('admin/statuslabels/message.assoc_assets'));
         }
 
-        return redirect()->route('statuslabels.index')->with('error', trans('admin/statuslabels/message.assoc_assets'));
+        return redirect()->route('statuslabels.index')->with('success', trans('admin/statuslabels/message.delete.success'));
     }
 }

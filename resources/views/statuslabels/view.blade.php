@@ -23,7 +23,7 @@
 
                     <x-slot:buttons>
                         <x-button.edit :item="$statuslabel" :route="route('statuslabels.edit', $statuslabel->id)" />
-                        <x-button.delete :item="$statuslabel" />
+                        <x-button.delete :item="$statuslabel" sharedLookup />
                     </x-slot:buttons>
 
                 </x-info-panel>
