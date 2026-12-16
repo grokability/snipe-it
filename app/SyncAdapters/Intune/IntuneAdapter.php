@@ -514,6 +514,23 @@ class IntuneAdapter extends PushableSyncAdapter
         ];
         $extra = $this->applyAdminExtras($extra, $device);
 
+        // Do not propagate missing macOS custom attribute values.
+        // Failed or unavailable Graph results must not clear existing
+        // Snipe-IT custom field values.
+        foreach ($this->adminDefinedExtras() as $fieldKey => $path) {
+            if (! str_starts_with($path, 'customAttributes.')) {
+                continue;
+            }
+
+            if (! array_key_exists($fieldKey, $extra)) {
+                continue;
+            }
+
+            if ($extra[$fieldKey] === null) {
+                unset($extra[$fieldKey]);
+            }
+        }
+
         return new HostInventoryRecord(
             sourceKey: $this->name(),
             sourceId: (string) Arr::get($device, 'id'),
