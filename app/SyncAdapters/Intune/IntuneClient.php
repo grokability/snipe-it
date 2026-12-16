@@ -295,11 +295,16 @@ class IntuneClient
      * @param  array<string, string>  $query
      * @return array<int, array<string, mixed>>
      */
-    private function customAttributeGraphCollection(string $url, array $query = []): array
-    {
+    private function customAttributeGraphCollection(
+        string $url,
+        array $query = []
+    ): array {
         $graphOrigin = $this->origin($this->graphBaseUrl);
+
         if ($graphOrigin === null) {
-            throw new \RuntimeException('Invalid configured Microsoft Graph base URL.');
+            throw new \RuntimeException(
+                'Invalid configured Microsoft Graph base URL.'
+            );
         }
 
         $items = [];
@@ -307,21 +312,17 @@ class IntuneClient
 
         do {
             if (isset($visited[$url])) {
-                throw new \RuntimeException('Microsoft Graph pagination loop detected.');
+                throw new \RuntimeException(
+                    'Microsoft Graph pagination loop detected.'
+                );
             }
+
             $visited[$url] = true;
 
-            // Do not pass an empty query array: it would strip the skiptoken
-            // embedded in an @odata.nextLink URL (see #19916).
-            $response = ($query === []
-                ? $this->request()->get($url)
-                : $this->request()->get($url, $query))
-                ->throw()
-                ->json();
-
-            if (! is_array($response) || ! is_array($response['value'] ?? null)) {
-                throw new \RuntimeException('Invalid Microsoft Graph collection response.');
-            }
+            $response = $this->fetchCustomAttributeGraphPage(
+                $url,
+                $query
+            );
 
             foreach ($response['value'] as $item) {
                 if (is_array($item)) {
@@ -329,18 +330,85 @@ class IntuneClient
                 }
             }
 
-            $nextLink = $response['@odata.nextLink'] ?? null;
-            if ($nextLink !== null && (! is_string($nextLink) || $nextLink === '')) {
-                throw new \RuntimeException('Invalid Microsoft Graph pagination cursor.');
-            }
-            $url = $this->rebasedCursor($nextLink, $graphOrigin);
-            if ($nextLink !== null && $url === null) {
-                throw new \RuntimeException('Could not rebase Microsoft Graph pagination cursor.');
-            }
+            $url = $this->resolveCustomAttributeNextLink(
+                $response['@odata.nextLink'] ?? null,
+                $graphOrigin
+            );
+
+            // Pagination parameters are already included in nextLink.
             $query = [];
         } while ($url !== null);
 
         return $items;
+    }
+
+    /**
+     * Fetch and validate a single Microsoft Graph collection page.
+     *
+     * @param  array<string, string>  $query
+     * @return array<string, mixed>
+     */
+    private function fetchCustomAttributeGraphPage(
+        string $url,
+        array $query = []
+    ): array {
+        // Do not pass an empty query array, as it may strip pagination
+        // parameters already included in an @odata.nextLink URL.
+        $response = ($query === []
+            ? $this->request()->get($url)
+            : $this->request()->get($url, $query))
+            ->throw()
+            ->json();
+
+        return $this->validateCustomAttributeGraphResponse($response);
+    }
+
+    /**
+     * Validate the structure of a Microsoft Graph collection response.
+     *
+     * @return array<string, mixed>
+     */
+    private function validateCustomAttributeGraphResponse(
+        mixed $response
+    ): array {
+        if (
+            ! is_array($response)
+            || ! is_array($response['value'] ?? null)
+        ) {
+            throw new \RuntimeException(
+                'Invalid Microsoft Graph collection response.'
+            );
+        }
+
+        return $response;
+    }
+
+    /**
+     * Validate and safely rebase a Microsoft Graph pagination cursor.
+     */
+    private function resolveCustomAttributeNextLink(
+        mixed $nextLink,
+        string $graphOrigin
+    ): ?string {
+        if ($nextLink === null) {
+            return null;
+        }
+
+        if (! is_string($nextLink) || $nextLink === '') {
+            throw new \RuntimeException(
+                'Invalid Microsoft Graph pagination cursor.'
+            );
+        }
+
+        $url = $this->rebasedCursor($nextLink, $graphOrigin);
+
+        if ($url === null) {
+            throw new \RuntimeException(
+                'Could not rebase Microsoft Graph pagination cursor.'
+            );
+        }
+
+        return $url;
     }
 
     /**
