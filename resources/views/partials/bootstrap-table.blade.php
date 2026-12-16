@@ -1,5 +1,5 @@
 @push('css')
-    <link rel="stylesheet" href="{{ url(mix('css/dist/bootstrap-table.css')) }}">
+    @vite('resources/assets/css/bootstrap-table.css')
 
     {{-- Bootstrap's default a:hover paints links Bootstrap-blue on hover.
          For the advanced-search "clear all" pill and the individual
@@ -34,11 +34,11 @@
 
 @push('js')
 
-<script src="{{ url(mix('js/dist/bootstrap-table.js')) }}"></script>
-<script src="{{ url(mix('js/dist/bootstrap-table-locale-all.min.js')) }}"></script>
+<script src="{{ Vite::asset('resources/assets/js/bootstrap-table-legacy.js') }}"></script>
+<script src="{{ Vite::asset('resources/assets/js/bootstrap-table-locales.js') }}"></script>
 
-<!-- load english again here, even though it's in the all.js file, because if BS table doesn't have the translation, it otherwise defaults to chinese. See https://bootstrap-table.com/docs/api/table-options/#locale -->
-<script src="{{ url(mix('js/dist/bootstrap-table-en-US.min.js')) }}"></script>
+<!-- Load English as the fallback when the selected Bootstrap Table translation is unavailable; otherwise it defaults to Chinese. See https://bootstrap-table.com/docs/api/table-options/#locale -->
+<script src="{{ Vite::asset('resources/assets/js/bootstrap-table-en-US.js') }}"></script>
 
 <script nonce="{{ csrf_token() }}">
     $(function () {
@@ -1087,8 +1087,8 @@
             export_options = data_export_options ? JSON.parse(data_export_options) : {};
             export_options['htmlContent'] = false; // this is already the default; but let's be explicit about it
             // DejaVuSans is registered into jsPDF's VFS via
-            // jspdf-dejavu-fonts.js (bundled into public/js/dist/bootstrap-table.js
-            // right after jspdf.umd.min.js — see webpack.mix.js). Referencing
+            // jspdf-dejavu-fonts.js (bundled into the Vite table asset right after
+            // jspdf.umd.min.js — see resources/assets/vite-legacy-assets.mjs). Referencing
             // it here is what actually swaps out the default Helvetica fallback
             // and produces readable output for Cyrillic / Greek / Hebrew / etc.
             // exports. Fixes #19270.

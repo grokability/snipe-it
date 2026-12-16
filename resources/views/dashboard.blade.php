@@ -75,7 +75,7 @@
                  the JS bundle loads for every viewer the component
                  renders for, otherwise the widget div stays empty.
                  See resources/views/blade/dashboard/today-calendar.blade.php. --}}
-            <script src="{{ url(mix('js/dist/snipeit-calendar.js')) }}" nonce="{{ csrf_token() }}"></script>
+            @vite('resources/assets/js/snipeit-calendar.js')
             <script nonce="{{ csrf_token() }}">
                 $(function () {
                     // Format list-view day-group labels. Compares the
@@ -150,7 +150,7 @@
 @push('js')
 
 
-        <script src="{{ url(mix('js/dist/Chart.min.js')) }}"></script>
+        <script src="{{ Vite::asset('resources/assets/js/chart-legacy.js') }}"></script>
 <script nonce="{{ csrf_token() }}">
     // Theme-aware default text color for every Chart.js instance on
     // this page. Without this the shipped Chart.js default (#666)

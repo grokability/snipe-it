@@ -24,7 +24,7 @@
      Snipe-IT wants to layer on top belong in overrides.less under a
      .fc scope. --}}
 @section('moar_scripts')
-    <script src="{{ url(mix('js/dist/snipeit-calendar.js')) }}" nonce="{{ csrf_token() }}"></script>
+    @vite('resources/assets/js/snipeit-calendar.js')
     <script nonce="{{ csrf_token() }}">
         $(function () {
             var config = {

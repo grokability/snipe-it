@@ -1,0 +1,12 @@
+@import 'bootstrap/dist/css/bootstrap.css';
+@import '@fortawesome/fontawesome-free/css/all.css';
+@import 'admin-lte/build/less/AdminLTE.less';
+@import 'eonasdan-bootstrap-datetimepicker/build/css/bootstrap-datetimepicker.css';
+@import 'bootstrap-colorpicker/dist/css/bootstrap-colorpicker.css';
+@import 'blueimp-file-upload/css/jquery.fileupload.css';
+@import 'blueimp-file-upload/css/jquery.fileupload-ui.css';
+@import 'ekko-lightbox/dist/ekko-lightbox.css';
+@import 'bootstrap-table/dist/bootstrap-table.css';
+@import '../less/app.less';
+@import 'select2/dist/css/select2.css';
+@import '../less/overrides.less';

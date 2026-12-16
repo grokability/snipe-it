@@ -7,7 +7,10 @@
          Snipe-IT {{ trans('general.setup') }}
         @show
       </title>
-        <link rel="stylesheet" href="{{ url(mix('css/dist/all.css')) }}">
+        @php
+            Vite::useCspNonce(csrf_token());
+        @endphp
+    @vite('resources/assets/css/all.css')
 
 
 
@@ -146,7 +149,7 @@
           </main>
 
         {{-- Javascript files --}}
-          <script src="{{ url('js/dist/all.js') }}" nonce="{{ csrf_token() }}"></script>
+          @vite('resources/assets/js/app.js')
 
         <template id="deferred-page-scripts">
         <script nonce="{{ csrf_token() }}">

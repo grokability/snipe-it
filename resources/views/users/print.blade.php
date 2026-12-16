@@ -10,10 +10,13 @@
 
     <link rel="shortcut icon" type="image/ico" href="{{ ($snipeSettings) && ($snipeSettings->favicon!='') ?  Storage::disk('public')->url(e($snipeSettings->favicon)) : config('app.url').'/favicon.ico' }}">
 
-    <link rel="stylesheet" href="{{ url(mix('css/dist/bootstrap-table.css')) }}">
+    @php
+        Vite::useCspNonce(csrf_token());
+    @endphp
+    @vite('resources/assets/css/bootstrap-table.css')
 
     {{-- stylesheets --}}
-    <link rel="stylesheet" href="{{ url(mix('css/dist/all.css')) }}">
+    @vite('resources/assets/css/all.css')
 
     <script nonce="{{ csrf_token() }}">
         window.snipeit = {
@@ -523,13 +526,14 @@
 @endforeach
 
 {{-- Javascript files --}}
-<script src="{{ url(mix('js/dist/all.js')) }}" nonce="{{ csrf_token() }}"></script>
+@vite('resources/assets/js/app.js')
+<template id="deferred-page-scripts">
 
-<script src="{{ url(mix('js/dist/bootstrap-table.js')) }}"></script>
-<script src="{{ url(mix('js/dist/bootstrap-table-locale-all.min.js')) }}"></script>
+<script src="{{ Vite::asset('resources/assets/js/bootstrap-table-legacy.js') }}"></script>
+<script src="{{ Vite::asset('resources/assets/js/bootstrap-table-locales.js') }}"></script>
 
-<!-- load english again here, even though it's in the all.js file, because if BS table doesn't have the translation, it otherwise defaults to chinese. See https://bootstrap-table.com/docs/api/table-options/#locale -->
-<script src="{{ url(mix('js/dist/bootstrap-table-en-US.min.js')) }}"></script>
+<!-- Load English as the fallback when the selected Bootstrap Table translation is unavailable; otherwise it defaults to Chinese. See https://bootstrap-table.com/docs/api/table-options/#locale -->
+<script src="{{ Vite::asset('resources/assets/js/bootstrap-table-en-US.js') }}"></script>
 
 <script>
     $('.snipe-table').bootstrapTable('destroy').each(function () {
@@ -607,5 +611,7 @@
     });
 </script>
 
+</template>
+@include('partials.deferred-scripts')
 </body>
 </html>

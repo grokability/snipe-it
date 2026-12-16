@@ -4,29 +4,29 @@
         "contributors:add": "all-contributors add",
         "contributors:check": "all-contributors check",
         "contributors:generate": "all-contributors generate",
-        "dev": "npm run development",
-        "development": "mix",
-        "watch": "mix watch",
-        "watch-poll": "mix watch -- --watch-options-poll=1000",
-        "hot": "mix watch --hot",
-        "prod": "npm run production",
-        "production": "mix --production",
-        "screenshotter": "node .screenshotter/src/screenshotter.mjs"
+        "dev": "vite",
+        "development": "vite build --minify false",
+        "watch": "vite build --watch --minify false",
+        "watch-poll": "VITE_USE_POLLING=1 vite build --watch --minify false",
+        "hot": "vite",
+        "prod": "npm run build",
+        "production": "npm run build",
+        "screenshotter": "node .screenshotter/src/screenshotter.mjs",
+        "build": "vite build",
+        "test:browser": "node --test tests/Browser/*.test.cjs"
     },
     "engines": {
-        "node": ">=18.12.0"
+        "node": ">=22.12.0"
     },
     "devDependencies": {
         "all-contributors-cli": "^6.26.1",
-        "axios": "^1.20.0",
         "eonasdan-bootstrap-datetimepicker": "^4.17.49",
         "jquery": "^3.7.1",
-        "laravel-mix": "^6.0.49",
-        "lodash": "^4.17.24",
+        "laravel-vite-plugin": "^3.2.1",
         "moment": "^2.31.0",
         "playwright": "^1.61.1",
-        "postcss": "^8.5.12",
-        "webpack": "5.105.0"
+        "terser": "^5.44.0",
+        "vite": "^8.4.4"
     },
     "dependencies": {
         "@fortawesome/fontawesome-free": "^6.7.2",
@@ -35,10 +35,7 @@
         "@fullcalendar/interaction": "^6.1.21",
         "@fullcalendar/list": "^6.1.21",
         "@fullcalendar/timegrid": "^6.1.21",
-        "acorn": "^8.14.1",
-        "acorn-import-assertions": "^1.9.0",
         "admin-lte": "^2.4.18",
-        "ajv": "8.18.0",
         "blueimp-file-upload": "^9.34.0",
         "bootstrap": "^3.4.1",
         "bootstrap-colorpicker": "^2.5.3",
@@ -47,29 +44,19 @@
         "canvas-confetti": "^1.9.3",
         "chart.js": "^2.9.4",
         "clipboard": "^2.0.11",
-        "css-loader": "^7.1.5",
         "ekko-lightbox": "^5.1.1",
-        "imagemin": "^9.0.1",
         "jquery-slimscroll": "^1.3.8",
         "jquery-ui": "^1.14.1",
         "jquery-validation": "^1.21.0",
         "jquery.iframe-transport": "^1.0.0",
-        "jspdf": "^4.2.1",
-        "jspdf-autotable": "^5.0.2",
         "less": "^4.2.2",
-        "less-loader": "^9.1.0",
         "list.js": "^1.5.0",
-        "papaparse": "5.5.2",
         "select2": "4.0.13",
-        "sheetjs": "^2.0.0",
         "signature_pad": "^4.2.0",
         "tableexport.jquery.plugin": "^1.33.0",
         "tether": "^1.4.0"
     },
     "overrides": {
-        "laravel-mix": {
-            "css-loader": "$css-loader"
-        },
         "pbkdf2": {
             "sha.js": ">=2.4.12"
         },
@@ -86,5 +73,9 @@
         "postcss": "^8.5.12",
         "shell-quote": "^1.10.0",
         "jspdf": "^4.2.1"
+    },
+    "allowScripts": {
+        "core-js": true,
+        "fsevents@2.3.2": true
     }
 }

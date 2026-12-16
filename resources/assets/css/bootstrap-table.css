@@ -1,0 +1,3 @@
+@import 'bootstrap-table/dist/bootstrap-table.css';
+@import 'bootstrap-table/dist/extensions/sticky-header/bootstrap-table-sticky-header.css';
+@import './dragtable.css';

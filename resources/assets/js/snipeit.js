@@ -1,39 +1,29 @@
-var jQuery = require('jquery');
-window.jQuery = jQuery
-window.$ = jQuery
-
+import './jquery-globals.js';
+import './jquery-ui.js';
 // window._ = require('lodash'); //the only place I saw this used was vue.js, and we don't use that anymore
 
 /****************************************
- Much of what you'll see below is just plain require()'ed, this is because
+ Much of what you'll see below is imported for its side effects, because
  it is mostly jQuery stuff, which attaches itself to the $() function/object
  So we don't have to assign it to anything, it will just automagically attach
  itself
  *****************************************/
 
-require("jquery-ui/dist/jquery-ui")
-jQuery.fn.uitooltip = jQuery.fn.tooltip;
-require('bootstrap-less');
-require('select2');
-require('admin-lte');
-require('tether');
-require('jquery-slimscroll');
-require('jquery.iframe-transport'); //probably not needed anymore, if I'm honest
-require('blueimp-file-upload')
-require('bootstrap-colorpicker')
-// eonasdan-bootstrap-datetimepicker (BS3) needs moment on window before it loads
-window.moment = require('moment')
-require('eonasdan-bootstrap-datetimepicker')
-require('ekko-lightbox') //TODO - this doesn't seem jquery-ish, we might need to do something weird here
+import 'bootstrap-less';
+import 'admin-lte';
+import 'tether';
+import 'jquery-slimscroll';
+import 'jquery.iframe-transport'; //probably not needed anymore, if I'm honest
+import 'blueimp-file-upload'
+import 'bootstrap-colorpicker'
+import 'eonasdan-bootstrap-datetimepicker'
+import 'ekko-lightbox' //TODO - this doesn't seem jquery-ish, we might need to do something weird here
                          // it *does* require Bootstrap, which requires jquery, so maybe that's OK
                          // it seems to work...
-require('./extensions/pGenerator.jquery'); //WEIRD, but works
+import './extensions/pGenerator.jquery.js'; //WEIRD, but works
 //require('chart.js') // Weirdly, this seems to "just work." Without this line, the dashboard blows up
 // but it's *HUGE* - and we only use it one place. So we're taking it out of the bundle
-window.SignaturePad = require('./signature_pad'); //ALSO WEIRD - but works
-require('jquery-validation')
-window.List = require('list.js')
-window.ClipboardJS = require('clipboard')
+import 'jquery-validation'
 // TODO - find everything using moment.js and kill it or upgrade it? It's huge
 // - adminLTE (UGH)
 // - bootstrap-daterangepicker
@@ -46,7 +36,7 @@ window.ClipboardJS = require('clipboard')
  * @return {IIFE}          Immediately invoked. Returns self.
  */
 
-lineOptions = {
+window.lineOptions = {
 
         legend: {
             position: "bottom"
@@ -79,7 +69,7 @@ lineOptions = {
 
 };
 
-pieOptions = {
+window.pieOptions = {
     //Boolean - Whether we should show a stroke on each segment
     segmentShowStroke: true,
     //String - The colour of each segment stroke
@@ -1231,7 +1221,7 @@ $(function () {
 		var select = element.data("select2");
 
 		// There's two different locations where the select2-generated input element can be. 
-		searchElement = select.dropdown.$search || select.$container.find(".select2-search__field");
+		var searchElement = select.dropdown.$search || select.$container.find(".select2-search__field");
 
 		var value = searchElement.val();
 		return value;
@@ -2394,8 +2384,8 @@ document.addEventListener('livewire:init', () => {
 
 // Check/Uncheck all radio buttons in the permissions group
 $('.header-row input:radio').change(function() {
-    value = $(this).attr('value');
-    area = $(this).data('checker-group');
+    var value = $(this).attr('value');
+    var area = $(this).data('checker-group');
     $('.radiochecker-'+area+'[value='+value+']').prop('checked', true);
 });
 
@@ -2416,7 +2406,7 @@ $(".remember-toggle").on("click",function(){
 var all_cookies = document.cookie.split(';')
 for (var i in all_cookies) {
     var trimmed_cookie = all_cookies[i].trim(' ')
-    elems = trimmed_cookie.split('=', 2);
+    var elems = trimmed_cookie.split('=', 2);
 
     // We have to do more here since we don't know the name of the selector
     if (trimmed_cookie.startsWith('toggle_state_')) {

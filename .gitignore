@@ -96,3 +96,15 @@ storage/ldap_client_tls.key
 boost.json
 opencode.json
 /.ai/mcp
+
+/public/hot
+
+# Retired Mix output. Vite's generated assets remain committed in public/build.
+/public/css/build/
+/public/css/dist/
+/public/css/webfonts/
+/public/css/overrides.css
+/public/css/overrides.css.map
+/public/css/signature-pad.css
+/public/css/signature-pad.min.css
+/public/js/dist/

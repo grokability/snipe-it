@@ -13,7 +13,10 @@
     @include('partials.theme-mode-preflight')
 
     {{-- stylesheets --}}
-    <link rel="stylesheet" href="{{ url(mix('css/dist/all.css')) }}">
+    @php
+        Vite::useCspNonce(csrf_token());
+    @endphp
+    @vite('resources/assets/css/all.css')
 
     @include('partials.theme-mode-tenant-vars')
 
@@ -110,11 +113,14 @@
     </div>
 
     {{-- Javascript files --}}
-    <script src="{{ url(mix('js/dist/all.js')) }}" nonce="{{ csrf_token() }}"></script>
+    @vite('resources/assets/js/app.js')
 
+    <template id="deferred-page-scripts">
     @stack('js')
 
     @include('partials.theme-mode-toggle')
+    </template>
+    @include('partials.deferred-scripts')
 </body>
 
 </html>
