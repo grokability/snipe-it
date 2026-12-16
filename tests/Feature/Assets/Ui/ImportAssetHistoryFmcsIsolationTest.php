@@ -31,6 +31,50 @@ class ImportAssetHistoryFmcsIsolationTest extends TestCase
 {
     use CleansUpImportFiles;
 
+    public function test_non_superuser_import_permission_holder_cannot_run_asset_history_import(): void
+    {
+        // Historical rewrite is a superuser-only surface. A company-
+        // scoped import-permission holder must not be able to reach
+        // the withoutGlobalScopes + withTrashed lookup and stamp
+        // cross-tenant or soft-deleted ids onto an asset in their
+        // own company.
+        $actor = User::factory()->canImport()->create();
+        $target = User::factory()->create(['username' => 'any.user']);
+        $asset = Asset::factory()->create([
+            'asset_tag' => 'AHIST-GATE-1',
+            'assigned_to' => null,
+            'assigned_type' => null,
+        ]);
+
+        $file = AssetHistoryImportFileBuilder::new([
+            'assetTag' => $asset->asset_tag,
+            'name' => $target->username,
+            'email' => '',
+            'checkoutDate' => now()->subDay()->format('Y-m-d H:i:s'),
+            'checkinDate' => now()->addDays(30)->format('Y-m-d H:i:s'),
+        ]);
+
+        $import = Import::factory()->assetHistory()->create([
+            'created_by' => $actor->id,
+            'file_path' => $file->saveToImportsDirectory(),
+        ]);
+
+        $this->actingAsForApi($actor);
+        $response = $this->postJson(
+            route('api.imports.importFile', ['import' => $import->id]),
+            [
+                'import-type' => 'assetHistory',
+                'import' => $import->id,
+                'match_username' => true,
+            ],
+        );
+
+        $response->assertStatus(500);
+        $this->assertSame('import-errors', $response->json('status'));
+        $asset->refresh();
+        $this->assertNull($asset->assigned_to);
+    }
+
     public function test_history_import_can_assign_to_user_who_has_since_moved_tenants(): void
     {
         // Admin reconstructing a past checkout where the target user
@@ -39,7 +83,7 @@ class ImportAssetHistoryFmcsIsolationTest extends TestCase
         $this->settings->enableMultipleFullCompanySupport();
         [$companyA, $companyB] = Company::factory()->count(2)->create();
 
-        $actor = User::factory()->canImport()->forCompany($companyA->id)->create();
+        $actor = User::factory()->canImport()->superuser()->create();
         $asset = Asset::factory()->create([
             'asset_tag' => 'AHIST-POINT-IN-TIME-1',
             'company_id' => $companyA->id,
@@ -91,7 +135,7 @@ class ImportAssetHistoryFmcsIsolationTest extends TestCase
         // Same reasoning as the FMCS case. A user who has since been
         // soft-deleted was still the real holder at the time, and the
         // historical record must reflect that.
-        $actor = User::factory()->canImport()->create();
+        $actor = User::factory()->canImport()->superuser()->create();
         $asset = Asset::factory()->create([
             'asset_tag' => 'AHIST-POINT-IN-TIME-2',
             'assigned_to' => null,
@@ -140,7 +184,7 @@ class ImportAssetHistoryFmcsIsolationTest extends TestCase
         // arguments on all four callsites. This test pins that the
         // firstname.lastname matcher actually finds the expected
         // user now.
-        $actor = User::factory()->canImport()->create();
+        $actor = User::factory()->canImport()->superuser()->create();
         $target = User::factory()->create([
             'first_name' => 'Avery',
             'last_name' => 'Nguyen',
