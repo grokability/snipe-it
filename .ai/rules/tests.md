@@ -83,6 +83,7 @@ In this order:
 
 ### Fixtures and state
 - `setUp` becomes `beforeEach`. Put a fixture in `beforeEach` only if every test in the file needs it, and create the rest inside the tests that use them. A test that counts rows or checks an empty state changes meaning if it inherits a fixture.
+- A class property with a default value is assigned that default in `beforeEach`.
 - `tearDown` becomes `afterEach`, without the `parent::tearDown()` call.
 - Never hold state in a file-level `$variable`. Tests don't capture it, and factories at file scope run before the app boots.
 - No `/** @var */` docblocks on `beforeEach` assignments.
