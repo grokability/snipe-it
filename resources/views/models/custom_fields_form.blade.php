@@ -54,22 +54,31 @@
                     </x-form.help>
 
               @elseif ($field->element=='checkbox')
-                  <!-- Checkbox -->
+                    <!-- Checkbox -->
+                    {{-- The `isset($item)` branch below reads
+                         the stored value through SnipeCrypt (since 8.8.4),
+                         which auto-decrypts for every reader. Gate the
+                         comparison on viewKeys so a caller without
+                         assets.view.encrypted_custom_fields cannot
+                         recover the stored value by reading which options
+                         come back pre-checked. Same gate the text branch
+                         around line 140 uses. --}}
                   @foreach ($field->formatFieldValuesAsArray() as $key => $value)
                       <div>
                           <label class="form-control">
-                              <input type="checkbox" value="{{ $value }}" name="{{ $field->db_column_name() }}[]" {{  isset($item) ? (in_array($value, array_map('trim', explode(',', $item->{$field->db_column_name()}))) ? ' checked="checked"' : '') : (old($field->db_column_name()) != '' ? ' checked="checked"' : (in_array($key, array_map('trim', explode(',', ($defaultValue)))) ? ' checked="checked"' : '')) }}>
+                              <input type="checkbox" value="{{ $value }}" name="{{ $field->db_column_name() }}[]" {{  isset($item) ? ((($field->field_encrypted=='0') || Gate::allows('assets.view.encrypted_custom_fields')) && in_array($value, array_map('trim', explode(',', $item->{$field->db_column_name()}))) ? ' checked="checked"' : '') : (old($field->db_column_name()) != '' ? ' checked="checked"' : (in_array($key, array_map('trim', explode(',', ($defaultValue)))) ? ' checked="checked"' : '')) }}>
                               {{ $value }}
                           </label>
                       </div>
                   @endforeach
 
               @elseif ($field->element=='radio')
-                  <!-- Radio -->
+                    {{-- Radio. Same encrypted-value gate as the checkbox
+                         branch above. --}}
                   @foreach ($field->formatFieldValuesAsArray() as $value)
                       <div>
                           <label class="form-control">
-                              <input type="radio" value="{{ $value }}" name="{{ $field->db_column_name() }}" {{ isset($item) ? ($item->{$field->db_column_name()} == $value ? ' checked="checked"' : '') : (old($field->db_column_name()) != '' ? ' checked="checked"' : (in_array($value, explode(', ', ($defaultValue))) ? ' checked="checked"' : '')) }}>
+                              <input type="radio" value="{{ $value }}" name="{{ $field->db_column_name() }}" {{ isset($item) ? ((($field->field_encrypted=='0') || Gate::allows('assets.view.encrypted_custom_fields')) && ($item->{$field->db_column_name()} == $value) ? ' checked="checked"' : '') : (old($field->db_column_name()) != '' ? ' checked="checked"' : (in_array($value, explode(', ', ($defaultValue))) ? ' checked="checked"' : '')) }}>
                               {{ $value }}
                           </label>
                       </div>
