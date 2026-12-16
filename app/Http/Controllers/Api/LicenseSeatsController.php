@@ -313,14 +313,16 @@ class LicenseSeatsController extends Controller
                     // back to its freshly-checked-in state, write the
                     // CheckinFrom log for the displaced holder, then
                     // restore the new assignment before the normal
-                    // Checkout log below runs.
+                    // Checkout log below runs. No unreassignable-seat
+                    // marker is needed here because the reassignment
+                    // path is only reachable when license.reassignable
+                    // is true. The pure-checkin branch below handles
+                    // the unreassignable_seat case for the
+                    // reassignable=false case.
                     $pendingAssignedTo = $licenseSeat->assigned_to;
                     $pendingAssetId = $licenseSeat->asset_id;
                     $licenseSeat->assigned_to = null;
                     $licenseSeat->asset_id = null;
-                    if (! $license->reassignable) {
-                        $licenseSeat->unreassignable_seat = true;
-                    }
                     $licenseSeat->setLogActionType(ActionType::CheckinFrom);
                     $licenseSeat->setLogTarget($displaced);
                     $licenseSeat->setLogNote($request->input('notes'));
