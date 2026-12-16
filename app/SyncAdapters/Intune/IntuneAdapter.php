@@ -3,11 +3,13 @@
 namespace App\SyncAdapters\Intune;
 
 use App\Models\Asset;
+use App\Models\SyncAdapterConfig;
 use App\SyncAdapters\HostInventoryRecord;
 use App\SyncAdapters\PushableSyncAdapter;
 use Carbon\Carbon;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Http\Request;
 
 /**
  * Microsoft Intune adapter. Pulls managed devices from Microsoft Graph
@@ -176,6 +178,40 @@ class IntuneAdapter extends PushableSyncAdapter
             'label' => trans('admin/settings/sync_adapters.intune_fetch_per_device_details_label'),
             'help' => trans('admin/settings/sync_adapters.intune_fetch_per_device_details_help'),
         ];
+    }
+
+    /**
+     * Automatically map newly added Custom Extras to their selected Snipe-IT
+     * destination. No additional field-mapping row is required.
+     *
+     * Existing mappings (including an explicit "skip") are preserved.
+     * This is performed when saving configuration, never during inventory pulls.
+     */
+    public function saveConfig(Request $request): void
+    {
+        $before = $this->adminDefinedExtras();
+
+        parent::saveConfig($request);
+
+        foreach ($this->adminDefinedExtras() as $fieldKey => $path) {
+            // Only initialize mappings for newly added custom destinations.
+            if (isset($before[$fieldKey]) || ! str_starts_with($fieldKey, 'custom:')) {
+                continue;
+            }
+
+            $mappingKey = 'mapping.'.$fieldKey;
+            $directionKey = 'direction.'.$fieldKey;
+
+            // A deliberately configured target, including "skip", wins.
+            if (SyncAdapterConfig::get($this->instance->id, $mappingKey) !== null) {
+                continue;
+            }
+
+            SyncAdapterConfig::put($this->instance->id, $mappingKey, $fieldKey);
+            if (SyncAdapterConfig::get($this->instance->id, $directionKey) === null) {
+                SyncAdapterConfig::put($this->instance->id, $directionKey, 'pull');
+            }
+        }
     }
 
     public function pull(): iterable
