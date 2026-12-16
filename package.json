@@ -4,14 +4,9 @@
         "contributors:add": "all-contributors add",
         "contributors:check": "all-contributors check",
         "contributors:generate": "all-contributors generate",
-        "dev": "npm run development",
-        "development": "mix",
-        "watch": "mix watch",
-        "watch-poll": "mix watch -- --watch-options-poll=1000",
-        "hot": "mix watch --hot",
-        "prod": "npm run production",
-        "production": "mix --production",
-        "screenshotter": "node .screenshotter/src/screenshotter.mjs"
+        "screenshotter": "node .screenshotter/src/screenshotter.mjs",
+        "dev": "vite",
+        "build": "vite build"
     },
     "engines": {
         "node": ">=18.12.0"

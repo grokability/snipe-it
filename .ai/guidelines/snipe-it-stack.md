@@ -5,9 +5,9 @@
 - Assets are built with **Laravel Mix (webpack)** via `webpack.mix.js`. This project has no `vite.config.js` and no Vite manifest.
 - There is **no `npm run build` script**. Ignore any generic guidance that tells you to run it. Use:
     - `npm run dev` — development build
-    - `npm run watch` — rebuild on change
-    - `npm run prod` — production build
-- If the user doesn't see a frontend change, ask them to run `npm run dev` or `npm run watch`.
+    - `npm run dev` — rebuild on change
+    - `npm run build` — production build
+- If the user doesn't see a frontend change, ask them to run `npm run dev` or `npm run dev`.
 
 ## UI Layer
 

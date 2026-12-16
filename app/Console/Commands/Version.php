@@ -142,7 +142,7 @@ class Version extends Command
         // Master ships production-minified assets; develop / topic
         // branches ship the dev-build artifacts so partial merges
         // don't drop into master with mismatched compiled JS/CSS.
-        $npmScript = $use_branch === 'master' ? 'npm run prod' : 'npm run dev';
+        $npmScript = $use_branch === 'master' ? 'npm run build' : 'npm run dev';
 
         info('Building JS/CSS assets ('.$npmScript.')...');
         passthru($npmScript, $exitCode);
