@@ -12,16 +12,18 @@
         <x-box name="manufacturer" sr_only_title>
 
             @if ($manufacturer_count == 0)
-
+                
+                @can('create', \App\Models\Manufacturer::class)
                     <form action="{{ route('manufacturers.seed') }}" method="POST">
-                      {{ csrf_field() }}
-                    <x-callout type="info" role="status">
-                        {{ trans('general.seeding.manufacturers.prompt') }}
-                        <button class="btn btn-sm btn-theme hidden-print" rel="noopener">
-                          {{ trans('general.seeding.manufacturers.button') }}
-                        </button>
-                    </x-callout>
+                        {{ csrf_field() }}
+                        <x-callout type="info" role="status">
+                            {{ trans('general.seeding.manufacturers.prompt') }}
+                            <button class="btn btn-sm btn-theme hidden-print" rel="noopener">
+                                {{ trans('general.seeding.manufacturers.button') }}
+                            </button>
+                        </x-callout>
                     </form>
+                @endcan
 
               @else
                 <x-slot:table_header>{{ trans('admin/manufacturers/table.asset_manufacturers') }}</x-slot:table_header>
