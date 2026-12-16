@@ -698,6 +698,7 @@ return [
     'no_autoassign_licenses_help' => 'Do not include user for bulk-assigning through the license UI or cli tools.',
     'modal_confirm_generic' => 'Are you sure?',
     'cannot_be_deleted' => 'This item cannot be deleted',
+    'cannot_be_deleted_shared_lookup' => 'This item cannot be deleted. (Items from other companies may still be using it.)',
     'cannot_be_edited' => 'This item cannot be edited.',
     'cannot_be_checked_out' => 'This item cannot be checked out.',
     'undeployable_tooltip' => 'This item cannot be checked out. Check the quantity remaining.',

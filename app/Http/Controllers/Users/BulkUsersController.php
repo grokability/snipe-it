@@ -320,6 +320,12 @@ class BulkUsersController extends Controller
                 ->with('error', trans('admin/users/general.cannot_make_floater'));
         }
 
+        // Collect display names of users whose company sync was skipped
+        // because they still hold assigned items in a company that
+        // would be removed by this bulk edit. Surfaced after the loop
+        // so the operator sees exactly which rows were untouched.
+        $skippedCompanySync = [];
+
         // Save per-user so Loggable writes field changes to the Activity Report.
         // A mass update() bypasses model lifecycle events entirely.
         foreach ($users as $user) {
@@ -351,7 +357,25 @@ class BulkUsersController extends Controller
             }
 
             if ($bulkCompanyIds || $clearCompanies) {
-                if ($clearCompanies && ! auth()->user()->isSuperUser() && Company::isFullMultipleCompanySupportEnabled()) {
+                // Mirror UserCannotSwitchCompaniesIfItemsAssigned for the
+                // bulk edit path. SaveUserRequest covers the single-user
+                // REST and web surfaces but bulk does not run through
+                // that form request. Skip the company sync for any
+                // target who would be orphaned from an assigned asset,
+                // license, or accessory by the resulting company set.
+                // GHSA-vm72-j3v4-469p.
+                $resultingCompanyIds = $clearCompanies ? [] : $bulkCompanyIds;
+                $wouldOrphan = Setting::getSettings()->full_multiple_companies_support == '1'
+                    && $user->allAssignedCount() > 0
+                    && (
+                        $user->assets()->whereNotIn('assets.company_id', $resultingCompanyIds)->exists()
+                        || $user->licenses()->whereNotIn('licenses.company_id', $resultingCompanyIds)->exists()
+                        || $user->accessories()->whereNotIn('accessories.company_id', $resultingCompanyIds)->exists()
+                    );
+
+                if ($wouldOrphan) {
+                    $skippedCompanySync[] = $user->display_name;
+                } elseif ($clearCompanies && ! auth()->user()->isSuperUser() && Company::isFullMultipleCompanySupportEnabled()) {
                     // Non-superusers can only detach companies they belong to. A raw
                     // sync([]) would also wipe memberships for companies outside their
                     // scope.
@@ -374,6 +398,11 @@ class BulkUsersController extends Controller
             if ($canEditAuth && $request->filled('groups') && auth()->user()->isSuperUser()) {
                 $user->syncGroupsWithLogging((array) $request->input('groups'));
             }
+        }
+
+        if (! empty($skippedCompanySync)) {
+            $return_array['warning'] = trans('admin/users/message.error.multi_company_items_assigned')
+                .' ('.implode(', ', $skippedCompanySync).')';
         }
 
         return redirect()->route('users.index')

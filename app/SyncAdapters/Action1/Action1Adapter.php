@@ -7,6 +7,7 @@ use App\SyncAdapters\HostInventoryRecord;
 use App\SyncAdapters\SyncAdapter;
 use Carbon\Carbon;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Action1 adapter. Pulls managed endpoints from an Action1 organization
@@ -196,7 +197,10 @@ class Action1Adapter extends SyncAdapter
             primaryIp: null,
             os: Arr::get($endpoint, 'OS'),
             osVersion: Arr::get($endpoint, 'os_version'),
-            lastSeen: $this->parseTimestamp(Arr::get($endpoint, 'last_seen')),
+            lastSeen: $this->parseTimestamp(
+                Arr::get($endpoint, 'last_seen'),
+                (string) Arr::get($endpoint, 'id'),
+            ),
             assignedUserName: Arr::get($endpoint, 'user'),
             extra: [
                 'action1_status' => Arr::get($endpoint, 'status'),
@@ -206,12 +210,39 @@ class Action1Adapter extends SyncAdapter
         );
     }
 
-    private function parseTimestamp(mixed $value): ?Carbon
+    /**
+     * Action1 reports last_seen as "Y-m-d_H-i-s" (for example
+     * 2026-12-11_10-10-02), which Carbon::parse() cannot read. Handle
+     * that format explicitly and fall back to Carbon::parse() for
+     * anything else. An unparseable value is logged and left empty so
+     * one bad timestamp does not abort the whole pull: normalize() runs
+     * inside the pull() generator, outside the per-record error
+     * handling in the sync loop.
+     */
+    private function parseTimestamp(mixed $value, ?string $sourceId = null): ?Carbon
     {
         if ($value === null || $value === '') {
             return null;
         }
 
-        return Carbon::parse($value);
+        $value = (string) $value;
+
+        try {
+            if (preg_match('/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}$/', $value)) {
+                return Carbon::createFromFormat('Y-m-d_H-i-s', $value, 'UTC');
+            }
+
+            return Carbon::parse($value);
+        } catch (\Throwable $e) {
+            Log::channel('sync-adapters')->warning(sprintf(
+                '%s: could not parse last_seen "%s" for endpoint %s, leaving it empty (%s)',
+                $this->name(),
+                $value,
+                $sourceId ?? '(unknown)',
+                $e->getMessage(),
+            ));
+
+            return null;
+        }
     }
 }

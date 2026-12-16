@@ -34,6 +34,20 @@ class ItemImportRequest extends FormRequest
 
     public function import(Import $import)
     {
+        // assetHistory rewrites point-in-time truth and intentionally
+        // resolves users withoutGlobalScopes + withTrashed, so a
+        // company-scoped import-permission holder could otherwise use
+        // it to stamp cross-tenant or soft-deleted ids onto assets in
+        // their own company. Limit the whole importer to superusers,
+        // who can already see every tenant. Both the API controller
+        // and the Livewire importer dispatch through this request so
+        // one gate covers both surfaces.
+        if ($this->input('import-type') === 'assetHistory' && ! auth()->user()?->isSuperUser()) {
+            $this->errorCallback($import, 'import-type', [trans('general.unauthorized')]);
+
+            return $this->errors;
+        }
+
         ini_set('max_execution_time', config('importer.time_limit')); // 600 seconds = 10 minutes
         ini_set('memory_limit', config('importer.memory_limit'));
 

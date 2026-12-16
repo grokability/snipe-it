@@ -241,7 +241,7 @@ class IntuneClient
                 'grant_type' => 'client_credentials',
                 'client_id' => $this->clientId,
                 'client_secret' => $this->clientSecret,
-                'scope' => ($this->origin($this->graphBaseUrl) ?? rtrim($this->graphBaseUrl, '/')) . '/.default',
+                'scope' => ($this->origin($this->graphBaseUrl) ?? rtrim($this->graphBaseUrl, '/')).'/.default',
             ])
             ->throw()
             ->json();
@@ -286,5 +286,198 @@ class IntuneClient
                 ->acceptJson()
                 ->timeout(30)
         );
+    }
+
+    /**
+     * Retrieve a paginated Microsoft Graph collection using the existing
+     * authenticated request and safe cursor rebasing.
+     *
+     * @param  array<string, string>  $query
+     * @return array<int, array<string, mixed>>
+     */
+    private function customAttributeGraphCollection(
+        string $url,
+        array $query = []
+    ): array {
+        $graphOrigin = $this->origin($this->graphBaseUrl);
+
+        if ($graphOrigin === null) {
+            throw new \RuntimeException(
+                'Invalid configured Microsoft Graph base URL.'
+            );
+        }
+
+        $items = [];
+        $visited = [];
+
+        do {
+            if (isset($visited[$url])) {
+                throw new \RuntimeException(
+                    'Microsoft Graph pagination loop detected.'
+                );
+            }
+
+            $visited[$url] = true;
+
+            $response = $this->fetchCustomAttributeGraphPage(
+                $url,
+                $query
+            );
+
+            foreach ($response['value'] as $item) {
+                if (is_array($item)) {
+                    $items[] = $item;
+                }
+            }
+
+            $url = $this->resolveCustomAttributeNextLink(
+                $response['@odata.nextLink'] ?? null,
+                $graphOrigin
+            );
+
+            // Pagination parameters are already included in nextLink.
+            $query = [];
+        } while ($url !== null);
+
+        return $items;
+    }
+
+    /**
+     * Fetch and validate a single Microsoft Graph collection page.
+     *
+     * @param  array<string, string>  $query
+     * @return array<string, mixed>
+     */
+    private function fetchCustomAttributeGraphPage(
+        string $url,
+        array $query = []
+    ): array {
+        // Do not pass an empty query array, as it may strip pagination
+        // parameters already included in an @odata.nextLink URL.
+        $response = ($query === []
+            ? $this->request()->get($url)
+            : $this->request()->get($url, $query))
+            ->throw()
+            ->json();
+
+        return $this->validateCustomAttributeGraphResponse($response);
+    }
+
+    /**
+     * Validate the structure of a Microsoft Graph collection response.
+     *
+     * @return array<string, mixed>
+     */
+    private function validateCustomAttributeGraphResponse(
+        mixed $response
+    ): array {
+        if (
+            ! is_array($response)
+            || ! is_array($response['value'] ?? null)
+        ) {
+            throw new \RuntimeException(
+                'Invalid Microsoft Graph collection response.'
+            );
+        }
+
+        return $response;
+    }
+
+    /**
+     * Validate and safely rebase a Microsoft Graph pagination cursor.
+     */
+    private function resolveCustomAttributeNextLink(
+        mixed $nextLink,
+        string $graphOrigin
+    ): ?string {
+        if ($nextLink === null) {
+            return null;
+        }
+
+        if (! is_string($nextLink) || $nextLink === '') {
+            throw new \RuntimeException(
+                'Invalid Microsoft Graph pagination cursor.'
+            );
+        }
+
+        $url = $this->rebasedCursor($nextLink, $graphOrigin);
+
+        if ($url === null) {
+            throw new \RuntimeException(
+                'Could not rebase Microsoft Graph pagination cursor.'
+            );
+        }
+
+        return $url;
+    }
+
+    /**
+     * List macOS custom attribute script definitions (Graph beta).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function customAttributeScripts(): array
+    {
+        $url = rtrim($this->graphBaseUrl, '/').'/beta/deviceManagement/deviceCustomAttributeShellScripts';
+
+        return $this->customAttributeGraphCollection($url);
+    }
+
+    /**
+     * List the per-device run states of a macOS custom attribute script.
+     * The managedDevice expansion must be verified against the tenant's
+     * Graph beta API before enabling this in production syncs.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function customAttributeDeviceResults(string $scriptId): array
+    {
+        $url = rtrim($this->graphBaseUrl, '/')
+            .'/beta/deviceManagement/deviceCustomAttributeShellScripts/'
+            .rawurlencode($scriptId).'/deviceRunStates';
+
+        return $this->customAttributeGraphCollection($url, ['$expand' => 'managedDevice']);
+    }
+
+    /**
+     * Index successful non-empty macOS custom attribute results by the
+     * Intune managed device ID. Failed runs are ignored, not overwritten.
+     *
+     * @return array<string, array<string, string>>
+     */
+    public function customAttributesByDevice(): array
+    {
+        $attributesByDevice = [];
+
+        foreach ($this->customAttributeScripts() as $script) {
+            $scriptId = $script['id'] ?? null;
+            $name = $script['customAttributeName'] ?? $script['displayName'] ?? null;
+
+            if (! is_string($scriptId) || $scriptId === ''
+                || ! is_string($name) || $name === '') {
+                continue;
+            }
+
+            foreach ($this->customAttributeDeviceResults($scriptId) as $result) {
+                if (($result['runState'] ?? null) !== 'success') {
+                    continue;
+                }
+
+                $deviceId = $result['managedDevice']['id'] ?? null;
+                $value = $result['resultMessage'] ?? null;
+
+                if (! is_string($deviceId) || $deviceId === '' || ! is_string($value)) {
+                    continue;
+                }
+
+                $value = trim($value);
+
+                if ($value !== '') {
+                    $attributesByDevice[$deviceId][$name] = $value;
+                }
+            }
+        }
+
+        return $attributesByDevice;
     }
 }

@@ -3475,7 +3475,26 @@
                 // Suppress the disabled-delete on already-deleted
                 // rows. Those render the Restore button in its place for things that have soft-deletes.
                 if ((row.available_actions) && (row.available_actions.restore != true)) {
-                    actions += '<span data-tooltip="true" title="{{ trans('general.cannot_be_deleted') }}"><a class="btn btn-danger btn-sm delete-asset disabled hidden-print" onClick="return false;"><x-icon type="delete" class="fa-fw" /><span class="sr-only">{{ trans('general.cannot_be_deleted') }}</span></a></span>&nbsp;';
+                    // Global-lookup destroy Actions (manufacturer,
+                    // supplier, category, statuslabel, department,
+                    // depreciation) count references across every
+                    // tenant under FMCS. The shared-lookup
+                    // tooltip applies when the viewer is a non-
+                    // superuser under FMCS and every tenant-scoped
+                    // count on the row is zero. The generic tooltip
+                    // covers every other case.
+                    var tooltip = '{{ trans('general.cannot_be_deleted') }}';
+                    @if (\App\Models\Company::isFullMultipleCompanySupportEnabled() && ! auth()->user()?->isSuperUser())
+                    var allTenantCountsZero = Object.keys(row).filter(function (k) {
+                        return k.endsWith('_count');
+                    }).every(function (k) {
+                        return row[k] === 0;
+                    });
+                    if (allTenantCountsZero) {
+                        tooltip = '{{ trans('general.cannot_be_deleted_shared_lookup') }}';
+                    }
+                    @endif
+                        actions += '<span data-tooltip="true" title="' + tooltip + '"><a class="btn btn-danger btn-sm delete-asset disabled hidden-print" onClick="return false;"><x-icon type="delete" class="fa-fw" /><span class="sr-only">' + tooltip + '</span></a></span>&nbsp;';
                 }
 
             }

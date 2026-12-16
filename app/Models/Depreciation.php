@@ -114,13 +114,32 @@ class Depreciation extends SnipeModel
         ];
     }
 
+    public function hasVisibleReferences(): bool
+    {
+        return (($this->assets_count ?? $this->assets()->count()) > 0)
+            || (($this->licenses_count ?? $this->licenses()->count()) > 0)
+            || (($this->models_count ?? $this->models()->count()) > 0);
+    }
+
     public function isDeletable()
     {
-        return Gate::allows('delete', $this)
-            && (($this->assets_count ?? $this->assets()->count()) === 0)
-            && (($this->licenses_count ?? $this->licenses()->count()) === 0)
-            && (($this->models_count ?? $this->models()->count()) === 0)
-            && ($this->deleted_at == '');
+        if (!Gate::allows('delete', $this) || $this->deleted_at != '') {
+            return false;
+        }
+
+        if (isset(
+            $this->attributes['has_any_assets'],
+            $this->attributes['has_any_licenses'],
+            $this->attributes['has_any_models'],
+        )) {
+            return !$this->getAttribute('has_any_assets')
+                && !$this->getAttribute('has_any_licenses')
+                && !$this->getAttribute('has_any_models');
+        }
+
+        return !$this->assets()->withoutGlobalScope(CompanyableScope::class)->exists()
+            && !$this->licenses()->withoutGlobalScope(CompanyableScope::class)->exists()
+            && !$this->models()->exists();
     }
 
     /**

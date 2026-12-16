@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Departments\DestroyDepartmentAction;
 use App\Enums\FileStorage;
+use App\Exceptions\ItemStillHasUsers;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FilterRequest;
@@ -45,7 +47,15 @@ class DepartmentsController extends Controller
                 'departments.image',
                 'departments.tag_color',
                 'departments.notes',
-            ])->with('location')->with('manager')->with('company')->withCount('users as users_count');
+            ])->with('location')->with('manager')->with('company')
+            ->withCount('users as users_count')
+                // Preload scope-stripped exists flag for Department::isDeletable
+                // so the datatable disabled-state matches the destroy Action's
+                // cross-tenant count. Separate from the visible users_count
+                // which stays tenant-scoped.
+            ->withExists([
+                'users as has_any_users' => fn ($q) => $q->withoutGlobalScope(CompanyableScope::class),
+            ]);
 
         // This invokes the Searchable model trait scopeTextSearch and will handle input by search or by advanced search filter
         if ($request->filled('filter') || $request->filled('search')) {
@@ -187,14 +197,13 @@ class DepartmentsController extends Controller
 
         $this->authorize('delete', $department);
 
-        if ($department->users()->withoutGlobalScope(CompanyableScope::class)->count() > 0) {
+        try {
+            DestroyDepartmentAction::run($department);
+        } catch (ItemStillHasUsers $e) {
             return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/departments/message.assoc_users')));
         }
 
-        $department->delete();
-
         return response()->json(Helper::formatStandardApiResponse('success', null, trans('admin/departments/message.delete.success')));
-
     }
 
     /**

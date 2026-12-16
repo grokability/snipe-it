@@ -1812,7 +1812,7 @@ class AssetsController extends Controller
                 'errors' => $asset->getErrors(),
             ];
         }
-        
+
         if ($asset->isValid()) {
             // Persist an audit image if the caller uploaded one, matching
             // the web audit form's behavior. Filename is stored on the
@@ -1965,14 +1965,15 @@ class AssetsController extends Controller
             'serial',
             'model_number',
             'image',
-            'purchase_cost',
             'expected_checkin',
         ];
 
         $all_custom_fields = CustomField::all(); // used as a 'cache' of custom fields throughout this page load
-
+        
         foreach ($all_custom_fields as $field) {
-            $allowed_columns[] = $field->db_column_name();
+            if ($field->show_in_requestable_list == '1' && $field->field_encrypted == '0' && $field->db_column) {
+                $allowed_columns[] = $field->db_column_name();
+            }
         }
 
         $assets = Asset::select('assets.*')
