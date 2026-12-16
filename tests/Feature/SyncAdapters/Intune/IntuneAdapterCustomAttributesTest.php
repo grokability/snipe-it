@@ -7,6 +7,7 @@ use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\Intune\IntuneAdapter;
 use App\SyncAdapters\SyncAdapter;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\Request as FormRequest;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use ReflectionClass;
@@ -20,7 +21,7 @@ use Tests\TestCase;
  * The absence assertion deliberately catches null-valued mapped extras:
  * a null can otherwise reach the asset writer and clear a stored value.
  */
-class IntuneCustomAttributeDataIntegrityTest extends TestCase
+class IntuneAdapterCustomAttributesTest extends TestCase
 {
     private const GRAPH = 'https://graph.microsoft.com';
 
@@ -112,5 +113,95 @@ class IntuneCustomAttributeDataIntegrityTest extends TestCase
         $records = iterator_to_array($adapter->pull(), false);
         $this->assertCount(1, $records);
         $this->assertArrayNotHasKey('custom:42', $records[0]->extra);
+    }
+
+    private function mappingAdapter(): IntuneAdapter
+    {
+        $instance = new SyncAdapterInstance;
+        $instance->slug = 'intune-mapping-test';
+        $instance->adapter_type = 'intune';
+        $instance->label = 'Intune mapping test';
+        $instance->active = false;
+        $instance->config = [];
+        $instance->save();
+
+        $adapter = (new ReflectionClass(IntuneAdapter::class))->newInstanceWithoutConstructor();
+        $property = new ReflectionProperty(SyncAdapter::class, 'instance');
+        $property->setValue($adapter, $instance);
+
+        return $adapter;
+    }
+
+    private function mappingInstanceId(IntuneAdapter $adapter): int
+    {
+        $property = new ReflectionProperty(SyncAdapter::class, 'instance');
+
+        return $property->getValue($adapter)->id;
+    }
+
+    private function saveMappingExtras(IntuneAdapter $adapter, array $paths, array $mappings = []): void
+    {
+        $property = new ReflectionProperty(SyncAdapter::class, 'instance');
+        $instance = $property->getValue($adapter);
+        $slug = $instance->slug;
+
+        $request = FormRequest::create('/admin/sync-adapters', 'POST', [
+            $slug.'_field_paths' => $paths,
+            $slug.'_mapping' => $mappings,
+        ]);
+
+        $adapter->saveConfig($request);
+    }
+
+    public function test_new_custom_extra_creates_pull_mapping(): void
+    {
+        $adapter = $this->mappingAdapter();
+        $id = $this->mappingInstanceId($adapter);
+
+        $this->saveMappingExtras($adapter, [
+            'custom:42' => 'customAttributes.Inventory Reference',
+        ]);
+
+        $this->assertSame('custom:42', SyncAdapterConfig::get($id, 'mapping.custom:42'));
+        $this->assertSame('pull', SyncAdapterConfig::get($id, 'direction.custom:42'));
+    }
+
+    public function test_explicit_skip_is_preserved_after_saving_again(): void
+    {
+        $adapter = $this->mappingAdapter();
+        $id = $this->mappingInstanceId($adapter);
+        $paths = ['custom:42' => 'customAttributes.Inventory Reference'];
+        $this->saveMappingExtras($adapter, $paths);
+
+        // The UI submits the explicitly selected target on the next save.
+        $this->saveMappingExtras($adapter, $paths, ['custom:42' => 'skip']);
+
+        $this->assertSame('skip', SyncAdapterConfig::get($id, 'mapping.custom:42'));
+    }
+
+    public function test_existing_non_default_target_is_not_overwritten(): void
+    {
+        $adapter = $this->mappingAdapter();
+        $id = $this->mappingInstanceId($adapter);
+        $paths = ['custom:42' => 'customAttributes.Inventory Reference'];
+        $this->saveMappingExtras($adapter, $paths);
+
+        $this->saveMappingExtras($adapter, $paths, ['custom:42' => 'native:notes']);
+
+        $this->assertSame('native:notes', SyncAdapterConfig::get($id, 'mapping.custom:42'));
+    }
+
+    public function test_existing_extra_without_mapping_is_not_reactivated(): void
+    {
+        $adapter = $this->mappingAdapter();
+        $id = $this->mappingInstanceId($adapter);
+        $paths = ['custom:42' => 'customAttributes.Inventory Reference'];
+        $this->saveMappingExtras($adapter, $paths);
+
+        // Snipe-IT can represent skip as an absent mapping.
+        SyncAdapterConfig::forget($id, 'mapping.custom:42');
+        $this->saveMappingExtras($adapter, $paths);
+
+        $this->assertNull(SyncAdapterConfig::get($id, 'mapping.custom:42'));
     }
 }
