@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Departments\DestroyDepartmentAction;
+use App\Exceptions\ItemStillHasUsers;
 use App\Http\Requests\ImageUploadRequest;
 use App\Models\Company;
-use App\Models\CompanyableScope;
 use App\Models\Department;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -106,16 +107,11 @@ class DepartmentsController extends Controller
     {
         $this->authorize('delete', $department);
 
-        if ($department->users()->withoutGlobalScope(CompanyableScope::class)->count() > 0) {
+        try {
+            DestroyDepartmentAction::run($department);
+        } catch (ItemStillHasUsers $e) {
             return redirect()->to(route('departments.index'))->with('error', trans('admin/departments/message.assoc_users'));
         }
-
-        // Note: the image file is deliberately preserved across this
-        // soft-delete. Snipe-IT's `snipeit:purge` command permanently
-        // removes it later when the row is force-deleted. Keeping the
-        // file here means a restored soft-deleted row still has its
-        // image.
-        $department->delete();
 
         return redirect()->back()->with('success', trans('admin/departments/message.delete.success'));
     }

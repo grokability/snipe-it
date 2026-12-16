@@ -106,7 +106,7 @@
 
                     <x-slot:buttons>
                         <x-button :item="$supplier" permission="update" :route="route('suppliers.edit', $supplier->id)" class="btn-warning"  />
-                        <x-button.delete :item="$supplier" />
+                        <x-button.delete :item="$supplier" sharedLookup />
                     </x-slot:buttons>
 
 

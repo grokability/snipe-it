@@ -141,15 +141,61 @@ class Manufacturer extends SnipeModel implements Importable
         });
     }
 
+    /**
+     * True iff the acting user's tenant scope sees at least one row
+     * still referencing this manufacturer. Used by the datatable
+     * transformer and the detail-page delete button to decide which
+     * "cannot be deleted" tooltip to show: when the viewer can see a
+     * blocking reference themselves, the generic tooltip is enough.
+     * When the viewer sees zero references but the cross-tenant
+     * isDeletable check still rejected the delete (under FMCS as a
+     * non-superuser), show the shared-lookup tooltip that explains
+     * other companies may still hold references.
+     */
+    public function hasVisibleReferences(): bool
+    {
+        return (($this->assets_count ?? $this->assets()->count()) > 0)
+            || (($this->licenses_count ?? $this->licenses()->count()) > 0)
+            || (($this->consumables_count ?? $this->consumables()->count()) > 0)
+            || (($this->accessories_count ?? $this->accessories()->count()) > 0)
+            || (($this->components_count ?? $this->components()->count()) > 0);
+    }
+
     public function isDeletable()
     {
-        return Gate::allows('delete', $this)
-            && (($this->assets_count ?? $this->assets()->count()) === 0)
-            && (($this->licenses_count ?? $this->licenses()->count()) === 0)
-            && (($this->consumables_count ?? $this->consumables()->count()) === 0)
-            && (($this->accessories_count ?? $this->accessories()->count()) === 0)
-            && (($this->components_count ?? $this->components()->count()) === 0)
-            && ($this->deleted_at == '');
+        // Manufacturers are global lookup records, so the reference
+        // check must span every tenant, not only the acting user's.
+        // The visible ..._count columns come from the index
+        // controllers' withCount and stay tenant-scoped on purpose
+        // (truthful about what the acting user actually has). The
+        // delete-button state keys on a separate set of
+        // scope-stripped has_any_* flags that the index controller
+        // preloads via withExists. On detail pages where the preload
+        // is not present, fall back to one exists() per relation,
+        // each with the scope stripped to match the destroy Action.
+        if (! Gate::allows('delete', $this) || $this->deleted_at != '') {
+            return false;
+        }
+
+        if (isset(
+            $this->attributes['has_any_assets'],
+            $this->attributes['has_any_licenses'],
+            $this->attributes['has_any_consumables'],
+            $this->attributes['has_any_accessories'],
+            $this->attributes['has_any_components'],
+        )) {
+            return ! $this->getAttribute('has_any_assets')
+                && ! $this->getAttribute('has_any_licenses')
+                && ! $this->getAttribute('has_any_consumables')
+                && ! $this->getAttribute('has_any_accessories')
+                && ! $this->getAttribute('has_any_components');
+        }
+
+        return ! $this->assets()->withoutGlobalScope(CompanyableScope::class)->exists()
+            && ! $this->licenses()->withoutGlobalScope(CompanyableScope::class)->exists()
+            && ! $this->consumables()->withoutGlobalScope(CompanyableScope::class)->exists()
+            && ! $this->accessories()->withoutGlobalScope(CompanyableScope::class)->exists()
+            && ! $this->components()->withoutGlobalScope(CompanyableScope::class)->exists();
     }
 
     /**

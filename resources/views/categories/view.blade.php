@@ -101,7 +101,7 @@
 
                 <x-slot:buttons>
                     <x-button.edit :item="$category" :route="route('categories.edit', $category->id)" />
-                    <x-button.delete :item="$category" />
+                    <x-button.delete :item="$category" sharedLookup />
                 </x-slot:buttons>
 
             </x-info-panel>

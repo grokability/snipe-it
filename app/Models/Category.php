@@ -25,6 +25,7 @@ use Watson\Validating\ValidatingTrait;
  * send a EULA to the user, etc.
  *
  * @version v1.0
+ *
  * @mixin IdeHelperCategory
  */
 class Category extends SnipeModel implements Importable
@@ -243,23 +244,68 @@ class Category extends SnipeModel implements Importable
      * @author [Dan Meltzer] [<dmeltzer.devel@gmail.com>]
      *
      * @since  [v5.0]
-     *
-     * @return bool
      */
-    public function isDeletable()
+    /**
+     * See Manufacturer::hasVisibleReferences for the full rationale.
+     * The right blocking relation is picked by category_type.
+     * `models` is not Companyable so its count is truthful across
+     * tenants and gets counted as a visible reference whenever present.
+     */
+    public function hasVisibleReferences(): bool
     {
-
-        // We have to check for models as well if the category type is asset
-        if ($this->category_type == 'asset') {
-            return Gate::allows('delete', $this)
-                && ($this->itemCount() == 0)
-                && ($this->models_count == 0)
-                && ($this->deleted_at == '');
+        if ($this->itemCount() > 0) {
+            return true;
         }
 
-        return Gate::allows('delete', $this)
-                && ($this->itemCount() == 0)
-                && ($this->deleted_at == '');
+        if ($this->category_type == 'asset' && ($this->models_count ?? $this->models()->count()) > 0) {
+            return true;
+        }
+
+        return false;
+    }
+
+    public function isDeletable()
+    {
+        if (! Gate::allows('delete', $this) || $this->deleted_at != '') {
+            return false;
+        }
+
+        // Only one of these relations is actually blocking for a given
+        // category_type (the one matching its own type), plus models
+        // for asset categories. Check the type-specific one via
+        // preloaded has_any_* if present, scope-stripped exists()
+        // otherwise. `models` is not Companyable so no scope-strip.
+        $typeRelation = match ($this->category_type) {
+            'asset' => 'assets',
+            'accessory' => 'accessories',
+            'component' => 'components',
+            'consumable' => 'consumables',
+            'license' => 'licenses',
+            default => null,
+        };
+
+        if ($typeRelation !== null) {
+            $preloadedKey = 'has_any_'.$typeRelation;
+            if (isset($this->attributes[$preloadedKey])) {
+                if ($this->getAttribute($preloadedKey)) {
+                    return false;
+                }
+            } elseif ($this->{$typeRelation}()->withoutGlobalScope(CompanyableScope::class)->exists()) {
+                return false;
+            }
+        }
+
+        if ($this->category_type == 'asset') {
+            if (isset($this->attributes['has_any_models'])) {
+                if ($this->getAttribute('has_any_models')) {
+                    return false;
+                }
+            } elseif ($this->models()->exists()) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

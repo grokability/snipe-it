@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Depreciations\DestroyDepreciationAction;
+use App\Exceptions\ItemStillHasAssetModels;
+use App\Exceptions\ItemStillHasAssets;
+use App\Exceptions\ItemStillHasLicenses;
 use App\Models\Depreciation;
 use App\Models\Setting;
 use Illuminate\Contracts\View\View;
@@ -190,21 +194,18 @@ class DepreciationsController extends Controller
      */
     public function destroy($depreciationId): RedirectResponse
     {
-        // Check if the depreciation exists
-        if (is_null($depreciation = Depreciation::withCount('models as models_count')->find($depreciationId))) {
+        if (is_null($depreciation = Depreciation::find($depreciationId))) {
             return redirect()->route('depreciations.index')->with('error', trans('admin/depreciations/message.not_found'));
         }
 
         $this->authorize('delete', $depreciation);
 
-        if ($depreciation->models_count > 0) {
-            // Redirect to the asset management page
+        try {
+            DestroyDepreciationAction::run($depreciation);
+        } catch (ItemStillHasAssets|ItemStillHasAssetModels|ItemStillHasLicenses $e) {
             return redirect()->route('depreciations.index')->with('error', trans('admin/depreciations/message.assoc_users'));
         }
 
-        $depreciation->delete();
-
-        // Redirect to the depreciations management page
         return redirect()->route('depreciations.index')->with('success', trans('admin/depreciations/message.delete.success'));
     }
 

@@ -216,11 +216,25 @@ class Statuslabel extends SnipeModel
         return $query;
     }
 
+    /**
+     * See Manufacturer::hasVisibleReferences for the full rationale.
+     */
+    public function hasVisibleReferences(): bool
+    {
+        return ($this->assets_count ?? $this->assets()->count()) > 0;
+    }
+
     public function isDeletable()
     {
-        return Gate::allows('delete', $this)
-            && (($this->assets_count ?? $this->assets()->withoutGlobalScope(CompanyableScope::class)->count()) === 0)
-            && ($this->deleted_at == '');
+        if (! Gate::allows('delete', $this) || $this->deleted_at != '') {
+            return false;
+        }
+
+        if (isset($this->attributes['has_any_assets'])) {
+            return ! $this->getAttribute('has_any_assets');
+        }
+
+        return ! $this->assets()->withoutGlobalScope(CompanyableScope::class)->exists();
     }
 
     /**
