@@ -1620,12 +1620,12 @@ th.text-right.text-padding-number-footer-cell {
   white-space: nowrap;
 }
 code.single-line {
-  white-space: pre-wrap;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-  overflow: hidden;
+  display: inline-block;
   max-width: 400px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
 }
 p.monospace,
 span.monospace {
