@@ -192,7 +192,7 @@ class SyncAdapterController extends Controller
         }
 
         // Canonicalize the submitted URL before validation
-        $urlField = $instance->slug . '_url';
+        $urlField = $instance->slug.'_url';
         if ($request->filled($urlField)) {
             $request->merge([$urlField => rtrim(trim((string) $request->input($urlField)), '/')]);
         }
@@ -387,10 +387,19 @@ class SyncAdapterController extends Controller
             }
 
             // Auto-archive reconcile (issue #20015). Same gating as the
-            // CLI path: successful non-empty non-dry-run pull. Failures
-            // here are logged but don't fail the overall pull.
+            // CLI path: successful non-empty non-dry-run pull with no
+            // limit set. A limited pull is a partial fleet view by
+            // design, so $seenExternalIds does not represent the full
+            // vendor inventory and reconciling against it would bump
+            // the missed-pull counter on every link outside the batch.
+            // Failures here are logged but don't fail the overall pull.
             $reconcileSummary = null;
-            if (! $dryRun && $seen > 0 && $adapter->archivesMissingLinks()) {
+            if (! $dryRun && $limit !== null && $seen > 0 && $adapter->archivesMissingLinks()) {
+                $reconcileSummary = trans('admin/settings/sync_adapters.archive_missing_skipped_due_to_limit', [
+                    'limit' => $limit,
+                ]);
+                Log::channel('sync-adapters')->info($instance->slug.' sync: '.$reconcileSummary);
+            } elseif (! $dryRun && $seen > 0 && $adapter->archivesMissingLinks()) {
                 try {
                     $recon = $adapter->reconcileMissingLinks($seenExternalIds);
                     $reconcileSummary = trans('admin/settings/sync_adapters.archive_missing_sync_summary', [

@@ -246,12 +246,21 @@ class PullInventory extends Command
 
             // Auto-archive reconcile (issue #20015). Only runs when
             // the pull completed without abort, actually returned at
-            // least one record, and is not dry-run. An empty response
-            // or a failed pull must not trip the reconciler, or an
-            // API outage would sweep every linked asset to the
-            // configured status.
+            // least one record, has no --limit set, and is not dry-run.
+            // An empty response or a failed pull must not trip the
+            // reconciler, or an API outage would sweep every linked
+            // asset to the configured status. A limited pull is a
+            // partial fleet view by design, so $seenExternalIds does
+            // not represent the full vendor inventory and reconciling
+            // against it would bump the missed-pull counter on every
+            // link outside the batch.
             $reconcileSummary = null;
-            if (! $dryRun && $seen > 0 && $adapter->archivesMissingLinks()) {
+            if (! $dryRun && $limit !== null && $seen > 0 && $adapter->archivesMissingLinks()) {
+                $reconcileSummary = trans('admin/settings/sync_adapters.archive_missing_skipped_due_to_limit', [
+                    'limit' => $limit,
+                ]);
+                Log::channel('sync-adapters')->info("{$slug} sync: {$reconcileSummary}");
+            } elseif (! $dryRun && $seen > 0 && $adapter->archivesMissingLinks()) {
                 try {
                     $recon = $adapter->reconcileMissingLinks($seenExternalIds);
                     $reconcileSummary = trans('admin/settings/sync_adapters.archive_missing_sync_summary', [

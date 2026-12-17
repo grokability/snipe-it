@@ -140,6 +140,7 @@ return [
     'archive_missing_review_status_id_help' => 'Optional. When the threshold is reached but the asset is still checked out to a user, asset, or location, flip to this status instead and keep the checkout intact so an admin can review. Leave blank to skip the change and log a warning for admins to review manually.',
     'archive_missing_actionlog_note' => 'Sync adapter \':adapter\' stopped returning this device for :count consecutive pull(s). Status set to \':status\'.',
     'archive_missing_sync_summary' => 'Auto-archive reconciled :reconciled link(s), :archived asset(s) marked, :flagged_for_review flagged for review, :skipped_confirm skipped by adapter confirmation, :skipped_checked_out held back (still checked out).',
+    'archive_missing_skipped_due_to_limit' => 'Auto-archive reconcile was skipped because this pull was limited to :limit record(s). Run an unlimited pull to reconcile missing links.',
 
     // Push dry-run + composite notes push
     'push_dry_run_label' => 'Dry-run push (log payloads, do not send)',
