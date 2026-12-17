@@ -57,9 +57,17 @@ test('rejects dangerous or malformed urls', function (string $url) {
     'unique local v6' => ['http://[fc00::1]/'],
     'unique local v6 fd' => ['http://[fd12:3456::1]/'],
 
-    // IPv4-mapped IPv6 sneak-in.
-    'v4-mapped loopback' => ['http://[::ffff:127.0.0.1]/'],
-    'v4-mapped rfc1918' => ['http://[::ffff:10.0.0.1]/'],
+    // IPv4-mapped IPv6 sneak-in. Every valid textual spelling of the
+    // same 128-bit address must be refused, not just the canonical
+    // dotted form. Expanded and hex-group forms slip past a string-
+    // prefix unwrap and reach filter_var, which does not classify
+    // ::ffff:0:0/96 as reserved on PHP 8.2.
+    'v4-mapped loopback dotted' => ['http://[::ffff:127.0.0.1]/'],
+    'v4-mapped loopback expanded' => ['http://[0:0:0:0:0:ffff:127.0.0.1]/'],
+    'v4-mapped loopback hex' => ['http://[::ffff:7f00:0001]/'],
+    'v4-mapped rfc1918 dotted' => ['http://[::ffff:10.0.0.1]/'],
+    'v4-mapped rfc1918 hex' => ['http://[::ffff:0a00:0001]/'],
+    'v4-mapped imds hex' => ['http://[::ffff:a9fe:a9fe]/latest/meta-data/'],
 
     // IPv6 transition-prefix sneak-in (GHSA-5j6m-rr83-rpj7).
     // NAT64, 6to4, and Teredo all embed an IPv4 target inside
