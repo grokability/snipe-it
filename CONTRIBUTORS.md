@@ -903,6 +903,7 @@ Thanks goes to all of these wonderful people ([emoji key](https://github.com/ken
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/Fecuw"><img src="https://avatars.githubusercontent.com/u/53393495?v=4&size=110" width="110px" height="110px" alt="ふうか"/><br /><sub><b>ふうか</b></sub></a><br /><a href="#security-Fecuw" title="Security">🛡️</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/GPLaider"><img src="https://avatars.githubusercontent.com/u/221012486?v=4&size=110" width="110px" height="110px" alt="GPLaider"/><br /><sub><b>GPLaider</b></sub></a><br /><a href="#security-GPLaider" title="Security">🛡️</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/HO-9"><img src="https://avatars.githubusercontent.com/u/104442059?v=4&size=110" width="110px" height="110px" alt="HO9"/><br /><sub><b>HO9</b></sub></a><br /><a href="#security-HO-9" title="Security">🛡️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/michelhelsdingen"><img src="https://avatars.githubusercontent.com/u/50707906?v=4&size=110" width="110px" height="110px" alt="Michel"/><br /><sub><b>Michel</b></sub></a><br /><a href="#security-michelhelsdingen" title="Security">🛡️</a></td>
     </tr>
   </tbody>
 </table>
