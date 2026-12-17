@@ -206,6 +206,7 @@ return [
     'checkboxes' => ':attribute sisaldab vigaseid valikuid.',
     'radio_buttons' => ':attribute on vigane.',
     'image_file_too_large' => 'Väli :attribute ei tohi olla suurem kui :max.',
+    'image_svg_sanitize_failed' => 'The uploaded SVG could not be safely sanitized. Please re-export it or upload a different image.',
 
     'custom' => [
         'alpha_space' => 'Atribuudi väli sisaldab märk, mis pole lubatud.',

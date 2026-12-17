@@ -206,6 +206,7 @@ return [
     'checkboxes' => ':attribute 包含無效選項。',
     'radio_buttons' => ':attribute 無效。',
     'image_file_too_large' => 'The :attribute may not be larger than :max.',
+    'image_svg_sanitize_failed' => 'The uploaded SVG could not be safely sanitized. Please re-export it or upload a different image.',
 
     'custom' => [
         'alpha_space' => ':attribute 含有無效字元',

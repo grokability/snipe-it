@@ -21,6 +21,19 @@ class StorageProxyController extends Controller
             abort(404);
         }
 
+        // Defense in depth for admins who point the public disk and
+        // the private disk at the same S3 bucket with null bucket
+        // roots on both (shared-namespace single-bucket mode). In
+        // that layout a request for private_uploads/* or backups/*
+        // on the public disk resolves to real private content. Snipe-IT
+        // writes private content to `private_uploads/` and Spatie
+        // writes backups to `backups/`, so an explicit denylist on
+        // those prefixes closes the exposure without affecting any
+        // documented public asset path.
+        if ($this->hasPrivatePrefix($path)) {
+            abort(404);
+        }
+
         $disk = Storage::disk('public');
 
         // The S3 adapter includes the disk's root prefix in generated URLs,
@@ -86,5 +99,24 @@ class StorageProxyController extends Controller
             || str_contains($normalizedPath, '/..')
             || str_ends_with($normalizedPath, '/..')
             || $normalizedPath === '..';
+    }
+
+    /**
+     * Known-private top-level prefixes that must never be served by the
+     * storage-proxy, even if the admin has pointed the public disk at
+     * a shared single-bucket namespace. Case-insensitive so a mixed-case
+     * key cannot slip past the straight match.
+     */
+    private function hasPrivatePrefix(string $path): bool
+    {
+        $lower = strtolower(str_replace('\\', '/', $path));
+
+        foreach (['private_uploads/', 'backups/'] as $prefix) {
+            if (str_starts_with($lower, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

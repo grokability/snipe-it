@@ -19,8 +19,8 @@ return [
         'confirm' => 'Sei sicuro di voler cancellare questo consumabile?',
         'error' => 'C\'è stato un problema durante l\'eliminazione del consumabile. Prova di nuovo.',
         'success' => 'Il consumabile è stato cancellato con successo.',
-        'bulk_success' => 'Consumable deleted successfully.|:count consumables were deleted successfully.',
-        'partial_success' => ':count consumable was deleted successfully, but others could not be deleted. See below for details.|:count consumables were deleted successfully, but others could not be deleted. See below for details.',
+        'bulk_success' => 'Consumabile eliminato con successo.|:count consumabili sono stati eliminati con successo.',
+        'partial_success' => ':count consumabile è stato eliminato con successo, ma altri non hanno potuto essere eliminati. Vedi i dettagli di seguito.|:count consumabili sono stati eliminati con successo, ma altri non hanno potuto essere eliminati. Vedi i dettagli di seguito.',
     ],
 
     'checkout' => [
@@ -31,11 +31,11 @@ return [
     ],
 
     'consumed' => [
-        'success' => 'Distribution marked as consumed.',
-        'bulk_success' => ':count distribution was marked as consumed.|:count distributions were marked as consumed.',
-        'already' => 'That distribution was already marked as consumed.',
-        'error' => 'Could not mark the distribution as consumed, please try again.',
-        'no_rows_selected' => 'No valid distributions were selected.',
+        'success' => 'Distribuzione segnata come consumata.',
+        'bulk_success' => ':count distribuzione è stata segnata come consumata.|:count distribuzioni sono state segnate come consumate.',
+        'already' => 'Questa distribuzione è già stata segnata come consumata.',
+        'error' => 'Impossibile segnare la distribuzione come consumata, riprova.',
+        'no_rows_selected' => 'Nessuna distribuzione valida selezionata.',
     ],
 
     'checkin' => [
@@ -45,23 +45,24 @@ return [
     ],
 
     'restore' => [
-        'error' => 'Consumable was not restored, please try again',
-        'success' => 'Consumable restored successfully.',
+        'error' => 'Il consumabile non è stato ripristinato, riprova',
+        'success' => 'Consumabile ripristinato con successo.',
     ],
 
     'bulk' => [
-        'no_consumables_selected' => 'No consumables were selected.',
-        'no_action_selected' => 'Please pick an action from the dropdown.',
+        'no_consumables_selected' => 'Nessun consumabile selezionato.',
+        'no_action_selected' => 'Scegli un\'azione dal menu a tendina.',
         'no_fields_updated' => 'Nessun campo è stato modificato, quindi niente è stato aggiornato.',
-        'skipped_unauthorized' => ':count consumable(s) were skipped because you do not have permission to update them.',
+        'skipped_unauthorized' => ':count consumabile/i sono stati saltati perché non hai il permesso di aggiornarli.',
+        'consumed_appended' => ':count distribuzione in sospeso è stata segnata come consumata.|:count distribuzioni in sospeso sono state segnate come consumate.',
 
         'update' => [
-            'success' => ':count consumable was updated.|:count consumables were updated.',
-            'none_updated' => 'The selected consumable could not be updated. See errors below for details.|None of the selected consumables could be updated. See errors below for details.',
+            'success' => ':count consumabile è stato aggiornato.|:count consumabili sono stati aggiornati.',
+            'none_updated' => 'Il consumabile selezionato non ha potuto essere aggiornato. Vedi gli errori di seguito per i dettagli.|Nessuno dei consumabili selezionati ha potuto essere aggiornato. Vedi gli errori di seguito per i dettagli.',
         ],
 
         'restore' => [
-            'success' => ':count consumable was restored.|:count consumables were restored.',
+            'success' => ':count consumabile è stato ripristinato.|:count consumabili sono stati ripristinati.',
         ],
     ],
 ];

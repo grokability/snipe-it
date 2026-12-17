@@ -206,6 +206,7 @@ return [
     'checkboxes' => ':attribute містить неприпустимі параметри.',
     'radio_buttons' => ':attribute є неприпустимим.',
     'image_file_too_large' => 'Значення поля :attribute не може перевищувати :max.',
+    'image_svg_sanitize_failed' => 'Не вдалося безпечно очистити завантажений SVG-файл. Повторно експортуйте його або завантажте інше зображення.',
 
     'custom' => [
         'alpha_space' => 'Поле :attribute містить символ, який не допускається.',

@@ -9,13 +9,22 @@ return [
 
     // Settings page.
     'settings_title' => 'پروتکل زمینه مدل (MCP)',
-    'settings_intro' => 'کلاینت‌های OAuth که از طریق ثبت پویا (DCR) ثبت‌نام می‌کنند، چنانچه نشانی بازگشت (Redirect URL) آن‌ها یک آدرس محلی (<code>localhost</code>، <code>127.0.0.1</code>) یا یک طرح‌واره URI مورد اعتماد نباشد، در صف انتظار زیر قرار می‌گیرند. کلاینت‌های در انتظار نمی‌توانند فرایند OAuth را تا زمانی که شما آن‌ها را تأیید کنید تکمیل نمایند. کلاینت‌های ایجادشده توسط مدیر و ثبت‌نام‌های دارای تأیید خودکار مستقیماً به برگه «تأییدشده» منتقل می‌شوند.',
+    'settings_intro' => 'OAuth clients that self-register via Dynamic Client Registration (DCR) will be visible in the pending queue if their redirect URL is not a loopback address (<code>localhost</code>, <code>127.0.0.1</code>) or a trusted URI scheme. Pending clients cannot complete an OAuth flow until you approve them. Admin-created clients and auto-approved registrations go straight to the Approved tab.',
 
     'trusted_schemes_label' => 'طرح‌واره‌های سفارشی URI مورد اعتماد',
-    'trusted_schemes_help' => 'یک طرح‌واره در هر خط (به عنوان مثال: <code>com.example.myapp</code>). برنامه‌های تلفن همراهی که با طرح‌واره‌ای در این فهرست ثبت شوند، از صف انتظار عبور می‌کنند. برنامه رسمی تلفن همراه Snipe-IT همیشه مورد اعتماد است. خطوطی که با # شروع می‌شوند به عنوان توضیح (Comment) در نظر گرفته می‌شوند.',
+    'trusted_schemes_help' => 'Use this only if you have a mobile or desktop app that does OAuth with a custom URI scheme and intentionally requests tokens with no scopes. One scheme per line (for example: <code>com.example.myapp</code>). Lines starting with # are treated as comments.',
     'trusted_domains_label' => 'پیشوندهای دامنه بازگشت مورد اعتماد',
-    'trusted_domains_help' => 'یک پیشوند (http(s در هر خط (به عنوان مثال: <code>https://client.example.com</code>). هر URI بازگشتی که با یکی از این پیشوندها شروع شود، از صف انتظار عبور می‌کند. آدرس‌های محلی (localhost، 127.0.0.1، [::1]) همیشه مورد اعتماد هستند. خطوطی که با # شروع می‌شوند به عنوان توضیح در نظر گرفته می‌شوند.',
+    'trusted_domains_help' => 'Use this only if you run a first-party OAuth client (for example, an internal company web app) that does OAuth with an http(s) callback and intentionally requests tokens with no scopes. One http(s) prefix per line (for example: <code>https://client.example.com</code>). If you just want to skip the pending-approval queue for Claude or ChatGPT, use <strong>Auto-approved MCP Provider Hosts</strong> below. Lines starting with # are treated as comments.',
+    'auto_approve_hosts_label' => 'Auto-approved MCP Provider Hosts',
+    'auto_approve_hosts_help' => 'Use this for third-party MCP providers (like Claude or ChatGPT) that should skip the pending-approval queue. One http(s) prefix per line (for example: <code>https://claude.ai</code>). Tokens issued to clients from these hosts still require the normal <code>mcp:*</code> scopes to do anything. Lines starting with # are treated as comments.',
     'trusted_lists_saved' => 'فهرست‌های مورد اعتماد ذخیره شدند.',
+    'trusted_list_not_string' => 'This list must be submitted as text.',
+    'trusted_list_entry_invalid' => 'Line :line (":value") is not valid: :reason',
+    'trusted_list_scheme_invalid' => 'URI scheme must be ASCII letters, digits, "+", "-", or "." starting with a letter (e.g. com.example.myapp). Leave off "://" and any path.',
+    'trusted_list_url_unparseable' => 'Entry is not a parseable URL.',
+    'trusted_list_url_scheme_required' => 'Entry must use http:// or https:// (other schemes belong in Trusted Custom URI Schemes).',
+    'trusted_list_url_host_required' => 'Entry must include a host (e.g. https://client.example.com).',
+    'trusted_list_url_no_query_or_fragment' => 'Entry must not include a query string or fragment.',
 
     // Pending queue.
     'pending_header' => 'کلاینت‌های OAuth در انتظار تأیید',

@@ -99,6 +99,7 @@ return [
     'checkout_failed' => 'crwdns18477:0crwdne18477:0',
     'audit_failed' => 'crwdns18479:0crwdne18479:0',
     'note_save_failed' => 'crwdns18481:0crwdne18481:0',
+    'adjust_quantity_unsupported_item_type' => 'crwdns19215:0crwdne19215:0',
 
     // -----------------------------------------------------------------
     // Asset messages
@@ -154,6 +155,8 @@ return [
     'consumable_updated' => 'crwdns18547:0crwdne18547:0',
     'consumable_deleted' => 'crwdns18549:0crwdne18549:0',
     'consumable_checked_out' => 'crwdns18551:0crwdne18551:0',
+    'consumable_outstanding_consumed' => 'crwdns19031:0crwdne19031:0',
+    'consumable_no_outstanding_to_consume' => 'crwdns19033:0crwdne19033:0',
 
     // -----------------------------------------------------------------
     // License messages
@@ -313,6 +316,9 @@ return [
     'transfer_dry_run_summary' => 'crwdns18735:0:to:crwdne18735:0',
     'transfer_completed_message' => 'crwdns18737:0crwdne18737:0',
     'transfer_completed_summary' => 'crwdns18739:0:to:crwdne18739:0',
+    'transfer_non_reassignable_prompt' => 'crwdns19069:0crwdne19069:0',
+    'transfer_checked_in_suffix' => 'crwdns19071:0crwdne19071:0',
+    'transfer_skipped_suffix' => 'crwdns19073:0crwdne19073:0',
     'transfer_failed' => 'crwdns18741:0crwdne18741:0',
 
 ];

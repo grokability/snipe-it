@@ -99,6 +99,7 @@ return [
     'checkout_failed' => 'واگذاری ناموفق بود',
     'audit_failed' => 'ممیزی ناموفق بود: :error',
     'note_save_failed' => 'ذخیره یادداشت ناموفق بود',
+    'adjust_quantity_unsupported_item_type' => 'item_type must be one of: :types',
 
     // -----------------------------------------------------------------
     // Asset messages
@@ -154,6 +155,8 @@ return [
     'consumable_updated' => 'قلم مصرفی :name با موفقیت به‌روزرسانی شد',
     'consumable_deleted' => 'قلم مصرفی :name با موفقیت حذف شد',
     'consumable_checked_out' => 'قلم مصرفی :name به :username واگذار شد',
+    'consumable_outstanding_consumed' => ':count outstanding distribution of :name was marked consumed.|:count outstanding distributions of :name were marked consumed.',
+    'consumable_no_outstanding_to_consume' => 'Consumable :name has no outstanding distributions to mark consumed.',
 
     // -----------------------------------------------------------------
     // License messages
@@ -313,6 +316,9 @@ return [
     'transfer_dry_run_summary' => 'پیش‌نمایش انتقال از :from به :to: تعداد :assets دارایی، :accessories لوازم جانبی و :seats جایگاه مجوز منتقل خواهند شد.',
     'transfer_completed_message' => 'انتقال از :from به :to کامل شد.',
     'transfer_completed_summary' => 'انتقال از :from به :to انجام شد: تعداد :assets دارایی، :accessories لوازم جانبی و :seats جایگاه مجوز منتقل شدند.',
+    'transfer_non_reassignable_prompt' => ':count license seat(s) cannot be transferred because the license is marked non-reassignable (:names). Would you like to check them in instead? Once checked in, these seats stay unavailable and cannot be checked out to anyone else. Call this tool again with checkin_non_reassignable_seats=true to check them in, or =false to leave them with the source user.',
+    'transfer_checked_in_suffix' => ':count non-reassignable license seat(s) were checked in. They stay unavailable: :names',
+    'transfer_skipped_suffix' => ':count non-reassignable license seat(s) were left with the source user: :names',
     'transfer_failed' => 'انتقال ناموفق بود و تغییرات بازگردانده شد. علت: :failures',
 
 ];

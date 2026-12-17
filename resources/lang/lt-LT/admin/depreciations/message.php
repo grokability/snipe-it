@@ -3,7 +3,7 @@
 return [
 
     'does_not_exist' => 'Nėra tokios nusidėvėjimo klasės.',
-    'assoc_users' => 'Šis nusidėvėjimas šiuo metu yra susietas su vienu ar keliais modeliais ir negali būti ištrintas. Ištrinkite susietus modelius ir bandykite iš naujo. ',
+    'assoc_users' => 'Šis nusidėvėjimas šiuo metu yra susietas su vienu ar keliais modeliais, todėl negali būti ištrintas. Ištrinkite susietus modelius ir bandykite iš naujo. ',
 
     'create' => [
         'error' => 'Nusidėvėjimo klasė nebuvo sukurta, badykite dar kartą.',

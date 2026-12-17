@@ -177,18 +177,18 @@ return [
     'external_url' => 'Laukas :attribute turi būti galiojantis išorinis URL (http:// arba https://), kuris nenukreipia į privatų ar vietinį adresą.',
     'asset_tag_pattern_placeholder' => 'Inventorinio numerio šablone turi būti bent vienas vietaženklis iš :placeholders; priešingu atveju kiekvienas sinchronizuotas turto vienetas gautų tą patį numerį ir būtų išsaugotas tik pirmasis.',
     'custom_http_extras_json' => [
-        'not_json' => 'Custom Extras must be valid JSON. Parser error: :error',
-        'not_array' => 'Custom Extras must be a JSON array (starting with [ and ending with ]).',
-        'entry_not_object' => 'Custom Extras entry #:index must be a JSON object with key, label, and path fields.',
-        'missing_field' => 'Custom Extras entry #:index is missing the required ":field" field.',
+        'not_json' => 'Papildomi laukai turi būti tinkamas JSON. Analizatoriaus klaida: :error',
+        'not_array' => 'Papildomi laukai turi būti JSON masyvas (prasidedantis [ ir pasibaigiantis ]).',
+        'entry_not_object' => '`Papildomų laukų įrašas Nr. :index turi būti JSON objektas su laukais „key“, „label“ ir „path“.',
+        'missing_field' => 'Papildomų laukų įraše Nr. :index trūksta privalomo lauko „:field“.',
     ],
     'ulid' => ':attribute lauke turi būti galiojantis ULID identifikatorius.',
     'uuid' => ':attribute lauke turi būti galiojantis UUID identifikatorius.',
     'valid_css_color' => ':attribute laukas turi būti galiojanti CSS spalva (hex, rgb, rgba, hsl arba hsla).',
-    'eloquent_model_class' => 'The :attribute field must be the fully-qualified class name of an Eloquent model.',
+    'eloquent_model_class' => 'Lauke :attribute turi būti nurodytas visas Eloquent modelio klasės pavadinimas su vardų sritimi.',
     'fmcs_company' => 'Laukas :attribute yra privalomas, nes yra įjungtas visiškas kelių įmonių palaikymas ir nėra leidžiami „bendri visiems“ objektai.',
     'fmcs_location' => 'Vieta ":location" priklauso :location_company, kuri nesutampa su pasirinkta įmone.',
-    'fmcs_target_compat' => 'The :attribute does not belong to a company this user can report to.',
+    'fmcs_target_compat' => ':attribute nepriklauso įmonei, kuriai šis naudotojas yra pavaldus.',
     'is_unique_across_company_and_location' => ':attribute turi būti unikalus pasirinktai įmonei ir vietai.',
 
     /*
@@ -206,6 +206,7 @@ return [
     'checkboxes' => ':attribute yra neteisingų parinkčių.',
     'radio_buttons' => ':atributas yra neteisingas.',
     'image_file_too_large' => ':attribute negali būti didesnis nei :max.',
+    'image_svg_sanitize_failed' => 'Įkelto SVG failo nepavyko saugiai išvalyti. Prašome jį eksportuoti iš naujo arba įkelti kitą atvaizdą.',
 
     'custom' => [
         'alpha_space' => 'Lauke :attribute yra simbolis, kurio negalima naudoti.',

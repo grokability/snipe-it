@@ -117,6 +117,7 @@ return [
     'info' => 'این تنظیمات به شما اجازه سفارشی کردن جنبه های خاصی از نصب و راه اندازی خود را می دهد.',
     'label_logo_size' => 'آرم های مربعی بهترین ظاهر را دارند - در سمت راست بالای هر برچسب دارایی نمایش داده می شوند.
 ',
+    'label_template_orphaned' => 'The previously selected label template no longer exists. Your label settings have been saved using the <code>Default Label</code> template instead.',
     'laravel' => 'نسخه Laravel',
     'ldap' => 'LDAP',
     'ldap_wizard' => [
@@ -554,6 +555,17 @@ return [
     'oauth_unrevoke' => 'لغو ابطال',
     'create_client' => 'ایجاد کلاینت',
     'no_scopes' => 'بدون محدوده دسترسی',
+    'oauth_client_intent_label' => 'What are you setting up?',
+    'oauth_client_intent_mcp' => 'MCP integration',
+    'oauth_client_intent_mcp_help' => 'Server-side external app that drives OAuth itself (Microsoft Copilot Studio, n8n, hosted MCP connectors). Creates a confidential client with a secret the external app sends when exchanging authorization codes for tokens.',
+    'oauth_client_intent_mobile' => 'Mobile or single-page app',
+    'oauth_client_intent_mobile_help' => 'App that cannot keep a secret because anyone can decompile or inspect it (iOS, Android, in-browser SPA). Creates a public client with no secret. The app uses PKCE at authorize time to protect the code exchange.',
+    'oauth_client_id' => 'شناسه کلاینت (Client ID)',
+    'oauth_client_secret' => 'کلید مخفی کلاینت (Client Secret)',
+    'oauth_client_secret_reveal_once' => 'This secret will not be shown again. Copy it now and store it where you plan to use it.',
+    'oauth_client_created_heading' => 'Client created',
+    'oauth_client_created_help' => 'Configure the external application with the values below. The client secret is only shown once.',
+    'oauth_client_created_acknowledge' => "I've saved the secret",
     'asset_tag_title' => 'تنظیمات برچسب دارایی را به روز کنید
 ',
     'barcode_title' => 'تنظیمات بارکد را به روز کنید

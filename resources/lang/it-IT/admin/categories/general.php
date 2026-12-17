@@ -17,7 +17,7 @@ return [
     'name' => 'Nome Categoria',
     'require_acceptance' => 'Richiedi che gli utenti confermino l\'accettazione di Beni di questa Categoria.',
     'required_acceptance' => 'Verrà inviata un\'email all\'utente con un link per confermare l\'accettazione dell\'oggetto.',
-    'global_signature_required_notice' => 'The global "Require Signature" setting is on. Signatures only apply when this category also has "Require acceptance" turned on: enable both to require users to sign when accepting items from this category.',
+    'global_signature_required_notice' => 'L\'impostazione globale "Richiedi firma" è attiva. Le firme vengono richieste solo se per la categoria in questione è attiva anche l\'opzione "Richiedi accettazione": abilita entrambe le impostazioni per richiedere agli utenti di apporre una firma al momento dell\'accettazione di elementi appartenenti a questa categoria.',
     'required_eula' => 'Verrà inviata all\'utente una copia di questa EULA via email',
     'required_acceptance_component' => 'Se il Bene di destinazione è attualmente assegnato a un utente, verrà inviato un link per email a quell\'utente per accettare questo componente.',
     'required_eula_component' => 'Se il Bene di destinazione è attualmente assegnato a un utente, una copia dell\'EULA gli verrà inviata per email.',

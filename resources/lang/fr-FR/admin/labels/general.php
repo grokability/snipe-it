@@ -44,7 +44,7 @@ return [
         'barcode2D_h_align' => 'Horizontal Alignment',
         'barcode2D_v_align' => 'Vertical Alignment',
         'tag_font' => 'Police de caractères',
-        'tag_font_size' => 'Font Size',
+        'tag_font_size' => 'Taille de police',
         'tag_alignment' => 'Alignment',
         'tag_offset_x' => 'Offset X',
         'tag_offset_y' => 'Offset Y',
@@ -72,7 +72,7 @@ return [
     ],
 
     'options' => [
-        'left' => 'Left',
+        'left' => 'Gauche',
         'center' => 'Center',
         'right' => 'Right',
         'top' => 'Top',

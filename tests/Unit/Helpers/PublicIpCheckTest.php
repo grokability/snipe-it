@@ -42,10 +42,23 @@ test('rejects non public addresses', function (string $ip) {
     'unspecified v4' => ['0.0.0.0'],
     'unspecified v6' => ['::'],
 
-    // IPv4-mapped IPv6 wrapping a private target
-    'v4-mapped loopback' => ['::ffff:127.0.0.1'],
-    'v4-mapped rfc1918' => ['::ffff:10.0.0.1'],
-    'v4-mapped imds' => ['::ffff:169.254.169.254'],
+    // IPv4-mapped IPv6 wrapping a private target: every valid textual
+    // spelling of the same 128-bit address must be blocked. The
+    // canonical dotted form was pinned from day one, but the expanded
+    // and hex-group forms slip past a string-prefix unwrap and reach
+    // filter_var, which does not classify ::ffff:0:0/96 as reserved on
+    // PHP 8.2 (the IPv6 reserved range was extended in PHP 8.3).
+    'v4-mapped loopback dotted' => ['::ffff:127.0.0.1'],
+    'v4-mapped loopback expanded' => ['0:0:0:0:0:ffff:127.0.0.1'],
+    'v4-mapped loopback hex' => ['::ffff:7f00:0001'],
+    'v4-mapped rfc1918 dotted' => ['::ffff:10.0.0.1'],
+    'v4-mapped rfc1918 expanded' => ['0:0:0:0:0:ffff:10.0.0.1'],
+    'v4-mapped rfc1918 hex' => ['::ffff:0a00:0001'],
+    'v4-mapped rfc1918 172 hex' => ['::ffff:ac10:0101'],
+    'v4-mapped rfc1918 192 hex' => ['::ffff:c0a8:0001'],
+    'v4-mapped imds dotted' => ['::ffff:169.254.169.254'],
+    'v4-mapped imds expanded' => ['0:0:0:0:0:ffff:169.254.169.254'],
+    'v4-mapped imds hex' => ['::ffff:a9fe:a9fe'],
 
     // NAT64 wrapping non-public targets (GHSA-5j6m-rr83-rpj7)
     'nat64 loopback dotted' => ['64:ff9b::127.0.0.1'],

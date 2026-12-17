@@ -2,6 +2,7 @@
 
 namespace App\SyncAdapters\Intune;
 
+use App\SyncAdapters\Traits\KeepsCursorOnOrigin;
 use App\SyncAdapters\Traits\RetriesTransientHttpErrors;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
@@ -35,6 +36,7 @@ use Illuminate\Support\Facades\Http;
  */
 class IntuneClient
 {
+    use KeepsCursorOnOrigin;
     use RetriesTransientHttpErrors;
 
     /**
@@ -72,7 +74,7 @@ class IntuneClient
      */
     public function managedDevices(): iterable
     {
-        $graphOrigin = $this->origin($this->graphBaseUrl);
+        $graphOrigin = $this->configuredOrigin($this->graphBaseUrl);
         $url = rtrim($this->graphBaseUrl, '/').'/v1.0/deviceManagement/managedDevices';
 
         do {
@@ -87,7 +89,7 @@ class IntuneClient
                 yield $device;
             }
 
-            $url = $this->rebasedCursor($response['@odata.nextLink'] ?? null, $graphOrigin);
+            $url = $this->cursorOnOrigin($response['@odata.nextLink'] ?? null, $graphOrigin);
         } while ($url !== null);
     }
 
@@ -103,7 +105,7 @@ class IntuneClient
      */
     public function roleScopeTags(): array
     {
-        $graphOrigin = $this->origin($this->graphBaseUrl);
+        $graphOrigin = $this->configuredOrigin($this->graphBaseUrl);
         // The roleScopeTag resource is only exposed on /beta/. The
         // stable v1.0 surface returns a 400 "Resource not found for
         // the segment 'roleScopeTags'" so there is no fallback.
@@ -119,60 +121,10 @@ class IntuneClient
                     $out[] = ['id' => (string) $id, 'displayName' => $name];
                 }
             }
-            $url = $this->rebasedCursor($response['@odata.nextLink'] ?? null, $graphOrigin);
+            $url = $this->cursorOnOrigin($response['@odata.nextLink'] ?? null, $graphOrigin);
         } while ($url !== null);
 
         return $out;
-    }
-
-    /**
-     * Strip a server-supplied absolute URL down to path+query and
-     * re-base it onto the configured graph origin, so a hostile
-     * upstream can't redirect the cursor (and its bearer) to an
-     * attacker-chosen target. Returns null when the cursor is
-     * absent or unparseable, or when the configured graph URL
-     * itself has no usable origin.
-     */
-    private function rebasedCursor(?string $url, ?string $origin): ?string
-    {
-        if ($url === null || $url === '' || $origin === null) {
-            return null;
-        }
-
-        $parsed = parse_url($url);
-        if (! is_array($parsed)) {
-            return null;
-        }
-
-        // Reject path-relative cursors with no leading slash
-        // ("page2" rather than "/page2"). Rebasing those produced an
-        // unparseable "https://hostpage2" that aborted the sync on the
-        // next iteration. Fails safe but we'd rather be explicit
-        // (reported post-fix by Zer0Gate as a robustness note).
-        // Only path+query is kept from the supplied cursor on purpose,
-        // so any path prefix on the configured base URL (not Graph's
-        // case, but legal in general) is dropped. Absolute cursors are
-        // the standard shape here and this matches that.
-        $path = $parsed['path'] ?? '/';
-        if (! str_starts_with($path, '/')) {
-            return null;
-        }
-
-        return $origin.$path.(isset($parsed['query']) ? '?'.$parsed['query'] : '');
-    }
-
-    /**
-     * Scheme+host(+port) of the given absolute URL, or null when it is
-     * not a parseable absolute URL.
-     */
-    private function origin(string $url): ?string
-    {
-        $parts = parse_url($url);
-        if (! is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) {
-            return null;
-        }
-
-        return $parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '');
     }
 
     /**
@@ -241,7 +193,7 @@ class IntuneClient
                 'grant_type' => 'client_credentials',
                 'client_id' => $this->clientId,
                 'client_secret' => $this->clientSecret,
-                'scope' => ($this->origin($this->graphBaseUrl) ?? rtrim($this->graphBaseUrl, '/')).'/.default',
+                'scope' => ($this->configuredOrigin($this->graphBaseUrl) ?? rtrim($this->graphBaseUrl, '/')).'/.default',
             ])
             ->throw()
             ->json();
@@ -299,7 +251,7 @@ class IntuneClient
         string $url,
         array $query = []
     ): array {
-        $graphOrigin = $this->origin($this->graphBaseUrl);
+        $graphOrigin = $this->configuredOrigin($this->graphBaseUrl);
 
         if ($graphOrigin === null) {
             throw new \RuntimeException(
@@ -400,7 +352,7 @@ class IntuneClient
             );
         }
 
-        $url = $this->rebasedCursor($nextLink, $graphOrigin);
+        $url = $this->cursorOnOrigin($nextLink, $graphOrigin);
 
         if ($url === null) {
             throw new \RuntimeException(

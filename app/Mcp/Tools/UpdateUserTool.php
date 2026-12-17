@@ -10,6 +10,7 @@ use App\Models\Department;
 use App\Models\Group;
 use App\Models\Location;
 use App\Models\User;
+use App\Services\UserCompanyAssignmentGuard;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -137,6 +138,16 @@ class UpdateUserTool extends Tool
                 return Response::make(Response::error(trans('admin/users/message.error.company_not_permitted')));
             }
 
+            // Floater-promotion gate via the central guard service so
+            // this path stays in lock-step with the web, REST, and
+            // CreateUserTool equivalents. The sync method on User also
+            // asserts as a backstop, but calling the guard here lets us
+            // surface the specific translation key in the response.
+            $reason = UserCompanyAssignmentGuard::reasonCannotAssign(auth()->user(), $permittedCompanyIds);
+            if ($reason !== null) {
+                return Response::make(Response::error(trans($reason, ['attribute' => trans('general.company')])));
+            }
+
             $permittedReplacementIds = $permittedCompanyIds;
         }
 
@@ -145,7 +156,7 @@ class UpdateUserTool extends Tool
         // failing the whole update, matching Api\UsersController::update
         // which silently skips the group sync on non-superusers.
         $groupSyncSkippedReason = null;
-        if ($request->filled('group_ids') && !auth()->user()->isSuperUser()) {
+        if ($request->filled('group_ids') && ! auth()->user()->isSuperUser()) {
             $groupSyncSkippedReason = trans('mcp.superadmin_required_for_groups');
         }
 
@@ -162,7 +173,7 @@ class UpdateUserTool extends Tool
             &$errorMessage,
             &$groupIds,
         ) {
-            if (!$user->save()) {
+            if (! $user->save()) {
                 $saveFailed = true;
                 $errorMessage = $user->getErrors()->first();
 
@@ -187,7 +198,7 @@ class UpdateUserTool extends Tool
         $warnings = [];
         if ($groupSyncSkippedReason !== null) {
             $warnings[] = $groupSyncSkippedReason;
-            $message .= ' ' . $groupSyncSkippedReason;
+            $message .= ' '.$groupSyncSkippedReason;
         }
 
         $content = [

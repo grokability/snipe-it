@@ -38,24 +38,21 @@ class PublicIpCheck
      */
     public static function isPublic(string $ip): bool
     {
-        // Unwrap IPv4-mapped IPv6 (::ffff:x.x.x.x) so the IPv4
-        // NO_PRIV_RANGE / NO_RES_RANGE checks apply to the payload.
-        if (stripos($ip, '::ffff:') === 0) {
-            $ipv4 = substr($ip, 7);
-            if (filter_var($ipv4, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
-                $ip = $ipv4;
-            }
-        }
-
         // Explicit unspecified-address block. filter_var's classification
         // of `::` and `0.0.0.0` isn't consistent across PHP versions.
         if ($ip === '::' || $ip === '0.0.0.0') {
             return false;
         }
 
-        // IPv6 transition prefixes: extract the embedded IPv4 and recurse.
-        // A non-public embedded IPv4 fails the check regardless of the
-        // wrapper being technically routable IPv6 space.
+        // IPv6 transition-shaped prefixes (IPv4-mapped, NAT64, 6to4,
+        // Teredo): extract the embedded IPv4 and recurse. A non-public
+        // embedded IPv4 fails the check regardless of the wrapper being
+        // technically routable IPv6 space. Normalization through
+        // inet_pton means every valid textual spelling of the same
+        // 128-bit address collapses to one numeric prefix comparison,
+        // so a canonical-form dotted-quad and an expanded or hex-group
+        // spelling of the same mapped address are classified
+        // identically.
         $embedded = self::extractTransitionIpv4($ip);
         if ($embedded !== null) {
             return self::isPublic($embedded);
@@ -85,6 +82,18 @@ class PublicIpCheck
         }
 
         $words = array_values(unpack('n8', $packed));
+
+        // IPv4-mapped IPv6 (RFC 4291 section 2.5.5.2): ::ffff:0:0/96.
+        // First 80 bits are zero and bits 80-95 are 0xFFFF. Last 32
+        // bits hold the embedded IPv4. Checking the numeric prefix
+        // rather than string-matching on the textual form catches every
+        // valid spelling: canonical ::ffff:127.0.0.1, fully expanded
+        // 0:0:0:0:0:ffff:127.0.0.1, and hex-group ::ffff:7f00:0001 all
+        // produce the same byte layout here.
+        if ($words[0] === 0 && $words[1] === 0 && $words[2] === 0
+            && $words[3] === 0 && $words[4] === 0 && $words[5] === 0xFFFF) {
+            return long2ip(($words[6] << 16) | $words[7]);
+        }
 
         // NAT64 well-known prefix (RFC 6052): 64:ff9b::/96.
         // Last 32 bits hold the embedded IPv4.

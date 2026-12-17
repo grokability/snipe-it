@@ -58,12 +58,12 @@ return [
 
     'assetscheckin' => [
         'name' => 'Razduživanje',
-        'note' => 'Razduživanje imovine koja je zadužena nazad u magacin.',
+        'note' => 'Check assets back into inventory that are currently checked out. If the asset has license seats attached, those seats are released back to the free pool as part of the check-in, even if the user does not have the Check In license permission.',
     ],
 
     'assetscheckout' => [
         'name' => 'Zaduživanje',
-        'note' => 'Dodeljivanje imovine iz magacina zaduživanjem.',
+        'note' => 'Assign assets in inventory by checking them out. If the asset has license seats attached, those seats follow the asset to the new assignee, even if the user does not have the Check Out license permission.',
     ],
 
     'assetsaudit' => [

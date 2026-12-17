@@ -15,8 +15,8 @@ return [
     ],
 
     'restore' => [
-        'error' => 'Component was not restored, please try again',
-        'success' => 'Component restored successfully.',
+        'error' => 'Il componente non è stato ripristinato, riprova',
+        'success' => 'Componente ripristinato con successo.',
     ],
 
     'delete' => [
@@ -34,28 +34,28 @@ return [
     ],
 
     'bulk' => [
-        'no_components_selected' => 'No components were selected.',
-        'no_action_selected' => 'Please pick an action from the dropdown.',
+        'no_components_selected' => 'Nessun componente selezionato.',
+        'no_action_selected' => 'Scegli un\'azione dal menu a tendina.',
         'no_fields_updated' => 'Nessun campo è stato modificato, quindi niente è stato aggiornato.',
-        'skipped_unauthorized' => ':count component(s) were skipped because you do not have permission to update them.',
+        'skipped_unauthorized' => ':count componente/i sono stati saltati perché non hai il permesso di aggiornarli.',
 
         'update' => [
-            'success' => ':count component was updated.|:count components were updated.',
-            'none_updated' => 'The selected component could not be updated. See errors below for details.|None of the selected components could be updated. See errors below for details.',
+            'success' => ':count componente è stato aggiornato.|:count componenti sono stati aggiornati.',
+            'none_updated' => 'Il componente selezionato non ha potuto essere aggiornato. Vedi gli errori di seguito per i dettagli.|Nessuno dei componenti selezionati ha potuto essere aggiornato. Vedi gli errori di seguito per i dettagli.',
         ],
 
         'delete' => [
-            'success' => ':count component was deleted.|:count components were deleted.',
-            'partial_success' => ':count component was deleted. See errors below for the rest.|:count components were deleted. See errors below for the rest.',
+            'success' => ':count componente è stato eliminato.|:count componenti sono stati eliminati.',
+            'partial_success' => ':count componente è stato eliminato. Vedi gli errori di seguito per gli altri.|:count componenti sono stati eliminati. Vedi gli errori di seguito per gli altri.',
         ],
 
         'restore' => [
-            'success' => ':count component was restored.|:count components were restored.',
+            'success' => ':count componente è stato ripristinato.|:count componenti sono stati ripristinati.',
         ],
 
         'checkin_selected' => [
-            'no_rows_selected' => 'No checked-out components were selected.',
-            'success' => ':unit_count unit returned across :count checkout.|:unit_count units returned across :count checkouts.',
+            'no_rows_selected' => 'Nessun componente assegnato è stato selezionato.',
+            'success' => ':unit_count unità restituita su :count assegnazione.|:unit_count unità restituite su :count assegnazioni.',
         ],
     ],
 

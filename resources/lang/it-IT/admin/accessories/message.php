@@ -42,37 +42,37 @@ return [
     ],
 
     'restore' => [
-        'error' => 'Accessory was not restored, please try again',
-        'success' => 'Accessory restored successfully.',
+        'error' => 'L\'accessorio non è stato ripristinato, riprova',
+        'success' => 'Accessorio ripristinato con successo.',
     ],
 
     'bulk' => [
-        'no_accessories_selected' => 'No accessories were selected.',
-        'no_action_selected' => 'Please pick an action from the dropdown.',
+        'no_accessories_selected' => 'Non sono stati selezionati accessori.',
+        'no_action_selected' => 'Scegli un\'azione dal menu a discesa.',
         'no_fields_updated' => 'Nessun campo è stato modificato, quindi niente è stato aggiornato.',
-        'skipped_unauthorized' => ':count accessory(s) were skipped because you do not have permission to update them.',
+        'skipped_unauthorized' => ':count accessory(s) sono stati saltati perché non hai il permesso di aggiornarli.',
 
         'update' => [
-            'success' => ':count accessory was updated.|:count accessories were updated.',
-            'none_updated' => 'The selected accessory could not be updated. See errors below for details.|None of the selected accessories could be updated. See errors below for details.',
+            'success' => ':count accessorio è stato aggiornato.<unk>:count accessori sono stati aggiornati.',
+            'none_updated' => 'L\'accessorio selezionato non ha potuto essere aggiornato. Per i dettagli, consulta gli errori riportati di seguito.|Nessuno degli accessori selezionati ha potuto essere aggiornato. Per i dettagli, consulta gli errori riportati di seguito.',
         ],
 
         'restore' => [
-            'success' => ':count accessory was restored.|:count accessories were restored.',
+            'success' => ':count accessorio è stato ripristinato.|:count accessori sono stati ripristinati.',
         ],
 
         'checkin_selected' => [
-            'no_rows_selected' => 'No checked-out accessories were selected.',
-            'success' => ':count accessory checkout was returned.|:count accessory checkouts were returned.',
+            'no_rows_selected' => 'Non sono stati selezionati accessori checkout.',
+            'success' => 'È stato restituito:count prestito di accessorio.|Sono stati restituiti:count prestiti di accessori.',
         ],
 
         'checkout' => [
-            'nothing_selectable' => 'None of the selected accessories can be checked out. Archived accessories and accessories with no remaining stock are excluded.',
-            'excluded_notice' => 'The following accessories were excluded from this checkout because they are archived or have no remaining stock:',
-            'skipped_archived' => ':name was skipped because it is archived.',
-            'skipped_unavailable' => ':name was skipped because no units are currently available.',
-            'skipped_company_mismatch' => ':name was skipped because it belongs to a different company (:item_company) than the selected target.',
-            'summary' => ':checked_out of :total accessories were checked out.',
+            'nothing_selectable' => 'Nessuno degli accessori selezionati può essere assegnato. Gli accessori archiviati e quelli senza scorte residue sono esclusi.',
+            'excluded_notice' => 'I seguenti accessori sono stati esclusi da questa assegnazione perché archiviati o senza scorte residue:',
+            'skipped_archived' => ':name è stato saltato perché archiviato.',
+            'skipped_unavailable' => ':name è stato saltato perché al momento non ci sono unità disponibili.',
+            'skipped_company_mismatch' => ':name è stato saltato perché appartiene a un\'azienda diversa (:item_company) rispetto alla destinazione selezionata.',
+            'summary' => ':checked_out accessori su :total sono stati assegnati.',
         ],
     ],
 ];

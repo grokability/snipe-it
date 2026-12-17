@@ -41,7 +41,7 @@ return [
 
     'assetsview' => [
         'name' => 'Visualizza Asset',
-        'note' => 'Note that users with this permission will also be able to see (not modify or delete) files uploaded to the asset model as well. This is to make it easier to share common documents like user manuals across assets without having to upload them to every asset, and to avoid having to grant the user permission to modify asset files. Users with this permission will also be able to view edit and checkin history.',
+        'note' => 'Nota: gli utenti con questo permesso potranno anche vedere (senza modificare o eliminare) i file caricati sul modello di bene. Questo serve a facilitare la condivisione di documenti comuni, come i manuali d\'uso, tra più beni senza doverli caricare su ciascuno e senza dover concedere all\'utente il permesso di modificare i file dei beni. Gli utenti con questo permesso potranno anche vedere la cronologia di modifiche e restituzioni.',
     ],
 
     'assetscreate' => [
@@ -58,12 +58,12 @@ return [
 
     'assetscheckin' => [
         'name' => 'Check In',
-        'note' => 'Controlla gli asset di nuovo nell\'inventario che sono attualmente in fase di verifica.',
+        'note' => 'Check assets back into inventory that are currently checked out. If the asset has license seats attached, those seats are released back to the free pool as part of the check-in, even if the user does not have the Check In license permission.',
     ],
 
     'assetscheckout' => [
         'name' => 'Check Out',
-        'note' => 'Assegnare asset nell\'inventario verificandole.',
+        'note' => 'Assign assets in inventory by checking them out. If the asset has license seats attached, those seats follow the asset to the new assignee, even if the user does not have the Check Out license permission.',
     ],
 
     'assetsaudit' => [
@@ -72,8 +72,8 @@ return [
     ],
 
     'assetsviewrequestable' => [
-        'name' => 'View Requestable Items',
-        'note' => 'Allows the user to view items that are marked as requestable.',
+        'name' => 'Visualizza articoli richiedibili',
+        'note' => 'Consente all\'utente di visualizzare gli articoli contrassegnati come richiedibili.',
     ],
 
     'assetsviewencrypted-custom-fields' => [
@@ -256,7 +256,7 @@ return [
     ],
     'usersview' => [
         'name' => 'Visualizza utenti',
-        'note' => 'Users with this permission will also be able to view edit and checkin history. Access to files uploaded to a user is gated separately by the Manage User Files permission.',
+        'note' => 'Gli utenti con questo permesso potranno anche vedere la cronologia di modifiche e restituzioni. L\'accesso ai file caricati su un utente è controllato separatamente dal permesso Gestisci file utente.',
     ],
     'userscreate' => [
         'name' => 'Crea Nuovi Utenti',

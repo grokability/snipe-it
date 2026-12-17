@@ -3,7 +3,7 @@
 return [
     'does_not_exist' => 'L\'azienda non esiste.',
     'deleted' => 'Azienda eliminata',
-    'assoc_users' => 'This company is currently associated with at least one other item (location, user, license, asset, etc.) in Snipe-IT and cannot be deleted. Please update your models to no longer reference this company and try again. ',
+    'assoc_users' => 'Questa azienda è attualmente associata ad almeno un altro elemento (sede, utente, licenza, bene, ecc.) in Snipe-IT e non può essere eliminata. Aggiorna i tuoi modelli in modo che non facciano più riferimento a questa azienda e riprova. ',
     'create' => [
         'error' => 'L\'azienda non è stata creata, riprova.',
         'success' => 'Azienda creata con successo.',
@@ -19,5 +19,5 @@ return [
         'bulk_success' => 'Azienda eliminata con successo.|:count aziende sono state eliminate con successo.',
         'partial_success' => 'Azienda eliminata con successo. Vedi ulteriori informazioni qui sotto. | :count aziende sono state eliminate con successo. Vedi ulteriori informazioni qui sotto.',
     ],
-    'webhook_fields_require_superuser' => 'Webhook configuration fields (:fields) can only be modified by a superuser.',
+    'webhook_fields_require_superuser' => 'I campi di configurazione del webhook (:fields) possono essere modificati solo da un superuser.',
 ];

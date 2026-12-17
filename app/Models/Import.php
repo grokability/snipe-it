@@ -17,6 +17,7 @@ class Import extends Model
         'header_row' => 'array',
         'first_row' => 'array',
         'field_map' => 'json',
+        'pre_import_backup_at' => 'datetime',
     ];
 
     /**

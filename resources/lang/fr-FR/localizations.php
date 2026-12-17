@@ -70,7 +70,7 @@ return [
     ],
 
     'select_country' => 'Sélectionnez un pays',
-    'select_currency' => 'Select a currency',
+    'select_currency' => 'Sélectionnez une devise',
 
     'countries' => [
         'AC' => 'Île de l\'Ascension',

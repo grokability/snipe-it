@@ -54,6 +54,7 @@ return [
         'no_action_selected' => 'Vyberte akciu z rozbaľovacieho zoznamu.',
         'no_fields_updated' => 'Neboli zmenené žiadne polia, preto nebolo nič aktualizované.',
         'skipped_unauthorized' => ':count spotrebných materiálov bolo preskočených (nemáte oprávnenie ich aktualizovať).',
+        'consumed_appended' => ':count outstanding distribution was marked consumed.|:count outstanding distributions were marked consumed.',
 
         'update' => [
             'success' => ':count spotrebný materiál bol aktualizovaný.|:count spotrebných materiálov bolo aktualizovaných.',

@@ -206,6 +206,7 @@ return [
     'checkboxes' => ':attribute شامل گزینه‌های نامعتبر است.',
     'radio_buttons' => ':attribute نامعتبر است.',
     'image_file_too_large' => ':attribute نباید بزرگتر از :max باشد.',
+    'image_svg_sanitize_failed' => 'The uploaded SVG could not be safely sanitized. Please re-export it or upload a different image.',
 
     'custom' => [
         'alpha_space' => 'فیلد attribute شامل یک شخصیت است که مجاز نیست.',

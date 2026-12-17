@@ -7,15 +7,15 @@ return [
     'create' => 'Crea un deprezzamento',
     'depreciation_name' => 'Nome del deprezzamento',
     'number_of_months' => 'Numero di Mesi',
-    'rate_multiplier' => 'Rate Multiplier',
+    'rate_multiplier' => 'Moltiplicatore Di Tasso',
     'update' => 'Aggiorna il deprezzamento',
-    'fiscal_year_start_month' => 'Fiscal Year Start Month',
+    'fiscal_year_start_month' => 'Anno Fiscale Inizio Mese',
     'no_depreciations_warning' => '<strong>Attenzione: </strong>
                       Nessun deprezzamento impostato.
                       Si prega di impostare almeno un deprezzamento per visualizzarne il report.',
     'depreciation_method' => 'Report Deprezzamento',
     'linear_depreciation' => 'Lineare (default)',
-    'diminishing_depreciation' => 'Diminishing Value Depreciation',
+    'diminishing_depreciation' => 'Ammortamento Valore Diminanziante',
     'half_1' => 'Convenzione semestrale, sempre applicata',
     'half_2' => 'Convenzione semestrale, applicata con condizione',
 ];

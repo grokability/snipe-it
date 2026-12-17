@@ -6,7 +6,7 @@ return [
     'send_reminder' => 'Invia promemoria',
     'cannot_send_reminder' => 'L\'utente è stato cancellato o non ha un indirizzo email, quindi non può ricevere un promemoria',
     'reminder_sent' => 'Promemoria spedito',
-    'reminder_sent_count' => '{0}No reminders sent|{1}Sent one reminder|[2,*]Sent :count reminders',
+    'reminder_sent_count' => '{0}Nessun promemoria inviato|{1}Inviato un promemoria|[2,*]Inviati :count promemoria',
     'acceptance_deleted' => 'Richiesta di accettazione eliminata',
     'acceptance_request' => 'Richiesta di accettazione',
     'custom_export' => [

@@ -209,6 +209,7 @@ Match / Size / Format',
     'checkboxes' => ':attribute-ը պարունակում է սխալ տարբերակներ։',
     'radio_buttons' => ':attribute-ը սխալ է։',
     'image_file_too_large' => 'The :attribute may not be larger than :max.',
+    'image_svg_sanitize_failed' => 'The uploaded SVG could not be safely sanitized. Please re-export it or upload a different image.',
 
     'custom' => [
         'alpha_space' => ':attribute դաշտը պարունակում է չթույլատրված նիշ։',

@@ -206,6 +206,7 @@ return [
     'checkboxes' => ':attribute에 잘못된 옵션이 포함되어 있습니다.',
     'radio_buttons' => ':attribute이(가) 잘못되었습니다.',
     'image_file_too_large' => 'The :attribute may not be larger than :max.',
+    'image_svg_sanitize_failed' => 'The uploaded SVG could not be safely sanitized. Please re-export it or upload a different image.',
 
     'custom' => [
         'alpha_space' => ':attribute 항목에는 문자를 입력할 수 없습니다.',

@@ -3,7 +3,7 @@
 return [
     'does_not_exist' => 'A vállalat nem létezik.',
     'deleted' => 'Törölt cég',
-    'assoc_users' => 'This company is currently associated with at least one other item (location, user, license, asset, etc.) in Snipe-IT and cannot be deleted. Please update your models to no longer reference this company and try again. ',
+    'assoc_users' => 'Ez a vállalat jelenleg legalább egy elemhez (hely, felhasználó, licence, eszköz, stb.) társítva van, így nem lehet törölni. Kérjük, frissítse a modelleket úgy, hogy ne hivatkozzon erre a vállalatra, és próbálkozzon újra. ',
     'create' => [
         'error' => 'A vállalat nem jött létre, próbálkozz újra.',
         'success' => 'Vállalat sikeresen létrehozva.',
@@ -16,8 +16,8 @@ return [
         'confirm' => 'Biztosan törölni szeretnéd a vállalatot?',
         'error' => 'Probléma támadt a vállalat törlésével. Próbálkozz újra.',
         'success' => 'A vállalat sikeresen törölve lett.',
-        'bulk_success' => 'Company deleted successfully.|:count companies were deleted successfully.',
-        'partial_success' => 'Company deleted successfully. See additional information below. | :count companies were deleted successfully. See additional information below.',
+        'bulk_success' => 'Vállalat sikeresen törölve.|:count vállalat sikeresen törölve.',
+        'partial_success' => 'Vállalat sikeresen törölve. További információk lejjebb találhatók.|:count vállalat sikeresen törölve. További információk lejjebb találhatók.',
     ],
-    'webhook_fields_require_superuser' => 'Webhook configuration fields (:fields) can only be modified by a superuser.',
+    'webhook_fields_require_superuser' => 'Webhook konfigurációs mezőket (:fields) csak superuserek módosíthatnak.',
 ];

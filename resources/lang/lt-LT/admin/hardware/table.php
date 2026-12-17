@@ -13,7 +13,7 @@ return [
     'current_value' => 'Dabartinė vertė',
     'diff' => 'Skirtumas',
     'dl_csv' => 'Atsisiųsti CSV',
-    'eol' => 'Nurašymo data',
+    'eol' => 'Eksploatavimo pabaiga',
     'id' => 'ID',
     'last_checkin_date' => 'Paskutinio paėmimo data',
     'location' => 'Vieta',
