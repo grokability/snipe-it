@@ -6355,6 +6355,15 @@
       "contributions": [
         "security"
       ]
+    },
+    {
+      "login": "y3zier",
+      "name": "Adam Jezierski",
+      "avatar_url": "https://avatars.githubusercontent.com/u/10981709?v=4",
+      "profile": "https://github.com/y3zier",
+      "contributions": [
+        "security"
+      ]
     }
   ]
 }
