@@ -4392,7 +4392,9 @@
       "name": "Jay Cap",
       "avatar_url": "https://avatars.githubusercontent.com/u/3140504?v=4",
       "profile": "https://github.com/mrjcap",
-      "contributions": []
+      "contributions": [
+        "security"
+      ]
     },
     {
       "login": "staabm",
