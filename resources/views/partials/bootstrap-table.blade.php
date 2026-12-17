@@ -1375,6 +1375,16 @@
                     var instance = arguments[arguments.length - 1];
                     if (instance && instance.$el) {
                         clearBootstrapTableLoadError(instance);
+
+                        // Disable browser spellcheck / autocorrect /
+                        // autocapitalize / autocomplete on every search
+                        var $wrap = instance.$el.closest('.bootstrap-table');
+                        $wrap.find('.search input, .filter-control input, input.column-search-input').attr({
+                            spellcheck: 'false',
+                            autocorrect: 'off',
+                            autocapitalize: 'off',
+                            autocomplete: 'off',
+                        });
                     }
                 },
                 onPostBody: function () {
