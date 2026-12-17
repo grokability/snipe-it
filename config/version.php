@@ -7,5 +7,5 @@ return [
     'prerelease_version' => '',
     'hash_version' => 'g4e9ccf4e77',
     'full_hash' => 'v8.8.7-138-g4e9ccf4e77',
-    'branch' => 'develop',
+    'branch' => 'master',
 ];
