@@ -2,6 +2,7 @@
 
 namespace App\SyncAdapters\OneView;
 
+use App\SyncAdapters\Traits\KeepsCursorOnOrigin;
 use App\SyncAdapters\Traits\RetriesTransientHttpErrors;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
@@ -35,6 +36,7 @@ use Illuminate\Support\Facades\Http;
  */
 class OneViewClient
 {
+    use KeepsCursorOnOrigin;
     use RetriesTransientHttpErrors;
 
     /**
@@ -62,6 +64,7 @@ class OneViewClient
      */
     public function serverHardware(int $pageSize = 100): iterable
     {
+        $origin = $this->configuredOrigin($this->baseUrl);
         $uri = '/rest/server-hardware?count='.$pageSize.'&start=0';
 
         while ($uri !== null) {
@@ -80,12 +83,12 @@ class OneViewClient
             }
 
             // OneView returns nextPageUri as an absolute-path string on
-            // intermediate pages and null on the terminal one. Honor it
-            // verbatim rather than recomputing start+count ourselves so
-            // appliance-side filter/count tweaks (e.g. enforced max page
-            // sizes on some generations) don't desync pagination.
-            $next = $response['nextPageUri'] ?? null;
-            $uri = is_string($next) && $next !== '' ? $next : null;
+            // intermediate pages and null on the terminal one. Route it
+            // through cursorOnOrigin so a hostile upstream that
+            // nominates a cross-host URL cannot redirect the next
+            // request (and the Auth session token) to an attacker-
+            // chosen target.
+            $uri = $this->cursorOnOrigin($response['nextPageUri'] ?? null, $origin);
         }
     }
 

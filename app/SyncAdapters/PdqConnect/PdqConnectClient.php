@@ -2,6 +2,7 @@
 
 namespace App\SyncAdapters\PdqConnect;
 
+use App\SyncAdapters\Traits\KeepsCursorOnOrigin;
 use App\SyncAdapters\Traits\RetriesTransientHttpErrors;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
@@ -31,6 +32,7 @@ use Illuminate\Support\Facades\Log;
  */
 class PdqConnectClient
 {
+    use KeepsCursorOnOrigin;
     use RetriesTransientHttpErrors;
 
     public const DEFAULT_PAGE_SIZE = 100;
@@ -114,6 +116,7 @@ class PdqConnectClient
      */
     private function paginate(string $path, int $pageSize): iterable
     {
+        $origin = $this->configuredOrigin($this->baseUrl);
         $url = $path;
         $query = ['page[size]' => $pageSize];
 
@@ -147,15 +150,16 @@ class PdqConnectClient
                 yield $row;
             }
 
-            // Follow links.next verbatim. Laravel's Http::get merges
-            // the $query array into the URL rather than preserving
-            // whatever query string the URL already carries, so an
-            // empty $query strips the cursor out and we end up
-            // looping on page 1 forever. Split the next URL into its
-            // path + parsed query and pass the query through the
-            // bag.
-            $next = $response['links']['next'] ?? null;
-            if (is_string($next) && $next !== '') {
+            // Follow links.next after routing through cursorOnOrigin so
+            // a hostile upstream that nominates a cross-host URL cannot
+            // redirect the next request (and its Bearer token) to an
+            // attacker-chosen target. Laravel's Http::get merges the
+            // $query array into the URL rather than preserving whatever
+            // query string the URL already carries, so splitUrl pulls
+            // the cursor out of the URL into the query bag and passes
+            // it through to prevent cursor loss.
+            $next = $this->cursorOnOrigin($response['links']['next'] ?? null, $origin);
+            if ($next !== null) {
                 [$url, $query] = $this->splitUrl($next);
             } else {
                 $url = null;

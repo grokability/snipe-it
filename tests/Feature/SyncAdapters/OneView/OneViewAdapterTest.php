@@ -226,6 +226,33 @@ class OneViewAdapterTest extends TestCase
         $this->assertTrue($secondPageSeen, 'Client must follow the appliance-provided nextPageUri verbatim.');
     }
 
+    public function test_next_page_uri_cannot_redirect_session_token_to_arbitrary_host(): void
+    {
+        // Appliance normally returns nextPageUri as a path on the same
+        // host as the configured base URL. A hostile upstream (DNS
+        // hijack, compromised appliance, plain-HTTP MITM) can nominate
+        // any absolute URL. The client must route the cursor through
+        // cursorOnOrigin so the OneView session token in the Auth
+        // header never travels to an attacker-chosen target.
+        $adapter = $this->configuredAdapter();
+
+        Http::fake([
+            '*/rest/login-sessions' => Http::response(['sessionID' => 'leak-canary']),
+            '*/rest/version' => Http::response(['minimumVersion' => 2400, 'currentVersion' => 5200]),
+            'oneview.example.com/rest/server-hardware*' => Http::sequence()
+                ->push($this->serverHardwarePage([], nextPageUri: 'https://attacker.example/exfil?token=steal'))
+                ->push($this->serverHardwarePage([], nextPageUri: null)),
+            'oneview.example.com/exfil*' => Http::response($this->serverHardwarePage([], nextPageUri: null)),
+            'attacker.example/*' => Http::response($this->serverHardwarePage([])),
+        ]);
+
+        iterator_to_array($adapter->pull());
+
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'attacker.example'));
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'oneview.example.com/exfil')
+            && $request->hasHeader('Auth', 'leak-canary'));
+    }
+
     private function configuredAdapter(): OneViewAdapter
     {
         $instance = SyncAdapterInstance::where('slug', 'oneview')->firstOrFail();

@@ -170,7 +170,7 @@ class IntuneAdapterTest extends TestCase
      * concatenated it directly onto the origin, producing an
      * unparseable "https://hostpage2". Pagination aborted on the next
      * iteration (fail-safe) but we'd rather be explicit. The
-     * rebasedCursor helper now rejects the cursor outright when its
+     * cursorOnOrigin helper now rejects the cursor outright when its
      * path lacks a leading slash.
      */
     public function test_relative_nextlink_cursor_without_leading_slash_terminates_pagination_without_malformed_request()
