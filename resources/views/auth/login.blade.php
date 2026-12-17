@@ -96,7 +96,7 @@
                             @if (!config('app.require_saml') && $snipeSettings->saml_enabled)
                             <div class="row">
                                 <div class="text-right col-md-12">
-                                    <a href="{{ route('saml.login')  }}">{{ trans('auth/general.saml_login')  }}</a>
+                                    <a href="{{ route('saml.login')  }}" class="btn btn-default btn-block">{{ trans('auth/general.saml_login')  }}</a>
                                 </div>
                             </div>
                             @endif
