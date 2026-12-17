@@ -97,44 +97,6 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
 
     protected $injectUniqueIdentifier = true;
 
-    protected $masked_fields = ['password'];
-
-    protected $allowed_fields = [
-        'email',
-        'activated',
-        'first_name',
-        'last_name',
-        'website',
-        'country',
-        'gravatar',
-        'location_id',
-        'phone',
-        'mobile',
-        'jobtitle',
-        'manager_id',
-        'employee_num',
-        'username',
-        'notes',
-        'ldap_import',
-        'locale',
-        'two_factor_enrolled',
-        'two_factor_optin',
-        'display_name',
-        'department_id',
-        'address',
-        'address2',
-        'city',
-        'state',
-        'zip',
-        'remote',
-        'start_date',
-        'end_date',
-        'autoassign_licenses',
-        'vip',
-        'password',
-        'permissions',
-    ];
-
     protected $fillable = [
         'activated',
         'address',
@@ -253,15 +215,14 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
      */
     protected function maskedLogFields(): array
     {
-        return $this->masked_fields;
-    }
-
-    /**
-     * @return list<string>|null
-     */
-    protected function allowedLogFields(): ?array
-    {
-        return $this->allowed_fields;
+        return [
+            'password',
+            'remember_token',
+            'reset_password_code',
+            'persist_code',
+            'two_factor_secret',
+            'activation_code',
+        ];
     }
 
     /**

@@ -18,29 +18,78 @@ use App\Models\Company;
 use App\Models\Component;
 use App\Models\Consumable;
 use App\Models\Group;
+use App\Models\Location;
+use App\Models\SCIMUser;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
-test('user password changes are masked in the log', function () {
-    $user = User::factory()->make();
-    $user->syncOriginal();
-    $user->password = 'changed-password';
+test('user credential changes are masked in the log', function (string $modelClass, string $field) {
+    $attributes = User::factory()->make()->getAttributes();
+    $user = new $modelClass;
+    $user->setRawAttributes(array_merge($attributes, [$field => 'original-secret']), true);
+    $user->setAttribute($field, 'changed-secret');
 
     expect($user->get_changes())->toBe([
-        'password' => ['old' => '*************', 'new' => '*************'],
+        $field => ['old' => '*************', 'new' => '*************'],
     ]);
-});
+})->with([
+    'user' => [User::class],
+    'SCIM user' => [SCIMUser::class],
+])->with([
+    'password',
+    'remember_token',
+    'reset_password_code',
+    'persist_code',
+    'two_factor_secret',
+    'activation_code',
+]);
 
-test('user changes only include allowed log fields', function () {
-    $user = User::factory()->make(['first_name' => 'Original', 'remember_token' => 'original-token']);
+test('user changes include previously omitted fields and mask credentials', function () {
+    $user = User::factory()->make([
+        'first_name' => 'Original',
+        'remember_token' => 'original-token',
+        'two_factor_enabled' => 0,
+    ]);
     $user->syncOriginal();
     $user->first_name = 'Updated';
     $user->remember_token = 'changed-token';
+    $user->two_factor_enabled = 1;
 
-    expect($user->get_changes())->toBe([
+    expect($user->get_changes())->toEqual([
         'first_name' => ['old' => 'Original', 'new' => 'Updated'],
+        'remember_token' => ['old' => '*************', 'new' => '*************'],
+        'two_factor_enabled' => ['old' => 0, 'new' => 1],
     ]);
 });
+
+test('models without masked fields log ordinary value changes', function () {
+    $location = Location::factory()->make(['name' => 'Original', 'created_by' => 1]);
+    $location->syncOriginal();
+    $location->name = 'Updated';
+
+    expect($location->get_changes())->toBe([
+        'name' => ['old' => 'Original', 'new' => 'Updated'],
+    ]);
+});
+
+test('credential-only user changes produce a masked audit event', function (?string $oldToken, ?string $newToken) {
+    $user = User::factory()->create(['remember_token' => $oldToken]);
+    $user->remember_token = $newToken;
+
+    expect($user->save())->toBeTrue();
+
+    $log = Actionlog::where('item_type', User::class)->where('item_id', $user->id)
+        ->where('action_type', 'update')->sole();
+
+    expect(json_decode($log->getRawOriginal('log_meta'), true))->toBe([
+        'remember_token' => ['old' => '*************', 'new' => '*************'],
+    ])
+        ->and($user->fresh()->remember_token)->toBe($newToken);
+})->with([
+    'setting' => [null, 'new-secret-token'],
+    'rotating' => ['old-secret-token', 'new-secret-token'],
+    'clearing' => ['old-secret-token', null],
+]);
 
 /**
  * @param  class-string<Model>  $modelClass

@@ -57,6 +57,14 @@ final class Company extends SnipeModel
         'webhook_botname',
     ];
 
+    /**
+     * @return list<string>
+     */
+    protected function maskedLogFields(): array
+    {
+        return ['webhook_endpoint'];
+    }
+
     // Declare the rules for the model validation. The ExternalUrl rule
     // for webhook_endpoint is layered on in getRules() below because PHP
     // rejects `new` in a property-default array initializer.

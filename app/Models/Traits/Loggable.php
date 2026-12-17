@@ -35,6 +35,8 @@ use Throwable;
 
 trait Loggable
 {
+    public const FIELD_CHANGE_MASK = '*************';
+
     // an attribute for setting whether or not the item was imported
     public ?bool $imported = false;
 
@@ -260,14 +262,6 @@ trait Loggable
     }
 
     /**
-     * @return list<string>|null
-     */
-    protected function allowedLogFields(): ?array
-    {
-        return null;
-    }
-
-    /**
      * @param  list<string>|null  $limit_keys
      * @return array<string, array{old: mixed, new: mixed}>
      */
@@ -293,8 +287,8 @@ trait Loggable
             if (array_key_exists($key, $this->getAttributes()) && $oldValue != $this->getAttributes()[$key]) {
                 if (array_key_exists($key, $masked_fields_hash)) {
                     // Do not store the hashed password (or any other 'masked' field) in changes
-                    $changed[$key]['old'] = '*************';
-                    $changed[$key]['new'] = '*************';
+                    $changed[$key]['old'] = self::FIELD_CHANGE_MASK;
+                    $changed[$key]['new'] = self::FIELD_CHANGE_MASK;
                 } else {
                     $changed[$key]['old'] = $oldValue;
                     $changed[$key]['new'] = $newValue;
@@ -313,12 +307,6 @@ trait Loggable
     protected function getLoggableOriginalValues(?array $limitKeys): array
     {
         $originalValues = $this->getRawOriginal();
-        $allowedFields = $this->allowedLogFields();
-
-        if ($allowedFields) {
-            // "disallowed" field at the _model_ level, do not log it
-            $originalValues = array_intersect_key($originalValues, array_flip($allowedFields));
-        }
 
         if ($limitKeys) {
             // key limited at the *call site* - for checkin, checkout
