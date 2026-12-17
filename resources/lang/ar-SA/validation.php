@@ -206,6 +206,7 @@ return [
     'checkboxes' => ':attribute يحتوي على خيارات غير صالحة.',
     'radio_buttons' => ':attribute غير صالح.',
     'image_file_too_large' => 'يجب ألا يتجاوز حجم الحقل :attribute القيمة :max.',
+    'image_svg_sanitize_failed' => 'The uploaded SVG could not be safely sanitized. Please re-export it or upload a different image.',
 
     'custom' => [
         'alpha_space' => 'يحتوي الحقل :attribute على حرف غير مسموح به.',

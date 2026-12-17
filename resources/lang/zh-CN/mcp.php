@@ -91,7 +91,7 @@ return [
     // -----------------------------------------------------------------
     'create_failed' => '创建失败：:error',
     'update_failed' => '更新失败：:error',
-    'update_no_fields' => 'No updatable fields were supplied',
+    'update_no_fields' => '未提供可更新的字段',
     'delete_failed' => '删除失败',
     'delete_failed_error' => '删除失败：:error',
     'checkin_failed' => '签入失败',
@@ -99,6 +99,7 @@ return [
     'checkout_failed' => '签出失败',
     'audit_failed' => '盘点失败：:error',
     'note_save_failed' => '保存备注失败',
+    'adjust_quantity_unsupported_item_type' => 'item_type must be one of: :types',
 
     // -----------------------------------------------------------------
     // Asset messages
@@ -154,6 +155,8 @@ return [
     'consumable_updated' => '消耗品 :name 更新成功',
     'consumable_deleted' => '消耗品 :name 删除成功',
     'consumable_checked_out' => '消耗品 :name 已签出给 :username',
+    'consumable_outstanding_consumed' => '已将 :name 的 :count 条未消耗发放记录标记为已消耗。|已将 :name 的 :count 条未消耗发放记录标记为已消耗。',
+    'consumable_no_outstanding_to_consume' => '消耗品 :name 没有可标记为已消耗的未消耗发放记录。',
 
     // -----------------------------------------------------------------
     // License messages
@@ -250,7 +253,7 @@ return [
     // Maintenance messages
     // -----------------------------------------------------------------
     'maintenance_created' => '维护 :name 创建成功',
-    'maintenance_already_completed' => 'Maintenance :name was already completed on :completed_at',
+    'maintenance_already_completed' => '维护 :name 已于 :completed_at 完成',
 
     // -----------------------------------------------------------------
     // List messages
@@ -313,6 +316,9 @@ return [
     'transfer_dry_run_summary' => ':from 到 :to 的转移预览：将移动 :assets 个资产、:accessories 个配件、:seats 个许可证席位。',
     'transfer_completed_message' => '已从 :from 转移到 :to。',
     'transfer_completed_summary' => '已从 :from 转移到 :to：移动了 :assets 个资产、:accessories 个配件、:seats 个许可证席位。',
+    'transfer_non_reassignable_prompt' => ':count license seat(s) cannot be transferred because the license is marked non-reassignable (:names). Would you like to check them in instead? Once checked in, these seats stay unavailable and cannot be checked out to anyone else. Call this tool again with checkin_non_reassignable_seats=true to check them in, or =false to leave them with the source user.',
+    'transfer_checked_in_suffix' => ':count non-reassignable license seat(s) were checked in. They stay unavailable: :names',
+    'transfer_skipped_suffix' => ':count non-reassignable license seat(s) were left with the source user: :names',
     'transfer_failed' => '转移失败并已回滚。原因：:failures',
 
 ];

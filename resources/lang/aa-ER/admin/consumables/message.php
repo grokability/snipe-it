@@ -54,6 +54,7 @@ return [
         'no_action_selected' => 'crwdns17889:0crwdne17889:0',
         'no_fields_updated' => 'crwdns17891:0crwdne17891:0',
         'skipped_unauthorized' => 'crwdns17893:0crwdne17893:0',
+        'consumed_appended' => 'crwdns19015:0crwdne19015:0',
 
         'update' => [
             'success' => 'crwdns17895:0crwdne17895:0',

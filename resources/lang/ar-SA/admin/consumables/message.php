@@ -54,6 +54,7 @@ return [
         'no_action_selected' => 'يُرجى اختيار إجراء من القائمة المنسدلة.',
         'no_fields_updated' => 'لم يتم تغيير أي حقول، لذلك لم يتم تحديث أي شيء.',
         'skipped_unauthorized' => ':count مادة (مواد) استهلاكية تم تخطيها لعدم امتلاكك صلاحية تعديلها.',
+        'consumed_appended' => ':count outstanding distribution was marked consumed.|:count outstanding distributions were marked consumed.',
 
         'update' => [
             'success' => ':count مادة استهلاكية تم تحديثه.|:count مواد استهلاكية تم تحديثها.',

@@ -4,7 +4,7 @@ return [
 
     'does_not_exist' => 'Tokio skyriaus nėra.',
     'department_already_exists' => 'Skyrius tokiu pavadinimu šioje įmonėje jau yra. Pasirinkite konkretesnį šio skyriaus pavadinimą. ',
-    'assoc_users' => 'Šis skyrius šiuo metu susietas su bent vienu naudotoju ir negali būti ištrintas. Prašome atnaujinti savo naudotojus, kad šie nebūtu susieti su šiuo skyriumi ir bandykite dar kartą. ',
+    'assoc_users' => 'Šis skyrius šiuo metu susietas su bent vienu naudotoju, todėl negali būti ištrintas. Prašome atnaujinti savo naudotojus, kad šie nebūtu susieti su šiuo skyriumi ir bandykite dar kartą. ',
     'create' => [
         'error' => 'Skyrius nebuvo sukurtas, bandykite dar kartą.',
         'success' => 'Skyrius sėkmingai sukurtas.',

@@ -54,6 +54,7 @@ return [
         'no_action_selected' => '请从下拉菜单中选择一个操作。',
         'no_fields_updated' => '没有字段被更改，因此没有更新任何内容。',
         'skipped_unauthorized' => '由于您没有更新权限，已跳过 :count 个消耗品。',
+        'consumed_appended' => '已将 :count 条未消耗的发放记录标记为已消耗。|已将 :count 条未消耗的发放记录标记为已消耗。',
 
         'update' => [
             'success' => ':count 个消耗品已更新。|:count 个消耗品已更新。',

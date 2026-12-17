@@ -14,9 +14,8 @@ return [
     'no_tokens' => 'Nincsenek létrehozott személyes tokenek.',
     'enable_sounds' => 'Hangeffektek engedélyezése',
     'enable_confetti' => 'Konfetti-effektek engedélyezése',
-    'pat_scopes_column' => 'MCP Scopes',
-    'pat_scopes_help' => 'Scopes control which MCP tools this token can call. Leave every box unchecked for a REST-API-only token. For an MCP client (ChatGPT, Claude Desktop, etc.), check the capabilities you want that client to have.',
-    'pat_no_scopes' => 'REST API only',
-    'pat_no_scopes_tooltip' => 'No MCP scopes are granted on this token. It works for every REST API endpoint but cannot call MCP tools. To use this token with an MCP client, delete it and create a new one with the capability scopes you need.',
+    'pat_scopes_column' => 'MCP scope-ok',
+    'pat_no_scopes' => 'Kizárólag REST API',
+    'pat_no_scopes_tooltip' => 'Ennek az tokennek nincs engedélyezett MCP scope-ja. Minden REST API végpointtal működik, de nem tud meghívni MCP eszközöket.',
     'mcp_url' => 'MCP URL: ',
 ];

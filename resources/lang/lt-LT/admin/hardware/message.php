@@ -7,7 +7,7 @@ return [
     'does_not_exist_var' => 'Turtas su numeriu :asset_tag nerastas.',
     'no_tag' => 'Nenurodytas inventorinis numeris.',
     'does_not_exist_or_not_requestable' => 'Tokio turto nėra arba jo negalima užsakyti.',
-    'assoc_users' => 'Šis turtas šiuo metu yra išduotas naudotojui ir negali būti ištrintas. Pirmiausia paimkite turtą ir tuomet vėl bandykite jį ištrinti. ',
+    'assoc_users' => 'Šis turtas šiuo metu yra išduotas naudotojui, todėl negali būti ištrintas. Pirmiausia paimkite turtą ir tuomet vėl bandykite jį ištrinti. ',
     'warning_audit_date_mismatch' => 'Šio turto kito audito data (:next_audit_date) yra ankstesnė už paskutinio audito datą (:last_audit_date). Atnaujinkite kito audito datą.',
     'labels_generated' => 'Etiketės sėkmingai sugeneruotos.',
     'error_generating_labels' => 'Generuojant etiketes įvyko klaida.',

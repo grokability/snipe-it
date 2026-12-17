@@ -54,6 +54,7 @@ return [
         'no_action_selected' => 'لطفاً یک اقدام را از منوی کشویی انتخاب کنید.',
         'no_fields_updated' => 'هیچ فیلدی تغییر نکرده بود، بنابراین چیزی به روز نشد.',
         'skipped_unauthorized' => ':count قلم مصرفی نادیده گرفته شد زیرا شما مجوز به‌روزرسانی آنها را ندارید.',
+        'consumed_appended' => ':count outstanding distribution was marked consumed.|:count outstanding distributions were marked consumed.',
 
         'update' => [
             'success' => ':count قلم مصرفی به‌روزرسانی شد.|:count قلم مصرفی به‌روزرسانی شدند.',

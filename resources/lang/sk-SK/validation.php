@@ -206,6 +206,7 @@ return [
     'checkboxes' => ':attribute obsahuje neplatné možnosti.',
     'radio_buttons' => ':attribute je neplatný.',
     'image_file_too_large' => 'Hodnota :attribute nesmie byť väčšia ako :max.',
+    'image_svg_sanitize_failed' => 'The uploaded SVG could not be safely sanitized. Please re-export it or upload a different image.',
 
     'custom' => [
         'alpha_space' => 'Pole :attribute obsahuje nepovolený znak.',

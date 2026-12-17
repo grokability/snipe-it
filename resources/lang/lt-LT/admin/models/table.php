@@ -4,7 +4,7 @@ return [
 
     'create' => 'Sukurti turto modelį',
     'created_at' => 'Sukurta',
-    'eol' => 'Nurašymo data',
+    'eol' => 'Eksploatavimo pabaiga',
     'modelnumber' => 'Modelio Nr.',
     'name' => 'Turto modelio pavadinimas',
     'numassets' => 'Turtas',

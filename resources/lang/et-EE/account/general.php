@@ -15,8 +15,7 @@ return [
     'enable_sounds' => 'Luba heliefektid',
     'enable_confetti' => 'Luba konfettiefektid',
     'pat_scopes_column' => 'MCP õiguste ulatused',
-    'pat_scopes_help' => 'Õiguste ulatused määravad, milliseid MCP tööriistu see juurdepääsutõend saab kutsuda. Ainult REST API jaoks jäta kõik ruudud märkimata. MCP kliendi (ChatGPT, Claude Desktop jne) jaoks märgi võimekused, mida soovid sellele kliendile anda.',
     'pat_no_scopes' => 'Ainult REST API',
-    'pat_no_scopes_tooltip' => 'Sellele juurdepääsutõendile pole antud MCP õiguste ulatusi. See töötab kõigi REST API lõpp-punktidega, kuid ei saa kutsuda MCP tööriistu. MCP kliendiga kasutamiseks kustuta see ja loo uus tõend vajalike võimekuste ulatustega.',
+    'pat_no_scopes_tooltip' => 'No MCP scopes are granted on this token. It works for every REST API endpoint but cannot call MCP tools.',
     'mcp_url' => 'MCP URL: ',
 ];

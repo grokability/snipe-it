@@ -33,13 +33,13 @@ return [
 
     'bulkedit' => [
         'error' => 'Nessun campo è stato modificato, quindi niente è stato aggiornato.',
-        'success' => 'Location successfully updated.|:count locations successfully updated.',
-        'warn' => 'Edit the fields below to update this location. Fields you leave blank will not change on the location.|Edit the fields below to update all :count selected locations. Fields you leave blank will not change on any of them.',
-        'show_selected' => '1 selected location|:count selected locations',
-        'company_scope_mismatch_partial' => 'The company was not changed on 1 location because items or users at that location belong to different companies. Update or move those first.|The company was not changed on :count locations because items or users at those locations belong to different companies. Update or move those first.',
-        'company_scope_mismatch_all' => 'No locations were reassigned. The requested company does not match items or users at the selected location.|No locations were reassigned. The requested company does not match items or users at any of the :count selected locations.',
-        'parent_company_mismatch_partial' => 'The parent or company was not changed on 1 location because it would leave the location in a different company than its parent.|The parent or company was not changed on :count locations because it would leave those locations in a different company than their parent.',
-        'parent_company_mismatch_all' => 'No changes were saved. The requested parent or company would leave the location in a different company than its parent.|No changes were saved. The requested parent or company would leave every one of the :count selected locations in a different company than their parent.',
+        'success' => 'Posizione aggiornata correttamente.|:count posizioni aggiornate correttamente.',
+        'warn' => 'Modifica i campi sottostanti per aggiornare questa sede. I campi lasciati vuoti non subiranno modifiche.|Modifica i campi sottostanti per aggiornare tutte le :count sedi selezionate. I campi lasciati vuoti non subiranno modifiche in nessuna di esse.',
+        'show_selected' => '1 località selezionata|:count località selezionate',
+        'company_scope_mismatch_partial' => 'La società non è stata modificata in 1 sede perché gli elementi o gli utenti presenti in tale sede appartengono a società diverse. È necessario prima aggiornarli o spostarli.|La società non è stata modificata in :count sedi perché gli elementi o gli utenti presenti in tali sedi appartengono a società diverse. È necessario prima aggiornarli o spostarli.',
+        'company_scope_mismatch_all' => 'Nessuna sede è stata riassegnata. L\'azienda richiesta non corrisponde ad articoli o utenti presenti nella sede selezionata.|Nessuna sede è stata riassegnata. L\'azienda richiesta non corrisponde ad articoli o utenti presenti in nessuna delle :count sedi selezionate.',
+        'parent_company_mismatch_partial' => 'L\'entità madre o la società non è stata modificata per 1 sede, poiché ciò comporterebbe l\'appartenenza della sede a una società diversa da quella della sua entità madre.|L\'entità madre o la società non è stata modificata per :count sedi, poiché ciò comporterebbe l\'appartenenza di tali sedi a una società diversa da quella della loro entità madre.',
+        'parent_company_mismatch_all' => 'Nessuna modifica è stata salvata. L\'entità padre o la società richiesta farebbe sì che la sede si trovi in ​​una società diversa da quella della sua entità padre.|Nessuna modifica è stata salvata. L\'entità padre o la società richiesta farebbe sì che ciascuna delle :count sedi selezionate si trovi in ​​una società diversa da quella della propria entità padre.',
     ],
 
 ];

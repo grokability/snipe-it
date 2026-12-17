@@ -4,7 +4,7 @@ return [
 
     'deleted' => 'Fornitore eliminato',
     'does_not_exist' => 'Il fornitore non esiste.',
-    'assoc_items' => 'This supplier is currently associated with at least one asset, accessory, consumable, component, license, or maintenance record and cannot be deleted. Please update those items to no longer reference this supplier and try again. ',
+    'assoc_items' => 'Questo fornitore è attualmente associato ad almeno un record di attività, accessori, consumabili, componenti, licenza o manutenzione e non può essere eliminato. Si prega di aggiornare questi elementi per non fare più riferimento a questo fornitore e riprovare. ',
 
     'create' => [
         'error' => 'Il fornitore non è stato creato, si prega di riprovare.',

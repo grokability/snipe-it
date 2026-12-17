@@ -54,6 +54,7 @@ return [
         'no_action_selected' => 'ドロップダウンから操作を選択してください。',
         'no_fields_updated' => 'フィールドが選択されていないため、更新されませんでした。',
         'skipped_unauthorized' => '更新する権限がないため、消耗品:count件をスキップしました。',
+        'consumed_appended' => ':count outstanding distribution was marked consumed.|:count outstanding distributions were marked consumed.',
 
         'update' => [
             'success' => '消耗品:count件を更新しました。|消耗品:count件を更新しました。',

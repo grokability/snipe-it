@@ -58,12 +58,12 @@ return [
 
     'assetscheckin' => [
         'name' => '签入',
-        'note' => '将当前已签出的资产归还至库存。',
+        'note' => 'Check assets back into inventory that are currently checked out. If the asset has license seats attached, those seats are released back to the free pool as part of the check-in, even if the user does not have the Check In license permission.',
     ],
 
     'assetscheckout' => [
         'name' => '签出',
-        'note' => '办理资产签出，以完成库存分配。',
+        'note' => 'Assign assets in inventory by checking them out. If the asset has license seats attached, those seats follow the asset to the new assignee, even if the user does not have the Check Out license permission.',
     ],
 
     'assetsaudit' => [

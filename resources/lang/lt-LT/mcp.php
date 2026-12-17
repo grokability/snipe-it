@@ -99,6 +99,7 @@ return [
     'checkout_failed' => 'Išduoti nepavyko',
     'audit_failed' => 'Audit failed: :error',
     'note_save_failed' => 'Failed to save note',
+    'adjust_quantity_unsupported_item_type' => 'item_type must be one of: :types',
 
     // -----------------------------------------------------------------
     // Asset messages
@@ -135,33 +136,35 @@ return [
     'accessory_updated' => 'Accessory :name updated successfully',
     'accessory_deleted' => 'Accessory :name deleted successfully',
     'accessory_checked_out' => 'Accessory :name checked out successfully',
-    'accessory_checked_in' => 'Accessory :name checked in successfully',
+    'accessory_checked_in' => 'Priedas :name sėkmingai paimtas',
 
     // -----------------------------------------------------------------
     // Component messages
     // -----------------------------------------------------------------
-    'component_created' => 'Component :name created successfully',
-    'component_updated' => 'Component :name updated successfully',
-    'component_deleted' => 'Component :name deleted successfully',
+    'component_created' => 'Komponentas :name sėkmingai sukurtas',
+    'component_updated' => 'Komponentas :name sėkmingai atnaujintas',
+    'component_deleted' => 'Komponentas :name sėkmingai ištrintas',
     'component_checked_out' => 'Component :name checked out to asset :asset_tag',
     'component_checked_in' => 'Component :name checked in successfully',
 
     // -----------------------------------------------------------------
     // Consumable messages
     // -----------------------------------------------------------------
-    'consumable_found' => 'Consumable :name found',
-    'consumable_created' => 'Consumable :name created successfully',
-    'consumable_updated' => 'Consumable :name updated successfully',
-    'consumable_deleted' => 'Consumable :name deleted successfully',
+    'consumable_found' => 'Eksploatacinė medžiaga :name rasta',
+    'consumable_created' => 'Eksploatacinė medžiaga :name sėkmingai sukurta',
+    'consumable_updated' => 'Eksploatacinė medžiaga :name sėkmingai atnaujinta',
+    'consumable_deleted' => 'Eksploatacinė medžiaga :name sėkmingai ištrinta',
     'consumable_checked_out' => 'Consumable :name checked out to :username',
+    'consumable_outstanding_consumed' => ':count outstanding distribution of :name was marked consumed.|:count outstanding distributions of :name were marked consumed.',
+    'consumable_no_outstanding_to_consume' => 'Consumable :name has no outstanding distributions to mark consumed.',
 
     // -----------------------------------------------------------------
     // License messages
     // -----------------------------------------------------------------
-    'license_found' => 'License :name found',
-    'license_created' => 'License :name created successfully',
-    'license_updated' => 'License :name updated successfully',
-    'license_deleted' => 'License :name deleted successfully',
+    'license_found' => 'Licencija :name rasta',
+    'license_created' => 'Licencija :name sėkmingai sukurta',
+    'license_updated' => 'Licencija :name sėkmingai atnaujinta',
+    'license_deleted' => 'Licencija :name sėkmingai ištrinta',
     'license_seat_checked_out_user' => 'License seat checked out to user :username',
     'license_seat_checked_out_asset' => 'License seat checked out to asset :asset_tag',
     'license_seat_checked_in' => 'License seat :id checked in successfully',
@@ -313,6 +316,9 @@ return [
     'transfer_dry_run_summary' => 'Transfer preview from :from to :to: :assets assets, :accessories accessories, :seats license seats would move.',
     'transfer_completed_message' => 'Transfer complete from :from to :to.',
     'transfer_completed_summary' => 'Transferred from :from to :to: :assets assets, :accessories accessories, :seats license seats moved.',
+    'transfer_non_reassignable_prompt' => ':count license seat(s) cannot be transferred because the license is marked non-reassignable (:names). Would you like to check them in instead? Once checked in, these seats stay unavailable and cannot be checked out to anyone else. Call this tool again with checkin_non_reassignable_seats=true to check them in, or =false to leave them with the source user.',
+    'transfer_checked_in_suffix' => ':count non-reassignable license seat(s) were checked in. They stay unavailable: :names',
+    'transfer_skipped_suffix' => ':count non-reassignable license seat(s) were left with the source user: :names',
     'transfer_failed' => 'Transfer failed, rolled back. Reason: :failures',
 
 ];

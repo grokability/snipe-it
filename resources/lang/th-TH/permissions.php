@@ -58,12 +58,12 @@ return [
 
     'assetscheckin' => [
         'name' => 'ส่งคืน',
-        'note' => 'ตรวจสอบว่าสินทรัพย์ที่ส่งกลับเข้าคลังนั้น ได้ดำเนินการเบิกจ่ายแล้ว',
+        'note' => 'Check assets back into inventory that are currently checked out. If the asset has license seats attached, those seats are released back to the free pool as part of the check-in, even if the user does not have the Check In license permission.',
     ],
 
     'assetscheckout' => [
         'name' => 'เบิกจ่าย',
-        'note' => 'บันทึกรายการสินทรัพย์ในคลังสินค้าโดยการเบิกจ่ายสินทรัพย์เหล่านั้น',
+        'note' => 'Assign assets in inventory by checking them out. If the asset has license seats attached, those seats follow the asset to the new assignee, even if the user does not have the Check Out license permission.',
     ],
 
     'assetsaudit' => [
