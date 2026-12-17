@@ -899,6 +899,7 @@ Thanks goes to all of these wonderful people ([emoji key](https://github.com/ken
     <tr>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/adam-palmer1"><img src="https://avatars.githubusercontent.com/u/4077795?v=4&size=110" width="110px" height="110px" alt="Adam Palmer"/><br /><sub><b>Adam Palmer</b></sub></a><br /><a href="#security-adam-palmer1" title="Security">🛡️</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/antoinegaubil"><img src="https://avatars.githubusercontent.com/u/90474617?v=4&size=110" width="110px" height="110px" alt="Antoine Gaubil"/><br /><sub><b>Antoine Gaubil</b></sub></a><br /><a href="#security-antoinegaubil" title="Security">🛡️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://assistsec.ai/"><img src="https://avatars.githubusercontent.com/u/254487191?v=4&size=110" width="110px" height="110px" alt="assistsec security research"/><br /><sub><b>assistsec security research</b></sub></a><br /><a href="#security-AssistSecUser" title="Security">🛡️</a></td>
     </tr>
   </tbody>
 </table>
