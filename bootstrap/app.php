@@ -19,6 +19,7 @@ use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetAPIResponseHeaders;
 use App\Http\Middleware\SetPaginationDefaults;
 use App\Http\Middleware\ShareAuthenticatedUserWithViews;
+use App\Http\Middleware\StripNullByteInput;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Session\Middleware\StartSession;
@@ -33,6 +34,12 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // Allow health probes by pod IP or loopback without rejecting their Host header.
         $middleware->trustHosts(fn () => config('app.allow_insecure_hosts') || request()->is('health') ? ['.*'] : []);
         $middleware->append([
+            // Strip NUL from request input before anything else touches it:
+            // ldap_bind, filesystem APIs, and strict DB drivers reject or
+            // truncate at NUL. Strip with log-on-event so legitimate users
+            // who paste clipboard content carrying stray control bytes don't
+            // get a mystery 400, while scanner probes still produce signal.
+            StripNullByteInput::class,
             CheckForSetup::class,
             SecurityHeaders::class,
             PreventBackHistory::class,
