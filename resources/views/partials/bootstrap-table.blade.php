@@ -530,7 +530,11 @@
                 }
 
                 var colMap = {};
-                this.columns.forEach(c => colMap[c.field] = c.title);
+                // Decode HTML entities from the cached column title so a
+                // custom field name with an ampersand or other HTML
+                // special renders as the user-typed literal text in the
+                // pill.
+                this.columns.forEach(c => colMap[c.field] = $('<div/>').html(c.title || c.field).text().trim());
                 var op = this.getAdvancedSearchOperator();
                 var html = '<span class="label label-warning" style="font-size: 12px; margin-right:6px;display:inline-block;margin-bottom:6px; padding: 4px;">' +
                     advancedSearchOperatorLabel + ': ' + (op === 'or' ? advancedSearchOrText : advancedSearchAndText) + '</span>';
@@ -4489,9 +4493,10 @@
 
             var field_column = this.title;
 
-            // Pull out any HTMl that might be passed via the presenter
-            // (for example, the locked icon for encrypted fields)
-            var field_column_plain = field_column.replace(/<(?:.|\n)*?> ?/gm, '');
+        // Pull out any HTML that might be passed via the presenter
+        // (for example, the locked icon for encrypted fields), then
+        // decode the five HTML entities Laravel's e() handles.
+        var field_column_plain = field_column.replace(/<(?:.|\n)*?> ?/gm, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&amp;/g, '&');
             if ((row.custom_fields) && (row.custom_fields[field_column_plain])) {
 
                 // If the field type needs special formatting, do that here
