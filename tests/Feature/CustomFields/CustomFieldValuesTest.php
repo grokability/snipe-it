@@ -14,6 +14,7 @@ use App\Models\Traits\HasAndValidatesCustomFields;
 use App\Models\Traits\Loggable;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Notification;
@@ -239,6 +240,7 @@ class GenericCustomFieldItem extends SnipeModel implements HasCustomFields
 {
     use HasAndValidatesCustomFields;
     use Loggable;
+    use SoftDeletes;
 
     protected $table = 'assets';
 

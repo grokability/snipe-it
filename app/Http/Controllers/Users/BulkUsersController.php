@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Users;
 
+use App\Actions\Users\MergeUsersAction;
 use App\Enums\ActionType;
-use App\Events\UserMerged;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Models\Accessory;
@@ -611,6 +611,12 @@ class BulkUsersController extends Controller
             return redirect()->route('users.index')->with('error', trans('general.feature_disabled'));
         }
 
+        $request->validate([
+            'ids_to_merge' => ['required', 'array', 'min:1'],
+            'ids_to_merge.*' => ['required', 'integer', 'distinct'],
+            'merge_into_id' => ['required', 'integer'],
+        ]);
+
         $user_ids_to_merge = $request->input('ids_to_merge');
         $user_ids_to_merge = array_diff($user_ids_to_merge, [$request->input('merge_into_id')]);
 
@@ -619,89 +625,25 @@ class BulkUsersController extends Controller
         }
 
         // Get the users
-        $merge_into_user = User::find($request->input('merge_into_id'));
-        $users_to_merge = User::whereIn('id', $user_ids_to_merge)->with('assets', 'manager', 'userlog', 'licenses', 'consumables', 'accessories', 'managedLocations', 'uploads', 'acceptances')->get();
-        $admin = User::find(auth()->id());
+        $merge_into_user = User::findOrFail($request->input('merge_into_id'));
+        $users_to_merge = User::whereIn('id', $user_ids_to_merge)->get();
+        abort_if($users_to_merge->count() !== count($user_ids_to_merge), 404);
 
         if (! auth()->user()->can('canEditAuthFields', $merge_into_user) || ! auth()->user()->can('editableOnDemo')) {
             return redirect()->route('users.index')->with('error', trans('general.insufficient_permissions'));
         }
 
-        // Walk users
+        // Authorize every source before any merge is performed.
         foreach ($users_to_merge as $user_to_merge) {
 
             if (! auth()->user()->can('canEditAuthFields', $user_to_merge) || ! auth()->user()->can('editableOnDemo')) {
                 return redirect()->route('users.index')->with('error', trans('general.insufficient_permissions'));
             }
 
-            foreach ($user_to_merge->assets as $asset) {
-                Log::debug('Updating asset: '.$asset->asset_tag.' to '.$merge_into_user->id);
-                $asset->assigned_to = $request->input('merge_into_id');
-                $asset->save();
-            }
+        }
 
-            foreach ($user_to_merge->licenses as $license) {
-                Log::debug('Updating license pivot: '.$license->id.' to '.$merge_into_user->id);
-                $user_to_merge->licenses()->updateExistingPivot($license->id, ['assigned_to' => $merge_into_user->id]);
-            }
-
-            foreach ($user_to_merge->consumables as $consumable) {
-                Log::debug('Updating consumable pivot: '.$consumable->id.' to '.$merge_into_user->id);
-                $user_to_merge->consumables()->updateExistingPivot($consumable->id, ['assigned_to' => $merge_into_user->id]);
-            }
-
-            foreach ($user_to_merge->accessories as $accessory) {
-                $user_to_merge->accessories()->updateExistingPivot($accessory->id, ['assigned_to' => $merge_into_user->id]);
-            }
-
-            foreach ($user_to_merge->userlog as $log) {
-                $log->target_id = $merge_into_user->id;
-                $log->save();
-            }
-
-            foreach ($user_to_merge->uploads as $upload) {
-                $upload->item_id = $merge_into_user->id;
-                $upload->save();
-            }
-
-            foreach ($user_to_merge->acceptances as $acceptance) {
-                $acceptance->item_id = $merge_into_user->id;
-                $acceptance->save();
-            }
-
-            User::where('manager_id', '=', $user_to_merge->id)->update(['manager_id' => $merge_into_user->id]);
-
-            foreach ($user_to_merge->managedLocations as $managedLocation) {
-                $managedLocation->manager_id = $merge_into_user->id;
-                $managedLocation->save();
-            }
-
-            // Carry over company pivot memberships from the merged
-            // user into the target.
-            $mergedCompanyIds = Company::getIdsForCurrentUser(
-                DB::table('company_user')
-                    ->where('user_id', $user_to_merge->id)
-                    ->pluck('company_id')
-                    ->map(fn ($id) => (int) $id)
-                    ->all()
-            );
-            if (! empty($mergedCompanyIds)) {
-                $now = now();
-                DB::table('company_user')->insertOrIgnore(
-                    array_map(fn ($companyId) => [
-                        'company_id' => $companyId,
-                        'user_id' => $merge_into_user->id,
-                        'created_at' => $now,
-                        'updated_at' => $now,
-                    ], $mergedCompanyIds)
-                );
-                $merge_into_user->syncLegacyCompanyIdMirror();
-            }
-
-            $user_to_merge->delete();
-
-            event(new UserMerged($user_to_merge, $merge_into_user, $admin));
-
+        foreach ($users_to_merge as $user_to_merge) {
+            MergeUsersAction::run(target: $merge_into_user, source: $user_to_merge);
         }
 
         return redirect()->route('users.index')->with('success', trans('general.merge_success', ['count' => $users_to_merge->count(), 'into_username' => $merge_into_user->username]));

@@ -68,6 +68,9 @@ trait Loggable
 
     protected mixed $log_action_date = null;
 
+    /** @var array<string, mixed> Originals that SoftDeletes syncs before the deleted event. */
+    protected array $deletionLogOriginalValues = [];
+
     public function setOrderItem(?OrderItem $order_item): self
     {
         $this->order_item = $order_item;
@@ -120,16 +123,21 @@ trait Loggable
         });
 
         self::deleting(function (self $item) {
-            $item->action_type = ActionType::Delete;
+            if ($item->action_type === null) {
+                $item->action_type = ActionType::Delete;
+            }
+
+            if (! $item->isForceDeleting()) {
+                $column = $item->getDeletedAtColumn();
+                $item->deletionLogOriginalValues[$column] = $item->getRawOriginal($column);
+            }
         });
 
-        // Restoring is a SoftDeletes event. Only register the hook
-        // on models that actually use SoftDeletes.
-        if (in_array(\Illuminate\Database\Eloquent\SoftDeletes::class, class_uses_recursive(static::class), true)) {
-            self::restoring(function (self $item) {
+        self::restoring(function (self $item) {
+            if ($item->action_type === null) {
                 $item->action_type = ActionType::Restore;
-            });
-        }
+            }
+        });
 
         self::deleted(function (self $item) {
             $item->log_lifecycle_events();
@@ -306,7 +314,7 @@ trait Loggable
      */
     protected function getLoggableOriginalValues(?array $limitKeys): array
     {
-        $originalValues = $this->getRawOriginal();
+        $originalValues = array_replace($this->getRawOriginal(), $this->deletionLogOriginalValues);
 
         if ($limitKeys) {
             // key limited at the *call site* - for checkin, checkout
@@ -776,6 +784,7 @@ trait Loggable
         $this->log_target = null;
         $this->log_filename = null;
         $this->log_action_date = null;
+        $this->deletionLogOriginalValues = [];
     }
 
     protected function validateLogTarget(): void
@@ -966,27 +975,51 @@ trait Loggable
     }
 
     /**
-     * Run the callback on a freshly locked model, then save it and its log in
-     * the same transaction. Configure log fields and leave saving to this method.
-     * The original instance is not refreshed. An action that produces no log throws.
-     *
      * @param  callable(self): void  $callback
      */
     public function logAndSave(ActionType $actionType, callable $callback): Actionlog
     {
+        return $this->logAndPerform('save', $actionType, $callback);
+    }
+
+    /**
+     * Configure changes on a freshly locked model, then perform persistence and
+     * write its lifecycle log in the same transaction. The callback configures
+     * changes; this method calls the selected persistence operation.
+     * The original instance is not refreshed. An operation that produces no log throws.
+     *
+     * @param  callable(self): void  $callback
+     */
+    public function logAndPerform(string $persistence_method, ActionType $actionType, callable $callback): Actionlog
+    {
+        if (! in_array($persistence_method, ['save', 'delete', 'restore', 'forceDelete'], true)
+            || ! method_exists($this, $persistence_method)) {
+            throw new \InvalidArgumentException('Unsupported persistence method: '.$persistence_method);
+        }
+
         $currentAction = $this->action_type;
         if ($currentAction !== null && $currentAction !== ActionType::Update && $currentAction !== $actionType) {
             throw new \LogicException("Cannot perform {$actionType->name}; {$currentAction->name} is already pending.");
         }
         $dirty = $this->getDirty();
 
-        return $this->getConnection()->transaction(function () use ($actionType, $callback, $dirty): Actionlog {
-            $locked = static::whereKey($this->getKey())->lockForUpdate()->firstOrFail();
+        return $this->getConnection()->transaction(function () use ($persistence_method, $actionType, $callback, $dirty): Actionlog {
+            $query = static::query();
+            if ($persistence_method === 'restore') {
+                $query->onlyTrashed();
+            } elseif ($persistence_method === 'forceDelete') {
+                $query->withTrashed();
+            }
+            $locked = $query->whereKey($this->getKey())->lockForUpdate()->firstOrFail();
             $locked->setRawAttributes(array_replace($locked->getAttributes(), $dirty));
             $locked->setLogActionType($actionType);
             $callback($locked);
-            if (! $locked->savePendingLog()) {
-                throw new \RuntimeException('Could not save the model.');
+
+            $persisted = $persistence_method === 'save'
+                ? $locked->savePendingLog()
+                : $locked->{$persistence_method}();
+            if (! $persisted) {
+                throw new \RuntimeException('Could not '.$persistence_method.' the model.');
             }
             if ($locked->currentActionLog === null) {
                 throw new \RuntimeException('No action log was created.');

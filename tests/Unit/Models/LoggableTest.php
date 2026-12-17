@@ -10,6 +10,7 @@
 
 namespace Tests\Unit\Models;
 
+use App\Enums\ActionType;
 use App\Exceptions\MissingLogTarget;
 use App\Models\Accessory;
 use App\Models\Actionlog;
@@ -22,6 +23,7 @@ use App\Models\Location;
 use App\Models\SCIMUser;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Event;
 
 test('user credential changes are masked in the log', function (string $modelClass, string $field) {
     $attributes = User::factory()->make()->getAttributes();
@@ -193,4 +195,149 @@ test('log checkout throws missing log target when target has no id', function ()
     test()->expectException(MissingLogTarget::class);
 
     $asset->logCheckout('some note', $badTarget);
+});
+
+test('deletion respects a selected action and emits normal deletion events', function (?ActionType $action, string $expectedAction) {
+    $user = User::factory()->create();
+    $events = [];
+    foreach (['deleting', 'trashed', 'deleted'] as $name) {
+        Event::listen('eloquent.'.$name.': '.User::class, static function (User $item) use ($user, $name, &$events): void {
+            if ($item->id === $user->id) {
+                $events[] = $name;
+            }
+        });
+    }
+    if ($action !== null) {
+        $user->setLogActionType($action);
+    }
+
+    expect($user->delete())->toBeTrue();
+
+    $log = Actionlog::where('item_type', User::class)->where('item_id', $user->id)
+        ->where('action_type', '!=', 'create')->sole();
+    expect($log->action_type)->toBe($expectedAction)
+        ->and(json_decode($log->log_meta, true))->toBe([
+            'deleted_at' => ['old' => null, 'new' => $user->getRawOriginal('deleted_at')],
+        ])
+        ->and($events)->toBe(['deleting', 'trashed', 'deleted']);
+})->with([
+    'default deletion' => [null, 'delete'],
+    'declared merge' => [ActionType::Merged, 'merged'],
+]);
+
+test('logAndPerform owns deletion and returns its single lifecycle log', function () {
+    $user = User::factory()->create();
+
+    $log = $user->logAndPerform('delete', ActionType::Merged, static function (User $locked): void {
+        expect($locked->trashed())->toBeFalse();
+        $locked->setLogNote('Merged retirement');
+    });
+
+    expect($log->action_type)->toBe('merged')
+        ->and($log->note)->toBe('Merged retirement')
+        ->and($user->fresh()->trashed())->toBeTrue()
+        ->and(Actionlog::where('item_type', User::class)->where('item_id', $user->id)
+            ->whereIn('action_type', ['merged', 'delete', 'update'])->pluck('id')->all())->toBe([$log->id]);
+});
+
+test('deletion originals do not leak into later updates after restoring the same instance', function () {
+    $user = User::factory()->create(['first_name' => 'Original']);
+    $user->delete();
+    $user->restore();
+    $user->first_name = 'Updated';
+
+    expect($user->save())->toBeTrue();
+
+    $log = Actionlog::where('item_type', User::class)->where('item_id', $user->id)
+        ->where('action_type', 'update')->sole();
+    expect(json_decode($log->log_meta, true))->toBe([
+        'first_name' => ['old' => 'Original', 'new' => 'Updated'],
+    ]);
+});
+
+test('hard deletion does not invent a deleted at field change', function () {
+    $user = User::factory()->create();
+
+    expect($user->forceDelete())->toBeTrue();
+
+    $log = Actionlog::where('item_type', User::class)->where('item_id', $user->id)
+        ->where('action_type', 'delete')->sole();
+    expect(json_decode($log->log_meta, true))->toBe([]);
+});
+
+test('logAndPerform restores a trashed model with its normal restoration events', function (ActionType $action) {
+    $user = User::factory()->create(['first_name' => 'Original']);
+    $user->delete();
+    $deletedAt = $user->getRawOriginal('deleted_at');
+    $events = [];
+    foreach (['restoring', 'restored'] as $name) {
+        Event::listen('eloquent.'.$name.': '.User::class, static function (User $item) use ($user, $name, &$events): void {
+            if ($item->id === $user->id) {
+                $events[] = $name;
+            }
+        });
+    }
+
+    $log = $user->logAndPerform('restore', $action, static function (User $locked): void {
+        $locked->first_name = 'Restored';
+    });
+
+    expect($user->fresh()->trashed())->toBeFalse()
+        ->and($log->action_type)->toBe($action->value)
+        ->and(json_decode($log->log_meta, true))->toEqual([
+            'first_name' => ['old' => 'Original', 'new' => 'Restored'],
+            'deleted_at' => ['old' => $deletedAt, 'new' => null],
+        ])
+        ->and($events)->toBe(['restoring', 'restored'])
+        ->and(Actionlog::where('item_type', User::class)->where('item_id', $user->id)
+            ->where('action_type', $action->value)->count())->toBe(1);
+})->with([
+    'restore action' => [ActionType::Restore],
+    'explicit update action' => [ActionType::Update],
+]);
+
+test('logAndPerform can permanently delete a trashed model', function () {
+    $user = User::factory()->create();
+    $user->delete();
+    $events = [];
+    Event::listen('eloquent.forceDeleted: '.User::class, static function (User $item) use (&$events): void {
+        $events[] = $item->id;
+    });
+
+    $log = $user->logAndPerform('forceDelete', ActionType::Delete, static function (User $locked): void {
+        $locked->setLogNote('Permanent deletion');
+    });
+
+    expect(User::withTrashed()->find($user->id))->toBeNull()
+        ->and($log->note)->toBe('Permanent deletion')
+        ->and($log->action_type)->toBe('delete')
+        ->and($events)->toBe([$user->id]);
+});
+
+test('unsupported persistence methods are rejected before the callback runs', function (string $method) {
+    $user = User::factory()->create(['first_name' => 'Original']);
+    $called = false;
+
+    expect(fn () => $user->logAndPerform($method, ActionType::Update, static function (User $locked) use (&$called): void {
+        $called = true;
+        $locked->first_name = 'Changed';
+    }))->toThrow(\InvalidArgumentException::class, 'Unsupported persistence method');
+
+    expect($called)->toBeFalse()
+        ->and($user->fresh()->first_name)->toBe('Original');
+})->with(['saveQuietly', 'deleteQuietly', 'forceFill', 'missingMethod']);
+
+test('a vetoed restoration rolls back callback changes and creates no restore log', function () {
+    $user = User::factory()->create(['first_name' => 'Original']);
+    $user->delete();
+    Event::listen('eloquent.restoring: '.User::class, static fn (): bool => false);
+
+    expect(fn () => $user->logAndPerform('restore', ActionType::Restore, static function (User $locked): void {
+        $locked->first_name = 'Changed';
+    }))->toThrow(\RuntimeException::class, 'Could not restore the model');
+
+    expect($user->fresh()->trashed())->toBeTrue()
+        ->and($user->fresh()->first_name)->toBe('Original')
+        ->and(Actionlog::where('item_type', User::class)->where('item_id', $user->id)
+            ->where('action_type', 'restore')->count())->toBe(0);
 });
