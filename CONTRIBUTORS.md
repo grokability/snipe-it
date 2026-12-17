@@ -905,6 +905,9 @@ Thanks goes to all of these wonderful people ([emoji key](https://github.com/ken
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/HO-9"><img src="https://avatars.githubusercontent.com/u/104442059?v=4&size=110" width="110px" height="110px" alt="HO9"/><br /><sub><b>HO9</b></sub></a><br /><a href="#security-HO-9" title="Security">🛡️</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/michelhelsdingen"><img src="https://avatars.githubusercontent.com/u/50707906?v=4&size=110" width="110px" height="110px" alt="Michel"/><br /><sub><b>Michel</b></sub></a><br /><a href="#security-michelhelsdingen" title="Security">🛡️</a></td>
     </tr>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/stilwel"><img src="https://avatars.githubusercontent.com/u/68762087?v=4&size=110" width="110px" height="110px" alt="白骨老师"/><br /><sub><b>白骨老师</b></sub></a><br /><a href="#security-stilwel" title="Security">🛡️</a></td>
+    </tr>
   </tbody>
 </table>
 
