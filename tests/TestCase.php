@@ -143,7 +143,7 @@ abstract class TestCase extends BaseTestCase
         parent::tearDown();
     }
 
-    protected function migrateDatabases(): void
+    public function migrateDatabases(): void
     {
         $connection = $this->app->make('db')->connection();
 
@@ -191,7 +191,7 @@ abstract class TestCase extends BaseTestCase
      * Operation mutexes explicitly use the file store, even when the default
      * cache driver is array. Keep those locks out of other tests and the app.
      */
-    protected function isolateFileCache(): void
+    public function isolateFileCache(): void
     {
         $path = sys_get_temp_dir().'/snipe-test-cache-'.bin2hex(random_bytes(16));
         $files = new Filesystem;
