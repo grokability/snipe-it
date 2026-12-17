@@ -487,4 +487,184 @@ class UpdateUserToolTest extends TestCase
         $this->assertContains($newGroup->id, $freshGroups);
         $this->assertNotContains($oldGroup->id, $freshGroups);
     }
+
+    // --------------------------------------------------------------------
+    // Floater-promotion gate: `company_ids: []` on update MUST NOT silently
+    // strip a user's pivot and promote them to a floater when the acting
+    // user is not allowed to grant floater status. Mirrors the equivalent
+    // gates on CreateUserTool and SaveUserRequest. Covers strict FMCS,
+    // null_company_is_floater mode, self vs other targets, superuser
+    // positive controls, pivot-intact-after-rejection regression, and the
+    // specific cross-tenant leak the report demonstrated.
+    // --------------------------------------------------------------------
+
+    public function test_floater_mode_self_promotion_via_empty_company_ids_is_rejected(): void
+    {
+        // The reporter's primary attack: company-scoped `users.edit` holder
+        // in Company A removes their own pivot via `company_ids: []`.
+        // Under null_company_is_floater, that would promote them to an
+        // unrestricted floater. Must be rejected before any pivot write.
+        $this->settings->enableFloaterMode();
+
+        $companyA = Company::factory()->create();
+        $actor = User::factory()->editUsers()->forCompany($companyA->id)->create();
+        $this->actingAs($actor);
+
+        $response = $this->handle([
+            'id' => $actor->id,
+            'company_ids' => [],
+        ]);
+
+        $this->assertTrue($response->responses()->first()->isError(), 'Self-floater promotion via empty company_ids must be rejected under floater mode.');
+        $this->assertDatabaseHas('company_user', ['user_id' => $actor->id, 'company_id' => $companyA->id]);
+        $this->assertCount(1, $actor->fresh()->companies, 'Actor must retain their single original company membership.');
+    }
+
+    public function test_strict_fmcs_self_promotion_via_empty_company_ids_is_rejected(): void
+    {
+        // Strict FMCS (null_company_is_floater OFF): an empty pivot makes
+        // the user immediately invisible to the actor's own scope, so
+        // SaveUserRequest blocks this end-state via the fmcs_company rule.
+        // The MCP update path must apply the same gate.
+        $this->settings->enableMultipleFullCompanySupport();
+
+        $companyA = Company::factory()->create();
+        $actor = User::factory()->editUsers()->forCompany($companyA->id)->create();
+        $this->actingAs($actor);
+
+        $response = $this->handle([
+            'id' => $actor->id,
+            'company_ids' => [],
+        ]);
+
+        $this->assertTrue($response->responses()->first()->isError(), 'Self-floater promotion via empty company_ids must be rejected under strict FMCS.');
+        $this->assertDatabaseHas('company_user', ['user_id' => $actor->id, 'company_id' => $companyA->id]);
+        $this->assertCount(1, $actor->fresh()->companies);
+    }
+
+    public function test_floater_mode_blocks_demoting_other_user_to_floater_via_empty_company_ids(): void
+    {
+        // Same attack pointed at a different target (not self). A company-
+        // scoped editor should not be able to strip ANY user's pivot down
+        // to empty, because that promotes the target to a floater the
+        // actor is not allowed to grant.
+        $this->settings->enableFloaterMode();
+
+        $companyA = Company::factory()->create();
+        $actor = User::factory()->editUsers()->forCompany($companyA->id)->create();
+        $target = User::factory()->forCompany($companyA->id)->create();
+        $this->actingAs($actor);
+
+        $response = $this->handle([
+            'id' => $target->id,
+            'company_ids' => [],
+        ]);
+
+        $this->assertTrue($response->responses()->first()->isError());
+        $this->assertDatabaseHas('company_user', ['user_id' => $target->id, 'company_id' => $companyA->id]);
+    }
+
+    public function test_strict_fmcs_blocks_demoting_other_user_to_floater_via_empty_company_ids(): void
+    {
+        $this->settings->enableMultipleFullCompanySupport();
+
+        $companyA = Company::factory()->create();
+        $actor = User::factory()->editUsers()->forCompany($companyA->id)->create();
+        $target = User::factory()->forCompany($companyA->id)->create();
+        $this->actingAs($actor);
+
+        $response = $this->handle([
+            'id' => $target->id,
+            'company_ids' => [],
+        ]);
+
+        $this->assertTrue($response->responses()->first()->isError());
+        $this->assertDatabaseHas('company_user', ['user_id' => $target->id, 'company_id' => $companyA->id]);
+    }
+
+    public function test_superuser_can_demote_target_to_floater_via_empty_company_ids(): void
+    {
+        // Positive control: superusers are exempt from the floater gate on
+        // CreateUserTool, same applies here. Admin can legitimately clear
+        // a user's pivot to make them a floater.
+        $this->settings->enableFloaterMode();
+
+        $companyA = Company::factory()->create();
+        $target = User::factory()->forCompany($companyA->id)->create();
+        $this->actingAs(User::factory()->superuser()->create());
+
+        $content = $this->handle([
+            'id' => $target->id,
+            'company_ids' => [],
+        ])->getStructuredContent();
+
+        $this->assertTrue($content['success']);
+        $this->assertDatabaseMissing('company_user', ['user_id' => $target->id, 'company_id' => $companyA->id]);
+        $this->assertFalse($target->fresh()->companies()->exists(), 'Superuser-cleared pivot leaves target as a true floater.');
+    }
+
+    public function test_rejected_self_floater_attempt_does_not_leak_cross_tenant_visibility(): void
+    {
+        // The full end-to-end consequence the reporter demonstrated:
+        // 1) Actor in Company A cannot see users in Company B before the
+        //    attempt.
+        // 2) Actor attempts self-floater via UpdateUserTool company_ids=[].
+        // 3) After rejection, actor STILL cannot see users in Company B.
+        //
+        // This test defends the actual scope boundary, not just the API
+        // error response. A silent partial write (pivot removed even though
+        // the response was an error) would still allow the subsequent
+        // list_users expansion the reporter demonstrated.
+        $this->settings->enableFloaterMode();
+
+        [$companyA, $companyB] = Company::factory()->count(2)->create();
+        $actor = User::factory()->editUsers()->forCompany($companyA->id)->create();
+        $victima = User::factory()->forCompany($companyA->id)->create(['username' => 'victima']);
+        $victimb = User::factory()->forCompany($companyB->id)->create(['username' => 'victimb']);
+        $this->actingAs($actor);
+
+        // Pre-condition: actor's User::query() with CompanyableScope only
+        // surfaces users whose company_user rows include a company the
+        // actor belongs to.
+        $visibleBefore = User::query()->whereIn('username', ['victima', 'victimb'])->pluck('username')->sort()->values()->all();
+        $this->assertSame(['victima'], $visibleBefore, 'Pre-exploit: actor must only see Company A users.');
+
+        $response = $this->handle([
+            'id' => $actor->id,
+            'company_ids' => [],
+        ]);
+
+        $this->assertTrue($response->responses()->first()->isError(), 'Self-promotion attempt must be rejected.');
+
+        // Post-condition: actor's scope has NOT widened. The pivot survived,
+        // the actor is still company-scoped, and users in Company B remain
+        // invisible. This is the specific cross-tenant guarantee the
+        // reporter showed was violated before the fix.
+        $visibleAfter = User::query()->whereIn('username', ['victima', 'victimb'])->pluck('username')->sort()->values()->all();
+        $this->assertSame(['victima'], $visibleAfter, 'Post-exploit: actor must STILL only see Company A users.');
+    }
+
+    public function test_floater_mode_allows_non_super_to_update_own_companies_to_non_empty_set(): void
+    {
+        // Positive happy-path control: the gate only fires when the resolved
+        // permitted-company set is empty. A non-superuser doing a normal
+        // company_ids update that keeps at least one membership succeeds.
+        $this->settings->enableFloaterMode();
+
+        [$companyA, $companyB] = Company::factory()->count(2)->create();
+        $actor = User::factory()->editUsers()->create();
+        $actor->companies()->syncWithoutDetaching([$companyA->id, $companyB->id]);
+        $this->actingAs($actor);
+
+        $target = User::factory()->forCompany($companyA->id)->create();
+
+        $content = $this->handle([
+            'id' => $target->id,
+            'company_ids' => [$companyB->id],
+        ])->getStructuredContent();
+
+        $this->assertTrue($content['success']);
+        $this->assertDatabaseHas('company_user', ['user_id' => $target->id, 'company_id' => $companyB->id]);
+        $this->assertDatabaseMissing('company_user', ['user_id' => $target->id, 'company_id' => $companyA->id]);
+    }
 }

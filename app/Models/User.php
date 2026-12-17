@@ -1290,6 +1290,15 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
             array_map('intval', array_filter($companyIds, 'is_scalar'))
         )));
 
+        // Model-level enforcement of the floater-promotion gate, so any
+        // write path that forgets a pre-save check cannot silently empty
+        // the pivot. Callers typically have already run the equivalent
+        // check via UserCompanyAssignmentGuard to produce a nice error
+        // response, but this assertion catches new or missed sites at
+        // the lowest common level. See
+        // App\Services\UserCompanyAssignmentGuard for the central rule.
+        \App\Services\UserCompanyAssignmentGuard::assertCanAssign(auth()->user(), $companyIds);
+
         $oldIds = $this->companies()->orderBy('companies.id')->pluck('companies.id')->toArray();
         $this->companies()->sync($companyIds);
         $newIds = $this->companies()->orderBy('companies.id')->pluck('companies.id')->toArray();
@@ -1533,9 +1542,15 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
             ->map(fn ($id) => (int) $id)
             ->all();
 
-        $this->syncCompaniesWithLogging(
-            array_values(array_unique(array_merge($submittedVisible, $invisiblePreserved))),
-        );
+        $finalSet = array_values(array_unique(array_merge($submittedVisible, $invisiblePreserved)));
+
+        // Explicit floater-gate check against the editor we were passed,
+        // not against auth()->user(). The downstream syncCompaniesWithLogging
+        // repeats the check against auth()->user() as a backstop. See
+        // App\Services\UserCompanyAssignmentGuard for the central rule.
+        \App\Services\UserCompanyAssignmentGuard::assertCanAssign($editor, $finalSet);
+
+        $this->syncCompaniesWithLogging($finalSet);
     }
 
     /**
