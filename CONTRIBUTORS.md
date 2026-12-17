@@ -896,6 +896,9 @@ Thanks goes to all of these wonderful people ([emoji key](https://github.com/ken
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/Gruni22"><img src="https://avatars.githubusercontent.com/u/48429291?v=4&size=110" width="110px" height="110px" alt="Matthias"/><br /><sub><b>Matthias</b></sub></a><br /><a href="https://github.com/snipe/snipe-it/commits?author=Gruni22" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/7shazi"><img src="https://avatars.githubusercontent.com/u/74766807?v=4&size=110" width="110px" height="110px" alt="7shazi"/><br /><sub><b>7shazi</b></sub></a><br /><a href="#security-7shazi" title="Security">🛡️</a></td>
     </tr>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/adam-palmer1"><img src="https://avatars.githubusercontent.com/u/4077795?v=4&size=110" width="110px" height="110px" alt="Adam Palmer"/><br /><sub><b>Adam Palmer</b></sub></a><br /><a href="#security-adam-palmer1" title="Security">🛡️</a></td>
+    </tr>
   </tbody>
 </table>
 
