@@ -2,9 +2,11 @@
 
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Backfill for the `two_factor_secret` encryption-at-rest cast added
@@ -14,6 +16,13 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // Widen the column first. Original migration pinned it at
+        // VARCHAR(32), which MySQL truncates the encrypted payload
+        // into.
+        Schema::table('users', function (Blueprint $table) {
+            $table->text('two_factor_secret')->nullable()->change();
+        });
+
         DB::table('users')
             ->whereNotNull('two_factor_secret')
             ->where('two_factor_secret', '!=', '')
