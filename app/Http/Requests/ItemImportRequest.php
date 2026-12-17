@@ -11,6 +11,45 @@ use Illuminate\Support\Facades\Storage;
 class ItemImportRequest extends FormRequest
 {
     /**
+     * Canonical map of permitted import-type strings to their importer
+     * classes. Lookup is case-insensitive (keyed by strtolower). An
+     * input that does not hit a key in this map is rejected before the
+     * class is loaded, so there is no path from user input to
+     * `new "App\Importer\{...}Importer"` that can land on anything but
+     * one of the classes listed here.
+     *
+     * @var array<string, class-string<\App\Importer\Importer>>
+     */
+    private const IMPORT_TYPES = [
+        'asset' => \App\Importer\AssetImporter::class,
+        'assethistory' => \App\Importer\AssetHistoryImporter::class,
+        'assetmodel' => \App\Importer\AssetModelImporter::class,
+        'accessory' => \App\Importer\AccessoryImporter::class,
+        'consumable' => \App\Importer\ConsumableImporter::class,
+        'component' => \App\Importer\ComponentImporter::class,
+        'license' => \App\Importer\LicenseImporter::class,
+        'user' => \App\Importer\UserImporter::class,
+        'location' => \App\Importer\LocationImporter::class,
+        'supplier' => \App\Importer\SupplierImporter::class,
+        'manufacturer' => \App\Importer\ManufacturerImporter::class,
+        'category' => \App\Importer\CategoryImporter::class,
+    ];
+
+    /**
+     * Import types restricted to superusers. assetHistory rewrites
+     * point-in-time truth and intentionally resolves users
+     * withoutGlobalScopes + withTrashed, so a company-scoped
+     * import-permission holder could otherwise use it to stamp
+     * cross-tenant or soft-deleted ids onto assets in their own
+     * company. Compared against the canonical key, not the raw input.
+     *
+     * @var list<string>
+     */
+    private const SUPERUSER_ONLY_TYPES = [
+        'assethistory',
+    ];
+
+    /**
      * Determine if the user is authorized to make this request.
      *
      * @return bool
@@ -34,19 +73,29 @@ class ItemImportRequest extends FormRequest
 
     public function import(Import $import)
     {
-        // assetHistory rewrites point-in-time truth and intentionally
-        // resolves users withoutGlobalScopes + withTrashed, so a
-        // company-scoped import-permission holder could otherwise use
-        // it to stamp cross-tenant or soft-deleted ids onto assets in
-        // their own company. Limit the whole importer to superusers,
-        // who can already see every tenant. Both the API controller
-        // and the Livewire importer dispatch through this request so
-        // one gate covers both surfaces.
-        if ($this->input('import-type') === 'assetHistory' && ! auth()->user()?->isSuperUser()) {
+        // Fail closed on the import-type: resolve the raw input through
+        // an explicit allowlist before anything else runs. The previous
+        // "gate the superuser-only type by === comparing against a
+        // literal" shape was case-sensitive while the class dispatch
+        // below was case-insensitive (ucfirst + string concat), so
+        // 'AssetHistory', 'ASSETHISTORY' etc. bypassed the gate and
+        // still landed in AssetHistoryImporter. Canonicalize once, then
+        // every downstream decision runs off the canonical key.
+        $rawType = (string) $this->input('import-type');
+        $canonicalKey = strtolower($rawType);
+        if (! array_key_exists($canonicalKey, self::IMPORT_TYPES)) {
             $this->errorCallback($import, 'import-type', [trans('general.unauthorized')]);
 
             return $this->errors;
         }
+
+        if (in_array($canonicalKey, self::SUPERUSER_ONLY_TYPES, true) && ! auth()->user()?->isSuperUser()) {
+            $this->errorCallback($import, 'import-type', [trans('general.unauthorized')]);
+
+            return $this->errors;
+        }
+
+        $importerClass = self::IMPORT_TYPES[$canonicalKey];
 
         ini_set('max_execution_time', config('importer.time_limit')); // 600 seconds = 10 minutes
         ini_set('memory_limit', config('importer.memory_limit'));
@@ -82,10 +131,8 @@ class ItemImportRequest extends FormRequest
             }
         });
 
-        $import->import_type = $this->input('import-type');
-        $class = ucfirst($import->import_type);
-        $classString = "App\\Importer\\{$class}Importer";
-        $importer = new $classString($filename);
+        $import->import_type = $rawType;
+        $importer = new $importerClass($filename);
         $import->field_map = request('column-mappings');
         $import->created_by = $import->created_by ?? auth()->id();
         $import->save();
