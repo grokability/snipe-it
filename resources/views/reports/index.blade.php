@@ -349,7 +349,7 @@
 
 
 @push('js')
-<script src="{{ url(mix('js/dist/Chart.min.js')) }}"></script>
+<script src="{{ Vite::asset('resources/assets/js/chart-legacy.js') }}"></script>
 <script nonce="{{ csrf_token() }}">
 
 var charts = {};

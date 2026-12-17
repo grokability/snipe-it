@@ -8,7 +8,10 @@
     <title>{{ config('app.name') }} - {{ trans('passport.authorize_title', ['client' => $client->name]) }}</title>
 
     {{-- stylesheets --}}
-    <link rel="stylesheet" href="{{ url(mix('css/dist/all.css')) }}">
+    @php
+        Vite::useCspNonce(csrf_token());
+    @endphp
+    @vite('resources/assets/css/all.css')
     <style>
         .passport-authorize .container {
             margin-top: 30px;

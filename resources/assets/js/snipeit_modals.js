@@ -188,7 +188,7 @@ $(function () {
 
         },
         error: function (result) {
-            msg = result.responseJSON.messages || result.responseJSON.error;
+            var msg = result.responseJSON.messages || result.responseJSON.error;
             $('#modal_error_msg').html("Server Error: "+msg).show();
         }
 

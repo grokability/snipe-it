@@ -11,7 +11,7 @@
 @section('content')
 
 
-    <link rel="stylesheet" href="{{ url('css/signature-pad.min.css') }}">
+    @vite('resources/assets/css/signature-pad.css')
 
     <style>
         .form-horizontal .control-label, .form-horizontal .radio, .form-horizontal .checkbox, .form-horizontal .radio-inline, .form-horizontal .checkbox-inline {

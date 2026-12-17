@@ -562,6 +562,7 @@ return [
         'URL' => URL::class,
         'Validator' => Validator::class,
         'View' => View::class,
+        'Vite' => Illuminate\Support\Facades\Vite::class,
         'Google2FA' => Facade::class,
         'Image' => ImageServiceProvider::class,
         'Carbon' => Carbon\Carbon::class,
