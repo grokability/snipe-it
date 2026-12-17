@@ -894,6 +894,7 @@ Thanks goes to all of these wonderful people ([emoji key](https://github.com/ken
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/jkeila-vc"><img src="https://avatars.githubusercontent.com/u/354531729?v=4&size=110" width="110px" height="110px" alt="jkeila-vc"/><br /><sub><b>jkeila-vc</b></sub></a><br /><a href="#security-jkeila-vc" title="Security">🛡️</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://www.veen.world/"><img src="https://avatars.githubusercontent.com/u/15359189?v=4&size=110" width="110px" height="110px" alt="Kevin Veen-Birkenbach"/><br /><sub><b>Kevin Veen-Birkenbach</b></sub></a><br /><a href="https://github.com/snipe/snipe-it/commits?author=kevinveenbirkenbach" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/Gruni22"><img src="https://avatars.githubusercontent.com/u/48429291?v=4&size=110" width="110px" height="110px" alt="Matthias"/><br /><sub><b>Matthias</b></sub></a><br /><a href="https://github.com/snipe/snipe-it/commits?author=Gruni22" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/7shazi"><img src="https://avatars.githubusercontent.com/u/74766807?v=4&size=110" width="110px" height="110px" alt="7shazi"/><br /><sub><b>7shazi</b></sub></a><br /><a href="#security-7shazi" title="Security">🛡️</a></td>
     </tr>
   </tbody>
 </table>
