@@ -914,6 +914,9 @@ Thanks goes to all of these wonderful people ([emoji key](https://github.com/ken
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/ifeldr"><img src="https://avatars.githubusercontent.com/u/145567758?v=4&size=110" width="110px" height="110px" alt="ifeldr"/><br /><sub><b>ifeldr</b></sub></a><br /><a href="https://github.com/snipe/snipe-it/commits?author=ifeldr" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/Elma-mc-Bong"><img src="https://avatars.githubusercontent.com/u/11978923?v=4&size=110" width="110px" height="110px" alt="Elma-mc-Bong"/><br /><sub><b>Elma-mc-Bong</b></sub></a><br /><a href="https://github.com/snipe/snipe-it/commits?author=Elma-mc-Bong" title="Code">💻</a></td>
     </tr>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://mubarak-saeed.vercel.app/"><img src="https://avatars.githubusercontent.com/u/176706143?v=4&size=110" width="110px" height="110px" alt="Eng Mubarak Saeed"/><br /><sub><b>Eng Mubarak Saeed</b></sub></a><br /><a href="https://github.com/snipe/snipe-it/commits?author=mubarak-saeed" title="Code">💻</a></td>
+    </tr>
   </tbody>
 </table>
 
