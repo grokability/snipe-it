@@ -912,6 +912,7 @@ Thanks goes to all of these wonderful people ([emoji key](https://github.com/ken
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/y3zier"><img src="https://avatars.githubusercontent.com/u/10981709?v=4&size=110" width="110px" height="110px" alt="Adam Jezierski"/><br /><sub><b>Adam Jezierski</b></sub></a><br /><a href="#security-y3zier" title="Security">🛡️</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/parko636"><img src="https://avatars.githubusercontent.com/u/9798934?v=4&size=110" width="110px" height="110px" alt="Alex Parkinson"/><br /><sub><b>Alex Parkinson</b></sub></a><br /><a href="https://github.com/snipe/snipe-it/commits?author=parko636" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/ifeldr"><img src="https://avatars.githubusercontent.com/u/145567758?v=4&size=110" width="110px" height="110px" alt="ifeldr"/><br /><sub><b>ifeldr</b></sub></a><br /><a href="https://github.com/snipe/snipe-it/commits?author=ifeldr" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Elma-mc-Bong"><img src="https://avatars.githubusercontent.com/u/11978923?v=4&size=110" width="110px" height="110px" alt="Elma-mc-Bong"/><br /><sub><b>Elma-mc-Bong</b></sub></a><br /><a href="https://github.com/snipe/snipe-it/commits?author=Elma-mc-Bong" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>
