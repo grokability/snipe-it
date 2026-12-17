@@ -901,6 +901,7 @@ Thanks goes to all of these wonderful people ([emoji key](https://github.com/ken
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/antoinegaubil"><img src="https://avatars.githubusercontent.com/u/90474617?v=4&size=110" width="110px" height="110px" alt="Antoine Gaubil"/><br /><sub><b>Antoine Gaubil</b></sub></a><br /><a href="#security-antoinegaubil" title="Security">🛡️</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://assistsec.ai/"><img src="https://avatars.githubusercontent.com/u/254487191?v=4&size=110" width="110px" height="110px" alt="assistsec security research"/><br /><sub><b>assistsec security research</b></sub></a><br /><a href="#security-AssistSecUser" title="Security">🛡️</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/Fecuw"><img src="https://avatars.githubusercontent.com/u/53393495?v=4&size=110" width="110px" height="110px" alt="ふうか"/><br /><sub><b>ふうか</b></sub></a><br /><a href="#security-Fecuw" title="Security">🛡️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/GPLaider"><img src="https://avatars.githubusercontent.com/u/221012486?v=4&size=110" width="110px" height="110px" alt="GPLaider"/><br /><sub><b>GPLaider</b></sub></a><br /><a href="#security-GPLaider" title="Security">🛡️</a></td>
     </tr>
   </tbody>
 </table>
