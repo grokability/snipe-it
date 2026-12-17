@@ -653,6 +653,10 @@
                 $('<input type="text" class="form-control">')
                     .attr('placeholder', label)
                     .attr('aria-label', label)
+                    .attr('spellcheck', 'false')
+                    .attr('autocorrect', 'off')
+                    .attr('autocapitalize', 'off')
+                    .attr('autocomplete', 'off')
                     .appendTo($controlCol);
                 $controlCol.appendTo($formGroup);
                 return $formGroup;

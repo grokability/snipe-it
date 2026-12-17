@@ -9,13 +9,22 @@ return [
 
     // Settings page.
     'settings_title' => 'crwdns18901:0crwdne18901:0',
-    'settings_intro' => 'crwdns18903:0crwdne18903:0',
+    'settings_intro' => 'crwdns19045:0crwdne19045:0',
 
     'trusted_schemes_label' => 'crwdns18905:0crwdne18905:0',
-    'trusted_schemes_help' => 'crwdns18907:0crwdne18907:0',
+    'trusted_schemes_help' => 'crwdns19161:0crwdne19161:0',
     'trusted_domains_label' => 'crwdns18909:0crwdne18909:0',
-    'trusted_domains_help' => 'crwdns18911:0crwdne18911:0',
+    'trusted_domains_help' => 'crwdns19163:0crwdne19163:0',
+    'auto_approve_hosts_label' => 'crwdns19165:0crwdne19165:0',
+    'auto_approve_hosts_help' => 'crwdns19167:0crwdne19167:0',
     'trusted_lists_saved' => 'crwdns18913:0crwdne18913:0',
+    'trusted_list_not_string' => 'crwdns19169:0crwdne19169:0',
+    'trusted_list_entry_invalid' => 'crwdns19171:0crwdne19171:0',
+    'trusted_list_scheme_invalid' => 'crwdns19173:0crwdne19173:0',
+    'trusted_list_url_unparseable' => 'crwdns19175:0crwdne19175:0',
+    'trusted_list_url_scheme_required' => 'crwdns19177:0crwdne19177:0',
+    'trusted_list_url_host_required' => 'crwdns19179:0crwdne19179:0',
+    'trusted_list_url_no_query_or_fragment' => 'crwdns19181:0crwdne19181:0',
 
     // Pending queue.
     'pending_header' => 'crwdns18915:0crwdne18915:0',

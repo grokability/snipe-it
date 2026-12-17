@@ -206,6 +206,7 @@ return [
     'checkboxes' => 'crwdns13166:0crwdne13166:0',
     'radio_buttons' => 'crwdns13168:0crwdne13168:0',
     'image_file_too_large' => 'crwdns17567:0crwdne17567:0',
+    'image_svg_sanitize_failed' => 'crwdns19145:0crwdne19145:0',
 
     'custom' => [
         'alpha_space' => 'crwdns1944:0crwdne1944:0',

@@ -67,12 +67,12 @@ return [
         ],
 
         'checkout' => [
-            'nothing_selectable' => 'None of the selected accessories can be checked out. Archived accessories and accessories with no remaining stock are excluded.',
-            'excluded_notice' => 'The following accessories were excluded from this checkout because they are archived or have no remaining stock:',
-            'skipped_archived' => ':name was skipped because it is archived.',
-            'skipped_unavailable' => ':name was skipped because no units are currently available.',
-            'skipped_company_mismatch' => ':name was skipped because it belongs to a different company (:item_company) than the selected target.',
-            'summary' => ':checked_out of :total accessories were checked out.',
+            'nothing_selectable' => '所选配件均无法签出。已归档的配件以及已无剩余库存的配件均被排除。',
+            'excluded_notice' => '以下配件因已归档或已无剩余库存，已从本次签出中排除：',
+            'skipped_archived' => '已跳过 :name，因为该配件已归档。',
+            'skipped_unavailable' => '已跳过 :name，因为当前没有可用数量。',
+            'skipped_company_mismatch' => '已跳过 :name，因为它属于其他公司（:item_company），与所选目标不一致。',
+            'summary' => '共 :total 个配件，已签出 :checked_out 个。',
         ],
     ],
 ];

@@ -1,4 +1,31 @@
 <laravel-boost-guidelines>
+=== verification rules ===
+
+# Verification Before Assertion
+
+**Before stating how any framework, library, tool, package, repo file, commit, release, or external system behaves, include proof in the preceding tool calls of the same turn. This rule overrides default generation behavior.**
+
+Proof means one of:
+
+- Read the actual source (`vendor/laravel/.../File.php`, `app/Models/X.php`, etc.)
+- Run a Bash command that demonstrates the behavior (`php -r '...' 2>&1`, `git log ...`, `grep ...`)
+- Call a specialized tool that resolves the question (`database-schema`, `route:list`, `gh api`, etc.)
+
+If you cannot prove a claim in under 30 seconds, write "I don't know, let me check" or "I can't verify this from here". Do not guess from recall. Confident-sounding guesses are the specific failure mode this rule prevents.
+
+Apply this to **every** behavior claim, not only the ones the user challenges. Examples that require proof before stating:
+
+- "TrimStrings strips NUL" or "doesn't strip NUL"
+- "ldap_bind raises TypeError" or "raises ValueError"
+- "Laravel 12's default middleware includes X"
+- "Method M on class C returns R"
+- "The fix for issue N is in release V"
+- "File F line N does P"
+
+**Do not wait for the user to type "prove it".** The proof is already in the message. Stating behavior without a Read, Bash, or search tool call in the same turn is a failure of this rule.
+
+The user decides what to work on. Be right about what you tell them. A claim without verification means the job is not done.
+
 === .ai/snipe-it-architecture rules ===
 
 # Snipe-IT Architecture

@@ -17,8 +17,7 @@ return [
     'enable_sounds' => 'فعال‌سازی جلوه‌های صوتی',
     'enable_confetti' => 'فعال‌سازی جلوه کاغذ رنگی (کنفتی)',
     'pat_scopes_column' => 'محدوده‌های دسترسی MCP',
-    'pat_scopes_help' => 'محدوده‌ها تعیین می‌کنند که این توکن کدام ابزارهای MCP را می‌تواند فراخوانی کند. برای توکن فقط REST-API، تمام کادرها را بدون علامت بگذارید. برای یک کلاینت MCP (مانند ChatGPT، Claude Desktop و غیره)، قابلیت‌هایی را که می‌خواهید آن کلاینت داشته باشد علامت بزنید.',
     'pat_no_scopes' => 'فقط REST API',
-    'pat_no_scopes_tooltip' => 'هیچ محدوده MCP به این توکن داده نشده است. این توکن برای تمام نقاط پایانی REST API کار می‌کند اما نمی‌تواند ابزارهای MCP را فراخوانی کند. برای استفاده از این توکن با یک کلاینت MCP، آن را حذف کرده و یک توکن جدید با محدوده‌های مورد نیاز خود ایجاد کنید.',
+    'pat_no_scopes_tooltip' => 'No MCP scopes are granted on this token. It works for every REST API endpoint but cannot call MCP tools.',
     'mcp_url' => 'آدرس اینترنتی MCP: ',
 ];

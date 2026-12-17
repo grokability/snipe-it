@@ -206,6 +206,7 @@ return [
     'checkboxes' => ':attribute contiene opciones no válidas.',
     'radio_buttons' => ':attribute no es válido.',
     'image_file_too_large' => 'The :attribute may not be larger than :max.',
+    'image_svg_sanitize_failed' => 'The uploaded SVG could not be safely sanitized. Please re-export it or upload a different image.',
 
     'custom' => [
         'alpha_space' => 'El campo :attribute contiene un carácter que no está permitido.',

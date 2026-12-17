@@ -373,6 +373,34 @@ class PdqConnectAdapterTest extends TestCase
         $this->assertTrue($adapter->supportsGroupScoping());
     }
 
+    public function test_links_next_cursor_cannot_redirect_bearer_to_arbitrary_host(): void
+    {
+        // PDQ Connect normally returns links.next pointing at the same
+        // host as the configured base URL. A hostile upstream (DNS
+        // hijack, compromised vendor API, plain-HTTP MITM) can nominate
+        // any absolute URL. The client must route the cursor through
+        // cursorOnOrigin so the PDQ Bearer token in the Authorization
+        // header never travels to an attacker-chosen target.
+        $adapter = $this->configuredAdapter();
+
+        Http::fake([
+            'app.pdq.com/api/devices*' => Http::response($this->pageEnvelope(
+                [$this->device(id: 'dvc_1', name: 'HOST-A', serial: 'SERIAL-A')],
+                next: 'https://attacker.example/exfil?cursor=steal',
+            )),
+            'app.pdq.com/exfil*' => Http::response($this->pageEnvelope([])),
+            'attacker.example/*' => Http::response($this->pageEnvelope([])),
+        ]);
+
+        foreach ($adapter->pull() as $record) {
+            SyncAdapter::syncFromRecord($record);
+        }
+
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'attacker.example'));
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'app.pdq.com/exfil')
+            && $request->hasHeader('Authorization', 'Bearer fake-pdq-token'));
+    }
+
     private function configuredAdapter(): PdqConnectAdapter
     {
         $instance = SyncAdapterInstance::where('slug', 'pdq-connect')->firstOrFail();

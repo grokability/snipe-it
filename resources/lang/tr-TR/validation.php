@@ -206,6 +206,7 @@ return [
     'checkboxes' => ':attribute geçersiz seçenekler içeriyor.',
     'radio_buttons' => ':attribute geçersiz.',
     'image_file_too_large' => ':attribute, :max değerinden büyük olamaz.',
+    'image_svg_sanitize_failed' => 'The uploaded SVG could not be safely sanitized. Please re-export it or upload a different image.',
 
     'custom' => [
         'alpha_space' => ': Attribute alanı, izin verilmeyen bir karakter içeriyor.',

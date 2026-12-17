@@ -46,13 +46,13 @@ return [
     ],
 
     'merge' => [
-        'min_two' => 'Select at least two models to merge.',
-        'no_target' => 'Select which model to keep before merging.',
-        'not_found' => 'One or more of the selected models could not be loaded. Refresh the models list and try again.',
-        'information' => 'You are about to merge :count models. Pick the model you want to keep. Every asset attached to the other models will be reassigned to the model you pick, then the source models will be deleted.',
-        'warning' => 'This cannot be undone. Reassigned assets will inherit the surviving model\'s category, fieldset, and depreciation settings.',
-        'pick_target' => 'Which model do you want to keep?',
-        'success' => 'Merged :source_count model(s) into ":target". :asset_count asset(s) were reassigned.',
+        'min_two' => 'Seleziona almeno due modelli da unire.',
+        'no_target' => 'Seleziona quale modello mantenere prima di unire.',
+        'not_found' => 'Uno o più dei modelli selezionati non possono essere caricati. Aggiorna l\'elenco dei modelli e riprova.',
+        'information' => 'Stai per unire :count modelli. Scegli il modello che vuoi mantenere. Ogni asset collegato agli altri modelli verrà riassegnato al modello che si sceglie, quindi i modelli sorgente verranno eliminati.',
+        'warning' => 'Questo non può essere annullato. Gli asset riassegnati erediteranno la categoria della modalità, il fieldset e le impostazioni di ammortamento.',
+        'pick_target' => 'Quale modello vuoi mantenere?',
+        'success' => 'Sono stati uniti :source_count modello(i) in ":target". :asset_count risorsa(e) è/sono stata/e riassegnata/e.',
     ],
 
 ];

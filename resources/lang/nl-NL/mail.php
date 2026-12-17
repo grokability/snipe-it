@@ -77,7 +77,7 @@ return [
     'initiated_declined' => 'Een checkout die je hebt geïnitieerd is geweigerd',
     'inventory_report' => 'Inventarisrapport',
     'item' => 'Item',
-    'item_checked_reminder' => '{1}Dit is een herinnering dat u momenteel één asset hebt uitgecheckt aan u dat u niet hebt geaccepteerd of geweigerd. Klik op de onderstaande link om uw besluit te bevestigen. [2,*]Dit is een herinnering dat je op dit moment :count assetrs hebt uitgecheckt die je niet hebt geaccepteerd of geweigerd. Klik op de onderstaande link om uw besluit te bevestigen.',
+    'item_checked_reminder' => '{1}Dit is een herinnering dat er momenteel één asset aan je is toegewezen die je nog niet hebt geaccepteerd of geweigerd. Klik op de onderstaande link om je keuze te bevestigen.[2,]Dit is een herinnering dat er momenteel meerdere assets aan je zijn toegewezen die je nog niet hebt geaccepteerd of geweigerd. Klik op de onderstaande link om je keuze te bevestigen.',
     'license_expiring_alert' => 'Er is :count licentie die afloopt in de volgende :threshold dagen.|Er zijn :count licenties die vervallen in de volgende :threshold dagen.',
     'link_to_update_password' => 'Klik op de volgende link om je :web wachtwoord te vernieuwen:',
     'login' => 'Inloggen',

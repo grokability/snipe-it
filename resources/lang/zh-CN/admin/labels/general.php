@@ -21,8 +21,8 @@ return [
     ],
 
     'fields' => [
-        'width' => 'Label Width',
-        'height' => 'Label Height',
+        'width' => '标签宽度',
+        'height' => '标签高度',
         'label_gap' => '标签间距',
         'margin_top' => '上边距',
         'margin_right' => '右边距',
@@ -63,7 +63,7 @@ return [
         'logo_max_width' => '最大宽度',
         'logo_margin' => '边距',
         'logo_h_align' => '水平对齐',
-        'logo_position' => 'Logo Position',
+        'logo_position' => '徽标位置',
         'asset_tag' => '资产标签',
         'barcode_1d' => '一维条码',
         'barcode_2d' => '二维条码',

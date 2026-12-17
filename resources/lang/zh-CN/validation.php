@@ -206,6 +206,7 @@ return [
     'checkboxes' => ':attribute 包含无效的选项。',
     'radio_buttons' => ':attribute 无效。',
     'image_file_too_large' => ':attribute 不得大于 :max。',
+    'image_svg_sanitize_failed' => 'The uploaded SVG could not be safely sanitized. Please re-export it or upload a different image.',
 
     'custom' => [
         'alpha_space' => ':attribute 字段包含不允许的字符。',

@@ -19,8 +19,8 @@ return [
         'confirm' => 'Biztosan törli ezt a fogyóeszközt?',
         'error' => 'Hiba történt a fogyóeszköz törlése során. Próbálja újra.',
         'success' => 'A kellék sikeresen törölve lett.',
-        'bulk_success' => 'Consumable deleted successfully.|:count consumables were deleted successfully.',
-        'partial_success' => ':count consumable was deleted successfully, but others could not be deleted. See below for details.|:count consumables were deleted successfully, but others could not be deleted. See below for details.',
+        'bulk_success' => 'Fogyóeszköz sikeresen törölve.|:count fogyóeszköz sikeresen törölve.',
+        'partial_success' => ':count fogyóeszköz sikeresen törölve lett, de néhányat nem lehetett törölni. Részletek alább láthatók.|:count fogyóeszköz sikeresen törölve lett, de néhányat nem lehetett törölni. Részletek alább láthatók.',
     ],
 
     'checkout' => [
@@ -31,11 +31,11 @@ return [
     ],
 
     'consumed' => [
-        'success' => 'Distribution marked as consumed.',
-        'bulk_success' => ':count distribution was marked as consumed.|:count distributions were marked as consumed.',
-        'already' => 'That distribution was already marked as consumed.',
-        'error' => 'Could not mark the distribution as consumed, please try again.',
-        'no_rows_selected' => 'No valid distributions were selected.',
+        'success' => 'Egység felhasználtnak jelölve.',
+        'bulk_success' => ':count egység felhasználtnak jelölve.|:count egység felhasználtnak jelölve.',
+        'already' => 'Ez az egység már fel lett használva.',
+        'error' => 'Nem sikerült az egységet felhasználtnak jelölni, kérjük próbálja meg újra!',
+        'no_rows_selected' => 'Nincs érvényes kiválasztott fogyóeszköz.',
     ],
 
     'checkin' => [
@@ -45,23 +45,24 @@ return [
     ],
 
     'restore' => [
-        'error' => 'Consumable was not restored, please try again',
-        'success' => 'Consumable restored successfully.',
+        'error' => 'Nem sikerült visszaállítani a fogyóeszközt, kérjük próbálja meg újra!',
+        'success' => 'Fogyóeszköz sikeresen visszaállítva.',
     ],
 
     'bulk' => [
-        'no_consumables_selected' => 'No consumables were selected.',
-        'no_action_selected' => 'Please pick an action from the dropdown.',
+        'no_consumables_selected' => 'Nincs kiválasztott fogyóeszköz.',
+        'no_action_selected' => 'Válasszon egy műveletet a lenyílő menüből.',
         'no_fields_updated' => 'Nincsenek mezők megváltoztak, így semmi sem frissült.',
-        'skipped_unauthorized' => ':count consumable(s) were skipped because you do not have permission to update them.',
+        'skipped_unauthorized' => ':count fogyóeszköz át lett ugorva, mert nincsen engedélye a szerkesztésükre.',
+        'consumed_appended' => ':count egység felhasználtnak jelölve.|:count egység felhasználtnak jelölve.',
 
         'update' => [
-            'success' => ':count consumable was updated.|:count consumables were updated.',
-            'none_updated' => 'The selected consumable could not be updated. See errors below for details.|None of the selected consumables could be updated. See errors below for details.',
+            'success' => ':count fogyóeszköz frissítve.|:count fogyóeszköz frissítve.',
+            'none_updated' => 'A kiválasztott fogyóeszközt nem lehetett frissíteni. Részletek alább láthatók.|Egyik kiválasztott fogyóeszközt sem lehetett frissíteni. Részletek alább láthatók.',
         ],
 
         'restore' => [
-            'success' => ':count consumable was restored.|:count consumables were restored.',
+            'success' => ':count fogyóeszköz visszaállítva.|:count fogyóeszköz visszaállítva.',
         ],
     ],
 ];

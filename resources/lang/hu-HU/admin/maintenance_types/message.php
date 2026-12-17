@@ -1,24 +1,24 @@
 <?php
 
 return [
-    'not_found' => 'Maintenance type not found.',
+    'not_found' => 'Karbantartás típus nem található.',
     'create' => [
-        'error' => 'Maintenance type was not created, please try again.',
-        'success' => 'Maintenance type created successfully.',
+        'error' => 'Karbantartás típus létrehozása sikertelen, próbálja meg újra!',
+        'success' => 'Karbantartás típus sikeresen létrehozva.',
     ],
     'update' => [
-        'error' => 'Maintenance type was not updated, please try again.',
-        'success' => 'Maintenance type updated successfully.',
+        'error' => 'Karbantartás típus frissítése sikertelen, próbálja meg újra!',
+        'success' => 'Karbantartás típus sikeresen frissítve.',
     ],
     'delete' => [
-        'confirm' => 'Are you sure you wish to delete this maintenance type?',
-        'error' => 'There was an issue deleting this maintenance type. Please try again.',
-        'success' => 'The maintenance type was deleted successfully.',
-        'bulk_success' => 'Maintenance type deleted successfully.|:count maintenance types were deleted successfully.',
-        'partial_success' => 'Maintenance type deleted successfully. See additional information below. | :count maintenance types were deleted successfully. See additional information below.',
+        'confirm' => 'Biztosan ki akarja törölni ezt a karbantartás típust?',
+        'error' => 'Probléma adódott a karbantartás kitörlése közben. Kérjük próbálja meg újra!',
+        'success' => 'A karbantartás típus sikeresen törölve.',
+        'bulk_success' => 'Karbantartás típus sikeresen törölve.|:count karbantartás típus sikeresen törölve.',
+        'partial_success' => 'Karbantartás típus sikeresen törölve. További információk alább.|:count karbantartás típus sikeresen törölve. További információk alább.',
     ],
     'complete' => [
-        'success' => 'Maintenance marked as complete.',
-        'error' => 'There was an issue marking this maintenance as complete. Please try again.',
+        'success' => 'Karbantartás késznek jelölve.',
+        'error' => 'Probléma adódott a karbantartás késznek jelölése közben. Kérjük próbálja meg újra!',
     ],
 ];

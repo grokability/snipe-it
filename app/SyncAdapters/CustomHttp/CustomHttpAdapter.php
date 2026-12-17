@@ -6,6 +6,7 @@ use App\Models\Asset;
 use App\Models\SyncAdapterConfig;
 use App\SyncAdapters\HostInventoryRecord;
 use App\SyncAdapters\PushableSyncAdapter;
+use App\SyncAdapters\Traits\KeepsCursorOnOrigin;
 use Carbon\Carbon;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
@@ -21,6 +22,8 @@ use Illuminate\Support\Facades\Log;
  */
 class CustomHttpAdapter extends PushableSyncAdapter
 {
+    use KeepsCursorOnOrigin;
+
     /**
      * Cap on pagination loop iterations, to keep a misconfigured
      * next-url or an infinite server response from spinning forever.
@@ -438,9 +441,9 @@ class CustomHttpAdapter extends PushableSyncAdapter
             if (! str_starts_with($destination, 'custom:') && ! str_starts_with($destination, 'native:')) {
                 continue;
             }
-            if (!array_key_exists($destination, $pathsAfter)) {
+            if (! array_key_exists($destination, $pathsAfter)) {
                 SyncAdapterConfig::forget($this->instance->id, 'direction.'.$destination);
-                SyncAdapterConfig::forget($this->instance->id, 'mapping.' . $destination);
+                SyncAdapterConfig::forget($this->instance->id, 'mapping.'.$destination);
             }
         }
 
@@ -451,7 +454,7 @@ class CustomHttpAdapter extends PushableSyncAdapter
         // emit), so we re-write them here for the destinations the
         // admin kept.
         foreach (array_keys($pathsAfter) as $destination) {
-            if (!str_starts_with($destination, 'custom:') && !str_starts_with($destination, 'native:')) {
+            if (! str_starts_with($destination, 'custom:') && ! str_starts_with($destination, 'native:')) {
                 continue;
             }
 
@@ -1048,21 +1051,6 @@ class CustomHttpAdapter extends PushableSyncAdapter
         parse_str(substr($endpoint, $queryStart + 1), $existing);
 
         return [substr($endpoint, 0, $queryStart), array_replace($existing, $queryParams)];
-    }
-
-    /**
-     * Extract scheme+host(+port) from the configured base URL so a
-     * server-supplied next-page URL can be re-based onto the admin's
-     * configured host. Returns null when the base URL is unparseable.
-     */
-    private function configuredOrigin(string $baseUrl): ?string
-    {
-        $parts = parse_url($baseUrl);
-        if (! is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) {
-            return null;
-        }
-
-        return $parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '');
     }
 
     /**

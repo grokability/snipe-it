@@ -206,6 +206,7 @@ return [
     'checkboxes' => ':attribute vsebuje neveljavne možnosti.',
     'radio_buttons' => ':atribut je neveljaven.',
     'image_file_too_large' => 'The :attribute may not be larger than :max.',
+    'image_svg_sanitize_failed' => 'The uploaded SVG could not be safely sanitized. Please re-export it or upload a different image.',
 
     'custom' => [
         'alpha_space' => 'Polje atributa vsebuje znak, ki ni dovoljen.',

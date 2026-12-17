@@ -9,8 +9,8 @@ use App\Models\Company;
 use App\Models\Department;
 use App\Models\Group;
 use App\Models\Location;
-use App\Models\Setting;
 use App\Models\User;
+use App\Services\UserCompanyAssignmentGuard;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -97,24 +97,12 @@ class CreateUserTool extends Tool
             return Response::make(Response::error(trans('admin/users/message.error.company_not_permitted')));
         }
 
-        // Mirror SaveUserRequest::withValidator floater gates so an MCP
-        // caller cannot mint an uncompanied account the REST and web paths
-        // would refuse. #19192 covers strict FMCS, #19200 covers floater-
-        // grant under null_company_is_floater.
-        if (empty($permittedCompanyIds)) {
-            $settings = Setting::getSettings();
-            $actor = auth()->user();
-            $creatorIsSuper = (bool) $actor?->isSuperUser();
-            $creatorHasCompanies = (bool) $actor?->companies()->exists();
-            $strictFmcs = $settings->full_multiple_companies_support && ! $settings->null_company_is_floater;
-
-            if ($strictFmcs && ! $creatorIsSuper && $creatorHasCompanies) {
-                return Response::make(Response::error(trans('validation.fmcs_company', ['attribute' => trans('general.company')])));
-            }
-
-            if (! $actor?->canGrantFloaterStatus()) {
-                return Response::make(Response::error(trans('admin/users/general.cannot_make_floater')));
-            }
+        // Floater-promotion gate via the central guard service so this
+        // path stays in lock-step with the web, REST, and UpdateUserTool
+        // equivalents. The sync method on User also asserts as a backstop.
+        $floaterReason = UserCompanyAssignmentGuard::reasonCannotAssign(auth()->user(), $permittedCompanyIds);
+        if ($floaterReason !== null) {
+            return Response::make(Response::error(trans($floaterReason, ['attribute' => trans('general.company')])));
         }
 
         // Validate the group-ids payload up front so the transaction below

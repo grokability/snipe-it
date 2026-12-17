@@ -58,12 +58,12 @@ return [
 
     'assetscheckin' => [
         'name' => 'Paimti',
-        'note' => 'Paimti šiuo metu išduotą turtą ir grąžinti atgal į inventorių.',
+        'note' => 'Grąžinkite į inventorių šiuo metu išduotą turtą. Jei turtui yra priskirtos licencijų vietos, tai paėmimo metu šios vietos yra grąžinamos į laisvų vietų fondą, net jei naudotojas neturi teisės „Atšaukti licencijos priskyrimą“.',
     ],
 
     'assetscheckout' => [
         'name' => 'Išduoti',
-        'note' => 'Priskirti inventoriuje esantį turtą, jį išduodant.',
+        'note' => 'Priskirkite inventoriuje esantį turtą, jį išduodami. Jei su turtu yra susietos licencijų vietos, jos kartu su turtu pereina naujam gavėjui, net ir tuo atveju, jei pačiam naudotojui nėra suteikta teisė „Priskirti licencijas“.',
     ],
 
     'assetsaudit' => [
@@ -256,7 +256,7 @@ return [
     ],
     'usersview' => [
         'name' => 'Peržiūrėti naudotojus',
-        'note' => 'Users with this permission will also be able to view edit and checkin history. Access to files uploaded to a user is gated separately by the Manage User Files permission.',
+        'note' => 'Naudotojai, turintys šią teisę, taip pat galės peržiūrėti redagavimo ir išdavimo istoriją. Prieiga prie naudotojui įkeltų failų yra atskirai ribojama naudojant teisę „Tvarkyti naudotojo failus“.',
     ],
     'userscreate' => [
         'name' => 'Sukurti naudotojus',

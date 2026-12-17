@@ -206,6 +206,7 @@ return [
     'checkboxes' => ':attribute に無効なオプションが含まれています。',
     'radio_buttons' => ':attribute は不正です。',
     'image_file_too_large' => ':attributeは:max以下にしてください。',
+    'image_svg_sanitize_failed' => 'The uploaded SVG could not be safely sanitized. Please re-export it or upload a different image.',
 
     'custom' => [
         'alpha_space' => ':attribute フィールドに、禁止文字列が含まれています。',
