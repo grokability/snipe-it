@@ -888,7 +888,7 @@ class UsersController extends Controller
         $this->authorize('view', User::class);
         $this->authorize('view', Asset::class);
 
-        if ($user = User::with('assets', 'assets.model', 'consumables', 'accessories', 'licenses', 'userloc')->withTrashed()->find($id)) {
+        if ($user = User::withTrashed()->find($id)) {
             $this->authorize('view', $user);
 
             $assets = Asset::where('assigned_to', '=', $id)->where('assigned_type', '=', User::class)->with('model');
