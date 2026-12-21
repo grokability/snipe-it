@@ -79,4 +79,94 @@ class DeleteLicenseToolTest extends TestCase
         $this->assertTrue($this->handle(['id' => $license->id])->responses()->first()->isError());
         $this->assertNotSoftDeleted('licenses', ['id' => $license->id]);
     }
+
+    /**
+     * Dry-run preview must not act as a search oracle
+     * on `licenses.serial` for callers without `viewKeys`.
+     */
+    public function test_dry_run_search_on_serial_does_not_match_for_a_user_without_view_keys()
+    {
+        $secret = 'MARKER-serial-' . uniqid();
+        License::factory()->create([
+            'name' => 'LicA',
+            'serial' => $secret,
+        ]);
+
+        // licenses.view + delete, but NOT licenses.keys / create / edit.
+        // viewKeys false. Delete alone is enough to satisfy the tool's
+        // auth gate at the top of handle().
+        $this->actingAs(User::factory()->viewLicenses()->deleteLicenses()->create());
+
+        $content = $this->handle([
+            'search' => $secret,
+            'dry_run' => true,
+        ])->getStructuredContent();
+
+        $this->assertSame(0, $content['total_matched']);
+        $this->assertSame([], $content['sample_rows']);
+    }
+
+    public function test_dry_run_filter_on_serial_does_not_match_for_a_user_without_view_keys()
+    {
+        // Same oracle shape through the `filter` key (the tool accepts
+        // both `filter` and `search`, with `filter` winning when both
+        // are present).
+        $secret = 'MARKER-serial-' . uniqid();
+        License::factory()->create([
+            'name' => 'LicA',
+            'serial' => $secret,
+        ]);
+
+        $this->actingAs(User::factory()->viewLicenses()->deleteLicenses()->create());
+
+        $content = $this->handle([
+            'filter' => $secret,
+            'dry_run' => true,
+        ])->getStructuredContent();
+
+        $this->assertSame(0, $content['total_matched']);
+        $this->assertSame([], $content['sample_rows']);
+    }
+
+    public function test_dry_run_search_still_matches_the_license_name()
+    {
+        // Positive regression: narrowing the search to the non-serial
+        // columns must preserve legitimate name / notes matching.
+        License::factory()->create([
+            'name' => 'VISIBLE-NAME-match',
+            'serial' => 'unrelated',
+        ]);
+
+        $this->actingAs(User::factory()->viewLicenses()->deleteLicenses()->create());
+
+        $content = $this->handle([
+            'search' => 'VISIBLE-NAME-match',
+            'dry_run' => true,
+        ])->getStructuredContent();
+
+        $this->assertSame(1, $content['total_matched']);
+    }
+
+    public function test_dry_run_search_on_serial_matches_for_a_user_with_view_keys()
+    {
+        // Positive regression: a caller with `licenses.keys` is the
+        // documented audience for serial access. The tool keeps the
+        // full `TextSearch` behaviour for them.
+        $secret = 'MARKER-serial-' . uniqid();
+        License::factory()->create([
+            'name' => 'LicA',
+            'serial' => $secret,
+        ]);
+
+        $this->actingAs(
+            User::factory()->viewLicenses()->viewKeysLicenses()->deleteLicenses()->create(),
+        );
+
+        $content = $this->handle([
+            'search' => $secret,
+            'dry_run' => true,
+        ])->getStructuredContent();
+
+        $this->assertSame(1, $content['total_matched']);
+    }
 }
