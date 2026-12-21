@@ -240,10 +240,19 @@ class DeleteLicenseTool extends Tool
     {
         $query = License::withCount('freeSeats as free_seats_count');
 
-        if ($request->filled('filter')) {
-            $query->TextSearch($request->get('filter'));
-        } elseif ($request->filled('search')) {
-            $query->TextSearch($request->get('search'));
+        // Callers without viewKeys must not be able to filter or search
+        // on `licenses.serial`, because the preview row count and
+        // sample rows leak key existence even when the serial is
+        // masked in the output.
+        $canViewKeys = Gate::allows('viewKeys', License::class);
+
+        if ($request->filled('filter') || $request->filled('search')) {
+            $searchTerm = $request->filled('filter')
+                ? $request->get('filter')
+                : $request->get('search');
+            $canViewKeys
+                ? $query->TextSearch($searchTerm)
+                : $query->TextSearchWithoutSerial($searchTerm);
         }
 
         if ($request->filled('company_id')) {

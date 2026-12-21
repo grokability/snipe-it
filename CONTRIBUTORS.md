@@ -930,6 +930,10 @@ Thanks goes to all of these wonderful people ([emoji key](https://github.com/ken
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/a1barad1"><img src="https://avatars.githubusercontent.com/u/294635872?v=4?s=110" width="110px;" alt="Al Baradi Joy"/><br /><sub><b>Al Baradi Joy</b></sub></a><br /><a href="#security-a1barad1" title="Security">🛡️</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://www.linkedin.com/in/santoshpuppala/"><img src="https://avatars.githubusercontent.com/u/24365101?v=4?s=110" width="110px;" alt="Santosh Kumar Puppala"/><br /><sub><b>Santosh Kumar Puppala</b></sub></a><br /><a href="#security-Santoshkumarpuppala" title="Security">🛡️</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/jpabeem"><img src="https://avatars.githubusercontent.com/u/21269527?v=4?s=110" width="110px;" alt="Jeroen"/><br /><sub><b>Jeroen</b></sub></a><br /><a href="#security-jpabeem" title="Security">🛡️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/princeshahgithub"><img src="https://avatars.githubusercontent.com/u/137589854?v=4?s=110" width="110px;" alt="Prince Shah"/><br /><sub><b>Prince Shah</b></sub></a><br /><a href="#security-princeshahgithub" title="Security">🛡️</a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://www.linkedin.com/in/cosmess/"><img src="https://avatars.githubusercontent.com/u/36869385?v=4?s=110" width="110px;" alt="Cosme Sousa"/><br /><sub><b>Cosme Sousa</b></sub></a><br /><a href="#security-Cosmess" title="Security">🛡️</a></td>
     </tr>
   </tbody>
 </table>

@@ -6504,6 +6504,24 @@
       "contributions": [
         "security"
       ]
+    },
+    {
+      "login": "princeshahgithub",
+      "name": "Prince Shah",
+      "avatar_url": "https://avatars.githubusercontent.com/u/137589854?v=4",
+      "profile": "https://github.com/princeshahgithub",
+      "contributions": [
+        "security"
+      ]
+    },
+    {
+      "login": "Cosmess",
+      "name": "Cosme Sousa",
+      "avatar_url": "https://avatars.githubusercontent.com/u/36869385?v=4",
+      "profile": "https://www.linkedin.com/in/cosmess/",
+      "contributions": [
+        "security"
+      ]
     }
   ]
 }

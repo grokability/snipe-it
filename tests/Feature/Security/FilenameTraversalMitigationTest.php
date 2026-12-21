@@ -41,6 +41,7 @@ class FilenameTraversalMitigationTest extends TestCase
 
     public function test_storage_proxy_blocks_path_traversal_segments(): void
     {
+        config(['filesystems.public_s3_proxy' => true]);
         $this->withoutMiddleware();
 
         Storage::disk('public')->put('proxy-safe/example.txt', 'ok');
@@ -51,6 +52,7 @@ class FilenameTraversalMitigationTest extends TestCase
 
     public function test_storage_proxy_serves_valid_public_path(): void
     {
+        config(['filesystems.public_s3_proxy' => true]);
         $this->withoutMiddleware();
 
         Storage::disk('public')->put('proxy-safe/example-valid.txt', 'ok');
