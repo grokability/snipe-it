@@ -32,11 +32,7 @@ class PlaceholderResolver
                 return null;
             }
 
-            try {
-                $current = $current->{$segment};
-            } catch (\Throwable) {
-                return null;
-            }
+            $current = $current->{$segment};
         }
 
         return $current;
