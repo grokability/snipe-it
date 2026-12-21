@@ -13,7 +13,7 @@ window.$ = jQuery
 
 require("jquery-ui/dist/jquery-ui")
 jQuery.fn.uitooltip = jQuery.fn.tooltip;
-require('bootstrap-less');
+require('bootstrap');
 require('select2');
 require('admin-lte');
 require('tether');
