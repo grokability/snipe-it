@@ -2180,6 +2180,7 @@ class AssetsController extends Controller
                 // bulkedit=false and count=0 are default values for label generation
                 $label = $label->with('assets', $assets)
                     ->with('settings', $settings)
+                    ->with('template', $request->input('template'))
                     ->with('bulkedit', false)
                     ->with('count', 0);
 
@@ -2203,6 +2204,9 @@ class AssetsController extends Controller
                     'pdf' => $encoded_content,
                 ], trans('admin/hardware/message.labels_generated')));
 
+            } catch (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e) {
+                // e.g. an unknown "template" name
+                return response()->json(Helper::formatStandardApiResponse('error', null, $e->getMessage()), 404);
             } catch (\Exception $e) {
                 return response()->json(Helper::formatStandardApiResponse('error', [
                     'error_message' => $e->getMessage(),
