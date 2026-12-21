@@ -8,6 +8,7 @@ parameters:
         - config
         - database
         - routes
+        - tools/phpstan
         # Larastan reads @property / @method / @mixin annotations from
         # the ide-helper-generated model stub so magic Eloquent column
         # access and scope dispatch resolve to concrete types instead
