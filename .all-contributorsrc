@@ -6409,6 +6409,15 @@
       "contributions": [
         "security"
       ]
+    },
+    {
+      "login": "UrielYochpaz",
+      "name": "Uriel Yochpaz",
+      "avatar_url": "https://avatars.githubusercontent.com/u/36864886?v=4",
+      "profile": "https://github.com/UrielYochpaz",
+      "contributions": [
+        "security"
+      ]
     }
   ]
 }
