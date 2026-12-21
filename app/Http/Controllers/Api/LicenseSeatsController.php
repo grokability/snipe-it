@@ -388,7 +388,13 @@ class LicenseSeatsController extends Controller
         }
 
         if ($updatedSeat) {
-            return response()->json(Helper::formatStandardApiResponse('success', $updatedSeat, trans('admin/licenses/message.update.success')));
+            // Route through the transformer that the sibling `show()`
+            // method uses. The raw model `->with(['license', 'asset',
+            // 'user'])` eager-loads the assigned Asset whose encrypted
+            // custom field columns decrypt on serialization via
+            // SnipeCrypt, which this endpoint's licenses.checkout gate
+            // does not authorize the caller to see.
+            return response()->json(Helper::formatStandardApiResponse('success', (new LicenseSeatsTransformer)->transformLicenseSeat($updatedSeat), trans('admin/licenses/message.update.success')));
         }
 
         return response()->json(Helper::formatStandardApiResponse('error', null, 'An unexpected error occurred'), 500);

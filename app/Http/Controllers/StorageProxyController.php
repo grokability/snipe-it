@@ -17,6 +17,15 @@ class StorageProxyController extends Controller
      */
     public function show(string $path): Response|StreamedResponse
     {
+        // Short-circuit for non-S3 installs. The route stays registered
+        // so test setup stays uniform, but when the feature flag is off
+        // the proxy isn't a feature of this install and a direct hit
+        // from a scanner or stale link should 404 immediately without
+        // touching the disk.
+        if (! config('filesystems.public_s3_proxy')) {
+            abort(404);
+        }
+
         if ($this->hasPathTraversalSegments($path)) {
             abort(404);
         }
@@ -44,7 +53,7 @@ class StorageProxyController extends Controller
             $path = substr($path, strlen($root) + 1);
         }
 
-        if (! $disk->exists($path)) {
+        if (! $disk->fileExists($path)) {
             abort(404);
         }
 

@@ -13,6 +13,10 @@ beforeEach(function () {
     Setting::factory()->create();
     User::factory()->create();
 
+    // The proxy is a feature flag. Tests under this directory exercise
+    // the live code path and need it enabled.
+    config(['filesystems.public_s3_proxy' => true]);
+
     Storage::fake('public');
 
     // Seed one legitimate public asset and one of each private-prefix

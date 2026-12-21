@@ -24,6 +24,8 @@ beforeEach(function () {
     Setting::factory()->create();
     User::factory()->create();
 
+    config(['filesystems.public_s3_proxy' => true]);
+
     Storage::fake('public');
 
     Storage::disk('public')->put('avatars/user-42.png', 'public-asset-bytes');
