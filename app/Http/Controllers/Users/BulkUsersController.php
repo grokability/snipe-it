@@ -642,6 +642,42 @@ class BulkUsersController extends Controller
 
         }
 
+        // Per-item checkin / checkout authorization. MergeUsersAction
+        // reassigns each source user's assets, direct license seats,
+        // accessory checkouts and consumables onto the target with a
+        // direct DB write, so a `users.delete` holder who does not
+        // also hold the per-resource checkin / checkout grants would
+        // otherwise use the merge path to move inventory the regular
+        // transfer flow would refuse.
+        //
+        // Use the `directLicenses` relation instead of `licenses`
+        // because the permissions UI (Admin > Groups) states, and the
+        // asset checkin / checkout flow enforces, that license seats
+        // attached to an asset follow the asset without requiring
+        // the separate license checkin / checkout grants. Those
+        // asset-attached seats move with their owning asset in the
+        // merge too (same DB shape as a regular checkout), so the
+        // asset grants already cover them. Only seats with no
+        // owning asset (`license_seats.asset_id IS NULL`) are
+        // governed here by license grants.
+        $transferableRelations = [
+            'assets' => Asset::class,
+            'directLicenses' => License::class,
+            'accessories' => Accessory::class,
+            'consumables' => Consumable::class,
+        ];
+
+        foreach ($users_to_merge as $user_to_merge) {
+            foreach ($transferableRelations as $relation => $policyTarget) {
+                if ($user_to_merge->{$relation}->isEmpty()) {
+                    continue;
+                }
+                if (!auth()->user()->can('checkin', $policyTarget) || !auth()->user()->can('checkout', $policyTarget)) {
+                    return redirect()->route('users.index')->with('error', trans('general.insufficient_permissions'));
+                }
+            }
+        }
+
         foreach ($users_to_merge as $user_to_merge) {
             MergeUsersAction::run(target: $merge_into_user, source: $user_to_merge);
         }
