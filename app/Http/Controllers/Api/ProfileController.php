@@ -12,7 +12,6 @@ use App\Models\CheckoutRequest;
 use App\Models\CustomField;
 use App\Models\Setting;
 use App\Models\User;
-use Illuminate\Contracts\Validation\Factory as ValidationFactory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -20,28 +19,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Passport\AccessToken;
 use Laravel\Passport\Passport;
-use Laravel\Passport\TokenRepository;
 
 class ProfileController extends Controller
 {
-    /**
-     * The token repository implementation.
-     *
-     * @var TokenRepository
-     */
-    protected $tokenRepository;
-
-    /**
-     * Create a controller instance.
-     *
-     * @return void
-     */
-    public function __construct(TokenRepository $tokenRepository, ValidationFactory $validation)
-    {
-        $this->validation = $validation;
-        $this->tokenRepository = $tokenRepository;
-    }
-
     /**
      * Display a listing of requested assets.
      *
@@ -168,8 +148,41 @@ class ProfileController extends Controller
                 'supplier',
             );
 
+        // Restrict the search to exactly the columns the
+        // transformer returns.
         if ($request->filled('search')) {
-            $assets->TextSearch($request->input('search'));
+            $search = $request->input('search');
+            $canSeePurchaseCost = Gate::allows('self.view_purchase_cost');
+            $customFields = CustomField::all();
+            $assets->where(function ($q) use ($search, $canSeePurchaseCost, $customFields) {
+                $q->where('assets.name', 'LIKE', '%'.$search.'%')
+                    ->orWhere('assets.asset_tag', 'LIKE', '%'.$search.'%')
+                    ->orWhere('assets.serial', 'LIKE', '%'.$search.'%')
+                    ->orWhereHas('model', function ($mq) use ($search) {
+                        $mq->where('models.name', 'LIKE', '%'.$search.'%')
+                            ->orWhere('models.model_number', 'LIKE', '%'.$search.'%');
+                    })
+                    ->orWhereHas('model.category', fn ($cq) => $cq->where('categories.name', 'LIKE', '%'.$search.'%'))
+                    ->orWhereHas('model.manufacturer', fn ($mfq) => $mfq->where('manufacturers.name', 'LIKE', '%'.$search.'%'))
+                    ->orWhereHas('status', fn ($sq) => $sq->where('status_labels.name', 'LIKE', '%'.$search.'%'))
+                    ->orWhereHas('location', fn ($lq) => $lq->where('locations.name', 'LIKE', '%'.$search.'%'))
+                    ->orWhereHas('defaultLoc', fn ($dq) => $dq->where('locations.name', 'LIKE', '%'.$search.'%'));
+
+                if ($canSeePurchaseCost) {
+                    $q->orWhere('assets.purchase_cost', 'LIKE', '%'.$search.'%');
+                }
+
+                // Custom fields: only those marked for the user view,
+                // never encrypted. Mirrors
+                // `ProfileTransformer::transformAssetCustomFields` which
+                // passes `filterFieldExpression: 'display_in_user_view'`
+                // and `includeEncrypted: false`.
+                foreach ($customFields as $field) {
+                    if ($field->display_in_user_view == '1' && $field->field_encrypted == '0' && $field->db_column) {
+                        $q->orWhere('assets.'.$field->db_column_name(), 'LIKE', '%'.$search.'%');
+                    }
+                }
+            });
         }
 
         $offset = ($request->filled('offset') && $request->input('offset') >= 0) ? (int) $request->input('offset') : 0;
@@ -258,9 +271,14 @@ class ProfileController extends Controller
             abort(403, trans('auth/message.two_factor.enter_two_factor_code'));
         }
 
-        $token = $this->tokenRepository->findForUser(
-            $tokenId, auth()->user()
-        );
+        // Inlined from the deprecated `Laravel\Passport\TokenRepository::findForUser`
+        // helper. Keeps the live-token filter so revoked or expired
+        // token IDs still 404 the way they did before.
+        $token = auth()->user()->tokens()
+            ->with('client')
+            ->where('revoked', false)
+            ->where('expires_at', '>', now())
+            ->find($tokenId);
 
         if (is_null($token)) {
             return new Response('', 404);
@@ -328,10 +346,19 @@ class ProfileController extends Controller
             abort(403, trans('auth/message.two_factor.enter_two_factor_code'));
         }
 
-        $tokens = $this->tokenRepository->forUser(auth()->user());
-        $token_values = $tokens->load('client')->filter(function ($token) {
-            return $token->client->personal_access_client && ! $token->revoked;
-        })->values();
+        // Inlined from the deprecated `Laravel\Passport\TokenRepository::forUser`
+        // helper. The subsequent `filter(... && ! $token->revoked)` was
+        // redundant with the `revoked = false` clause the deprecated
+        // helper already applied. The inlined query keeps that clause,
+        // so the filter closure can drop the duplicate check.
+        $tokens = auth()->user()->tokens()
+            ->with('client')
+            ->where('revoked', false)
+            ->where('expires_at', '>', now())
+            ->get();
+        $token_values = $tokens->filter(
+            fn ($token) => $token->client->personal_access_client,
+        )->values();
 
         return response()->json(Helper::formatStandardApiResponse('success', $token_values, null));
 
