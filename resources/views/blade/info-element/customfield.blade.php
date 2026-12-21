@@ -31,12 +31,16 @@
         @if ($fieldSize > 0)
             <span id="text-{{ $field->id }}-to-hide" style="font-size: 20px;vertical-align:middle;">***********</span>
             @if (($field->format=='URL') && ($item->{$field->db_column_name()}!=''))
+                @php $encryptedCustomFieldUrl = \App\Helpers\Helper::safeUrl($item->{$field->db_column_name()}); @endphp
                 <span class="js-copy-{{ $field->id }} hidden-print"
                       id="text-{{ $field->id }}-to-show"
                       style="font-size: 0;">
-                <a href="{{ $item->{$field->db_column_name()} }}"
-                   target="_new">{{ $item->{$field->db_column_name()} }}</a>
-            </span>
+                    @if ($encryptedCustomFieldUrl !== '')
+                        <a href="{{ $encryptedCustomFieldUrl }}" target="_new">{{ $item->{$field->db_column_name()} }}</a>
+                    @else
+                        {{ $item->{$field->db_column_name()} }}
+                    @endif
+                </span>
             @elseif (($field->format=='DATE') && ($item->{$field->db_column_name()}!=''))
                 <span class="js-copy-{{ $field->id }} hidden-print"
                       id="text-{{ $field->id }}-to-show"
