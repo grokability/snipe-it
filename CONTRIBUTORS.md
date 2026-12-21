@@ -918,6 +918,7 @@ Thanks goes to all of these wonderful people ([emoji key](https://github.com/ken
       <td align="center" valign="top" width="14.28%"><a href="https://mubarak-saeed.vercel.app/"><img src="https://avatars.githubusercontent.com/u/176706143?v=4?s=110" width="110px;" alt="Eng Mubarak Saeed"/><br /><sub><b>Eng Mubarak Saeed</b></sub></a><br /><a href="https://github.com/snipe/snipe-it/commits?author=mubarak-saeed" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/crimsonlock-security"><img src="https://avatars.githubusercontent.com/u/359486474?v=4?s=110" width="110px;" alt="CrimsonLock"/><br /><sub><b>CrimsonLock</b></sub></a><br /><a href="#security-crimsonlock-security" title="Security">🛡️</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/UrielYochpaz"><img src="https://avatars.githubusercontent.com/u/36864886?v=4?s=110" width="110px;" alt="Uriel Yochpaz"/><br /><sub><b>Uriel Yochpaz</b></sub></a><br /><a href="#security-UrielYochpaz" title="Security">🛡️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://moamenbasel.com/"><img src="https://avatars.githubusercontent.com/u/8724766?v=4?s=110" width="110px;" alt="Moamen Basel"/><br /><sub><b>Moamen Basel</b></sub></a><br /><a href="#security-momenbasel" title="Security">🛡️</a></td>
     </tr>
   </tbody>
 </table>
