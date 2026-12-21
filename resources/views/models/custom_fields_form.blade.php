@@ -203,13 +203,9 @@
                   <p class="help-block">{{ $field->help_text }}</p>
               @endif
 
-                  <?php
-                  $errormessage = $errors->first($field->db_column_name());
-                  if ($errormessage) {
-                      $errormessage = preg_replace('/ snipeit /', '', $errormessage);
-                      echo '<span class="alert-msg" role="alert" aria-live="assertive">'.$errormessage.'</span>';
-                  }
-                  ?>
+                  @if ($errors->has($field->db_column_name()))
+                      <span class="alert-msg" role="alert" aria-live="assertive">{{ preg_replace('/ snipeit /', '', $errors->first($field->db_column_name())) }}</span>
+                  @endif
       </div>
 
 

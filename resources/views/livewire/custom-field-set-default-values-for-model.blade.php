@@ -167,12 +167,9 @@
                                         Unknown field element: {{ $field->element }}
                                     </span>
                                 @endif
-                                        <?php
-                                        $errormessage = $errors->first($field->db_column_name());
-                                        if ($errormessage) {
-                                            print('<span class="alert-msg" role="alert" aria-live="assertive">'.$errormessage.'</span>');
-                                        }
-                                        ?>
+                                        @if ($errors->has($field->db_column_name()))
+                                            <span class="alert-msg" role="alert" aria-live="assertive">{{ $errors->first($field->db_column_name()) }}</span>
+                                        @endif
                         </div>
                     </div>
 
