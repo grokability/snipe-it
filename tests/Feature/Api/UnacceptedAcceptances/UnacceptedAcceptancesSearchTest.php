@@ -178,7 +178,7 @@ class UnacceptedAcceptancesSearchTest extends TestCase
         // an empty page.
         $this->assertSame(3, $json['total']);
     }
-    
+
     #[Test]
     public function search_matches_an_asset_category_name(): void
     {
@@ -261,7 +261,14 @@ class UnacceptedAcceptancesSearchTest extends TestCase
             'checkoutable_id' => $seat->id,
         ]);
 
-        $otherSeat = LicenseSeat::factory()->for(License::factory()->create(['name' => 'License Beta']))->create();
+        // Pin License Beta's category explicitly so the default
+        // CategoryFactory's faker->catchPhrase() name can't end up w/a
+        // phrase that happens to contain 'Productivity' and mess up
+        // match count.
+        $otherCategory = Category::factory()->create(['name' => 'Unrelated Category', 'category_type' => 'license']);
+        $otherSeat = LicenseSeat::factory()->for(
+            License::factory()->for($otherCategory)->create(['name' => 'License Beta'])
+        )->create();
         CheckoutAcceptance::factory()->withoutActionLog()->pending()->create([
             'checkoutable_type' => LicenseSeat::class,
             'checkoutable_id' => $otherSeat->id,
