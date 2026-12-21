@@ -642,40 +642,26 @@ class BulkUsersController extends Controller
 
         }
 
-        // Per-item checkin / checkout authorization. MergeUsersAction
-        // reassigns each source user's assets, direct license seats,
-        // accessory checkouts and consumables onto the target with a
-        // direct DB write, so a `users.delete` holder who does not
-        // also hold the per-resource checkin / checkout grants would
-        // otherwise use the merge path to move inventory the regular
-        // transfer flow would refuse.
+        // Refuse a merge whose target is the acting non-superuser
+        // themselves. MergeUsersAction reassigns every item the
+        // source users hold onto the merge target with a direct DB
+        // write, so without this check a caller with `users.delete`
+        // (and no per-item perms) could use the merge path to grant
+        // themselves custody of another user's assets, license seats,
+        // accessory checkouts and consumables. Superusers are
+        // exempted because they already hold every permission the
+        // merge would have required anyway.
         //
-        // Use the `directLicenses` relation instead of `licenses`
-        // because the permissions UI (Admin > Groups) states, and the
-        // asset checkin / checkout flow enforces, that license seats
-        // attached to an asset follow the asset without requiring
-        // the separate license checkin / checkout grants. Those
-        // asset-attached seats move with their owning asset in the
-        // merge too (same DB shape as a regular checkout), so the
-        // asset grants already cover them. Only seats with no
-        // owning asset (`license_seats.asset_id IS NULL`) are
-        // governed here by license grants.
-        $transferableRelations = [
-            'assets' => Asset::class,
-            'directLicenses' => License::class,
-            'accessories' => Accessory::class,
-            'consumables' => Consumable::class,
-        ];
-
-        foreach ($users_to_merge as $user_to_merge) {
-            foreach ($transferableRelations as $relation => $policyTarget) {
-                if ($user_to_merge->{$relation}->isEmpty()) {
-                    continue;
-                }
-                if (!auth()->user()->can('checkin', $policyTarget) || !auth()->user()->can('checkout', $policyTarget)) {
-                    return redirect()->route('users.index')->with('error', trans('general.insufficient_permissions'));
-                }
-            }
+        // A richer, cross-surface fix (an explicit `offboard`
+        // permission unifying the single-delete, bulk-delete, merge,
+        // API delete, MCP tool, and user-importer delete paths)
+        // is tracked as a separate project in memory. The narrow
+        // self-target ban closes the specific attack GHSA-6m4g-wx2c-pvw2
+        // described (attacker-gains-items-by-being-target) without
+        // requiring the HR-shaped `users.delete` role to also hold
+        // per-item checkin / checkout grants across every item class.
+        if (! auth()->user()->isSuperUser() && $merge_into_user->is(auth()->user())) {
+            return redirect()->route('users.index')->with('error', trans('general.insufficient_permissions'));
         }
 
         foreach ($users_to_merge as $user_to_merge) {

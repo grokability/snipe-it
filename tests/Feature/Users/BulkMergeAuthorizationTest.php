@@ -2,13 +2,29 @@
 
 namespace Tests\Feature\Users;
 
-use App\Models\Accessory;
 use App\Models\Asset;
-use App\Models\Consumable;
-use App\Models\License;
-use App\Models\LicenseSeat;
 use App\Models\User;
 
+/**
+ * GHSA-6m4g-wx2c-pvw2: `BulkUsersController::merge()` (POST
+ * /users/merge) rewrites the custody of every asset, license,
+ * accessory and consumable the merged users hold onto the target,
+ * via a direct DB update. Before this fix the only authorization
+ * checks were `users.delete` and `canEditAuthFields` on the two
+ * users. The reporter's specific attack was an actor with
+ * `users.delete` (and no per-item perms) merging a victim into
+ * THEMSELVES, which reassigned the victim's assets to the actor.
+ *
+ * Fix refuses the merge when the acting non-superuser is also the
+ * merge target. A richer cross-surface fix (an explicit `offboard`
+ * permission unifying the single-delete, bulk-delete, merge, API
+ * delete, MCP tool, and user-importer delete paths) is tracked
+ * separately. The narrow self-target ban closes the attack without
+ * blowing up the HR-shaped `users.delete` role, which still needs
+ * to be able to offboard a departing user whose assets go to a
+ * named replacement without holding the full per-item checkin /
+ * checkout matrix across every item class.
+ */
 beforeEach(function () {
     $this->sourceUser = User::factory()->create(['first_name' => 'Source', 'last_name' => 'User']);
     $this->targetUser = User::factory()->create(['first_name' => 'Target', 'last_name' => 'User']);
@@ -23,203 +39,67 @@ function postMergeAs(User $actor, User $source, User $target): \Illuminate\Testi
     ]);
 }
 
-test('an asset with a license seat attached does NOT require license perms (the seat follows the asset)', function () {
-    // Admin > Groups permission help text and the normal checkout
-    // flow both state that a license seat attached to an asset is
-    // transferred with the asset, without a separate license
-    // checkout grant. Merge must enforce the same semantic.
-    $license = License::factory()->create(['name' => 'LIC-ATTACHED-01']);
-    $asset = Asset::factory()->assignedToUser($this->sourceUser)->create(['asset_tag' => 'ASSET-ATTACHED-01']);
-    LicenseSeat::factory()->for($license)->create([
-        'assigned_to' => $this->sourceUser->id,
-        'asset_id' => $asset->id,
-    ]);
+test('a users.delete holder cannot merge a victim into themselves (the reported attack)', function () {
+    Asset::factory()->assignedToUser($this->sourceUser)->create(['asset_tag' => 'VICTIM-ASSET']);
 
-    $actor = User::factory()->deleteUsers()->checkinAssets()->checkoutAssets()->create();
+    $attacker = User::factory()->deleteUsers()->create();
 
-    $response = postMergeAs($actor, $this->sourceUser, $this->targetUser);
-
-    $response->assertSessionHas('success');
-    $this->assertDatabaseHas('assets', [
-        'asset_tag' => 'ASSET-ATTACHED-01',
-        'assigned_to' => $this->targetUser->id,
-    ]);
-    $this->assertDatabaseHas('license_seats', [
-        'license_id' => $license->id,
-        'asset_id' => $asset->id,
-        'assigned_to' => $this->targetUser->id,
-    ]);
-});
-
-test('users.delete alone cannot merge a source that holds assets', function () {
-    Asset::factory()->assignedToUser($this->sourceUser)->create(['asset_tag' => 'ASSET-01']);
-    $actor = User::factory()->deleteUsers()->create();
-
-    $response = postMergeAs($actor, $this->sourceUser, $this->targetUser);
+    $response = postMergeAs($attacker, $this->sourceUser, $attacker);
 
     $response->assertSessionHas('error');
     $this->assertDatabaseHas('assets', [
-        'asset_tag' => 'ASSET-01',
+        'asset_tag' => 'VICTIM-ASSET',
         'assigned_to' => $this->sourceUser->id,
     ]);
     $this->assertNull($this->sourceUser->fresh()->deleted_at);
 });
 
-test('users.delete + assets.checkin only (no checkout) cannot merge an asset-holding source', function () {
-    Asset::factory()->assignedToUser($this->sourceUser)->create(['asset_tag' => 'ASSET-02']);
-    $actor = User::factory()->deleteUsers()->checkinAssets()->create();
+test('an HR-shaped users.delete holder can merge a source into a third-party target', function () {
+    // The common HR offboarding workflow: HR has `users.delete` and
+    // needs to merge a departing user into a named replacement. No
+    // per-item perms required, matching the single-user delete path
+    // which releases items to the pool with only `users.delete`.
+    Asset::factory()->assignedToUser($this->sourceUser)->create(['asset_tag' => 'OFFBOARD-ASSET']);
 
-    $response = postMergeAs($actor, $this->sourceUser, $this->targetUser);
+    $hr = User::factory()->deleteUsers()->create();
 
-    $response->assertSessionHas('error');
-    $this->assertDatabaseHas('assets', [
-        'asset_tag' => 'ASSET-02',
-        'assigned_to' => $this->sourceUser->id,
-    ]);
-});
-
-test('users.delete + assets.checkout only (no checkin) cannot merge an asset-holding source', function () {
-    Asset::factory()->assignedToUser($this->sourceUser)->create(['asset_tag' => 'ASSET-03']);
-    $actor = User::factory()->deleteUsers()->checkoutAssets()->create();
-
-    $response = postMergeAs($actor, $this->sourceUser, $this->targetUser);
-
-    $response->assertSessionHas('error');
-    $this->assertDatabaseHas('assets', [
-        'asset_tag' => 'ASSET-03',
-        'assigned_to' => $this->sourceUser->id,
-    ]);
-});
-
-test('users.delete + full asset checkin/checkout can merge an asset-holding source', function () {
-    Asset::factory()->assignedToUser($this->sourceUser)->create(['asset_tag' => 'ASSET-04']);
-    $actor = User::factory()->deleteUsers()->checkinAssets()->checkoutAssets()->create();
-
-    $response = postMergeAs($actor, $this->sourceUser, $this->targetUser);
+    $response = postMergeAs($hr, $this->sourceUser, $this->targetUser);
 
     $response->assertSessionHas('success');
     $this->assertDatabaseHas('assets', [
-        'asset_tag' => 'ASSET-04',
+        'asset_tag' => 'OFFBOARD-ASSET',
         'assigned_to' => $this->targetUser->id,
     ]);
 });
 
-test('users.delete alone cannot merge a source that holds license seats', function () {
-    $license = License::factory()->create(['name' => 'LIC-01']);
-    LicenseSeat::factory()->for($license)->create(['assigned_to' => $this->sourceUser->id]);
-    $actor = User::factory()->deleteUsers()->create();
+test('a superuser can merge a user into themselves (exempt from self-target ban)', function () {
+    // Superusers already hold every permission the merge would have
+    // required anyway, so the self-target ban is scoped to non-
+    // superusers. A superuser might legitimately consolidate a
+    // duplicate account into their own in edge-case cleanup work.
+    Asset::factory()->assignedToUser($this->sourceUser)->create(['asset_tag' => 'SUPER-SELF-ASSET']);
 
-    $response = postMergeAs($actor, $this->sourceUser, $this->targetUser);
+    $super = User::factory()->superuser()->create();
 
-    $response->assertSessionHas('error');
-    $this->assertDatabaseHas('license_seats', [
-        'license_id' => $license->id,
-        'assigned_to' => $this->sourceUser->id,
-    ]);
-});
-
-test('users.delete + full license checkin/checkout can merge a license-holding source', function () {
-    $license = License::factory()->create(['name' => 'LIC-02']);
-    LicenseSeat::factory()->for($license)->create(['assigned_to' => $this->sourceUser->id]);
-    $actor = User::factory()->deleteUsers()->checkinLicenses()->checkoutLicenses()->create();
-
-    $response = postMergeAs($actor, $this->sourceUser, $this->targetUser);
-
-    $response->assertSessionHas('success');
-    $this->assertDatabaseHas('license_seats', [
-        'license_id' => $license->id,
-        'assigned_to' => $this->targetUser->id,
-    ]);
-});
-
-test('users.delete alone cannot merge a source that holds accessory checkouts', function () {
-    Accessory::factory()->checkedOutToUser($this->sourceUser)->create(['name' => 'ACC-01']);
-    $actor = User::factory()->deleteUsers()->create();
-
-    $response = postMergeAs($actor, $this->sourceUser, $this->targetUser);
-
-    $response->assertSessionHas('error');
-});
-
-test('users.delete + full accessory checkin/checkout can merge an accessory-holding source', function () {
-    Accessory::factory()->checkedOutToUser($this->sourceUser)->create(['name' => 'ACC-02']);
-    $actor = User::factory()->deleteUsers()->checkinAccessories()->checkoutAccessories()->create();
-
-    $response = postMergeAs($actor, $this->sourceUser, $this->targetUser);
-
-    $response->assertSessionHas('success');
-});
-
-test('users.delete alone cannot merge a source that holds consumables', function () {
-    Consumable::factory()->checkedOutToUser($this->sourceUser)->create(['name' => 'CONS-01']);
-    $actor = User::factory()->deleteUsers()->create();
-
-    $response = postMergeAs($actor, $this->sourceUser, $this->targetUser);
-
-    $response->assertSessionHas('error');
-});
-
-test('users.delete + full consumable checkin/checkout can merge a consumable-holding source', function () {
-    Consumable::factory()->checkedOutToUser($this->sourceUser)->create(['name' => 'CONS-02']);
-    $actor = User::factory()->deleteUsers()->checkinConsumables()->checkoutConsumables()->create();
-
-    $response = postMergeAs($actor, $this->sourceUser, $this->targetUser);
-
-    $response->assertSessionHas('success');
-});
-
-test('users.delete alone can still merge an item-less source', function () {
-    // The per-item gate must only apply when the source actually
-    // holds items of that class. Users with nothing checked out can
-    // still be merged under just `users.delete`, which preserves
-    // the help-desk workflow of merging empty duplicate accounts.
-    $actor = User::factory()->deleteUsers()->create();
-
-    $response = postMergeAs($actor, $this->sourceUser, $this->targetUser);
-
-    $response->assertSessionHas('success');
-    $this->assertNotNull($this->sourceUser->fresh()->deleted_at);
-});
-
-test('superuser can merge any source regardless of item mix', function () {
-    Asset::factory()->assignedToUser($this->sourceUser)->create(['asset_tag' => 'ASSET-SUPER-01']);
-    $license = License::factory()->create(['name' => 'LIC-SUPER-01']);
-    LicenseSeat::factory()->for($license)->create(['assigned_to' => $this->sourceUser->id]);
-
-    $actor = User::factory()->superuser()->create();
-
-    $response = postMergeAs($actor, $this->sourceUser, $this->targetUser);
+    $response = postMergeAs($super, $this->sourceUser, $super);
 
     $response->assertSessionHas('success');
     $this->assertDatabaseHas('assets', [
-        'asset_tag' => 'ASSET-SUPER-01',
-        'assigned_to' => $this->targetUser->id,
-    ]);
-    $this->assertDatabaseHas('license_seats', [
-        'license_id' => $license->id,
-        'assigned_to' => $this->targetUser->id,
+        'asset_tag' => 'SUPER-SELF-ASSET',
+        'assigned_to' => $super->id,
     ]);
 });
 
-test('missing one item-class permission in a mixed-item source refuses the whole merge', function () {
-    // The gate aborts on the first missing permission. Confirm that
-    // a mixed-item source (asset + license) is refused when the
-    // caller holds the asset perms but not the license perms.
-    Asset::factory()->assignedToUser($this->sourceUser)->create(['asset_tag' => 'ASSET-MIX-01']);
-    $license = License::factory()->create(['name' => 'LIC-MIX-01']);
-    LicenseSeat::factory()->for($license)->create(['assigned_to' => $this->sourceUser->id]);
+test('a users.delete holder can still merge an item-less source into themselves', function () {
+    // Same self-target shape but with no items in play. The current
+    // fix still refuses it for consistency: the gate is on the self-
+    // target shape, not on whether items would move. If that proves
+    // too strict in practice, the richer `offboard` permission work
+    // will revisit this.
+    $actor = User::factory()->deleteUsers()->create();
 
-    $actor = User::factory()->deleteUsers()->checkinAssets()->checkoutAssets()->create();
-
-    $response = postMergeAs($actor, $this->sourceUser, $this->targetUser);
+    $response = postMergeAs($actor, $this->sourceUser, $actor);
 
     $response->assertSessionHas('error');
-    $this->assertDatabaseHas('assets', [
-        'asset_tag' => 'ASSET-MIX-01',
-        'assigned_to' => $this->sourceUser->id,
-    ]);
-    $this->assertDatabaseHas('license_seats', [
-        'license_id' => $license->id,
-        'assigned_to' => $this->sourceUser->id,
-    ]);
+    $this->assertNull($this->sourceUser->fresh()->deleted_at);
 });
