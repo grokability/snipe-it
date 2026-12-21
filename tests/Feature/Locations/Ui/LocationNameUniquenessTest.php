@@ -42,6 +42,33 @@ class LocationNameUniquenessTest extends TestCase
         $this->assertSame(['The name must be unique.'], $duplicate->getErrors()->get('name'));
     }
 
+    public function test_collision_error_uses_existing_unique_undeleted_translation_for_active_locale(): void
+    {
+        $previousLocale = app()->getLocale();
+
+        try {
+            app()->setLocale('de-DE');
+            $expected = trans('validation.unique_undeleted', ['attribute' => 'name']);
+
+            $dc1 = Location::factory()->create(['name' => 'DC1', 'company_id' => null]);
+            Location::factory()->create(['name' => 'Rack 1', 'parent_id' => $dc1->id, 'company_id' => null]);
+
+            $duplicate = new Location([
+                'name' => 'Rack 1',
+                'parent_id' => $dc1->id,
+                'company_id' => null,
+            ]);
+
+            $this->assertNotSame('validation.unique_undeleted', $expected);
+            $this->assertNotSame('The name must be unique.', $expected);
+
+            $this->assertFalse($duplicate->save(), 'sibling name collision should still be rejected');
+            $this->assertSame([$expected], $duplicate->getErrors()->get('name'));
+        } finally {
+            app()->setLocale($previousLocale);
+        }
+    }
+
     public function test_top_level_locations_with_the_same_name_still_collide(): void
     {
         Location::factory()->create(['name' => 'HQ', 'parent_id' => null, 'company_id' => null]);

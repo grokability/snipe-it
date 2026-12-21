@@ -159,7 +159,6 @@ return [
     'string' => 'The :attribute must be a string.',
     'two_column_unique_undeleted' => 'The :attribute must be unique across :table1 and :table2. ',
     'unique_undeleted' => 'The :attribute must be unique.',
-    'unique_undeleted_in_scope' => 'The :attribute must be unique.',
     'non_circular' => 'The :attribute must not create a circular reference.',
     'parent_must_be_top_level' => 'The selected :attribute must itself be a top-level item. Only one level of nesting is allowed.',
     'must_have_no_children' => 'This item already has children of its own, so it cannot be assigned a parent.',

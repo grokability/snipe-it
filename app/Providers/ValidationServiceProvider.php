@@ -167,6 +167,16 @@ class ValidationServiceProvider extends ServiceProvider
             return $query->count() < 1;
         });
 
+        Validator::replacer('unique_undeleted_in_scope', function ($message, $attribute, $rule, $parameters, $validator) {
+            if ($message === 'validation.unique_undeleted_in_scope') {
+                return trans('validation.unique_undeleted', [
+                    'attribute' => $validator->getDisplayableAttribute($attribute),
+                ]);
+            }
+
+            return $message;
+        });
+
         /**
          * Unique if undeleted for two columns
          *
