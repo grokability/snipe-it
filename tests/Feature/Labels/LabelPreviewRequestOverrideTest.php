@@ -54,7 +54,7 @@ class LabelPreviewRequestOverrideTest extends TestCase
     {
         $this->settings->set(['per_page' => 20]);
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->viewAssets()->create())
             ->get(route('labels.show', ['labelName' => 'DefaultLabel']).'?settings[per_page]=1');
 
         $this->assertSame(
@@ -69,7 +69,7 @@ class LabelPreviewRequestOverrideTest extends TestCase
     {
         $this->settings->set(['label2_title' => 'ORIGINAL']);
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->viewAssets()->create())
             ->get(route('labels.show', ['labelName' => 'DefaultLabel']).'?settings[label2_title]=HACKED');
 
         $this->assertSame(
@@ -97,14 +97,14 @@ class LabelPreviewRequestOverrideTest extends TestCase
         // TCPDF echoes bytes to the output stream, so wrap each request in
         // an output buffer to isolate the two renders from each other.
         ob_start();
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->viewAssets()->create())
             ->get(route('labels.show', ['labelName' => 'DefaultLabel']).'?settings[label2_empty_row_count]=1')
             ->assertOk();
         ob_end_clean();
         $baselinePeak = memory_get_peak_usage();
 
         ob_start();
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->viewAssets()->create())
             ->get(route('labels.show', ['labelName' => 'DefaultLabel']).'?settings[label2_empty_row_count]=25000')
             ->assertOk();
         ob_end_clean();
@@ -129,7 +129,7 @@ class LabelPreviewRequestOverrideTest extends TestCase
             'label2_fields' => 'Asset Tag=asset_tag',
         ]);
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->viewAssets()->create())
             ->get(route('labels.show', ['labelName' => 'DefaultLabel']).'?settings[label2_empty_row_count]=-5')
             ->assertOk();
     }
@@ -144,7 +144,7 @@ class LabelPreviewRequestOverrideTest extends TestCase
             'label2_fields' => 'Asset Tag=asset_tag',
         ]);
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->viewAssets()->create())
             ->get(route('labels.show', ['labelName' => 'DefaultLabel']).'?settings[label2_empty_row_count]=banana')
             ->assertOk();
     }
