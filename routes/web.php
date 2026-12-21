@@ -1082,7 +1082,8 @@ Route::group(['middleware' => 'web'], function () {
 |
 | When PUBLIC_S3_PROXY=true, public uploads (images, logos, avatars) are
 | served through the application instead of directly from S3. This allows
-| using a fully private S3 bucket for all storage.
+| using a fully private S3 bucket for all storage. When the flag is off
+| the controller returns 404 at the top of show().
 |
 */
 Route::get('storage-proxy/{path}', [StorageProxyController::class, 'show'])
