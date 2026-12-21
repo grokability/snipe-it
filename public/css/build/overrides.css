@@ -1472,6 +1472,17 @@ Radio toggle styles for permission settings and check/uncheck all
   overflow-wrap: anywhere;
   word-break: break-word;
 }
+.modal-body .label {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  vertical-align: baseline;
+  margin: 3px 2px 3px 0;
+  line-height: 1.4;
+  text-align: left;
+}
 .list-group-item,
 dd {
   overflow-wrap: anywhere;
