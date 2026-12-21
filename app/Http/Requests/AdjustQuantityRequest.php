@@ -39,7 +39,11 @@ class AdjustQuantityRequest extends FormRequest
                 'nullable',
                 'file',
                 new AllowedUploadExtension(config('filesystems.allowed_upload_extensions_array')),
-                'max:'.Helper::file_upload_max_size(),
+                // Laravel's `max:` on a file is in kilobytes, but
+                // Helper::file_upload_max_size() returns bytes. Divide
+                // so the rule enforces the intended limit instead of
+                // 1024x the limit. Matches the UploadFileRequest fix.
+                'max:'.(int) (Helper::file_upload_max_size() / 1024),
             ],
         ];
     }

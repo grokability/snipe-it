@@ -57,7 +57,7 @@ class Department extends SnipeModel
         'phone' => 'string|max:255|nullable',
         'fax' => 'string|max:255|nullable',
         'notes' => 'string|max:255|nullable',
-        'tag_color' => ['nullable', 'regex:/^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/'],
+        'tag_color' => 'nullable|css_color',
     ];
 
     /**
@@ -189,15 +189,15 @@ class Department extends SnipeModel
 
     public function isDeletable()
     {
-        if (!Gate::allows('delete', $this)) {
+        if (! Gate::allows('delete', $this)) {
             return false;
         }
 
         if (isset($this->attributes['has_any_users'])) {
-            return !$this->getAttribute('has_any_users');
+            return ! $this->getAttribute('has_any_users');
         }
 
-        return !$this->users()->withoutGlobalScope(CompanyableScope::class)->exists();
+        return ! $this->users()->withoutGlobalScope(CompanyableScope::class)->exists();
     }
 
     /**

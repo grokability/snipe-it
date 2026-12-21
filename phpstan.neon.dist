@@ -8,6 +8,7 @@ parameters:
         - config
         - database
         - routes
+        - tools/phpstan
         # Larastan reads @property / @method / @mixin annotations from
         # the ide-helper-generated model stub so magic Eloquent column
         # access and scope dispatch resolve to concrete types instead
@@ -73,3 +74,14 @@ parameters:
         -
             identifier: generics.notSubtype
             path: _ide_helper_models.php
+
+services:
+    # Snipe-IT custom rules. Lives in `tools/phpstan/` (PSR-4 via
+    # composer autoload-dev) rather than `app/` so the rule code
+    # doesn't ship to production. Register new rules here with the
+    # `phpstan.rules.rule` tag.
+    -
+        class: SnipeIt\PhpStan\Rules\CssColorBulkUpdateGuardRule
+        tags: [phpstan.rules.rule]
+        arguments:
+            modelsPath: %currentWorkingDirectory%/app/Models

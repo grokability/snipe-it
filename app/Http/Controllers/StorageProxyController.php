@@ -89,16 +89,35 @@ class StorageProxyController extends Controller
         return false;
     }
 
+    /**
+     * Reject any non-canonical path shape before we trust the private-
+     * prefix denylist. A substring `../` check won't cut it, since
+     * Flysystem's path normalizer strips dot and empty segments
+     * (`./private_uploads/x`, `.//private_uploads/x`, `/./a/b`) before
+     * the underlying bucket read, so a path that never contains `..`
+     * can still resolve to a private prefix once normalization runs.
+     * Explode on `/` and refuse any segment that is empty, `.`, or
+     * `..`, plus NUL bytes and leading slashes. A canonical request
+     * for a legitimate public asset never contains any of these.
+     */
     private function hasPathTraversalSegments(string $path): bool
     {
         $normalizedPath = str_replace('\\', '/', $path);
 
-        return str_contains($normalizedPath, "\0")
-            || str_starts_with($normalizedPath, '/')
-            || str_contains($normalizedPath, '../')
-            || str_contains($normalizedPath, '/..')
-            || str_ends_with($normalizedPath, '/..')
-            || $normalizedPath === '..';
+        if (str_contains($normalizedPath, "\0")) {
+            return true;
+        }
+        if (str_starts_with($normalizedPath, '/')) {
+            return true;
+        }
+
+        foreach (explode('/', $normalizedPath) as $segment) {
+            if ($segment === '' || $segment === '.' || $segment === '..') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

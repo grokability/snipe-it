@@ -1378,8 +1378,16 @@
 
                         // Disable browser spellcheck / autocorrect /
                         // autocapitalize / autocomplete on every search
+                        // input in this table. Target `input.search-input`
+                        // directly (the class bootstrap-table itself
+                        // stamps on its toolbar search field) because the
+                        // bootstrap-table-search-highlight extension
+                        // re-renders the input after the default
+                        // `.search input` wrapper would have matched. Also
+                        // cover the column-level filter inputs the
+                        // filter-control extension generates.
                         var $wrap = instance.$el.closest('.bootstrap-table');
-                        $wrap.find('.search input, .filter-control input, input.column-search-input').attr({
+                        $wrap.find('input.search-input, .filter-control input, input.column-search-input').attr({
                             spellcheck: 'false',
                             autocorrect: 'off',
                             autocapitalize: 'off',
@@ -5321,6 +5329,23 @@
     }
 
     function initializeBootstrapTableSearchUi() {
+
+        // Disable browser spellcheck / autocorrect / autocapitalize on
+        // every bootstrap-table search input. bootstrap-table hard-codes
+        // only `autocomplete="off"` when it creates the input, which
+        // leaves the squiggly red underline + autocorrect suggestions +
+        // iOS title-case autocapitalization in play for asset tags,
+        // serials, and other technical identifiers nobody wants treated
+        // as prose. Applied here (one pageload tick after bootstrap-table
+        // has rendered its toolbar) because the per-table onLoadSuccess
+        // hook doesn't fire for every table config in this project, but
+        // this function definitely runs (the yellow search-highlight
+        // behaviour below depends on it).
+        $('.search-input').attr({
+            spellcheck: 'false',
+            autocorrect: 'off',
+            autocapitalize: 'off',
+        });
 
         // This handles the search box highlighting on both ajax and client-side
         // bootstrap tables

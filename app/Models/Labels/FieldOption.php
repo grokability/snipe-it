@@ -4,6 +4,8 @@ namespace App\Models\Labels;
 
 use App\Models\Asset;
 use App\Models\User;
+use App\Services\Placeholders\LabelPlaceholderAllowlist;
+use App\Services\Placeholders\PlaceholderResolver;
 
 class FieldOption
 {
@@ -23,6 +25,18 @@ class FieldOption
 
     public function getValue(Asset $asset)
     {
+        $allowlist = new LabelPlaceholderAllowlist;
+
+        // Resolve the full path against the allowlist up front. A
+        // dataSource not on the allowlist cannot reach the object
+        // graph at all, so there is no path from a label2_fields
+        // override to `status.adminuser.password`,
+        // `status.adminuser.two_factor_secret`, `remember_token`,
+        // etc.
+        if (! $allowlist->isAllowed($this->dataSource)) {
+            return null;
+        }
+
         $dataPath = collect(explode('.', $this->dataSource));
 
         // assignedTo directly on the asset is a special case where
@@ -56,15 +70,7 @@ class FieldOption
             return ($asset->warranty_months > 0) ? $asset->warranty_expires->toDateString() : null;
         }
 
-        return $dataPath->reduce(
-            function ($myValue, $path) {
-                try {
-                    return $myValue ? $myValue->{$path} : ${$myValue};
-                } catch (\Throwable $e) {
-                    return $myValue;
-                }
-            }, $asset
-        );
+        return PlaceholderResolver::resolve($asset, $this->dataSource, $allowlist);
     }
 
     public function toArray(?Asset $asset = null)

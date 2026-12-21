@@ -8,6 +8,7 @@ use App\Models\Department;
 use App\Models\Location;
 use App\Models\Setting;
 use App\Models\User;
+use App\Rules\CssColor;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
@@ -165,6 +166,16 @@ class ValidationServiceProvider extends ServiceProvider
             }
 
             return $query->count() < 1;
+        });
+
+        Validator::replacer('unique_undeleted_in_scope', function ($message, $attribute, $rule, $parameters, $validator) {
+            if ($message === 'validation.unique_undeleted_in_scope') {
+                return trans('validation.unique_undeleted', [
+                    'attribute' => $validator->getDisplayableAttribute($attribute),
+                ]);
+            }
+
+            return $message;
         });
 
         /**
@@ -452,6 +463,22 @@ class ValidationServiceProvider extends ServiceProvider
 
         Validator::extend('symbols', function ($attribute, $value, $parameters) {
             return preg_match('/\p{Z}|\p{S}|\p{P}/', $value);
+        });
+
+        // String form of the CssColor Rule class so model `$rules`
+        // arrays (which cannot embed `new CssColor()` because PHP
+        // property defaults must be constant expressions) share the
+        // exact same anchored pattern that the Rule-object form
+        // uses. The value is accepted when null/empty, or when the
+        // whole string matches `CssColor::PATTERN`. Declaration
+        // injection like `#ff0000,position,fixed,...` fails because
+        // any trailing declaration breaks the anchor.
+        Validator::extend('css_color', function ($attribute, $value, $parameters, $validator) {
+            if ($value === null || $value === '') {
+                return true;
+            }
+
+            return is_string($value) && (bool) preg_match(CssColor::PATTERN, $value);
         });
 
         Validator::extend('cant_manage_self', function ($attribute, $value, $parameters, $validator) {

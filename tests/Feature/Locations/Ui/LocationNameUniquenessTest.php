@@ -39,7 +39,7 @@ class LocationNameUniquenessTest extends TestCase
         ]);
 
         $this->assertFalse($duplicate->save(), 'sibling name collision should still be rejected');
-        $this->assertNotEmpty($duplicate->getErrors()->get('name'));
+        $this->assertSame(['The name must be unique.'], $duplicate->getErrors()->get('name'));
     }
 
     public function test_top_level_locations_with_the_same_name_still_collide(): void
@@ -53,6 +53,7 @@ class LocationNameUniquenessTest extends TestCase
         ]);
 
         $this->assertFalse($duplicate->save(), 'two top-level locations sharing a name should still be rejected');
+        $this->assertSame(['The name must be unique.'], $duplicate->getErrors()->get('name'));
     }
 
     public function test_top_level_location_and_a_child_can_share_a_name(): void

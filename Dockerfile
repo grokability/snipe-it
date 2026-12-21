@@ -5,28 +5,38 @@ LABEL maintainer="Brady Wetherington <bwetherington@grokability.com>"
 # - https://github.com/grokability/snipe-it/pull/9201
 # - https://docs.docker.com/develop/develop-images/dockerfile_best-practices/#apt-get
 
+ARG PHP_VERSION=8.5
+
 RUN export DEBIAN_FRONTEND=noninteractive; \
     export DEBCONF_NONINTERACTIVE_SEEN=true; \
     echo 'tzdata tzdata/Areas select Etc' | debconf-set-selections; \
     echo 'tzdata tzdata/Zones/Etc select UTC' | debconf-set-selections; \
     apt-get update -qqy \
+ && apt-get install -y --no-install-recommends \
+    ca-certificates curl \
+ && curl -sSLo /tmp/debsuryorg-archive-keyring.deb https://packages.sury.org/debsuryorg-archive-keyring.deb \
+ && dpkg -i /tmp/debsuryorg-archive-keyring.deb \
+ && rm /tmp/debsuryorg-archive-keyring.deb \
+ && rm -f /etc/apt/sources.list.d/php.list \
+ && echo 'deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ resolute main' \
+    > /etc/apt/sources.list.d/php.list \
+ && apt-get update \
  && apt-get install -qqy --no-install-recommends \
 apt-utils \
 apache2 \
 apache2-bin \
-libapache2-mod-php8.5 \
-php8.5-curl \
-php8.5-ldap \
-php8.5-mysql \
-php8.5-gd \
-php8.5-xml \
-php8.5-mbstring \
-php8.5-zip \
-php8.5-bcmath \
-php8.5-redis \
-php-memcached \
+libapache2-mod-php${PHP_VERSION} \
+php${PHP_VERSION}-curl \
+php${PHP_VERSION}-ldap \
+php${PHP_VERSION}-mysql \
+php${PHP_VERSION}-gd \
+php${PHP_VERSION}-xml \
+php${PHP_VERSION}-mbstring \
+php${PHP_VERSION}-zip \
+php${PHP_VERSION}-bcmath \
+php${PHP_VERSION}-redis \
+php${PHP_VERSION}-memcached \
 patch \
-curl \
 wget  \
 vim \
 git \
@@ -34,18 +44,20 @@ cron \
 mariadb-client \
 supervisor \
 libldap-common \
-ca-certificates \
 unzip \
 dnsutils \
 && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
+# make *sure* we got Sury's PHP instead of 'stock'
+RUN dpkg-query -W -f='${Version}\n' "php${PHP_VERSION}-cli" \
+    | grep -F debsuryorg
 
 RUN phpenmod gd
 RUN phpenmod bcmath
 
-RUN sed -i 's/variables_order = .*/variables_order = "EGPCS"/' /etc/php/8.5/apache2/php.ini
-RUN sed -i 's/variables_order = .*/variables_order = "EGPCS"/' /etc/php/8.5/cli/php.ini
-RUN sed -i 's/session.upload_progress.enabled = .*/session.upload_progress.enabled = 0/' /etc/php/8.5/cli/php.ini
+RUN sed -i 's/variables_order = .*/variables_order = "EGPCS"/' /etc/php/${PHP_VERSION}/apache2/php.ini
+RUN sed -i 's/variables_order = .*/variables_order = "EGPCS"/' /etc/php/${PHP_VERSION}/cli/php.ini
+RUN sed -i 's/session.upload_progress.enabled = .*/session.upload_progress.enabled = 0/' /etc/php/${PHP_VERSION}/cli/php.ini
 
 RUN useradd -m --uid 10000 --gid 50 docker
 
@@ -100,7 +112,6 @@ RUN \
       && ln -fs "/var/lib/snipeit/keys/ldap_client_tls.key" "/var/www/html/storage/ldap_client_tls.key" \
       && chown docker "/var/lib/snipeit/keys/" \
       && chown -Rh docker "/var/www/html/storage/" \
-      && chmod +x /var/www/html/artisan \
       && echo "Finished setting up application in /var/www/html"
 
 ############## DEPENDENCIES via COMPOSER ###################

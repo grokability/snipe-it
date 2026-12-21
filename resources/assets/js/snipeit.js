@@ -2067,7 +2067,7 @@ $(function () {
     }
 
      // File size validation
-    $('.js-uploadFile').bind('change', function() {
+    $('.js-uploadFile').bind('change', function(e) {
         var $this = $(this);
         var id = '#' + $this.attr('id');
         var status = id + '-status';
@@ -2075,7 +2075,43 @@ $(function () {
         var delete_id = $(id + '-deleteCheckbox');
         var preview_container = $(id + '-previewContainer');
 
+        // Native <input type="file"> REPLACES its FileList every time
+        // the user opens the OS file picker and confirms a new
+        // selection. So picking File A, then clicking Select Files
+        // again and picking File B, leaves only B. To preserve the
+        // "add from another directory" workflow, merge the
+        // newly-picked files with whatever was already tracked on
+        // this input, dedupe by name+size+lastModified, and reassign
+        // the input's FileList via DataTransfer so the rest of the
+        // handler (size summary, labels, submit gate) sees the union.
+        // Only run the merge when the event came from the user's own
+        // picker, not when our own remove-file handler calls
+        // .trigger('change') to recompute off a trimmed list.
+        var isUserPicked = e.originalEvent !== undefined;
+        if (isUserPicked && window.DataTransfer) {
+            var tracked = $this.data('tracked-files') || [];
+            var seen = {};
+            tracked.forEach(function (f) { seen[f.name + ':' + f.size + ':' + f.lastModified] = true; });
 
+            for (var fi = 0; fi < this.files.length; fi++) {
+                var f = this.files[fi];
+                var key = f.name + ':' + f.size + ':' + f.lastModified;
+                if (!seen[key]) {
+                    tracked.push(f);
+                    seen[key] = true;
+                }
+            }
+
+            var mergedDt = new DataTransfer();
+            tracked.forEach(function (f) { mergedDt.items.add(f); });
+            this.files = mergedDt.files;
+            $this.data('tracked-files', tracked);
+        } else {
+            // Non-user change (fired by the remove-file handler).
+            // The input's FileList is already the authoritative current
+            // state. Sync the tracked array to it.
+            $this.data('tracked-files', Array.prototype.slice.call(this.files));
+        }
 
         $status.removeClass('text-success').removeClass('text-danger');
         $(status + ' .goodfile').remove();
@@ -2087,15 +2123,44 @@ $(function () {
         var max_size = $this.data('maxsize');
         var total_size = 0;
 
+        var inputId = $this.attr('id');
         for (var i = 0; i < this.files.length; i++) {
             total_size += this.files[i].size;
-            $(id + '-info').append('<span class="label label-default">' + htmlEntities(this.files[i].name) + ' (' + formatBytes(this.files[i].size) + ')</span> ');
+            // Each filename label carries an inline X that removes
+            // just that file from the selection. Lets a user trim an
+            // oversize multi-file upload down under the limit without
+            // reselecting from scratch. data-input-id + data-file-index
+            // let the delegated handler below find the right <input>
+            // and splice the right entry out of its FileList.
+            $(id + '-info').append(
+                '<span class="label label-default">' +
+                htmlEntities(this.files[i].name) + ' (' + formatBytes(this.files[i].size) + ') ' +
+                '<a href="#" class="js-remove-file" data-input-id="' + htmlEntities(inputId) + '" data-file-index="' + i + '" aria-label="Remove file" style="color: inherit; margin-left: 4px;">' +
+                '<i class="fas fa-times" aria-hidden="true"></i></a>' +
+                '</span> '
+            );
         }
 
+        // Disable the submit button inside modal contexts when the
+        // chosen file is over the max size.
+        var $modalForm = $this.closest('.modal').find('form').first();
+        if ($modalForm.length) {
+            var $submit = $modalForm.find('button[type="submit"], input[type="submit"]');
+
+            if (total_size > max_size) {
+                $submit.prop('disabled', true).addClass('disabled');
+            }
+            else {
+                $submit.prop('disabled', false).removeClass('disabled');
+            }
+        }
+
+        var sizeSummary = ' Upload is ' + formatBytes(total_size) + ' of ' + formatBytes(max_size) + ' max.';
+
         if (total_size > max_size) {
-            $status.addClass('text-danger').removeClass('help-block').prepend('<i class="badfile fas fa-times"></i> ').append('<span class="previewSize"> Upload is ' + formatBytes(total_size) + '.</span>');
+            $status.addClass('text-danger').removeClass('help-block').prepend('<i class="badfile fas fa-times"></i> ').append('<span class="previewSize">' + sizeSummary + '</span>');
         } else {
-            $status.addClass('text-success').removeClass('help-block').prepend('<i class="goodfile fas fa-check"></i> ');
+            $status.addClass('text-success').removeClass('help-block').prepend('<i class="goodfile fas fa-check"></i> ').append('<span class="previewSize">' + sizeSummary + '</span>');
             var $preview =  $(id + '-imagePreview');
             readURL(this, $preview);
             $preview.fadeIn();
@@ -2104,6 +2169,27 @@ $(function () {
         }
 
 
+    });
+
+    // Remove a single file from a .js-uploadFile selection without
+    // reselecting the rest. Native <input type="file"> has no splice
+    // API, so build a new FileList via DataTransfer and reassign it,
+    // then re-trigger the change handler so the size summary and the
+    // modal submit-button state recompute off the trimmed list.
+    $(document).on('click', '.js-remove-file', function (e) {
+        e.preventDefault();
+        var $anchor = $(this);
+        var inputId = $anchor.data('input-id');
+        var idx = parseInt($anchor.data('file-index'), 10);
+        var input = document.getElementById(inputId);
+        if (!input || isNaN(idx)) return;
+
+        var dt = new DataTransfer();
+        for (var i = 0; i < input.files.length; i++) {
+            if (i !== idx) dt.items.add(input.files[i]);
+        }
+        input.files = dt.files;
+        $(input).trigger('change');
     });
 
 });

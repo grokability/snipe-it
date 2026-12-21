@@ -169,6 +169,9 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
         'vip' => 'boolean',
         'remote' => 'boolean',
         'activated' => 'boolean',
+        'link_light_color' => 'nullable|css_color',
+        'link_dark_color' => 'nullable|css_color',
+        'nav_link_color' => 'nullable|css_color',
     ];
 
     /**

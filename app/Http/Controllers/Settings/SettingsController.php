@@ -270,6 +270,7 @@ class SettingsController extends Controller
                 'link_light_color' => ['nullable', new CssColor],
                 'link_dark_color' => ['nullable', new CssColor],
                 'nav_link_color' => ['nullable', new CssColor],
+                'custom_css' => ['nullable', 'string', new \App\Rules\SafeBrandingCss],
             ]);
 
             $setting->header_color = $request->input('header_color', '#3c8dbc');
