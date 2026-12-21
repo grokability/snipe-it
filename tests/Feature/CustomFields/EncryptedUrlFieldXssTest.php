@@ -59,7 +59,7 @@ test('javascript scheme in encrypted URL field is stripped from href', function 
     $this->asset->setAttribute($this->encryptedUrlField->db_column, 'javascript:alert(document.domain)');
     $this->asset->save();
 
-    $this->actingAs(User::factory()->viewAssets()->viewAssetsEncryptedCustomFields()->create());
+    $this->actingAs(User::factory()->viewAssets()->viewEncryptedCustomFields()->create());
 
     $html = renderCustomFieldInfoBlade($this->asset, $this->encryptedUrlField);
 
@@ -74,7 +74,7 @@ test('data scheme in encrypted URL field is stripped from href', function () {
     );
     $this->asset->save();
 
-    $this->actingAs(User::factory()->viewAssets()->viewAssetsEncryptedCustomFields()->create());
+    $this->actingAs(User::factory()->viewAssets()->viewEncryptedCustomFields()->create());
 
     $html = renderCustomFieldInfoBlade($this->asset, $this->encryptedUrlField);
 
@@ -85,7 +85,7 @@ test('vbscript scheme in encrypted URL field is stripped from href', function ()
     $this->asset->setAttribute($this->encryptedUrlField->db_column, 'vbscript:MsgBox(1)');
     $this->asset->save();
 
-    $this->actingAs(User::factory()->viewAssets()->viewAssetsEncryptedCustomFields()->create());
+    $this->actingAs(User::factory()->viewAssets()->viewEncryptedCustomFields()->create());
 
     $html = renderCustomFieldInfoBlade($this->asset, $this->encryptedUrlField);
 
@@ -102,7 +102,7 @@ test('tab-obfuscated javascript scheme in encrypted URL field is stripped from h
     );
     $this->asset->save();
 
-    $this->actingAs(User::factory()->viewAssets()->viewAssetsEncryptedCustomFields()->create());
+    $this->actingAs(User::factory()->viewAssets()->viewEncryptedCustomFields()->create());
 
     $html = renderCustomFieldInfoBlade($this->asset, $this->encryptedUrlField);
 
@@ -118,7 +118,7 @@ test('legitimate https URL in encrypted field renders as a clickable link', func
     );
     $this->asset->save();
 
-    $this->actingAs(User::factory()->viewAssets()->viewAssetsEncryptedCustomFields()->create());
+    $this->actingAs(User::factory()->viewAssets()->viewEncryptedCustomFields()->create());
 
     $html = renderCustomFieldInfoBlade($this->asset, $this->encryptedUrlField);
 
@@ -131,7 +131,7 @@ test('relative path in encrypted URL field still renders (no scheme to filter)',
     $this->asset->setAttribute($this->encryptedUrlField->db_column, '/internal/wiki/credentials');
     $this->asset->save();
 
-    $this->actingAs(User::factory()->viewAssets()->viewAssetsEncryptedCustomFields()->create());
+    $this->actingAs(User::factory()->viewAssets()->viewEncryptedCustomFields()->create());
 
     $html = renderCustomFieldInfoBlade($this->asset, $this->encryptedUrlField);
 
