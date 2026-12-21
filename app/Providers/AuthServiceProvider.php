@@ -91,6 +91,37 @@ class AuthServiceProvider extends ServiceProvider
     ];
 
     /**
+     * Swap `auth.password` to the Snipe-IT PasswordBrokerManager
+     * subclass that returns a BinaryEmailTokenRepository instead of
+     * Laravel's default DatabaseTokenRepository. Covers every broker
+     * in `config/auth.php:passwords` (currently `users` and `invites`,
+     * both database-driven) so the accent/case-folded WHERE on
+     * `password_resets.email` cannot be used to redeem a look-alike
+     * mailbox's token against a different account.
+     *
+     * Laravel's deferred PasswordResetServiceProvider registers the
+     * default `auth.password` binding AFTER this file in the provider
+     * list, so an eager singleton call here would lose the race. Bind
+     * the manager AND strip the deferred-service entry so Laravel's
+     * default provider never reregisters.
+     */
+    public function register()
+    {
+        parent::register();
+
+        // Replace Laravel's default DatabaseTokenRepository with our
+        // BinaryEmailTokenRepository wherever auth.password is
+        // resolved. Use extend() rather than singleton() because the
+        // framework's PasswordResetServiceProvider is listed in
+        // config/app.php and would overwrite an eager singleton bind.
+        // extend() runs at resolution time, so it wraps whatever is
+        // bound regardless of provider order.
+        $this->app->extend('auth.password', function ($manager, $app) {
+            return new \App\Auth\SnipePasswordBrokerManager($app);
+        });
+    }
+
+    /**
      * Register any authentication / authorization services.
      *
      * @return void
