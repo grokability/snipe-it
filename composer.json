@@ -128,7 +128,8 @@
     ],
     "psr-4": {
       "App\\": "app/",
-      "Tests\\": "tests/"
+      "Tests\\": "tests/",
+      "SnipeIt\\PhpStan\\": "tools/phpstan/"
     }
   },
   "scripts": {
