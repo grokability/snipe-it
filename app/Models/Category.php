@@ -55,7 +55,7 @@ class Category extends SnipeModel implements Importable
         'require_acceptance' => 'boolean',
         'use_default_eula' => 'boolean',
         'category_type' => 'required|in:asset,accessory,consumable,component,license',
-        'tag_color' => ['nullable', 'regex:/^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/'],
+        'tag_color' => 'nullable|css_color',
     ];
 
     /**

@@ -60,6 +60,10 @@ class Setting extends Model
         'brand' => 'required|min:1|numeric',
         'thumbnail_max_h' => 'numeric|max:500|min:25',
         'google_client_id' => 'nullable|ends_with:apps.googleusercontent.com',
+        'header_color' => 'nullable|css_color',
+        'link_light_color' => 'nullable|css_color',
+        'link_dark_color' => 'nullable|css_color',
+        'nav_link_color' => 'nullable|css_color',
     ];
 
     protected $fillable = [

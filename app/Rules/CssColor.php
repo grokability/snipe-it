@@ -8,17 +8,18 @@ use Illuminate\Translation\PotentiallyTranslatedString;
 
 class CssColor implements ValidationRule
 {
-    private static function pattern(): string
-    {
-        $num = '\s*[\d.]+\s*';
-        $pct = '\s*[\d.]+%\s*';
-        $alpha = '(?:,\s*[\d.]+\s*)?';
-        $hex = '#[0-9a-fA-F]{3,8}';
-        $rgb = "rgba?\({$num},{$num},{$num}{$alpha}\)";
-        $hsl = "hsla?\({$num},{$pct},{$pct}{$alpha}\)";
-
-        return "/^(?:{$hex}|{$rgb}|{$hsl})$/i";
-    }
+    /**
+     * Anchored regex that accepts hex (3/4/6/8 digits), `rgb(...)`,
+     * `rgba(...)`, `hsl(...)`, and `hsla(...)` and nothing else.
+     *
+     * Single source of truth for every write-time color check in the
+     * app: this Rule's `validate()`, the read-time `sanitize()` helper,
+     * the `css_color` string rule registered in
+     * `ValidationServiceProvider` (which model `$rules` arrays need
+     * because PHP property defaults cannot hold `new CssColor()`), and
+     * any direct callers.
+     */
+    public const PATTERN = '/^(?:#[0-9a-fA-F]{3,8}|rgba?\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*(?:,\s*[\d.]+\s*)?\)|hsla?\(\s*[\d.]+\s*,\s*[\d.]+%\s*,\s*[\d.]+%\s*(?:,\s*[\d.]+\s*)?\))$/i';
 
     /**
      * Return $value if it is a safe CSS color, otherwise return $default.
@@ -26,7 +27,7 @@ class CssColor implements ValidationRule
      */
     public static function sanitize(?string $value, string $default): string
     {
-        if ($value && preg_match(self::pattern(), trim($value))) {
+        if ($value && preg_match(self::PATTERN, trim($value))) {
             return $value;
         }
 
@@ -40,8 +41,8 @@ class CssColor implements ValidationRule
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if (! preg_match(self::pattern(), $value)) {
-            $fail(trans('validation.valid_css_color'));
+        if (! preg_match(self::PATTERN, $value)) {
+            $fail(trans('validation.css_color'));
         }
     }
 }

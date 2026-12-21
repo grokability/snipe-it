@@ -58,6 +58,12 @@ class BulkCategoriesController extends Controller
                 ->with('error', trans('admin/categories/message.bulkedit.no_selection'));
         }
 
+        // `whereIn()->update()` below skips Watson, so re-apply the
+        // model's `css_color` rule at the controller.
+        $request->validate([
+            'tag_color' => 'nullable|css_color',
+        ]);
+
         $update_array = [];
 
         foreach (['require_acceptance', 'use_default_eula', 'checkin_email', 'alert_on_response'] as $boolean_field) {
