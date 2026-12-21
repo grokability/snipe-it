@@ -26,6 +26,21 @@ class AssetsTransformer
     public function transformAssetForWrite(Asset $asset): array
     {
         $attributes = $asset->toArray();
+
+        // `$asset->toArray()` serializes loaded relations. When the
+        // write request also checked the asset out (e.g. `assigned_asset`),
+        // `Asset::checkOut()` populates the `assigned` morphTo relation
+        // with the raw target model. Serializing that model walks the
+        // `SnipeCrypt` cast on every encrypted custom field column and
+        // returns plaintext, and exposes the target asset's other raw
+        // columns (serial, notes, purchase_cost, order_number, ...) to
+        // a caller who may hold no view permission on the target.
+        // Collapse the relation into the safe `{id, name, type}` shape
+        // used in `transformAsset`.
+        if (array_key_exists('assigned', $attributes)) {
+            $attributes['assigned'] = $this->transformAssignedTo($asset);
+        }
+
         if (Gate::allows('assets.view.encrypted_custom_fields')) {
             return $attributes;
         }
