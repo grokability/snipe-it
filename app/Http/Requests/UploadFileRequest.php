@@ -39,13 +39,23 @@ class UploadFileRequest extends Request
         // rejecting legitimate uploads (empty .txt, INI-shaped text,
         // Windows-sniffed .csv reporting octet-stream) with a generic
         // "check the form below" error. See issues #12460 and #10387.
+        // Laravel's `max:` rule on a file is in KILOBYTES, but
+        // Helper::file_upload_max_size() returns bytes (it's computed
+        // from `ini_get('post_max_size')` / `upload_max_filesize`
+        // which the helper already normalizes to bytes). Divide so
+        // the rule enforces the intended per-file limit instead of
+        // 1024x the limit. Without the divide the Laravel rule was
+        // effectively dead and PHP's web-layer upload_max_filesize
+        // was the only backstop.
+        $maxKilobytes = (int) (Helper::file_upload_max_size() / 1024);
+
         return [
             'file.*' => [
                 'bail',
                 'required',
                 'file',
                 new AllowedUploadExtension(config('filesystems.allowed_upload_extensions_array')),
-                'max:'.Helper::file_upload_max_size(),
+                'max:'.$maxKilobytes,
             ],
         ];
     }
