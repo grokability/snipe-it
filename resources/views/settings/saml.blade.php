@@ -122,6 +122,10 @@
                             @disabled(config('app.lock_passwords'))
                             data-maxsize="{{ Helper::file_upload_max_size() }}"
                             accept="text/xml,application/xml" style="display:none; max-width: 90%" {{ $setting->demoMode }}>
+                        {{-- snipeit.js' .js-uploadFile handler writes the --}}
+                        {{-- "file too big" warning into <id>-status. --}}
+                        <span id="saml_idp_metadata_upload-info"></span>
+                        <p id="saml_idp_metadata_upload-status" class="help-block"></p>
                     </x-slot:input>
                 </x-form.row>
 
