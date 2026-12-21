@@ -3,9 +3,7 @@
 namespace Tests\Feature\CustomFields;
 
 use App\Models\Asset;
-use App\Models\AssetModel;
 use App\Models\CustomField;
-use App\Models\CustomFieldset;
 use App\Models\User;
 
 /**
@@ -29,65 +27,57 @@ use App\Models\User;
  * empty. These tests pin the blade-level rendering decision for
  * every dangerous scheme on the SafeUrl deny list.
  */
-beforeEach(function () {
-    $this->encryptedUrlField = CustomField::factory()->create([
+function makeEncryptedUrlAssetWithValue(string $storedValue): array
+{
+    $field = CustomField::factory()->encrypt()->create([
         'name' => 'Encrypted URL',
         'format' => 'URL',
         'element' => 'text',
-        'field_encrypted' => 1,
     ]);
+    $asset = Asset::factory()->hasMultipleCustomFields([$field])->create();
 
-    $fieldset = CustomFieldset::factory()->create(['name' => 'ghsa-9gxq-fieldset']);
-    $fieldset->fields()->attach($this->encryptedUrlField->id, [
-        'required' => 0,
-        'order' => 1,
-    ]);
+    // Bypass Watson validation by writing the attribute directly. The
+    // real-world attack writes the value while the field is in ANY
+    // format (which passes) and flips the format to URL afterwards.
+    // The field_encrypted => 1 cast is still applied on save.
+    $asset->setAttribute($field->db_column, $storedValue);
+    $asset->saveQuietly();
 
-    $model = AssetModel::factory()->create(['fieldset_id' => $fieldset->id]);
-    $this->asset = Asset::factory()->create(['model_id' => $model->id]);
-});
+    return [$asset->fresh(), $field->fresh()];
+}
 
 function renderCustomFieldInfoBlade(Asset $asset, CustomField $field): string
 {
     return view('blade.info-element.customfield', [
-        'item' => $asset->fresh(),
-        'field' => $field->fresh(),
+        'item' => $asset,
+        'field' => $field,
     ])->render();
 }
 
 test('javascript scheme in encrypted URL field is stripped from href', function () {
-    $this->asset->setAttribute($this->encryptedUrlField->db_column, 'javascript:alert(document.domain)');
-    $this->asset->save();
-
+    [$asset, $field] = makeEncryptedUrlAssetWithValue('javascript:alert(document.domain)');
     $this->actingAs(User::factory()->viewAssets()->viewEncryptedCustomFields()->create());
 
-    $html = renderCustomFieldInfoBlade($this->asset, $this->encryptedUrlField);
+    $html = renderCustomFieldInfoBlade($asset, $field);
 
     expect($html)->not->toContain('href="javascript:');
     expect($html)->not->toContain("href='javascript:");
 });
 
 test('data scheme in encrypted URL field is stripped from href', function () {
-    $this->asset->setAttribute(
-        $this->encryptedUrlField->db_column,
-        'data:text/html,<script>alert(1)</script>'
-    );
-    $this->asset->save();
-
+    [$asset, $field] = makeEncryptedUrlAssetWithValue('data:text/html,<script>alert(1)</script>');
     $this->actingAs(User::factory()->viewAssets()->viewEncryptedCustomFields()->create());
 
-    $html = renderCustomFieldInfoBlade($this->asset, $this->encryptedUrlField);
+    $html = renderCustomFieldInfoBlade($asset, $field);
 
     expect($html)->not->toContain('href="data:');
 });
 
 test('vbscript scheme in encrypted URL field is stripped from href', function () {
-    $this->asset->setAttribute($this->encryptedUrlField->db_column, 'vbscript:MsgBox(1)');
-    $this->asset->save();
-
+    [$asset, $field] = makeEncryptedUrlAssetWithValue('vbscript:MsgBox(1)');
     $this->actingAs(User::factory()->viewAssets()->viewEncryptedCustomFields()->create());
 
-    $html = renderCustomFieldInfoBlade($this->asset, $this->encryptedUrlField);
+    $html = renderCustomFieldInfoBlade($asset, $field);
 
     expect($html)->not->toContain('href="vbscript:');
 });
@@ -96,15 +86,10 @@ test('tab-obfuscated javascript scheme in encrypted URL field is stripped from h
     // Browsers strip tabs inside the scheme portion before parsing, so
     // `java\tscript:` is still executable. Helper::safeUrl normalizes
     // those bytes before the deny-list compare.
-    $this->asset->setAttribute(
-        $this->encryptedUrlField->db_column,
-        "java\tscript:alert(1)"
-    );
-    $this->asset->save();
-
+    [$asset, $field] = makeEncryptedUrlAssetWithValue("java\tscript:alert(1)");
     $this->actingAs(User::factory()->viewAssets()->viewEncryptedCustomFields()->create());
 
-    $html = renderCustomFieldInfoBlade($this->asset, $this->encryptedUrlField);
+    $html = renderCustomFieldInfoBlade($asset, $field);
 
     expect($html)->not->toContain("href=\"java\tscript:");
     expect($html)->not->toContain('href="javascript:');
@@ -112,15 +97,10 @@ test('tab-obfuscated javascript scheme in encrypted URL field is stripped from h
 
 test('legitimate https URL in encrypted field renders as a clickable link', function () {
     // Regression: the filter must not break legitimate URLs.
-    $this->asset->setAttribute(
-        $this->encryptedUrlField->db_column,
-        'https://docs.example.test/credential-rotation'
-    );
-    $this->asset->save();
-
+    [$asset, $field] = makeEncryptedUrlAssetWithValue('https://docs.example.test/credential-rotation');
     $this->actingAs(User::factory()->viewAssets()->viewEncryptedCustomFields()->create());
 
-    $html = renderCustomFieldInfoBlade($this->asset, $this->encryptedUrlField);
+    $html = renderCustomFieldInfoBlade($asset, $field);
 
     expect($html)->toContain('href="https://docs.example.test/credential-rotation"');
 });
@@ -128,12 +108,10 @@ test('legitimate https URL in encrypted field renders as a clickable link', func
 test('relative path in encrypted URL field still renders (no scheme to filter)', function () {
     // Helper::safeUrl returns the input unchanged when no scheme is
     // present, matching the non-encrypted branch's behaviour.
-    $this->asset->setAttribute($this->encryptedUrlField->db_column, '/internal/wiki/credentials');
-    $this->asset->save();
-
+    [$asset, $field] = makeEncryptedUrlAssetWithValue('/internal/wiki/credentials');
     $this->actingAs(User::factory()->viewAssets()->viewEncryptedCustomFields()->create());
 
-    $html = renderCustomFieldInfoBlade($this->asset, $this->encryptedUrlField);
+    $html = renderCustomFieldInfoBlade($asset, $field);
 
     expect($html)->toContain('href="/internal/wiki/credentials"');
 });
