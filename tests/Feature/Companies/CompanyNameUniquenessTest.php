@@ -32,7 +32,7 @@ class CompanyNameUniquenessTest extends TestCase
         $duplicate = new Company(['name' => 'West', 'parent_id' => $alpha->id]);
 
         $this->assertFalse($duplicate->save(), 'sibling company name collision should still be rejected');
-        $this->assertNotEmpty($duplicate->getErrors()->get('name'));
+        $this->assertSame(['The name must be unique.'], $duplicate->getErrors()->get('name'));
     }
 
     public function test_two_top_level_companies_with_the_same_name_still_collide(): void
@@ -42,6 +42,7 @@ class CompanyNameUniquenessTest extends TestCase
         $duplicate = new Company(['name' => 'AcmeGlobal', 'parent_id' => null]);
 
         $this->assertFalse($duplicate->save(), 'two top-level companies sharing a name should still be rejected');
+        $this->assertSame(['The name must be unique.'], $duplicate->getErrors()->get('name'));
     }
 
     public function test_top_level_and_child_can_share_a_name(): void
