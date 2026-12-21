@@ -90,16 +90,17 @@ test('a superuser can merge a user into themselves (exempt from self-target ban)
     ]);
 });
 
-test('a users.delete holder can still merge an item-less source into themselves', function () {
-    // Same self-target shape but with no items in play. The current
-    // fix still refuses it for consistency: the gate is on the self-
-    // target shape, not on whether items would move. If that proves
-    // too strict in practice, the richer `offboard` permission work
-    // will revisit this.
+test('a users.delete holder CAN merge an item-less source into themselves', function () {
+    // Item-less self-merge is legitimate data consolidation (a
+    // scoped admin absorbing a shared-user's pivot memberships into
+    // their own account, e.g. the GHSA-83xp-vf89-f9gc test). The
+    // ban only fires when the source holds items that would be
+    // reassigned onto the actor, which is the specific attack
+    // vector GHSA-6m4g described.
     $actor = User::factory()->deleteUsers()->create();
 
     $response = postMergeAs($actor, $this->sourceUser, $actor);
 
-    $response->assertSessionHas('error');
-    $this->assertNull($this->sourceUser->fresh()->deleted_at);
+    $response->assertSessionHas('success');
+    $this->assertNotNull($this->sourceUser->fresh()->deleted_at);
 });

@@ -643,25 +643,42 @@ class BulkUsersController extends Controller
         }
 
         // Refuse a merge whose target is the acting non-superuser
-        // themselves. MergeUsersAction reassigns every item the
-        // source users hold onto the merge target with a direct DB
-        // write, so without this check a caller with `users.delete`
-        // (and no per-item perms) could use the merge path to grant
-        // themselves custody of another user's assets, license seats,
-        // accessory checkouts and consumables. Superusers are
-        // exempted because they already hold every permission the
-        // merge would have required anyway.
+        // themselves AND where the source users hold items that would
+        // be reassigned onto the actor. MergeUsersAction reassigns
+        // every item the source users hold onto the merge target with
+        // a direct DB write, so without this check a caller with
+        // `users.delete` (and no per-item perms) could use the merge
+        // path to grant themselves custody of another user's assets,
+        // license seats, accessory checkouts and consumables.
         //
-        // A richer, cross-surface fix (an explicit `offboard`
-        // permission unifying the single-delete, bulk-delete, merge,
-        // API delete, MCP tool, and user-importer delete paths)
-        // is tracked as a separate project in memory. The narrow
-        // self-target ban closes the specific attack GHSA-6m4g-wx2c-pvw2
-        // described (attacker-gains-items-by-being-target) without
-        // requiring the HR-shaped `users.delete` role to also hold
-        // per-item checkin / checkout grants across every item class.
+        // Scoping the ban to "source has transferable items" keeps
+        // the legitimate empty-user-consolidation pattern working
+        // (a scoped admin absorbing a shared-user's pivot memberships
+        // into their own account, GHSA-83xp-vf89-f9gc regression
+        // suite). An item-less merge-into-self moves no items, so
+        // there's no attack surface to close.
+        //
+        // Superusers are exempted because they already hold every
+        // permission the merge would have required anyway. A richer
+        // cross-surface fix (an explicit `offboard` permission
+        // unifying the single-delete, bulk-delete, merge, API delete,
+        // MCP tool, and user-importer delete paths) is tracked as a
+        // separate project in memory.
         if (! auth()->user()->isSuperUser() && $merge_into_user->is(auth()->user())) {
-            return redirect()->route('users.index')->with('error', trans('general.insufficient_permissions'));
+            $sourceHoldsItems = false;
+            foreach ($users_to_merge as $user_to_merge) {
+                if ($user_to_merge->assets()->exists()
+                    || $user_to_merge->directLicenses()->exists()
+                    || $user_to_merge->accessories()->exists()
+                    || $user_to_merge->consumables()->exists()
+                ) {
+                    $sourceHoldsItems = true;
+                    break;
+                }
+            }
+            if ($sourceHoldsItems) {
+                return redirect()->route('users.index')->with('error', trans('general.insufficient_permissions'));
+            }
         }
 
         foreach ($users_to_merge as $user_to_merge) {

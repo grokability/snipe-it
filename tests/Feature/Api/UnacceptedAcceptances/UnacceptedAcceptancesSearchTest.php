@@ -129,12 +129,28 @@ class UnacceptedAcceptancesSearchTest extends TestCase
         $bob = User::factory()->create(['first_name' => 'Bob', 'last_name' => 'Smith']);
         $carol = User::factory()->create(['first_name' => 'Carol', 'last_name' => 'Jones']);
 
+        // Pin the underlying asset chain on both acceptances so that
+        // an auto-created AssetModel / Category / Manufacturer /
+        // Company / Supplier with a faker name like catchPhrase or
+        // company can't incidentally contain "Smith" and inflate 
+        // match count.
+        $matchingAsset = Asset::factory()->create([
+            'name' => 'Device Alpha',
+            'asset_tag' => 'ASGN-ALPHA',
+        ]);
+        $otherAsset = Asset::factory()->create([
+            'name' => 'Device Beta',
+            'asset_tag' => 'ASGN-BETA',
+        ]);
+
         $matching = CheckoutAcceptance::factory()->withoutActionLog()->pending()
             ->for($bob, 'assignedTo')
+            ->for($matchingAsset, 'checkoutable')
             ->create();
 
         CheckoutAcceptance::factory()->withoutActionLog()->pending()
             ->for($carol, 'assignedTo')
+            ->for($otherAsset, 'checkoutable')
             ->create();
 
         $json = $this->act()
