@@ -925,6 +925,7 @@ Thanks goes to all of these wonderful people ([emoji key](https://github.com/ken
     </tr>
     <tr>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/MagdaL44"><img src="https://avatars.githubusercontent.com/u/203101145?v=4?s=110" width="110px;" alt="Magdalena "/><br /><sub><b>Magdalena </b></sub></a><br /><a href="#security-MagdaL44" title="Security">🛡️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="http://www.guet.edu.cn/"><img src="https://avatars.githubusercontent.com/u/39850088?v=4?s=110" width="110px;" alt="Wow"/><br /><sub><b>Wow</b></sub></a><br /><a href="#security-WowQAQ" title="Security">🛡️</a></td>
     </tr>
   </tbody>
 </table>
