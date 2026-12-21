@@ -176,6 +176,14 @@ return [
     'url' => 'The :attribute field must be a valid URL.',
     'external_url' => 'The :attribute field must be a valid external URL (http:// or https://) that does not point at a private or local address.',
     'asset_tag_pattern_placeholder' => 'The asset tag pattern must include at least one placeholder from :placeholders, otherwise every synced asset would receive the same tag and only the first would save.',
+    'safe_branding_css' => [
+        'backslash' => 'The :attribute field cannot contain backslash escape sequences.',
+        'control_bytes' => 'The :attribute field cannot contain non-whitespace ASCII control bytes.',
+        'custom_properties' => 'The :attribute field cannot declare custom properties.',
+        'import' => 'The :attribute field cannot contain @import. Upload required styles through the branding settings page instead.',
+        'image_functions' => 'The :attribute field cannot use image(), image-set() or cross-fade(). Use url() for same-origin images.',
+        'url_value' => 'The :attribute field url() values must be same-origin relative paths, not absolute URLs.',
+    ],
     'custom_http_extras_json' => [
         'not_json' => 'Custom Extras must be valid JSON. Parser error: :error',
         'not_array' => 'Custom Extras must be a JSON array (starting with [ and ending with ]).',

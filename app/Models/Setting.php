@@ -7,6 +7,7 @@ use App\Helpers\Helper;
 use App\Models\Labels\CustomUserLabel;
 use App\Models\Labels\Label;
 use App\Rules\CssColor;
+use App\Rules\SafeBrandingCss;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -308,142 +309,23 @@ class Setting extends Model
         // and did not touch either @import or url(), so it is gone.
         $custom_css = strip_tags($custom_css);
 
-        // CSS lets you write hex escapes (`\XXXXXX`, optional trailing
-        // whitespace) and single-char escapes (`\X`) inside identifiers
-        // and strings. Browsers decode `@\69 mport` to `@import` at parse
-        // time. GHSA-gc22-r333-8q45 reported this bypass of the source-
-        // text regex below. Instead of mirroring CSS's escape decoder,
-        // refuse to render any CSS containing a backslash. Legitimate
-        // custom branding CSS does not need escape sequences, and the
-        // url() guard further down already applies this same rule to
-        // url() values for the same reason.
-        if (str_contains($custom_css, '\\')) {
+        // Primary defense is write-time validation via
+        // `App\Rules\SafeBrandingCss` on the settings save handler, so
+        // forbidden constructs never reach the DB through the normal UI
+        // flow. This backstop catches legacy stored values and any
+        // future write path that bypasses the rule. Delegate to the
+        // rule's static `reason()` predicate so the save-time and
+        // read-time surfaces share exactly one rejection ruleset and
+        // cannot drift out of sync. Empty the whole output on any
+        // rejection rather than trying to salvage a partially-sanitized
+        // string: the split-and-rejoin attack class the old
+        // sanitize-rewrite shape was vulnerable to cannot exist in a
+        // monotone reject-on-detect check.
+        if (SafeBrandingCss::reason($custom_css) !== null) {
             return '';
         }
-
-        // CSS comments are stripped during tokenization at every position
-        // except inside strings, so `@im/*c*/port` parses as `@import` in
-        // a browser. Strip comments here first so the at-rule and url()
-        // regexes below see the same token stream the browser will.
-        $custom_css = preg_replace('#/\*.*?\*/#s', '', (string) $custom_css);
-
-        // Custom-property declarations (`--name: ...`) let a planter stash
-        // an arbitrary value that `var(--name)` can inject into a url()
-        // argument at computed-value time, bypassing the literal-text
-        // check further down. A planter could also override one of
-        // Snipe-IT's own `:root` variables and feed it back into any
-        // builtin rule that reads it.
-        // CSS reads existing variables via `var(--primary-color)`
-        // but does not need to declare new ones, so refuse any CSS that
-        // declares a custom property.
-        if (preg_match('/--[a-zA-Z0-9_-]+\s*:/', $custom_css)) {
-            return '';
-        }
-
-        // \b (word boundary) instead of \s+ so `@import"url"` and
-        // `@import/*c*/"url"` (both valid CSS tokenizations that a
-        // \s+ pattern would leave in place) still get stripped. \b
-        // sits between the `t` of `@import` and any non-word character
-        // that follows (string quote, `/`, whitespace, etc.), so any
-        // legal CSS token immediately after the at-keyword triggers
-        // the match. `@importfoo` won't match (no word boundary
-        // between two word chars), and `@importfoo` isn't a valid CSS
-        // at-rule anyway.
-        $custom_css = preg_replace('/@import\b[^;]*;?/i', '', $custom_css);
-
-        // Strip CSS image-loading functions that aren't url(). image(),
-        // image-set(), cross-fade() (and the -webkit- variants) all
-        // reach the same external-resource fetch primitive the url()
-        // allowlist below exists to gate.
-        $custom_css = self::stripImageLoadingFunctions($custom_css);
-
-        $custom_css = preg_replace_callback(
-            '/\burl\s*\(\s*([^)]*)\)/i',
-            function (array $match): string {
-                $value = trim($match[1], " \t\n\r\"'");
-
-                // Reject any url() value containing a backslash. CSS lets
-                // you write `\2F\2F attacker.example` or `\/\/ attacker.example`
-                // and the browser resolves those escape sequences to
-                // `//attacker.example` at render time. Testing the raw
-                // literal against the scheme regex below would miss the
-                // bypass.
-                if ($value === '' || str_contains($value, '\\')) {
-                    return '';
-                }
-
-                // Reject any url() value containing an ASCII control
-                // byte. Browsers strip leading C0 bytes during URL
-                // parsing, so a scheme hidden behind a control byte
-                // cloaks itself past the scheme regex below.
-                if (preg_match('/[\x00-\x1F\x7F]/', $value)) {
-                    return '';
-                }
-
-                // Defense in depth against the custom-property stash path
-                // caught above. If a later edit relaxes the --* declaration
-                // guard, we still refuse any url() value that resolves
-                // through var(). See GHSA-gmvp-6qh3-5xm6.
-                if (stripos($value, 'var(') !== false) {
-                    return '';
-                }
-
-                // Allowlist rather than denylist: reject any value that
-                // starts with a URI scheme (`scheme:`, with or without
-                // `//`) or a protocol-relative `//`. Same-origin relative
-                // paths (`/uploads/logos/foo.png`, `images/foo.png`) pass.
-                // The old denylist required `//` after the scheme, which
-                // missed shapes like `http:127.0.0.1:9931/bg` that
-                // browsers still resolve to a cross-origin fetch when the
-                // page scheme differs from the URL scheme. Branding
-                // assets go through the settings-UI upload flow and land
-                // under /uploads/, so custom CSS never needs external
-                // scheme URLs. See GHSA-v279-2q6w-g8j4.
-                if (preg_match('#^[a-zA-Z][a-zA-Z0-9+.-]*:|^//#', $value)) {
-                    return '';
-                }
-
-                return $match[0];
-            },
-            $custom_css,
-        );
 
         return $custom_css;
-    }
-
-    /**
-     * Strip every image-loading CSS function call that isn't url().
-     * Covers image(), image-set(), cross-fade(), and the -webkit-
-     * prefixed variants. Uses balanced-paren walking so a nested
-     * url() inside image-set() does not fool the stripper into
-     * stopping at the inner close paren. Case-insensitive, matches
-     * whitespace between the function name and the open paren.
-     */
-    private static function stripImageLoadingFunctions(string $css): string
-    {
-        $pattern = '/\b(?:-webkit-)?(?:image-set|image|cross-fade)\s*\(/i';
-        $result = '';
-        $pos = 0;
-        $len = strlen($css);
-
-        while (preg_match($pattern, $css, $m, PREG_OFFSET_CAPTURE, $pos)) {
-            $matchStart = $m[0][1];
-            $result .= substr($css, $pos, $matchStart - $pos);
-
-            $depth = 1;
-            $i = $matchStart + strlen($m[0][0]);
-            while ($i < $len && $depth > 0) {
-                if ($css[$i] === '(') {
-                    $depth++;
-                } elseif ($css[$i] === ')') {
-                    $depth--;
-                }
-                $i++;
-            }
-            $pos = $i;
-        }
-
-        return $result.substr($css, $pos);
     }
 
     public function isQrEnabled(): bool
