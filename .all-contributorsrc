@@ -6423,6 +6423,15 @@
       "contributions": [
         "security"
       ]
+    },
+    {
+      "login": "CVE-Hunter-Leo",
+      "name": "CVE-Hunter-Leo",
+      "avatar_url": "https://avatars.githubusercontent.com/u/223262337?v=4",
+      "profile": "https://github.com/CVE-Hunter-Leo",
+      "contributions": [
+        "security"
+      ]
     }
   ]
 }
