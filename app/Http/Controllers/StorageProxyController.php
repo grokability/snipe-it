@@ -95,7 +95,7 @@ class StorageProxyController extends Controller
      * Flysystem's path normalizer strips dot and empty segments
      * (`./private_uploads/x`, `.//private_uploads/x`, `/./a/b`) before
      * the underlying bucket read, so a path that never contains `..`
-     * can still rebase onto a private prefix once normalization runs.
+     * can still resolve to a private prefix once normalization runs.
      * Explode on `/` and refuse any segment that is empty, `.`, or
      * `..`, plus NUL bytes and leading slashes. A canonical request
      * for a legitimate public asset never contains any of these.

@@ -69,8 +69,14 @@ class UnacceptedAcceptancesSearchTest extends TestCase
     #[Test]
     public function search_matches_an_accessory_name(): void
     {
-        $accessory = Accessory::factory()->create(['name' => 'Ergonomic Keyboard']);
-        $otherAccessory = Accessory::factory()->create(['name' => 'Wireless Mouse']);
+        // Set the categories on both accessories so the default
+        // CategoryFactory faker->catchPhrase() cannot auto-generate a
+        // name that happens to contain the search term and inflate
+        // the match count.
+        $matchingCategory = Category::factory()->create(['name' => 'Accessory Category Alpha', 'category_type' => 'accessory']);
+        $otherCategory = Category::factory()->create(['name' => 'Accessory Category Beta', 'category_type' => 'accessory']);
+        $accessory = Accessory::factory()->for($matchingCategory)->create(['name' => 'Ergonomic Keyboard']);
+        $otherAccessory = Accessory::factory()->for($otherCategory)->create(['name' => 'Wireless Mouse']);
 
         $matching = CheckoutAcceptance::factory()->withoutActionLog()->pending()->create([
             'checkoutable_type' => Accessory::class,
@@ -207,13 +213,19 @@ class UnacceptedAcceptancesSearchTest extends TestCase
     #[Test]
     public function search_matches_an_asset_model_name(): void
     {
-        $model = AssetModel::factory()->create(['name' => 'Latitude 9420']);
+        // Set the categories on both models so the default
+        // CategoryFactory faker->catchPhrase() on the auto-created
+        // relation cannot contain the search term and inflate the
+        // match count.
+        $matchingCategory = Category::factory()->create(['name' => 'Asset Category Alpha', 'category_type' => 'asset']);
+        $otherCategory = Category::factory()->create(['name' => 'Asset Category Beta', 'category_type' => 'asset']);
+        $model = AssetModel::factory()->for($matchingCategory)->create(['name' => 'Latitude 9420']);
         $asset = Asset::factory()->for($model, 'model')->create(['name' => 'Device 1']);
 
         $matching = CheckoutAcceptance::factory()->withoutActionLog()->pending()
             ->for($asset, 'checkoutable')->create();
 
-        $otherModel = AssetModel::factory()->create(['name' => 'Something Else']);
+        $otherModel = AssetModel::factory()->for($otherCategory)->create(['name' => 'Something Else']);
         $otherAsset = Asset::factory()->for($otherModel, 'model')->create(['name' => 'Device 2']);
         CheckoutAcceptance::factory()->withoutActionLog()->pending()
             ->for($otherAsset, 'checkoutable')->create();
@@ -230,13 +242,22 @@ class UnacceptedAcceptancesSearchTest extends TestCase
     #[Test]
     public function search_matches_an_asset_company_name(): void
     {
+        // Pin the full chain (company, model, category) on both assets
+        // so no auto-created relation with a faker name can contain the
+        // search term and inflate the match count.
+        $matchingCategory = Category::factory()->create(['name' => 'Asset Category Alpha', 'category_type' => 'asset']);
+        $otherCategory = Category::factory()->create(['name' => 'Asset Category Beta', 'category_type' => 'asset']);
+        $matchingModel = AssetModel::factory()->for($matchingCategory)->create(['name' => 'Device Model Alpha']);
+        $otherModel = AssetModel::factory()->for($otherCategory)->create(['name' => 'Device Model Beta']);
+        $otherCompany = Company::factory()->create(['name' => 'Unrelated Company']);
+
         $company = Company::factory()->create(['name' => 'Acme Robotics']);
-        $asset = Asset::factory()->for($company)->create(['name' => 'Device 1']);
+        $asset = Asset::factory()->for($company)->for($matchingModel, 'model')->create(['name' => 'Device 1']);
 
         $matching = CheckoutAcceptance::factory()->withoutActionLog()->pending()
             ->for($asset, 'checkoutable')->create();
 
-        $otherAsset = Asset::factory()->create(['name' => 'Device 2']);
+        $otherAsset = Asset::factory()->for($otherCompany)->for($otherModel, 'model')->create(['name' => 'Device 2']);
         CheckoutAcceptance::factory()->withoutActionLog()->pending()
             ->for($otherAsset, 'checkoutable')->create();
 
