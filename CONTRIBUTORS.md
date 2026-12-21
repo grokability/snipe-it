@@ -927,6 +927,7 @@ Thanks goes to all of these wonderful people ([emoji key](https://github.com/ken
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/MagdaL44"><img src="https://avatars.githubusercontent.com/u/203101145?v=4?s=110" width="110px;" alt="Magdalena "/><br /><sub><b>Magdalena </b></sub></a><br /><a href="#security-MagdaL44" title="Security">🛡️</a></td>
       <td align="center" valign="top" width="14.28%"><a href="http://www.guet.edu.cn/"><img src="https://avatars.githubusercontent.com/u/39850088?v=4?s=110" width="110px;" alt="Wow"/><br /><sub><b>Wow</b></sub></a><br /><a href="#security-WowQAQ" title="Security">🛡️</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/shaofei853-rgb"><img src="https://avatars.githubusercontent.com/u/371884933?v=4?s=110" width="110px;" alt="shaofei853-rgb"/><br /><sub><b>shaofei853-rgb</b></sub></a><br /><a href="#security-shaofei853-rgb" title="Security">🛡️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/a1barad1"><img src="https://avatars.githubusercontent.com/u/294635872?v=4?s=110" width="110px;" alt="Al Baradi Joy"/><br /><sub><b>Al Baradi Joy</b></sub></a><br /><a href="#security-a1barad1" title="Security">🛡️</a></td>
     </tr>
   </tbody>
 </table>
