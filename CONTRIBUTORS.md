@@ -921,6 +921,7 @@ Thanks goes to all of these wonderful people ([emoji key](https://github.com/ken
       <td align="center" valign="top" width="14.28%"><a href="https://moamenbasel.com/"><img src="https://avatars.githubusercontent.com/u/8724766?v=4?s=110" width="110px;" alt="Moamen Basel"/><br /><sub><b>Moamen Basel</b></sub></a><br /><a href="#security-momenbasel" title="Security">🛡️</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/CVE-Hunter-Leo"><img src="https://avatars.githubusercontent.com/u/223262337?v=4?s=110" width="110px;" alt="CVE-Hunter-Leo"/><br /><sub><b>CVE-Hunter-Leo</b></sub></a><br /><a href="#security-CVE-Hunter-Leo" title="Security">🛡️</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://links.yuktixs.com/"><img src="https://avatars.githubusercontent.com/u/103431204?v=4?s=110" width="110px;" alt="Rahil Sahu"/><br /><sub><b>Rahil Sahu</b></sub></a><br /><a href="#security-RahilSahu" title="Security">🛡️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Ritu0411-sudo"><img src="https://avatars.githubusercontent.com/u/291223015?v=4?s=110" width="110px;" alt="Ritu"/><br /><sub><b>Ritu</b></sub></a><br /><a href="#security-Ritu0411-sudo" title="Security">🛡️</a></td>
     </tr>
   </tbody>
 </table>
