@@ -923,6 +923,9 @@ Thanks goes to all of these wonderful people ([emoji key](https://github.com/ken
       <td align="center" valign="top" width="14.28%"><a href="https://links.yuktixs.com/"><img src="https://avatars.githubusercontent.com/u/103431204?v=4?s=110" width="110px;" alt="Rahil Sahu"/><br /><sub><b>Rahil Sahu</b></sub></a><br /><a href="#security-RahilSahu" title="Security">🛡️</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/Ritu0411-sudo"><img src="https://avatars.githubusercontent.com/u/291223015?v=4?s=110" width="110px;" alt="Ritu"/><br /><sub><b>Ritu</b></sub></a><br /><a href="#security-Ritu0411-sudo" title="Security">🛡️</a></td>
     </tr>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/MagdaL44"><img src="https://avatars.githubusercontent.com/u/203101145?v=4?s=110" width="110px;" alt="Magdalena "/><br /><sub><b>Magdalena </b></sub></a><br /><a href="#security-MagdaL44" title="Security">🛡️</a></td>
+    </tr>
   </tbody>
 </table>
 
