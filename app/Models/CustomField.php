@@ -90,10 +90,16 @@ class CustomField extends Model
         'show_in_requestable_list' => 'boolean',
         'show_in_email' => 'boolean',
         'format' => 'nullable|string',
+        'action_enabled' => 'boolean',
+        'action_label' => 'nullable|required_if:action_enabled,1|string|max:255',
+        'action_url_template' => 'nullable|required_if:action_enabled,1|string|max:2048',
+        'action_new_tab' => 'boolean',
     ];
 
     protected $casts = [
         'show_in_requestable_list' => 'boolean',
+        'action_enabled' => 'boolean',
+        'action_new_tab' => 'boolean',
     ];
 
     /**
@@ -110,6 +116,10 @@ class CustomField extends Model
         'help_text',
         'show_in_email',
         'is_unique',
+        'action_enabled',
+        'action_label',
+        'action_url_template',
+        'action_new_tab',
         'display_in_user_view',
         'auto_add_to_fieldsets',
         'show_in_listview',
@@ -802,7 +812,25 @@ class CustomField extends Model
             'format' => [
                 Rule::in(array_merge(array_keys(self::PREDEFINED_FORMATS), self::PREDEFINED_FORMATS, [$regex_format])),
             ],
-        ];
+
+            'action_enabled' => 'sometimes|boolean',
+
+            'action_label' => [
+                'nullable',
+                'string',
+                'max:255',
+                'required_if:action_enabled,1',
+            ],
+
+            'action_url_template' => [
+                'nullable',
+                'string',
+                'max:2048',
+                'required_if:action_enabled,1',
+            ],
+
+            'action_new_tab' => 'sometimes|boolean',
+            ];
     }
 
     /**
