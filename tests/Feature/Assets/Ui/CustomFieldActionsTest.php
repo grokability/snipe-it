@@ -139,3 +139,15 @@ it('does not render executable javascript action URLs', function () {
         ->assertOk()
         ->assertDontSee('href="javascript:alert(1)"', false);
 });
+
+it('rejects executable URL schemes containing control characters', function () {
+    [$asset] = makeActionAsset([
+        'action_url_template' => "java\tscript:alert(1)",
+    ]);
+
+    $this->actingAs(User::factory()->viewAssets()->create())
+        ->get(route('hardware.show', $asset))
+        ->assertOk()
+        ->assertDontSee('href="java	script:alert(1)"', false)
+        ->assertDontSee('Connect to device');
+});

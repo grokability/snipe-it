@@ -4,9 +4,9 @@ use App\Models\Asset;
 use App\Models\AssetModel;
 
 it('resolves a custom field action URL', function () {
-    $asset = new Asset();
+    $asset = new Asset;
 
-    $model = new AssetModel();
+    $model = new AssetModel;
     $model->name = 'MacBook Pro';
     $model->model_number = 'A2780';
 
@@ -21,7 +21,7 @@ it('resolves a custom field action URL', function () {
 });
 
 it('returns null for an empty custom field value', function () {
-    $asset = new Asset();
+    $asset = new Asset;
 
     expect(
         $asset->present()->customFieldActionUrl(
@@ -32,7 +32,7 @@ it('returns null for an empty custom field value', function () {
 });
 
 it('returns null for an empty URL template', function () {
-    $asset = new Asset();
+    $asset = new Asset;
 
     expect(
         $asset->present()->customFieldActionUrl(
@@ -43,9 +43,9 @@ it('returns null for an empty URL template', function () {
 });
 
 it('URL encodes custom field values', function () {
-    $asset = new Asset();
+    $asset = new Asset;
 
-    $model = new AssetModel();
+    $model = new AssetModel;
     $model->name = 'MacBook Pro';
     $model->model_number = 'A2780';
 
@@ -62,10 +62,10 @@ it('URL encodes custom field values', function () {
 });
 
 it('resolves multiple URL placeholders', function () {
-    $asset = new Asset();
+    $asset = new Asset;
     $asset->serial = 'ABC123';
 
-    $model = new AssetModel();
+    $model = new AssetModel;
     $model->name = 'MacBook Pro';
     $model->model_number = 'A2780';
 
@@ -82,9 +82,9 @@ it('resolves multiple URL placeholders', function () {
 });
 
 it('resolves the locale placeholder', function () {
-    $asset = new Asset();
+    $asset = new Asset;
 
-    $model = new AssetModel();
+    $model = new AssetModel;
     $model->name = 'MacBook Pro';
     $model->model_number = 'A2780';
 

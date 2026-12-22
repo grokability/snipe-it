@@ -912,7 +912,7 @@ class AssetPresenter extends Presenter
         string $template,
         mixed $value
     ): ?string {
-        if (!is_scalar($value) || trim((string) $value) === '') {
+        if (! is_scalar($value) || trim((string) $value) === '') {
             return null;
         }
 
@@ -930,8 +930,11 @@ class AssetPresenter extends Presenter
             $url
         );
 
+        // Normalize ASCII control characters before checking executable schemes.
+        $schemeCheck = preg_replace('/[\x00-\x20\x7F]/', '', $url);
+
         // Prevent executable URL schemes.
-        if (preg_match('/^\s*(javascript|data|vbscript):/i', $url)) {
+        if (preg_match('/^(javascript|data|vbscript):/i', $schemeCheck)) {
             return null;
         }
 

@@ -9,7 +9,6 @@ use App\Services\CustomFieldsetCache;
 use EasySlugger\Utf8Slugger;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
@@ -552,7 +551,7 @@ class CustomField extends Model
                 'type' => 'enum',
                 'label' => trans('admin/custom_fields/general.field_element'),
                 'options' => collect(self::ELEMENT_KEYS)
-                    ->map(fn($k) => ['value' => $k, 'label' => trans('admin/custom_fields/general.types.' . $k)])
+                    ->map(fn ($k) => ['value' => $k, 'label' => trans('admin/custom_fields/general.types.'.$k)])
                     ->toArray(),
             ],
             [
@@ -830,7 +829,7 @@ class CustomField extends Model
             ],
 
             'action_new_tab' => 'sometimes|boolean',
-            ];
+        ];
     }
 
     /**
