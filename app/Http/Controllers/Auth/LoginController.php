@@ -524,6 +524,7 @@ class LoginController extends Controller
         }
 
         if ($saml->isEnabled()) {
+            $saml->loadDataFromSession();
             $auth = $saml->getAuth();
             // SamlController::sls sanitizes the SLO
             // RelayState through sameOriginUrl at write time, but any
