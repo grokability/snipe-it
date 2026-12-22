@@ -69,4 +69,26 @@ class DeleteAssetsTest extends TestCase implements TestsFullMultipleCompaniesSup
         $this->assertSoftDeleted($asset);
         $this->assertHasTheseActionLogs($asset, ['create', 'delete']);
     }
+
+    public function test_deleting_a_checked_out_asset_clears_both_assignment_columns_so_restore_validates()
+    {
+        $assignee = User::factory()->create();
+        $asset = Asset::factory()->assignedToUser($assignee)->create();
+
+        $actor = User::factory()->viewAssets()->deleteAssets()->create();
+
+        $this->actingAsForApi($actor)
+            ->deleteJson(route('api.assets.destroy', $asset))
+            ->assertStatusMessageIs('success');
+
+        $deleted = Asset::withTrashed()->findOrFail($asset->id);
+        $this->assertNull($deleted->assigned_to);
+        $this->assertNull($deleted->assigned_type);
+
+        $this->actingAsForApi(User::factory()->superuser()->create())
+            ->postJson(route('api.assets.restore', $asset->id))
+            ->assertStatusMessageIs('success');
+
+        $this->assertNotSoftDeleted(Asset::withTrashed()->findOrFail($asset->id));
+    }
 }

@@ -130,7 +130,7 @@
         type="textarea"
         :rows="3"
         :label="trans('general.notes')"
-        required
+        :required="(bool) $snipeSettings->require_adjust_quantity_notes"
     />
 
     {{-- Inlined instead of x-input.file-upload because that component wraps
@@ -153,6 +153,9 @@
                     >
                 </label>
                 <span id="adjustQuantityFile-info"></span>
+                {{-- snipeit.js' .js-uploadFile handler writes the --}}
+                {{-- "file too big" warning into <id>-status. --}}
+                <p id="adjustQuantityFile-status" class="help-block"></p>
                 <x-form.help name="adjustQuantityFile">
                     {{ trans('general.upload_filetypes_help', ['allowed_filetypes' => config('filesystems.allowed_upload_extensions'), 'size' => \App\Helpers\Helper::file_upload_max_size_readable()]) }}
                 </x-form.help>

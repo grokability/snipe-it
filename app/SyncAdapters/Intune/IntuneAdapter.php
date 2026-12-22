@@ -3,9 +3,11 @@
 namespace App\SyncAdapters\Intune;
 
 use App\Models\Asset;
+use App\Models\SyncAdapterConfig;
 use App\SyncAdapters\HostInventoryRecord;
 use App\SyncAdapters\PushableSyncAdapter;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 
@@ -49,6 +51,28 @@ class IntuneAdapter extends PushableSyncAdapter
         return 'https://graph.microsoft.com';
     }
 
+    public function baseUrlHelp(): ?string
+    {
+        return trans('admin/settings/sync_adapters.intune_base_url_help');
+    }
+
+    /**
+     * Microsoft Graph's three live sovereign-cloud hosts, keyed on
+     * the cloud label admins would recognize. The save path blocks
+     * any value that isn't one of these (see SyncAdapter::validationRules)
+     * so a typo'd or loopback URL can't route the sync. Germany
+     * (`graph.microsoft.de`) is omitted because Microsoft retired
+     * that cloud in 2021.
+     */
+    public function baseUrlPresets(): ?array
+    {
+        return [
+            'Commercial (worldwide)' => 'https://graph.microsoft.com',
+            'US Government (GCC High / DoD)' => 'https://graph.microsoft.us',
+            'China (21Vianet)' => 'https://microsoftgraph.chinacloudapi.cn',
+        ];
+    }
+
     public function settingsSchema(): array
     {
         return [
@@ -67,6 +91,13 @@ class IntuneAdapter extends PushableSyncAdapter
                 'label' => trans('admin/settings/sync_adapters.label_client_secret'),
                 'secret' => true,
                 'help' => trans('admin/settings/sync_adapters.intune_client_secret_help'),
+            ],
+            [
+                'key' => 'fetch_custom_attributes',
+                'label' => trans('admin/settings/sync_adapters.intune_fetch_custom_attributes_label'),
+                'type' => 'checkbox',
+                'required' => false,
+                'help' => trans('admin/settings/sync_adapters.intune_fetch_custom_attributes_help'),
             ],
             [
                 'key' => 'scope_tag_filter',
@@ -98,7 +129,7 @@ class IntuneAdapter extends PushableSyncAdapter
             'intune_enrolled_at' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_enrolled_at', 'type' => 'date'],
             'intune_management_agent' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_management_agent'],
             'intune_ownership' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_ownership'],
-            'intune_wifi_mac' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_wifi_mac'],
+            'intune_wifi_mac' => ['label_key' => 'admin/settings/sync_adapters.extra_wifi_mac'],
             'intune_total_storage_gb' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_total_storage_gb'],
             'intune_free_storage_gb' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_free_storage_gb'],
             'intune_is_encrypted' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_is_encrypted', 'type' => 'boolean'],
@@ -106,8 +137,8 @@ class IntuneAdapter extends PushableSyncAdapter
             'intune_is_supervised' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_is_supervised', 'type' => 'boolean'],
             'intune_azure_ad_device_id' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_azure_ad_device_id'],
             'intune_azure_ad_registered' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_azure_ad_registered', 'type' => 'boolean'],
-            'intune_imei' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_imei'],
-            'intune_meid' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_meid'],
+            'intune_imei' => ['label_key' => 'admin/settings/sync_adapters.extra_imei'],
+            'intune_meid' => ['label_key' => 'admin/settings/sync_adapters.extra_meid'],
             'intune_exchange_access_state' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_exchange_access_state'],
             // Additional v1.0 LIST-populated fields.
             'intune_user_display_name' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_user_display_name'],
@@ -131,7 +162,7 @@ class IntuneAdapter extends PushableSyncAdapter
             // Per-device enrichment fields. Populated only when the
             // "Fetch per-device details" opt-in is on - Graph's LIST
             // endpoint returns null for these regardless of $select.
-            'intune_ethernet_mac' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_ethernet_mac'],
+            'intune_ethernet_mac' => ['label_key' => 'admin/settings/sync_adapters.extra_ethernet_mac'],
             'intune_physical_memory_gb' => ['label_key' => 'admin/settings/sync_adapters.intune_extra_physical_memory_gb'],
         ];
     }
@@ -147,6 +178,40 @@ class IntuneAdapter extends PushableSyncAdapter
             'label' => trans('admin/settings/sync_adapters.intune_fetch_per_device_details_label'),
             'help' => trans('admin/settings/sync_adapters.intune_fetch_per_device_details_help'),
         ];
+    }
+
+    /**
+     * Automatically map newly added Custom Extras to their selected Snipe-IT
+     * destination. No additional field-mapping row is required.
+     *
+     * Existing mappings (including an explicit "skip") are preserved.
+     * This is performed when saving configuration, never during inventory pulls.
+     */
+    public function saveConfig(Request $request): void
+    {
+        $before = $this->adminDefinedExtras();
+
+        parent::saveConfig($request);
+
+        foreach (array_keys($this->adminDefinedExtras()) as $fieldKey) {
+            // Only initialize mappings for newly added custom destinations.
+            if (isset($before[$fieldKey]) || ! str_starts_with($fieldKey, 'custom:')) {
+                continue;
+            }
+
+            $mappingKey = 'mapping.'.$fieldKey;
+            $directionKey = 'direction.'.$fieldKey;
+
+            // A deliberately configured target, including "skip", wins.
+            if (SyncAdapterConfig::get($this->instance->id, $mappingKey) !== null) {
+                continue;
+            }
+
+            SyncAdapterConfig::put($this->instance->id, $mappingKey, $fieldKey);
+            if (SyncAdapterConfig::get($this->instance->id, $directionKey) === null) {
+                SyncAdapterConfig::put($this->instance->id, $directionKey, 'pull');
+            }
+        }
     }
 
     public function pull(): iterable
@@ -165,6 +230,29 @@ class IntuneAdapter extends PushableSyncAdapter
         $scopeTagIds = $this->resolveScopeTagFilter($client);
         $scopeTagSet = is_array($scopeTagIds) ? array_flip($scopeTagIds) : null;
 
+        // Fetch once per pull, not once per managed device. Disabled by
+        // default so existing Intune instances need no additional scopes.
+        $customAttributesByDevice = [];
+
+        if ($this->fetchesCustomAttributes()) {
+            try {
+                $customAttributesByDevice =
+                    $client->customAttributesByDevice();
+            } catch (
+                \Illuminate\Http\Client\RequestException|
+                \Illuminate\Http\Client\ConnectionException|
+                \RuntimeException $e
+            ) {
+                Log::channel('sync-adapters')->warning(
+                    sprintf(
+                        '%s: Unable to retrieve optional Intune custom attributes: %s',
+                        $this->name(),
+                        $e->getMessage()
+                    )
+                );
+            }
+        }
+
         foreach ($client->managedDevices() as $device) {
             // Scope-tag filtering is client-side (see #19849). Graph
             // does not expose a working server-side $filter on
@@ -179,8 +267,27 @@ class IntuneAdapter extends PushableSyncAdapter
             if ($fetchPerDeviceDetails) {
                 $this->fillPerDeviceEnrichment($client, $device);
             }
+
+            // The keys are the original Intune attribute names. Keep
+            // missing/failed results absent rather than inventing values.
+            $deviceId = $device['id'] ?? null;
+            if (is_string($deviceId) && isset($customAttributesByDevice[$deviceId])) {
+                $device['customAttributes'] = $customAttributesByDevice[$deviceId];
+            }
             yield $this->normalize($device);
         }
+    }
+
+    /**
+     * Opt-in to the additional Graph beta custom attribute queries.
+     * The adapter's regular inventory pull stays unchanged by default.
+     */
+    public function fetchesCustomAttributes(): bool
+    {
+        return \App\Models\SyncAdapterConfig::get(
+            $this->instance->id,
+            'fetch_custom_attributes'
+        ) === '1';
     }
 
     /**
@@ -406,6 +513,23 @@ class IntuneAdapter extends PushableSyncAdapter
             'intune_role_scope_tag_ids' => self::joinScopeTagIds(Arr::get($device, 'roleScopeTagIds')),
         ];
         $extra = $this->applyAdminExtras($extra, $device);
+
+        // Do not propagate missing macOS custom attribute values.
+        // Failed or unavailable Graph results must not clear existing
+        // Snipe-IT custom field values.
+        foreach ($this->adminDefinedExtras() as $fieldKey => $path) {
+            if (! str_starts_with($path, 'customAttributes.')) {
+                continue;
+            }
+
+            if (! array_key_exists($fieldKey, $extra)) {
+                continue;
+            }
+
+            if ($extra[$fieldKey] === null) {
+                unset($extra[$fieldKey]);
+            }
+        }
 
         return new HostInventoryRecord(
             sourceKey: $this->name(),

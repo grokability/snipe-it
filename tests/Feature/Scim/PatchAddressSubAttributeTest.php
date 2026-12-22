@@ -3,15 +3,13 @@
 namespace Tests\Feature\Scim;
 
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
-
 
 class PatchAddressSubAttributeTest extends TestCase
 {
     public function test_patch_updates_work_address_street_via_sub_attribute_path(): void
     {
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
         $target = User::factory()->create([
             'address' => '123 Old Street',
             'city' => 'Portland',
@@ -38,7 +36,7 @@ class PatchAddressSubAttributeTest extends TestCase
     {
         // Reported case: Entra ID sends one PATCH with a separate op
         // per sub-attribute.
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
         $target = User::factory()->create([
             'address' => null,
             'city' => null,
@@ -69,7 +67,7 @@ class PatchAddressSubAttributeTest extends TestCase
 
     public function test_patch_add_work_address_sub_attribute_sets_a_previously_null_field(): void
     {
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
         $target = User::factory()->create(['city' => null]);
 
         $response = $this->patchJson('/scim/v2/Users/'.$target->id, [

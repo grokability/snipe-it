@@ -5,6 +5,7 @@ namespace Tests\Feature\Assets\Ui;
 use App\Models\Actionlog;
 use App\Models\Asset;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class ForceCheckinAssetTest extends TestCase
@@ -22,9 +23,14 @@ class ForceCheckinAssetTest extends TestCase
     {
         $asset = Asset::factory()->create();
         $originalCheckinCounter = (int) $asset->checkin_counter;
-        $asset->assigned_to = 999; // Non-existent ID
-        $asset->assigned_type = null; // Missing type
-        $asset->forceSave();
+        // Raw write to simulate historical data corruption. The Asset
+        // model's NormalizesPolymorphicAssignee mutator prevents new
+        // writes from producing this shape, but rows already in this
+        // state from pre-fix code paths need the force-checkin repair.
+        DB::table('assets')
+            ->where('id', $asset->id)
+            ->update(['assigned_to' => 999, 'assigned_type' => null]);
+        $asset->refresh();
 
         $response = $this->actingAs(User::factory()->checkinAssets()->create())
             ->post(route('asset.checkin.force', $asset));

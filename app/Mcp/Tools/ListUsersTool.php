@@ -20,14 +20,24 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_users')]
 #[Title('List Users')]
 #[Description('Search and list Snipe-IT users with optional filtering by keyword, company, department, and location')]
+#[IsReadOnly]
 class ListUsersTool extends Tool
 {
     use ResolvesForeignKeyByName;
     use SnipeMcpTool;
+
+    /**
+     * @var list<array{0: string, 1: string, 2: class-string<\Illuminate\Database\Eloquent\Model>}>
+     */
+    protected array $foreignKeys = [
+        ['department_id', 'department_name', Department::class],
+        ['location_id', 'location_name', Location::class],
+    ];
 
     public function handle(Request $request): ResponseFactory
     {
@@ -56,23 +66,7 @@ class ListUsersTool extends Tool
 
         // Resolve *_name filters to IDs and merge back onto the request
         // so the existing filled() reads below keep working unchanged.
-        // company_id still uses the company_user pivot path below.
-        $fkMap = [
-            ['company_id', 'company_name', Company::class],
-            ['department_id', 'department_name', Department::class],
-            ['location_id', 'location_name', Location::class],
-        ];
-
-        $resolvedFks = [];
-        foreach ($fkMap as [$idField, $nameField, $modelClass]) {
-            $resolved = $this->resolveFkByName($request, $idField, $nameField, $modelClass);
-            if ($this->fkResolutionFailed($resolved)) {
-                return Response::make(Response::error($this->fkErrorMessage($resolved)));
-            }
-            if ($resolved !== null) {
-                $resolvedFks[$idField] = $resolved;
-            }
-        }
+        $resolvedFks = $this->resolveForeignKeys($request);
         $request->merge($resolvedFks);
 
         $users = User::with('companies', 'department', 'userloc', 'manager')
@@ -96,13 +90,19 @@ class ListUsersTool extends Tool
             $users->TextSearch($request->get('search'));
         }
 
-        if ($request->filled('company_id')) {
-            // Company membership for users is pivot-based (company_user)
-            // after the parent-company feature landed. users.company_id
-            // was renamed to legacy_company_id and is no longer the
-            // authoritative source. Filter via the pivot relationship.
-            $companyId = $request->get('company_id');
-            $users->whereHas('companies', fn ($q) => $q->where('companies.id', $companyId));
+        if ($request->has('company_ids')) {
+            // Company membership for users lives on the company_user
+            // pivot after the parent-company refactor. Filter via the
+            // pivot: return users who belong to ANY of the requested
+            // companies. Accepts a plural list so callers can filter
+            // across multiple companies in one call.
+            $companyIds = array_values(array_filter(array_map(
+                'intval',
+                (array) $request->get('company_ids'),
+            )));
+            if ($companyIds !== []) {
+                $users->whereHas('companies', fn ($q) => $q->whereIn('companies.id', $companyIds));
+            }
         }
 
         if ($request->filled('department_id')) {
@@ -141,12 +141,12 @@ class ListUsersTool extends Tool
             'email' => $user->email,
             'employee_num' => $user->employee_num,
             'jobtitle' => $user->jobtitle,
-            // Company membership is pivot-based (company_user) after the
-            // parent-company feature. Prefer the pivot. Fall back to the
-            // legacy relationship so sites mid-migration still see
-            // something.
-            'company' => ($user->companies->first() ?? $user->company)?->name,
+            // User-to-company membership lives entirely on the
+            // company_user pivot after the parent-company refactor.
+            // The pivot is the only authoritative source. Return the
+            // full list of ids plus name-and-id pairs for display.
             'company_ids' => $user->companies->pluck('id')->all(),
+            'companies' => $user->companies->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values()->all(),
             'department' => $user->department?->name,
             'department_id' => $user->department_id,
             'location' => $user->userloc?->name,
@@ -181,8 +181,7 @@ class ListUsersTool extends Tool
         return [
             'search' => $schema->string()->description('Free-text keyword to search across name, username, email, and employee number. Mutually exclusive with filter: when both are supplied, filter wins.'),
             'filter' => $schema->object()->description('Structured advanced-search filter payload. Same shape the UI Advanced Search modal posts. Supports date ranges ("start - end"), enum lists, and any column listed in User searchable fields.'),
-            'company_id' => $schema->number()->description('Filter by company ID. Alternative: company_name.'),
-            'company_name' => $schema->string()->description('Filter by company name. Resolved to an ID server-side.'),
+            'company_ids' => $schema->array()->description('Filter users by one or more company IDs. Returns users who belong to ANY of the given companies through the company_user pivot. Example: [1, 3]'),
             'department_id' => $schema->number()->description('Filter by department ID. Alternative: department_name.'),
             'department_name' => $schema->string()->description('Filter by department name. Resolved to an ID server-side.'),
             'location_id' => $schema->number()->description('Filter by location ID. Alternative: location_name.'),

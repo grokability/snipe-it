@@ -101,6 +101,7 @@ class ConsumablesController extends Controller
         // normalizes the truthy branch.
         $consumable->requestable = $request->input('requestable', false);
         $consumable->archived = $request->input('archived', 0);
+        $consumable->auto_consume_on_checkout = $request->input('auto_consume_on_checkout', false);
         // Seed the template supplier from the initial-acquisition
         // supplier on the create form, editable afterwards.
         $consumable->default_supplier_id = $request->input('default_supplier_id', $request->input('supplier_id'));
@@ -112,12 +113,18 @@ class ConsumablesController extends Controller
 
             $source_image = $cloned->image;
             if ($source_image) {
-                $new_image_name = 'clone-' . date('U') . '-' . $source_image;
-                Storage::disk('public')->copy(
-                    FileStorage::Consumables->publicPath() . $source_image,
-                    FileStorage::Consumables->publicPath() . $new_image_name,
+                $new_image_name = 'clone-'.date('U').'-'.$source_image;
+                // Storage::copy returns false (non-throwing default) when
+                // the source is missing or the destination write fails.
+                // Don't record a filename on the model unless the file
+                // was actually saved to disk.
+                $copied = Storage::disk('public')->copy(
+                    FileStorage::Consumables->publicPath().$source_image,
+                    FileStorage::Consumables->publicPath().$new_image_name,
                 );
-                $consumable->image = $new_image_name;
+                if ($copied) {
+                    $consumable->image = $new_image_name;
+                }
             }
 
         } else {
@@ -202,6 +209,7 @@ class ConsumablesController extends Controller
         // absence to false so unchecking really turns the flag off.
         $consumable->requestable = $request->input('requestable', false);
         $consumable->archived = $request->input('archived', 0);
+        $consumable->auto_consume_on_checkout = $request->input('auto_consume_on_checkout', false);
 
         $consumable = $request->handleImages($consumable);
 
@@ -251,7 +259,7 @@ class ConsumablesController extends Controller
             // Per-instance authorize so the policy's before() hook runs
             // its FMCS isCurrentUserHasAccess check against the actual
             // row, not just the class.
-            $this->authorize('delete', $consumable);
+            $this->authorize('restore', $consumable);
 
             if ($consumable->deleted_at == '') {
                 return redirect()->back()->with('error', trans('general.not_deleted', ['item_type' => trans('general.consumable')]));

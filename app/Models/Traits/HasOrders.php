@@ -172,14 +172,20 @@ trait HasOrders
      */
     public function lastOrderDefaults(): ?array
     {
-        $line = $this->orderItems()
-            ->with('order:id,currency,purchase_date,supplier_id')
-            ->latest('id')
-            ->first();
+        $line = $this->relationLoaded('orderItems')
+            ? $this->orderItems->sortByDesc('id')->first()
+            : $this->orderItems()
+                ->with('order:id,currency,purchase_date,supplier_id')
+                ->latest('id')
+                ->first();
 
         if ($line) {
+            // Fall back to default_purchase_cost when the OrderItem's price
+            // is null, matching lastUnitCostsFor()'s batch behavior.
+            $unitCost = $line->price ?? $this->default_purchase_cost;
+
             return [
-                'unit_cost' => $line->price !== null ? (string) $line->price : null,
+                'unit_cost' => $unitCost !== null ? (string) $unitCost : null,
                 'currency' => $line->order?->currency ?: null,
                 'purchase_date' => $line->order?->purchase_date?->toDateString(),
                 'supplier_id' => $line->order?->supplier_id,
@@ -465,9 +471,11 @@ trait HasOrders
      */
     public function totalCostSumByCurrency(): array
     {
-        return $this->orderItems()
-            ->with('order:id,currency')
-            ->get()
+        $lines = $this->relationLoaded('orderItems')
+            ? $this->orderItems
+            : $this->orderItems()->with('order:id,currency')->get();
+
+        return $lines
             ->reduce(function (array $carry, OrderItem $line) {
                 if ($line->price === null) {
                     return $carry;
@@ -498,9 +506,11 @@ trait HasOrders
      */
     public function hasConsistentSupplier(): bool
     {
-        return $this->orderItems()
-            ->with('order:id,supplier_id')
-            ->get()
+        $lines = $this->relationLoaded('orderItems')
+            ? $this->orderItems
+            : $this->orderItems()->with('order:id,supplier_id')->get();
+
+        return $lines
             ->map(fn (OrderItem $line) => $line->order?->supplier_id)
             ->filter()
             ->unique()

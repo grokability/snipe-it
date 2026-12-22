@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Enums\McpScope;
+use App\Events\CheckoutableCheckedIn;
 use App\Mcp\Traits\SnipeMcpTool;
 use App\Models\AccessoryCheckout;
 use App\Models\Asset;
@@ -20,6 +21,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use RuntimeException;
 use Throwable;
 
@@ -48,6 +50,7 @@ use Throwable;
 #[Name('offboard_user')]
 #[Title('Offboard User')]
 #[Description('Atomically offboard a user: preview or execute check-in of every assigned asset/accessory/license seat, clear manager references on dependent users and locations, and deactivate the account. Defaults to dry_run so no changes are made without explicit confirmation.')]
+#[IsDestructive]
 class OffboardUserTool extends Tool
 {
     use SnipeMcpTool;
@@ -88,10 +91,6 @@ class OffboardUserTool extends Tool
             return Response::make(Response::error(trans('mcp.offboard_identifier_required')));
         }
 
-        if ($matches->isEmpty()) {
-            return Response::make(Response::error(trans('mcp.user_not_found')));
-        }
-
         if ($matches->count() > 1) {
             return $this->structuredResponse(
                 trans('mcp.offboard_ambiguous_user'),
@@ -111,8 +110,18 @@ class OffboardUserTool extends Tool
 
         $user = $matches->first();
 
-        if (! Gate::allows('update', $user)) {
-            return Response::make(Response::error(trans('mcp.unauthorized')));
+        // Single error path for not-found and every denial case so the
+        // response cannot be used to probe which usernames exist or
+        // which ones belong to admins / superusers.
+        if (! $user || ! Gate::allows('delete', $user) || ! Gate::allows('canEditAuthFields', $user)) {
+            return Response::make(Response::error(trans('mcp.user_not_found')));
+        }
+
+        // Caller has the normal perms, so no information-disclosure risk
+        // in telling them specifically that the demo lock is what's
+        // blocking the offboard.
+        if (! Gate::allows('editableOnDemo')) {
+            return Response::make(Response::error(trans('general.feature_disabled')));
         }
 
         // Cross-company guard. The target user resolution + Gate check
@@ -219,7 +228,16 @@ class OffboardUserTool extends Tool
 
         try {
             DB::transaction(function () use ($assets, $accessoryCheckouts, $licenseSeats, $managedUsers, $managedLocations, $user, $note, $actor, &$failures) {
-                foreach ($assets as $asset) {
+                foreach ($assets as $previewed) {
+                    // Re-fetch under a row lock inside the outer
+                    // transaction so a concurrent transfer can't move
+                    // the asset to another user between our preview and
+                    // our check-in. Rows that have moved are silently
+                    // skipped.
+                    $asset = Asset::whereKey($previewed->id)->withTrashed()->lockForUpdate()->first();
+                    if (! $asset || (int) $asset->assigned_to !== $user->id || $asset->assigned_type !== User::class) {
+                        continue;
+                    }
                     if (! Gate::allows('checkin', $asset)) {
                         $failures[] = "asset {$asset->asset_tag}: permission denied";
 
@@ -230,21 +248,79 @@ class OffboardUserTool extends Tool
                     }
                 }
 
-                foreach ($accessoryCheckouts as $checkout) {
+                foreach ($accessoryCheckouts as $previewed) {
+                    $checkout = AccessoryCheckout::with('accessory')
+                        ->whereKey($previewed->id)
+                        ->lockForUpdate()
+                        ->first();
+                    if (! $checkout || (int) $checkout->assigned_to !== $user->id || $checkout->assigned_type !== User::class) {
+                        continue;
+                    }
+                    $accessory = $checkout->accessory;
+                    if (! $accessory || ! Gate::allows('checkin', $accessory)) {
+                        $failures[] = "accessory checkout {$checkout->id}: permission denied";
+
+                        continue;
+                    }
                     if (! $checkout->delete()) {
                         $failures[] = "accessory checkout {$checkout->id}: delete failed";
+
+                        continue;
                     }
+                    event(new CheckoutableCheckedIn($accessory, $user, $actor, $note));
                 }
 
-                foreach ($licenseSeats as $seat) {
+                foreach ($licenseSeats as $previewed) {
+                    $seat = LicenseSeat::with('license')
+                        ->whereKey($previewed->id)
+                        ->lockForUpdate()
+                        ->first();
+                    if (! $seat || (int) $seat->assigned_to !== $user->id) {
+                        continue;
+                    }
+                    $license = $seat->license;
+                    if (! $license || ! Gate::allows('checkin', $license)) {
+                        $failures[] = "license seat {$seat->id}: permission denied";
+
+                        continue;
+                    }
                     $seat->assigned_to = null;
                     if (! $seat->save()) {
                         $failures[] = "license seat {$seat->id}: release failed";
+
+                        continue;
+                    }
+                    event(new CheckoutableCheckedIn($seat, $user, $actor, $note));
+                }
+
+                // Per-row saves instead of a bulk mass-update so model
+                // events (Loggable updated action log, observers) fire
+                // for each manager_id change and the audit trail reflects
+                // what actually happened to each row. Re-fetch under the
+                // lock in case another transaction already nulled the
+                // pointer or pointed it elsewhere between preview and
+                // commit.
+                foreach ($managedUsers as $previewed) {
+                    $managed = User::whereKey($previewed->id)->lockForUpdate()->first();
+                    if (! $managed || (int) $managed->manager_id !== $user->id) {
+                        continue;
+                    }
+                    $managed->manager_id = null;
+                    if (! $managed->save()) {
+                        $failures[] = "managed user {$managed->id}: manager cleanup failed";
                     }
                 }
 
-                User::whereIn('id', $managedUsers->pluck('id'))->update(['manager_id' => null]);
-                Location::whereIn('id', $managedLocations->pluck('id'))->update(['manager_id' => null]);
+                foreach ($managedLocations as $previewed) {
+                    $managed = Location::whereKey($previewed->id)->lockForUpdate()->first();
+                    if (! $managed || (int) $managed->manager_id !== $user->id) {
+                        continue;
+                    }
+                    $managed->manager_id = null;
+                    if (! $managed->save()) {
+                        $failures[] = "managed location {$managed->id}: manager cleanup failed";
+                    }
+                }
 
                 if (! $user->delete()) {
                     $failures[] = 'user soft-delete failed';

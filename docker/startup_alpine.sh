@@ -89,6 +89,9 @@ chown -R apache:root /var/lib/snipeit/dumps
 chown -R apache:root /var/lib/snipeit/keys
 chown -R apache:root /var/www/html/storage/framework/cache
 
+[ -f /var/lib/snipeit/keys/oauth-public.key ] && chmod 660 /var/lib/snipeit/keys/oauth-public.key
+[ -f /var/lib/snipeit/keys/oauth-private.key ] && chmod 600 /var/lib/snipeit/keys/oauth-private.key
+
 # Fix php settings
 if [ ! -z "${PHP_UPLOAD_LIMIT}" ]
 then
@@ -133,12 +136,6 @@ then
     echo "Changing Apache HTTP port to ${APACHE_HTTP_PORT}"
     sed -i -E "s/^Listen\s+80\b/Listen ${APACHE_HTTP_PORT}/" /etc/apache2/httpd.conf
     sed -i -E "s/<VirtualHost\s+\*:80>/<VirtualHost *:${APACHE_HTTP_PORT}>/" /etc/apache2/conf.d/default.conf
-fi
-
-# If the Oauth DB files are not present copy the vendor files over to the db migrations
-if [ ! -f "/var/www/html/database/migrations/*create_oauth*" ]
-then
-  cp -a /var/www/html/vendor/laravel/passport/database/migrations/* /var/www/html/database/migrations/
 fi
 
 if [ "${SESSION_DRIVER}" == "database" ]

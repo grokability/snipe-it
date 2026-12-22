@@ -278,7 +278,9 @@ class ComponentsController extends Controller
             'purchase_date',
             'supplier_id',
         ]));
-        $component->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        if ($request->has('company_id')) {
+            $component->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        }
         $component = $request->handleImages($component);
 
         if (! $component->save()) {
@@ -353,9 +355,9 @@ class ComponentsController extends Controller
      */
     public function restore($id): JsonResponse
     {
-        $this->authorize('delete', Component::class);
+        $this->authorize('restore', Component::class);
         $component = Component::withTrashed()->findOrFail($id);
-        $this->authorize('delete', $component);
+        $this->authorize('restore', $component);
 
         if ($component->deleted_at === null) {
             return response()->json(Helper::formatStandardApiResponse(
@@ -554,7 +556,7 @@ class ComponentsController extends Controller
      */
     public function bulkRestore(Request $request): JsonResponse
     {
-        $this->authorize('delete', Component::class);
+        $this->authorize('restore', Component::class);
 
         $ids = (array) $request->input('ids', []);
         if ($ids === []) {
@@ -567,7 +569,7 @@ class ComponentsController extends Controller
         $errors = [];
 
         foreach ($components as $component) {
-            if (! Gate::allows('delete', $component)) {
+            if (! Gate::allows('restore', $component)) {
                 $errors[] = trans('general.unauthorized');
 
                 continue;
@@ -598,17 +600,15 @@ class ComponentsController extends Controller
      */
     public function getAssets(Component $component, Request $request): array
     {
-        // Backs the default "Assigned" tab on the component show
-        // page. Anyone who can view this specific component reaches
-        // that page, so gating on view Asset alone (which
-        // components-only viewers don't have) 403s the tab that
-        // opens by default and breaks the show page for scoped
-        // viewers. Accept either view on this component OR view on
-        // Asset. Asset viewers who hit this endpoint directly still
-        // work as they did before this widen. The BelongsToMany
-        // below still applies Asset's CompanyableScope so
-        // FMCS-scoped viewers see only assets in their own company.
-        abort_unless(Gate::allows('view', $component) || Gate::allows('view', Asset::class), 403);
+        // Backs the default "Assigned" tab on the component show page,
+        // so the gate must match the one show() uses. Admitting an
+        // `assets.view`-only caller who cannot view components would
+        // let them list assignment data for a component they cannot
+        // open in the UI or fetch via GET /api/v1/components/{id}
+        // (BFLA). The BelongsToMany below still applies Asset's
+        // CompanyableScope so FMCS-scoped viewers see only assets in
+        // their own company.
+        $this->authorize('view', Component::class);
 
         $offset = request('offset', 0);
         $limit = $request->input('limit', 50);
@@ -707,8 +707,6 @@ class ComponentsController extends Controller
                         return;
                     }
 
-                    $component->assigned_to = $request->input('assigned_to');
-
                     $component->assets()->attach($component->id, [
                         'component_id' => $component->id,
                         'created_at' => Carbon::now(),
@@ -718,7 +716,7 @@ class ComponentsController extends Controller
                         'note' => $request->input('note'),
                     ]);
 
-                    $component->logCheckout($request->input('note'), $asset, null, [], $request->get('assigned_qty', 1));
+                    $locked->logCheckout($request->input('note'), $asset, null, (int) $request->get('assigned_qty', 1));
                 });
             } catch (MissingLogTarget $e) {
                 // Loggable trait fell through its target check inside the
@@ -778,21 +776,24 @@ class ComponentsController extends Controller
             // Validation passed, so let's figure out what we have to do here.
             $qty_remaining_in_checkout = ($component_assets->assigned_qty - (int) $request->input('checkin_qty', 1));
 
-            // We have to modify the record to reflect the new qty that's
-            // actually checked out.
-            $component_assets->assigned_qty = $qty_remaining_in_checkout;
-
-            Log::debug($component_asset_id.' - '.$qty_remaining_in_checkout.' remaining in record '.$component_assets->id);
-
-            DB::table('components_assets')->where('id', $component_asset_id)->update(['assigned_qty' => $qty_remaining_in_checkout]);
-
-            // If the checked-in qty is exactly the same as the assigned_qty,
-            // we can simply delete the associated components_assets record
-            if ($qty_remaining_in_checkout === 0) {
-                DB::table('components_assets')->where('id', '=', $component_asset_id)->delete();
-            }
-
             $asset = Asset::find($component_assets->asset_id);
+            DB::transaction(function () use ($component, $component_assets, $component_asset_id, $qty_remaining_in_checkout, $asset, $request): void {
+                $locked = Component::whereKey($component->id)->lockForUpdate()->firstOrFail();
+                // We have to modify the record to reflect the new qty that's
+                // actually checked out.
+                $component_assets->assigned_qty = $qty_remaining_in_checkout;
+
+                Log::debug($component_asset_id.' - '.$qty_remaining_in_checkout.' remaining in record '.$component_assets->id);
+
+                DB::table('components_assets')->where('id', $component_asset_id)->update(['assigned_qty' => $qty_remaining_in_checkout]);
+
+                // If the checked-in qty is exactly the same as the assigned_qty,
+                // we can simply delete the associated components_assets record
+                if ($qty_remaining_in_checkout === 0) {
+                    DB::table('components_assets')->where('id', '=', $component_asset_id)->delete();
+                }
+                $locked->logCheckin($asset, $request->input('note'), Carbon::now());
+            });
 
             event(new CheckoutableCheckedIn($component, $asset, auth()->user(), $request->input('note'), Carbon::now()));
 

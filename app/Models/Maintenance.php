@@ -23,7 +23,6 @@ use Watson\Validating\ValidatingTrait;
  * Model for Asset Maintenances.
  *
  * @version v1.0
- *
  * @property-read \App\Models\Asset|null $asset
  * @property-read \App\Models\Actionlog|null $assetlog
  * @property-read \App\Models\Supplier|null $supplier
@@ -32,7 +31,6 @@ use Watson\Validating\ValidatingTrait;
  * @property-read \App\Models\User|null $responsibleParty
  * @property-read \App\Models\User|null $completedByUser
  * @property-read \Illuminate\Database\Eloquent\Model|null $item Polymorphic parent (usually Asset). See item() below.
- *
  * @mixin IdeHelperMaintenance
  */
 class Maintenance extends SnipeModel implements CompanyableChild
@@ -110,8 +108,8 @@ class Maintenance extends SnipeModel implements CompanyableChild
         'checked_out_to_id',
         'checked_out_to_type',
         'responsible_party_id',
-        'completed_at',
-        'completed_by',
+        // completed_at / completed_by intentionally excluded. Completion
+        // state is written via direct assignment.
     ];
 
     use Searchable;

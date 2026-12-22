@@ -91,8 +91,12 @@ trait AdjustsQuantity
      *                         don't accidentally swallow QueryException
      *                         (which extends RuntimeException) as a
      *                         below-floor violation.
+     *
+     * $note is nullable because it's a setting in the admin. When the setting
+     * is off, submitting the modal without a note value sends null here
      */
-    public function adjustQuantity(int $delta, string $note, ?int $orderItemId = null, ?string $filename = null): void
+
+    public function adjustQuantity(int $delta, ?string $note, ?int $orderItemId = null, ?string $filename = null): void
     {
         $column = $this->getAdjustableQuantityColumn();
 

@@ -31,15 +31,6 @@ class AssetModelPresenter extends Presenter
                 'title' => trans('general.id'),
                 'visible' => false,
             ], [
-                'field' => 'company',
-                'scope' => 'col',
-                'searchable' => true,
-                'sortable' => false,
-                'switchable' => true,
-                'title' => trans('admin/companies/table.title'),
-                'visible' => false,
-                'formatter' => 'companiesLinkObjFormatter',
-            ], [
                 'field' => 'name',
                 'scope' => 'col',
                 'searchable' => true,

@@ -42,4 +42,26 @@ class DeletedIndexRestoreActionTest extends TestCase
         $this->assertNotNull($row);
         $this->assertFalse($row['available_actions']['restore'] ?? true);
     }
+
+    public function test_non_admin_with_delete_consumables_permission_sees_restore_action(): void
+    {
+        $consumable = Consumable::factory()->create();
+        $consumable->delete();
+
+        $actor = User::factory()->create([
+            'permissions' => json_encode([
+                'consumables.view' => '1',
+                'consumables.delete' => '1',
+            ]),
+        ]);
+
+        $response = $this->actingAsForApi($actor)
+            ->getJson(route('api.consumables.index', ['status' => 'Deleted']))
+            ->assertOk();
+
+        $row = collect($response->json('rows'))->firstWhere('id', $consumable->id);
+        $this->assertNotNull($row, 'Soft-deleted consumable must appear on the Deleted index.');
+        $this->assertTrue($row['available_actions']['restore'] ?? false);
+        $this->assertTrue($row['available_actions']['bulk_selectable']['restore'] ?? false);
+    }
 }

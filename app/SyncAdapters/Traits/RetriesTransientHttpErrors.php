@@ -31,7 +31,7 @@ trait RetriesTransientHttpErrors
     {
         return $request->retry(
             times: $times,
-            sleepMilliseconds: function (int $attempt, \Throwable $e): int {
+            sleepMilliseconds: function (int $attempt, ?\Throwable $e): int {
                 if ($e instanceof RequestException && $e->response->status() === 429) {
                     $retryAfter = (int) ($e->response->header('Retry-After') ?: 0);
                     if ($retryAfter > 0) {
@@ -44,8 +44,14 @@ trait RetriesTransientHttpErrors
                 // lockstep.
                 return min(60_000, 500 * (2 ** ($attempt - 1))) + random_int(0, 250);
             },
-            when: fn (\Throwable $e): bool => $e instanceof ConnectionException
-                || ($e instanceof RequestException && $e->response->status() === 429),
+            // Laravel 11+ invokes this callback on every response, not
+            // only after a thrown exception, and passes
+            // `$response->toException()` which is null for 2xx
+            // responses. Null means the request succeeded, so no
+            // retry.
+            when: fn (?\Throwable $e): bool => $e !== null
+                && ($e instanceof ConnectionException
+                    || ($e instanceof RequestException && $e->response->status() === 429)),
         );
     }
 }

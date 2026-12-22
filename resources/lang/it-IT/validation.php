@@ -175,19 +175,20 @@ return [
     'uppercase' => 'Il campo :attribute deve essere maiuscolo.',
     'url' => 'Il campo :attribute deve essere un URL valido.',
     'external_url' => 'Il campo :attribute deve essere un URL esterno valido (http:// o https://) che non punti a un indirizzo privato o locale.',
-    'asset_tag_pattern_placeholder' => 'The asset tag pattern must include at least one placeholder from :placeholders, otherwise every synced asset would receive the same tag and only the first would save.',
+    'asset_tag_pattern_placeholder' => 'Il modello di tag asset deve includere almeno un segnaposto da :placeholders, altrimenti ogni asset sincronizzato riceverebbe lo stesso tag e solo il primo risparmierebbe.',
     'custom_http_extras_json' => [
-        'not_json' => 'Custom Extras must be valid JSON. Parser error: :error',
-        'not_array' => 'Custom Extras must be a JSON array (starting with [ and ending with ]).',
-        'entry_not_object' => 'Custom Extras entry #:index must be a JSON object with key, label, and path fields.',
-        'missing_field' => 'Custom Extras entry #:index is missing the required ":field" field.',
+        'not_json' => 'Gli extra personalizzati devono essere JSON. Errore di analisi valido: :error',
+        'not_array' => 'Gli extra personalizzati devono essere un array JSON (iniziando con [ e terminando con ]).',
+        'entry_not_object' => 'La voce extra personalizzata #:index deve essere un oggetto JSON con i campi chiave, etichetta e percorso.',
+        'missing_field' => 'Voce extra personalizzata #:index manca il campo ":field" richiesto.',
     ],
     'ulid' => 'Il campo :attribute deve essere un ULID valido.',
     'uuid' => 'Il campo :attribute deve essere un UUID valido.',
     'valid_css_color' => 'Il campo :attribute deve essere un colore CSS valido (hex, rgb, rgba, hsl o hsla).',
-    'eloquent_model_class' => 'The :attribute field must be the fully-qualified class name of an Eloquent model.',
+    'eloquent_model_class' => 'Il campo :attribute deve essere il nome di classe completamente qualificato di un modello Eloquent.',
     'fmcs_company' => 'Il campo :attribute è obbligatorio perché è attivato il supporto completo per aziende multiple e gli elementi "fluttuanti" non sono ammessi.',
     'fmcs_location' => 'La sede ":location" appartiene a :location_company, che non corrisponde all\'azienda selezionata.',
+    'fmcs_target_compat' => 'Il campo :attribute non appartiene a una società a cui l\'utente può riferire.',
     'is_unique_across_company_and_location' => 'L\' :attributo deve essere univoco all\'interno dell\'azienda e della sede selezionata.',
 
     /*
@@ -204,7 +205,8 @@ return [
     'email_array' => 'Una o più email sono invalidi.',
     'checkboxes' => ':attribute contiene opzioni non valide.',
     'radio_buttons' => ':attribute non è valido.',
-    'image_file_too_large' => 'The :attribute may not be larger than :max.',
+    'image_file_too_large' => 'L\' :attribute non può essere superiore di :max.',
+    'image_svg_sanitize_failed' => 'L\'SVG caricato non può essere sanificato in modo sicuro. Riesportalo o carica un\'altra immagine.',
 
     'custom' => [
         'alpha_space' => 'Il campo :attribute contiene un carattere non consentito.',

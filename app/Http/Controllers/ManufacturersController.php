@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Manufacturers\DestroyManufacturerAction;
+use App\Actions\Manufacturers\PopulateDefaultManufacturersAction;
 use App\Exceptions\Handler;
 use App\Exceptions\ItemStillHasChildren;
 use App\Http\Requests\ImageUploadRequest;
@@ -11,7 +12,6 @@ use App\Models\Manufacturer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
 
 /**
  * This controller handles all actions related to Manufacturers for
@@ -49,12 +49,22 @@ class ManufacturersController extends Controller
      */
     public function seed(): RedirectResponse
     {
-        $this->authorize('index', Manufacturer::class);
+        // Pre-fix the route was gated on manufacturers.view and the
+        // populate logic ran through a CLI seeder whose superuser
+        // lookup was tenant-scoped under FMCS. A read-only tenant
+        // member could trigger the fallback branch and get an
+        // activated admin account with the factory default password.
+        // The route now calls the populate action directly with
+        // auth()->id() instead of dispatching through db:seed, so
+        // there is no User lookup inside the hot path at all. Gating
+        // on manufacturers.create matches the other manufacturer-
+        // write routes (store, update, destroy). GHSA-v6xm-784v-76gg.
+        $this->authorize('create', Manufacturer::class);
 
         $manufacturers_count = Manufacturer::withTrashed()->count();
 
         if ($manufacturers_count == 0) {
-            Artisan::call('db:seed', ['--class' => 'Database\\Seeders\\ManufacturerSeeder', '--force' => true]);
+            PopulateDefaultManufacturersAction::run(auth()->id());
 
             return redirect()->route('manufacturers.index')->with('success', trans('general.seeding.manufacturers.success'));
         }

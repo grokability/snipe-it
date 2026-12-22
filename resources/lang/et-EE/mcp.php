@@ -91,6 +91,7 @@ return [
     // -----------------------------------------------------------------
     'create_failed' => 'Loomine ebaõnnestus: :error',
     'update_failed' => 'Uuendamine ebaõnnestus: :error',
+    'update_no_fields' => 'No updatable fields were supplied',
     'delete_failed' => 'Kustutamine ebaõnnestus',
     'delete_failed_error' => 'Kustutamine ebaõnnestus: :error',
     'checkin_failed' => 'Tagastamine ebaõnnestus',
@@ -98,6 +99,7 @@ return [
     'checkout_failed' => 'Väljastamine ebaõnnestus',
     'audit_failed' => 'Audit ebaõnnestus: :error',
     'note_save_failed' => 'Märkuse salvestamine ebaõnnestus',
+    'adjust_quantity_unsupported_item_type' => 'item_type must be one of: :types',
 
     // -----------------------------------------------------------------
     // Asset messages
@@ -153,6 +155,8 @@ return [
     'consumable_updated' => 'Kulumaterjali :name uuendamine õnnestus',
     'consumable_deleted' => 'Kulumaterjali :name kustutamine õnnestus',
     'consumable_checked_out' => 'Kulumaterjal :name väljastati kasutajale :username',
+    'consumable_outstanding_consumed' => ':count outstanding distribution of :name was marked consumed.|:count outstanding distributions of :name were marked consumed.',
+    'consumable_no_outstanding_to_consume' => 'Consumable :name has no outstanding distributions to mark consumed.',
 
     // -----------------------------------------------------------------
     // License messages
@@ -249,6 +253,7 @@ return [
     // Maintenance messages
     // -----------------------------------------------------------------
     'maintenance_created' => 'Hoolduse :name loomine õnnestus',
+    'maintenance_already_completed' => 'Maintenance :name was already completed on :completed_at',
 
     // -----------------------------------------------------------------
     // List messages
@@ -311,6 +316,9 @@ return [
     'transfer_dry_run_summary' => 'Üleandmise eelvaade kasutajalt :from kasutajale :to: üle antaks :assets vahendit, :accessories tarvikut ja :seats litsentsi kasutuskohta.',
     'transfer_completed_message' => 'Üleandmine kasutajalt :from kasutajale :to lõpetatud.',
     'transfer_completed_summary' => 'Üleandmine kasutajalt :from kasutajale :to: üle anti :assets vahendit, :accessories tarvikut ja :seats litsentsi kasutuskohta.',
+    'transfer_non_reassignable_prompt' => ':count license seat(s) cannot be transferred because the license is marked non-reassignable (:names). Would you like to check them in instead? Once checked in, these seats stay unavailable and cannot be checked out to anyone else. Call this tool again with checkin_non_reassignable_seats=true to check them in, or =false to leave them with the source user.',
+    'transfer_checked_in_suffix' => ':count non-reassignable license seat(s) were checked in. They stay unavailable: :names',
+    'transfer_skipped_suffix' => ':count non-reassignable license seat(s) were left with the source user: :names',
     'transfer_failed' => 'Üleandmine ebaõnnestus ja võeti tagasi. Põhjus: :failures',
 
 ];

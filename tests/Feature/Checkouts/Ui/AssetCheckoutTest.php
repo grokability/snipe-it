@@ -307,7 +307,7 @@ class AssetCheckoutTest extends TestCase
 
             return true;
         });
-        $this->assertHasTheseActionLogs($asset, ['create'/* , 'checkout' */]); // TODO - only getting one?
+        $this->assertHasTheseActionLogs($asset, ['create', 'checkout']);
     }
 
     public function test_license_seats_are_assigned_to_user_upon_checkout()
@@ -329,8 +329,6 @@ class AssetCheckoutTest extends TestCase
 
     public function test_checkout_can_set_asset_to_not_requestable()
     {
-        Event::fakeExcept([CheckoutableCheckedOut::class]);
-
         $asset = Asset::factory()->create(['requestable' => 1]);
         $targetUser = User::factory()->create();
 

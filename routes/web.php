@@ -32,7 +32,8 @@ use App\Http\Controllers\Reports\CustomComponentReportController;
 use App\Http\Controllers\Reports\CustomConsumableReportController;
 use App\Http\Controllers\ReportsController;
 use App\Http\Controllers\ReportTemplatesController;
-use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\Settings\McpSettingsController;
+use App\Http\Controllers\Settings\SettingsController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\StatuslabelsController;
 use App\Http\Controllers\StorageProxyController;
@@ -77,7 +78,7 @@ Route::middleware(['web', 'auth', 'can:self.api'])->prefix('oauth')->group(funct
  * Gate Passport's default OAuth-client management routes behind the
  * superuser check that already protects Snipe-IT's own
  * /admin/oauth surfaces (see the /admin group below,
- * middleware ['auth', 'authorize:superuser']).
+ * middleware ['auth', 'can:superuser']).
  *
  * These four routes were auto-registered by PassportServiceProvider
  * with only `web, auth:web` middleware, so any user with a valid
@@ -91,7 +92,7 @@ Route::middleware(['web', 'auth', 'can:self.api'])->prefix('oauth')->group(funct
  * service provider boots, so these gated registrations win over the
  * package originals.
  */
-Route::middleware(['web', 'auth', 'authorize:superuser'])->prefix('oauth')->group(function () {
+Route::middleware(['web', 'auth', 'can:superuser'])->prefix('oauth')->group(function () {
     Route::get('clients', [\Laravel\Passport\Http\Controllers\ClientController::class, 'forUser'])
         ->name('passport.clients.index');
     Route::post('clients', [\Laravel\Passport\Http\Controllers\ClientController::class, 'store'])
@@ -100,6 +101,19 @@ Route::middleware(['web', 'auth', 'authorize:superuser'])->prefix('oauth')->grou
         ->name('passport.clients.update');
     Route::delete('clients/{client_id}', [\Laravel\Passport\Http\Controllers\ClientController::class, 'destroy'])
         ->name('passport.clients.destroy');
+
+    // MCP OAuth client approve/reject actions. The pending-clients
+    // list renders inside the shared OAuth Clients tab at /admin/oauth
+    // above the general client table. Trusted-list textareas live on
+    // the API Request Filtering tab in the same form as the user-agent
+    // filters, so both batches of settings save together via
+    // postApiRequestFilters. Only the per-client state transitions
+    // live here as their own routes.
+    Route::post('mcp/clients/{client}/approve', [McpSettingsController::class, 'approve'])
+        ->name('settings.oauth.mcp.clients.approve');
+
+    Route::post('mcp/clients/{client}/reject', [McpSettingsController::class, 'reject'])
+        ->name('settings.oauth.mcp.clients.reject');
 });
 
 Route::group(['middleware' => 'auth'], function () {
@@ -280,7 +294,7 @@ Route::group(['middleware' => 'auth'], function () {
 |
 */
 
-Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'authorize:superuser']], function () {
+Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'can:superuser']], function () {
 
     Route::get('settings', [SettingsController::class, 'getSettings'])
         ->name('settings.general.index')
@@ -413,12 +427,12 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'authorize:superuser
 
     Route::get('/settings/labels/create', [LabelsController::class, 'create'])
         ->name('settings.labels.create')
-        ->breadcrumbs(fn(Trail $trail) => $trail->parent('settings.labels.index')
+        ->breadcrumbs(fn (Trail $trail) => $trail->parent('settings.labels.index')
             ->push(ucfirst(trans('general.create')), route('settings.labels.create')));
     Route::get('/settings/labels/{label}/edit', [LabelsController::class, 'edit'])
         ->name('settings.labels.edit')
-        ->breadcrumbs(fn(Trail $trail) => $trail->parent('settings.labels.index')
-            ->push(ucfirst(trans('general.edit')), route('settings.labels.edit', request()->route('label'))));;
+        ->breadcrumbs(fn (Trail $trail) => $trail->parent('settings.labels.index')
+            ->push(ucfirst(trans('general.edit')), route('settings.labels.edit', request()->route('label'))));
     Route::post('/settings/labels', [LabelsController::class, 'store'])
         ->name('settings.labels.store');
     Route::put('/settings/labels/{label}', [LabelsController::class, 'update'])
@@ -1068,7 +1082,8 @@ Route::group(['middleware' => 'web'], function () {
 |
 | When PUBLIC_S3_PROXY=true, public uploads (images, logos, avatars) are
 | served through the application instead of directly from S3. This allows
-| using a fully private S3 bucket for all storage.
+| using a fully private S3 bucket for all storage. When the flag is off
+| the controller returns 404 at the top of show().
 |
 */
 Route::get('storage-proxy/{path}', [StorageProxyController::class, 'show'])

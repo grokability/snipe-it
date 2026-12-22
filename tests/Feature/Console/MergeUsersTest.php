@@ -126,7 +126,14 @@ class MergeUsersTest extends TestCase
 
         // This needs to be more than the otherwise expected because the merge action itself is logged for the two merging users
         $this->assertEquals(7, $user_to_merge_into->refresh()->userlog->count());
-        $this->assertEquals(1, $user1->refresh()->userlog->count());
+        $mergeLog = $user1->history->where('action_type', 'merged')->where('item_id', $user1->id)->sole();
+        expect($mergeLog->item_id)->toBe($user1->id)
+            ->and($mergeLog->target_id)->toBe($user_to_merge_into->id)
+            ->and(json_decode($mergeLog->log_meta, true))->toBe([
+                'deleted_at' => ['old' => null, 'new' => $user1->fresh()->getRawOriginal('deleted_at')],
+            ]);
+        expect(Actionlog::where('item_type', User::class)->where('item_id', $user1->id)
+            ->whereIn('action_type', ['merged', 'delete', 'update'])->count())->toBe(4);
 
     }
 }

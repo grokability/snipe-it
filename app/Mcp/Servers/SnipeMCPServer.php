@@ -22,6 +22,7 @@ use App\Mcp\Prompts\UserInventoryPrompt;
 use App\Mcp\Prompts\VendorSummaryPrompt;
 use App\Mcp\Prompts\WarrantyExpiringPrompt;
 use App\Mcp\Tools\AddAssetNoteTool;
+use App\Mcp\Tools\AdjustItemQuantityTool;
 use App\Mcp\Tools\AuditAssetTool;
 use App\Mcp\Tools\CheckinAccessoryTool;
 use App\Mcp\Tools\CheckinAssetTool;
@@ -92,6 +93,7 @@ use App\Mcp\Tools\ListStatusLabelsTool;
 use App\Mcp\Tools\ListSuppliersTool;
 use App\Mcp\Tools\ListUploadsTool;
 use App\Mcp\Tools\ListUsersTool;
+use App\Mcp\Tools\MarkConsumableOutstandingConsumedTool;
 use App\Mcp\Tools\OffboardUserTool;
 use App\Mcp\Tools\Reset2FATool;
 use App\Mcp\Tools\RestoreAssetTool;
@@ -160,6 +162,7 @@ class SnipeMCPServer extends Server
         // Cross-type tools
         ListUploadsTool::class,
         ListHistoryTool::class,
+        AdjustItemQuantityTool::class,
 
         // Users
         ListUsersTool::class,
@@ -199,6 +202,7 @@ class SnipeMCPServer extends Server
         UpdateConsumableTool::class,
         DeleteConsumableTool::class,
         CheckoutConsumableTool::class,
+        MarkConsumableOutstandingConsumedTool::class,
 
         // Licenses
         ListLicensesTool::class,

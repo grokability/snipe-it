@@ -2,6 +2,7 @@
 
 namespace App\SyncAdapters\Intune;
 
+use App\SyncAdapters\Traits\KeepsCursorOnOrigin;
 use App\SyncAdapters\Traits\RetriesTransientHttpErrors;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
@@ -35,6 +36,7 @@ use Illuminate\Support\Facades\Http;
  */
 class IntuneClient
 {
+    use KeepsCursorOnOrigin;
     use RetriesTransientHttpErrors;
 
     /**
@@ -72,7 +74,7 @@ class IntuneClient
      */
     public function managedDevices(): iterable
     {
-        $graphOrigin = $this->origin($this->graphBaseUrl);
+        $graphOrigin = $this->configuredOrigin($this->graphBaseUrl);
         $url = rtrim($this->graphBaseUrl, '/').'/v1.0/deviceManagement/managedDevices';
 
         do {
@@ -87,7 +89,7 @@ class IntuneClient
                 yield $device;
             }
 
-            $url = $this->rebasedCursor($response['@odata.nextLink'] ?? null, $graphOrigin);
+            $url = $this->cursorOnOrigin($response['@odata.nextLink'] ?? null, $graphOrigin);
         } while ($url !== null);
     }
 
@@ -103,7 +105,7 @@ class IntuneClient
      */
     public function roleScopeTags(): array
     {
-        $graphOrigin = $this->origin($this->graphBaseUrl);
+        $graphOrigin = $this->configuredOrigin($this->graphBaseUrl);
         // The roleScopeTag resource is only exposed on /beta/. The
         // stable v1.0 surface returns a 400 "Resource not found for
         // the segment 'roleScopeTags'" so there is no fallback.
@@ -119,60 +121,10 @@ class IntuneClient
                     $out[] = ['id' => (string) $id, 'displayName' => $name];
                 }
             }
-            $url = $this->rebasedCursor($response['@odata.nextLink'] ?? null, $graphOrigin);
+            $url = $this->cursorOnOrigin($response['@odata.nextLink'] ?? null, $graphOrigin);
         } while ($url !== null);
 
         return $out;
-    }
-
-    /**
-     * Strip a server-supplied absolute URL down to path+query and
-     * re-base it onto the configured graph origin, so a hostile
-     * upstream can't redirect the cursor (and its bearer) to an
-     * attacker-chosen target. Returns null when the cursor is
-     * absent or unparseable, or when the configured graph URL
-     * itself has no usable origin.
-     */
-    private function rebasedCursor(?string $url, ?string $origin): ?string
-    {
-        if ($url === null || $url === '' || $origin === null) {
-            return null;
-        }
-
-        $parsed = parse_url($url);
-        if (! is_array($parsed)) {
-            return null;
-        }
-
-        // Reject path-relative cursors with no leading slash
-        // ("page2" rather than "/page2"). Rebasing those produced an
-        // unparseable "https://hostpage2" that aborted the sync on the
-        // next iteration. Fails safe but we'd rather be explicit
-        // (reported post-fix by Zer0Gate as a robustness note).
-        // Only path+query is kept from the supplied cursor on purpose,
-        // so any path prefix on the configured base URL (not Graph's
-        // case, but legal in general) is dropped. Absolute cursors are
-        // the standard shape here and this matches that.
-        $path = $parsed['path'] ?? '/';
-        if (! str_starts_with($path, '/')) {
-            return null;
-        }
-
-        return $origin.$path.(isset($parsed['query']) ? '?'.$parsed['query'] : '');
-    }
-
-    /**
-     * Scheme+host(+port) of the given absolute URL, or null when it is
-     * not a parseable absolute URL.
-     */
-    private function origin(string $url): ?string
-    {
-        $parts = parse_url($url);
-        if (! is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) {
-            return null;
-        }
-
-        return $parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '');
     }
 
     /**
@@ -226,6 +178,14 @@ class IntuneClient
 
         $tokenUrl = rtrim($this->loginBaseUrl, '/').'/'.$this->tenantId.'/oauth2/v2.0/token';
 
+        // Microsoft Graph's client-credentials scope must be the
+        // Graph service-principal identifier URI, which is the
+        // Graph origin only (`https://graph.microsoft.com/.default`)
+        // regardless of which endpoint the caller plans to hit.
+        // Entra rejects a scope that carries a path with AADSTS500011
+        // ("resource principal not found in tenant"). Sovereign
+        // clouds swap the host but are still origin-only.
+        // See https://learn.microsoft.com/en-us/graph/auth-v2-service.
         $response = Http::asForm()
             ->withOptions(['allow_redirects' => false])
             ->timeout(30)
@@ -233,7 +193,7 @@ class IntuneClient
                 'grant_type' => 'client_credentials',
                 'client_id' => $this->clientId,
                 'client_secret' => $this->clientSecret,
-                'scope' => rtrim($this->graphBaseUrl, '/').'/.default',
+                'scope' => ($this->configuredOrigin($this->graphBaseUrl) ?? rtrim($this->graphBaseUrl, '/')).'/.default',
             ])
             ->throw()
             ->json();
@@ -278,5 +238,198 @@ class IntuneClient
                 ->acceptJson()
                 ->timeout(30)
         );
+    }
+
+    /**
+     * Retrieve a paginated Microsoft Graph collection using the existing
+     * authenticated request and safe cursor rebasing.
+     *
+     * @param  array<string, string>  $query
+     * @return array<int, array<string, mixed>>
+     */
+    private function customAttributeGraphCollection(
+        string $url,
+        array $query = []
+    ): array {
+        $graphOrigin = $this->configuredOrigin($this->graphBaseUrl);
+
+        if ($graphOrigin === null) {
+            throw new \RuntimeException(
+                'Invalid configured Microsoft Graph base URL.'
+            );
+        }
+
+        $items = [];
+        $visited = [];
+
+        do {
+            if (isset($visited[$url])) {
+                throw new \RuntimeException(
+                    'Microsoft Graph pagination loop detected.'
+                );
+            }
+
+            $visited[$url] = true;
+
+            $response = $this->fetchCustomAttributeGraphPage(
+                $url,
+                $query
+            );
+
+            foreach ($response['value'] as $item) {
+                if (is_array($item)) {
+                    $items[] = $item;
+                }
+            }
+
+            $url = $this->resolveCustomAttributeNextLink(
+                $response['@odata.nextLink'] ?? null,
+                $graphOrigin
+            );
+
+            // Pagination parameters are already included in nextLink.
+            $query = [];
+        } while ($url !== null);
+
+        return $items;
+    }
+
+    /**
+     * Fetch and validate a single Microsoft Graph collection page.
+     *
+     * @param  array<string, string>  $query
+     * @return array<string, mixed>
+     */
+    private function fetchCustomAttributeGraphPage(
+        string $url,
+        array $query = []
+    ): array {
+        // Do not pass an empty query array, as it may strip pagination
+        // parameters already included in an @odata.nextLink URL.
+        $response = ($query === []
+            ? $this->request()->get($url)
+            : $this->request()->get($url, $query))
+            ->throw()
+            ->json();
+
+        return $this->validateCustomAttributeGraphResponse($response);
+    }
+
+    /**
+     * Validate the structure of a Microsoft Graph collection response.
+     *
+     * @return array<string, mixed>
+     */
+    private function validateCustomAttributeGraphResponse(
+        mixed $response
+    ): array {
+        if (
+            ! is_array($response)
+            || ! is_array($response['value'] ?? null)
+        ) {
+            throw new \RuntimeException(
+                'Invalid Microsoft Graph collection response.'
+            );
+        }
+
+        return $response;
+    }
+
+    /**
+     * Validate and safely rebase a Microsoft Graph pagination cursor.
+     */
+    private function resolveCustomAttributeNextLink(
+        mixed $nextLink,
+        string $graphOrigin
+    ): ?string {
+        if ($nextLink === null) {
+            return null;
+        }
+
+        if (! is_string($nextLink) || $nextLink === '') {
+            throw new \RuntimeException(
+                'Invalid Microsoft Graph pagination cursor.'
+            );
+        }
+
+        $url = $this->cursorOnOrigin($nextLink, $graphOrigin);
+
+        if ($url === null) {
+            throw new \RuntimeException(
+                'Could not rebase Microsoft Graph pagination cursor.'
+            );
+        }
+
+        return $url;
+    }
+
+    /**
+     * List macOS custom attribute script definitions (Graph beta).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function customAttributeScripts(): array
+    {
+        $url = rtrim($this->graphBaseUrl, '/').'/beta/deviceManagement/deviceCustomAttributeShellScripts';
+
+        return $this->customAttributeGraphCollection($url);
+    }
+
+    /**
+     * List the per-device run states of a macOS custom attribute script.
+     * The managedDevice expansion must be verified against the tenant's
+     * Graph beta API before enabling this in production syncs.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function customAttributeDeviceResults(string $scriptId): array
+    {
+        $url = rtrim($this->graphBaseUrl, '/')
+            .'/beta/deviceManagement/deviceCustomAttributeShellScripts/'
+            .rawurlencode($scriptId).'/deviceRunStates';
+
+        return $this->customAttributeGraphCollection($url, ['$expand' => 'managedDevice']);
+    }
+
+    /**
+     * Index successful non-empty macOS custom attribute results by the
+     * Intune managed device ID. Failed runs are ignored, not overwritten.
+     *
+     * @return array<string, array<string, string>>
+     */
+    public function customAttributesByDevice(): array
+    {
+        $attributesByDevice = [];
+
+        foreach ($this->customAttributeScripts() as $script) {
+            $scriptId = $script['id'] ?? null;
+            $name = $script['customAttributeName'] ?? $script['displayName'] ?? null;
+
+            if (! is_string($scriptId) || $scriptId === ''
+                || ! is_string($name) || $name === '') {
+                continue;
+            }
+
+            foreach ($this->customAttributeDeviceResults($scriptId) as $result) {
+                if (($result['runState'] ?? null) !== 'success') {
+                    continue;
+                }
+
+                $deviceId = $result['managedDevice']['id'] ?? null;
+                $value = $result['resultMessage'] ?? null;
+
+                if (! is_string($deviceId) || $deviceId === '' || ! is_string($value)) {
+                    continue;
+                }
+
+                $value = trim($value);
+
+                if ($value !== '') {
+                    $attributesByDevice[$deviceId][$name] = $value;
+                }
+            }
+        }
+
+        return $attributesByDevice;
     }
 }

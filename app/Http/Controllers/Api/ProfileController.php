@@ -12,7 +12,6 @@ use App\Models\CheckoutRequest;
 use App\Models\CustomField;
 use App\Models\Setting;
 use App\Models\User;
-use Illuminate\Contracts\Validation\Factory as ValidationFactory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -20,28 +19,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Passport\AccessToken;
 use Laravel\Passport\Passport;
-use Laravel\Passport\TokenRepository;
 
 class ProfileController extends Controller
 {
-    /**
-     * The token repository implementation.
-     *
-     * @var TokenRepository
-     */
-    protected $tokenRepository;
-
-    /**
-     * Create a controller instance.
-     *
-     * @return void
-     */
-    public function __construct(TokenRepository $tokenRepository, ValidationFactory $validation)
-    {
-        $this->validation = $validation;
-        $this->tokenRepository = $tokenRepository;
-    }
-
     /**
      * Display a listing of requested assets.
      *
@@ -102,7 +82,13 @@ class ProfileController extends Controller
                 ];
 
                 foreach ($showable_fields as $showable_field_name) {
-                    $show_field['custom_fields.'.$showable_field_name] = $checkoutRequest->itemRequested()->{$showable_field_name};
+                    // Escape at the source. The /account/requested table
+                    // declares these columns without a bs-table formatter,
+                    // so cell values render as HTML. Sibling surfaces that
+                    // show custom fields go through CustomFieldValuesTransformer,
+                    // which already e()s each value. This payload bypasses that path.
+                    $raw = $checkoutRequest->itemRequested()->{$showable_field_name};
+                    $show_field['custom_fields.'.$showable_field_name] = is_string($raw) ? e($raw) : $raw;
                 }
 
                 // Merge the plain asset data and the custom fields data
@@ -119,12 +105,19 @@ class ProfileController extends Controller
      * Powers the /account/view-assets#assets table and offers the same
      * server-side search, sort, and column selection as the admin asset
      * table, scoped to the caller via the assigned_to + assigned_type
-     * pair.
+     * pair. With Manager View enabled, user_id selects one of the users
+     * offered by the "View Items Assigned to User" selector.
      *
      * @author [A. Gianotto] [<snipe@snipe.net>]
      */
-    public function assets(Request $request, ProfileTransformer $transformer): array
+    public function assets(Request $request, ProfileTransformer $transformer): array|JsonResponse
     {
+        $assigned_user_id = $this->getAssignedUserId($request);
+
+        if (! $assigned_user_id) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/users/message.user_not_found')));
+        }
+
         $allowed_columns = [
             'id',
             'name',
@@ -142,7 +135,7 @@ class ProfileController extends Controller
             'asset_eol_date',
         ];
 
-        $assets = Asset::where('assets.assigned_to', auth()->id())
+        $assets = Asset::where('assets.assigned_to', $assigned_user_id)
             ->where('assets.assigned_type', User::class)
             ->AssetsForShow()
             ->with(
@@ -155,8 +148,41 @@ class ProfileController extends Controller
                 'supplier',
             );
 
+        // Restrict the search to exactly the columns the
+        // transformer returns.
         if ($request->filled('search')) {
-            $assets->TextSearch($request->input('search'));
+            $search = $request->input('search');
+            $canSeePurchaseCost = Gate::allows('self.view_purchase_cost');
+            $customFields = CustomField::all();
+            $assets->where(function ($q) use ($search, $canSeePurchaseCost, $customFields) {
+                $q->where('assets.name', 'LIKE', '%'.$search.'%')
+                    ->orWhere('assets.asset_tag', 'LIKE', '%'.$search.'%')
+                    ->orWhere('assets.serial', 'LIKE', '%'.$search.'%')
+                    ->orWhereHas('model', function ($mq) use ($search) {
+                        $mq->where('models.name', 'LIKE', '%'.$search.'%')
+                            ->orWhere('models.model_number', 'LIKE', '%'.$search.'%');
+                    })
+                    ->orWhereHas('model.category', fn ($cq) => $cq->where('categories.name', 'LIKE', '%'.$search.'%'))
+                    ->orWhereHas('model.manufacturer', fn ($mfq) => $mfq->where('manufacturers.name', 'LIKE', '%'.$search.'%'))
+                    ->orWhereHas('status', fn ($sq) => $sq->where('status_labels.name', 'LIKE', '%'.$search.'%'))
+                    ->orWhereHas('location', fn ($lq) => $lq->where('locations.name', 'LIKE', '%'.$search.'%'))
+                    ->orWhereHas('defaultLoc', fn ($dq) => $dq->where('locations.name', 'LIKE', '%'.$search.'%'));
+
+                if ($canSeePurchaseCost) {
+                    $q->orWhere('assets.purchase_cost', 'LIKE', '%'.$search.'%');
+                }
+
+                // Custom fields: only those marked for the user view,
+                // never encrypted. Mirrors
+                // `ProfileTransformer::transformAssetCustomFields` which
+                // passes `filterFieldExpression: 'display_in_user_view'`
+                // and `includeEncrypted: false`.
+                foreach ($customFields as $field) {
+                    if ($field->display_in_user_view == '1' && $field->field_encrypted == '0' && $field->db_column) {
+                        $q->orWhere('assets.'.$field->db_column_name(), 'LIKE', '%'.$search.'%');
+                    }
+                }
+            });
         }
 
         $offset = ($request->filled('offset') && $request->input('offset') >= 0) ? (int) $request->input('offset') : 0;
@@ -168,6 +194,25 @@ class ProfileController extends Controller
         $assets = $assets->orderBy('assets.'.$sort, $order)->skip($offset)->take($limit)->get();
 
         return $transformer->transformAssets($assets, $total);
+    }
+
+    /**
+     * Get the user whose assets the Manager View table should list.
+     * Returns null when the caller may not view the requested user.
+     */
+    private function getAssignedUserId(Request $request): ?int
+    {
+        if ((! $request->filled('user_id')) || ($request->input('user_id') == auth()->id())) {
+            return auth()->id();
+        }
+
+        $assigned_user = User::find($request->input('user_id'));
+
+        if (($assigned_user) && (Setting::getSettings()->manager_view_enabled) && ((auth()->user()->isSuperUser() && $assigned_user->activated) || auth()->user()->isManagerOf($assigned_user))) {
+            return $assigned_user->id;
+        }
+
+        return null;
     }
 
     /**
@@ -226,9 +271,14 @@ class ProfileController extends Controller
             abort(403, trans('auth/message.two_factor.enter_two_factor_code'));
         }
 
-        $token = $this->tokenRepository->findForUser(
-            $tokenId, auth()->user()->getAuthIdentifier()
-        );
+        // Inlined from the deprecated `Laravel\Passport\TokenRepository::findForUser`
+        // helper. Keeps the live-token filter so revoked or expired
+        // token IDs still 404 the way they did before.
+        $token = auth()->user()->tokens()
+            ->with('client')
+            ->where('revoked', false)
+            ->where('expires_at', '>', now())
+            ->find($tokenId);
 
         if (is_null($token)) {
             return new Response('', 404);
@@ -296,10 +346,19 @@ class ProfileController extends Controller
             abort(403, trans('auth/message.two_factor.enter_two_factor_code'));
         }
 
-        $tokens = $this->tokenRepository->forUser(auth()->user()->getAuthIdentifier());
-        $token_values = $tokens->load('client')->filter(function ($token) {
-            return $token->client->personal_access_client && ! $token->revoked;
-        })->values();
+        // Inlined from the deprecated `Laravel\Passport\TokenRepository::forUser`
+        // helper. The subsequent `filter(... && ! $token->revoked)` was
+        // redundant with the `revoked = false` clause the deprecated
+        // helper already applied. The inlined query keeps that clause,
+        // so the filter closure can drop the duplicate check.
+        $tokens = auth()->user()->tokens()
+            ->with('client')
+            ->where('revoked', false)
+            ->where('expires_at', '>', now())
+            ->get();
+        $token_values = $tokens->filter(
+            fn ($token) => $token->client->personal_access_client,
+        )->values();
 
         return response()->json(Helper::formatStandardApiResponse('success', $token_values, null));
 

@@ -13,7 +13,7 @@ window.$ = jQuery
 
 require("jquery-ui/dist/jquery-ui")
 jQuery.fn.uitooltip = jQuery.fn.tooltip;
-require('bootstrap-less');
+require('bootstrap');
 require('select2');
 require('admin-lte');
 require('tether');
@@ -409,14 +409,24 @@ $(function () {
                 options.minimumResultsForSearch = minResults === 'Infinity' ? Infinity : minResults;
             }
             // Any select2 that lives inside a Bootstrap 3 modal has to be
-            // initialized with dropdownParent set to the modal, or the
-            // search input gets appended to <body> where Bootstrap 3's
-            // modal enforceFocus handler steals focus away from it. See
-            // the same fix on initLivewireSelect2 below for the full
-            // failure-mode explanation.
+            // initialized with dropdownParent set to an element INSIDE the
+            // modal, or the search input gets appended to <body> where
+            // Bootstrap 3's modal enforceFocus handler steals focus away
+            // from it. See the same fix on initLivewireSelect2 below for
+            // the full failure-mode explanation.
+            //
+            // Prefer .modal-content over the outer .modal element. In BS3
+            // the modal itself has overflow-y: auto and .modal-dialog
+            // scrolls inside it; attaching the dropdown to .modal parks
+            // it at absolute coords in the modal's coordinate space, so
+            // once the user scrolls the dialog the dropdown visually
+            // detaches from its button. .modal-content lives inside
+            // .modal-dialog, so it scrolls with the content and the
+            // dropdown stays glued to the button (#20125).
             var $modal = $obj.closest('.modal');
             if ($modal.length) {
-                options.dropdownParent = $modal;
+                var $modalContent = $modal.find('.modal-content').first();
+                options.dropdownParent = $modalContent.length ? $modalContent : $modal;
             }
             $obj.select2(options);
         });
@@ -430,7 +440,12 @@ $(function () {
         // Same modal-detection as the plain select2 init above: scope the
         // dropdown panel to any enclosing Bootstrap 3 modal so its search
         // input doesn't get its focus stolen by the modal's enforceFocus.
+        // Prefer .modal-content so the dropdown scrolls with the dialog
+        // rather than parking at the modal's coordinate-space absolute
+        // position (#20125).
         var $modal = link.closest('.modal');
+        var $modalContent = $modal.find('.modal-content').first();
+        var $ajaxDropdownParent = $modalContent.length ? $modalContent : ($modal.length ? $modal : $(document.body));
 
         link.select2({
 
@@ -439,15 +454,15 @@ $(function () {
              * This placeholder can be overridden with the "data-placeholder" attribute.
              */
             placeholder: '',
-            allowClear: true,
-            dropdownParent: $modal.length ? $modal : $(document.body),
+            allowClear: link.data("allow-clear") !== false,
+            dropdownParent: $ajaxDropdownParent,
             language: $('meta[name="language"]').attr('content'),
             dir: $('meta[name="language-direction"]').attr('content'),
-            
+
             ajax: {
 
                 // the baseUrl includes a trailing slash
-                url: baseUrl + 'api/v1/' + endpoint + '/selectlist',
+                url: link.data("endpoint-url") || baseUrl + 'api/v1/' + endpoint + '/selectlist',
                 dataType: 'json',
                 delay: 250,
                 headers: {
@@ -746,6 +761,11 @@ $(function () {
         var link = $(item);
         var endpoint = link.data('endpoint');
         var $modal = link.closest('.modal');
+        // Prefer .modal-content so the dropdown scrolls with the dialog
+        // instead of parking at the modal's absolute-coord position
+        // (#20125).
+        var $checkboxesModalContent = $modal.find('.modal-content').first();
+        var $checkboxesDropdownParent = $checkboxesModalContent.length ? $checkboxesModalContent : ($modal.length ? $modal : $(document.body));
         var placeholder = link.data('placeholder') || '';
         var countLabel = link.data('count-label') || '{n} selected';
 
@@ -761,7 +781,7 @@ $(function () {
             placeholder: placeholder,
             allowClear: false,
             closeOnSelect: false,
-            dropdownParent: $modal.length ? $modal : $(document.body),
+            dropdownParent: $checkboxesDropdownParent,
             language: $('meta[name="language"]').attr('content'),
             dir: $('meta[name="language-direction"]').attr('content'),
             templateResult: function (data) {
@@ -1048,20 +1068,50 @@ $(function () {
                 var $clearSearch = $('<button type="button" class="js-select2-checkboxes-search-clear" aria-label="Clear search">&times;</button>');
                 $search.after($clearSearch);
 
+                // Re-resolve the search field each call rather than
+                // capturing it once at select2:open time. On multi-
+                // select pickers the inline .select2-search__field
+                // sits inside a .select2-search--inline wrapper whose
+                // width tracks the typed text, and select2 can
+                // re-render that subtree as text changes. A closure-
+                // captured jQuery reference then points at a detached
+                // input that no longer has select2's live keyup
+                // listener bound, so .val('').trigger('keyup') fires
+                // events into the void and the dropdown never re-
+                // queries. Reading it fresh keeps the handler bound
+                // to whichever node is live right now.
+                function liveSearchField() {
+                    var $live = $dropdown.find('.select2-search__field');
+                    if ($live.length) {
+                        return $live;
+                    }
+                    return link.data('select2').$selection.find('.select2-search__field');
+                }
                 function toggleClearSearch() {
-                    var value = $search.val();
+                    var value = liveSearchField().val();
                     $searchContainer.toggleClass('has-content', typeof value === 'string' && value.length > 0);
                 }
                 toggleClearSearch();
-                $search.on('input', toggleClearSearch);
-                $clearSearch.on('mousedown', function (e) {
-                    // mousedown rather than click so this fires before
-                    // select2's own result-click handling swallows the
-                    // event.
+                // Delegate the input listener on the persistent
+                // container instead of the field itself, so select2
+                // re-renders of the inline search field don't lose
+                // the has-content toggle.
+                $searchContainer.on('input', '.select2-search__field', toggleClearSearch);
+                $clearSearch.on('mousedown click', function (e) {
+                    // mousedown rather than click alone so this fires
+                    // before select2's own result-click handling
+                    // swallows the event (single-select case, where
+                    // the × sits inside the dropdown). Bind click too
+                    // so the subsequent click event is also consumed
+                    // on multi-select pickers where the × lives in
+                    // the selection control and select2's own
+                    // selection-mousedown would otherwise toggle the
+                    // dropdown.
                     e.preventDefault();
                     e.stopPropagation();
-                    $search.val('').trigger('input').trigger('keyup');
-                    $search.focus();
+                    var $live = liveSearchField();
+                    $live.val('').trigger('input').trigger('keyup');
+                    $live.focus();
                 });
             }
 
@@ -1096,7 +1146,19 @@ $(function () {
                     renderBadges();
                     return;
                 }
+                // select2 puts the search field in different places
+                // depending on single- vs multi-select. For multi (which
+                // every advanced-filter widget is) the search input
+                // lives inline in the selection control, NOT in the
+                // dropdown. Reading it from $dropdown alone misses the
+                // typed term and posts search='' to the server, which
+                // then returns every row and makes Select All select
+                // things outside the operator's filter. Mirror the two-
+                // location probe earlier in this handler (lines ~1026).
                 var $search = $dropdown.find('.select2-search__field');
+                if (! $search.length) {
+                    $search = link.data('select2').$selection.find('.select2-search__field');
+                }
                 var searchTerm = $search.val() || '';
                 var payload = {
                     all: 1,
@@ -1174,8 +1236,12 @@ $(function () {
 		var value = searchElement.val();
 		return value;
 	}
-	
-	$(".select2-hidden-accessible").on('select2:selecting', function (e) {
+
+    // Force-select-on-close is for single-value pickers where the user
+    // types exactly what they want and clicks out to commit it. Checkbox
+    // multi-select pickers (js-select2-checkboxes) have their own
+    // explicit check behaviour.
+    $(".select2-hidden-accessible").not('.js-select2-checkboxes').on('select2:selecting', function (e) {
 		var data = e.params.args.data;
 		var isMouseUp = false;
 		var element = $(this);
@@ -1196,8 +1262,8 @@ $(function () {
 			}
 		}
 	});
-	
-	$("select.js-data-ajax, select[data-endpoint]").on('select2:closing', function (e) {
+
+    $("select.js-data-ajax, select[data-endpoint]").not('.js-select2-checkboxes').on('select2:closing', function (e) {
 		var element = $(this);
 		var value = getSelect2Value(element);
 		var noForceAjax = false;
@@ -1371,6 +1437,7 @@ $(function () {
                 $('#assigned_asset').show();
                 $('#assigned_user').hide();
                 $('#assigned_location').hide();
+                $('#location_id_row').show();
                 $('.notification-callout').fadeOut();
 
                 if (resetSelections) {
@@ -1378,10 +1445,13 @@ $(function () {
                     $('[name="assigned_user"]').val('').trigger('change.select2');
                 }
             } else if (assignto_type == 'location') {
+                // Hide the location_id override when the target IS a location.
+                // See hardware/checkout.blade.php for the full rationale.
                 $('#current_assets_box').fadeOut();
                 $('#assigned_asset').hide();
                 $('#assigned_user').hide();
                 $('#assigned_location').show();
+                $('#location_id_row').hide();
                 $('.notification-callout').fadeOut();
 
                 if (resetSelections) {
@@ -1392,6 +1462,7 @@ $(function () {
                 $('#assigned_asset').hide();
                 $('#assigned_user').show();
                 $('#assigned_location').hide();
+                $('#location_id_row').show();
                 if (userid) {
                     $('#current_assets_box').fadeIn();
                 }
@@ -1996,7 +2067,7 @@ $(function () {
     }
 
      // File size validation
-    $('.js-uploadFile').bind('change', function() {
+    $('.js-uploadFile').bind('change', function(e) {
         var $this = $(this);
         var id = '#' + $this.attr('id');
         var status = id + '-status';
@@ -2004,7 +2075,43 @@ $(function () {
         var delete_id = $(id + '-deleteCheckbox');
         var preview_container = $(id + '-previewContainer');
 
+        // Native <input type="file"> REPLACES its FileList every time
+        // the user opens the OS file picker and confirms a new
+        // selection. So picking File A, then clicking Select Files
+        // again and picking File B, leaves only B. To preserve the
+        // "add from another directory" workflow, merge the
+        // newly-picked files with whatever was already tracked on
+        // this input, dedupe by name+size+lastModified, and reassign
+        // the input's FileList via DataTransfer so the rest of the
+        // handler (size summary, labels, submit gate) sees the union.
+        // Only run the merge when the event came from the user's own
+        // picker, not when our own remove-file handler calls
+        // .trigger('change') to recompute off a trimmed list.
+        var isUserPicked = e.originalEvent !== undefined;
+        if (isUserPicked && window.DataTransfer) {
+            var tracked = $this.data('tracked-files') || [];
+            var seen = {};
+            tracked.forEach(function (f) { seen[f.name + ':' + f.size + ':' + f.lastModified] = true; });
 
+            for (var fi = 0; fi < this.files.length; fi++) {
+                var f = this.files[fi];
+                var key = f.name + ':' + f.size + ':' + f.lastModified;
+                if (!seen[key]) {
+                    tracked.push(f);
+                    seen[key] = true;
+                }
+            }
+
+            var mergedDt = new DataTransfer();
+            tracked.forEach(function (f) { mergedDt.items.add(f); });
+            this.files = mergedDt.files;
+            $this.data('tracked-files', tracked);
+        } else {
+            // Non-user change (fired by the remove-file handler).
+            // The input's FileList is already the authoritative current
+            // state. Sync the tracked array to it.
+            $this.data('tracked-files', Array.prototype.slice.call(this.files));
+        }
 
         $status.removeClass('text-success').removeClass('text-danger');
         $(status + ' .goodfile').remove();
@@ -2016,15 +2123,44 @@ $(function () {
         var max_size = $this.data('maxsize');
         var total_size = 0;
 
+        var inputId = $this.attr('id');
         for (var i = 0; i < this.files.length; i++) {
             total_size += this.files[i].size;
-            $(id + '-info').append('<span class="label label-default">' + htmlEntities(this.files[i].name) + ' (' + formatBytes(this.files[i].size) + ')</span> ');
+            // Each filename label carries an inline X that removes
+            // just that file from the selection. Lets a user trim an
+            // oversize multi-file upload down under the limit without
+            // reselecting from scratch. data-input-id + data-file-index
+            // let the delegated handler below find the right <input>
+            // and splice the right entry out of its FileList.
+            $(id + '-info').append(
+                '<span class="label label-default">' +
+                htmlEntities(this.files[i].name) + ' (' + formatBytes(this.files[i].size) + ') ' +
+                '<a href="#" class="js-remove-file" data-input-id="' + htmlEntities(inputId) + '" data-file-index="' + i + '" aria-label="Remove file" style="color: inherit; margin-left: 4px;">' +
+                '<i class="fas fa-times" aria-hidden="true"></i></a>' +
+                '</span> '
+            );
         }
 
+        // Disable the submit button inside modal contexts when the
+        // chosen file is over the max size.
+        var $modalForm = $this.closest('.modal').find('form').first();
+        if ($modalForm.length) {
+            var $submit = $modalForm.find('button[type="submit"], input[type="submit"]');
+
+            if (total_size > max_size) {
+                $submit.prop('disabled', true).addClass('disabled');
+            }
+            else {
+                $submit.prop('disabled', false).removeClass('disabled');
+            }
+        }
+
+        var sizeSummary = ' Upload is ' + formatBytes(total_size) + ' of ' + formatBytes(max_size) + ' max.';
+
         if (total_size > max_size) {
-            $status.addClass('text-danger').removeClass('help-block').prepend('<i class="badfile fas fa-times"></i> ').append('<span class="previewSize"> Upload is ' + formatBytes(total_size) + '.</span>');
+            $status.addClass('text-danger').removeClass('help-block').prepend('<i class="badfile fas fa-times"></i> ').append('<span class="previewSize">' + sizeSummary + '</span>');
         } else {
-            $status.addClass('text-success').removeClass('help-block').prepend('<i class="goodfile fas fa-check"></i> ');
+            $status.addClass('text-success').removeClass('help-block').prepend('<i class="goodfile fas fa-check"></i> ').append('<span class="previewSize">' + sizeSummary + '</span>');
             var $preview =  $(id + '-imagePreview');
             readURL(this, $preview);
             $preview.fadeIn();
@@ -2033,6 +2169,27 @@ $(function () {
         }
 
 
+    });
+
+    // Remove a single file from a .js-uploadFile selection without
+    // reselecting the rest. Native <input type="file"> has no splice
+    // API, so build a new FileList via DataTransfer and reassign it,
+    // then re-trigger the change handler so the size summary and the
+    // modal submit-button state recompute off the trimmed list.
+    $(document).on('click', '.js-remove-file', function (e) {
+        e.preventDefault();
+        var $anchor = $(this);
+        var inputId = $anchor.data('input-id');
+        var idx = parseInt($anchor.data('file-index'), 10);
+        var input = document.getElementById(inputId);
+        if (!input || isNaN(idx)) return;
+
+        var dt = new DataTransfer();
+        for (var i = 0; i < input.files.length; i++) {
+            if (i !== idx) dt.items.add(input.files[i]);
+        }
+        input.files = dt.files;
+        $(input).trigger('change');
     });
 
 });
@@ -2275,7 +2432,11 @@ function initLivewireSelect2($scope) {
         var opts = {};
         var $modal = $el.closest('.modal');
         if ($modal.length) {
-            opts.dropdownParent = $modal;
+            // Prefer .modal-content so the dropdown scrolls with the
+            // dialog body. See the same note on the plain .select2
+            // init above and GH #20125.
+            var $modalContent = $modal.find('.modal-content').first();
+            opts.dropdownParent = $modalContent.length ? $modalContent : $modal;
         }
         $el.select2(opts);
     });

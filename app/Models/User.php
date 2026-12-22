@@ -80,6 +80,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
         'activated',
         'permissions',
         'two_factor_optin',
+        'ldap_import',
     ];
 
     protected $hidden = [
@@ -95,43 +96,6 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
     protected $table = 'users';
 
     protected $injectUniqueIdentifier = true;
-
-    protected $masked_fields = ['password'];
-
-    protected $allowed_fields = [
-        'email',
-        'activated',
-        'first_name',
-        'last_name',
-        'website',
-        'country',
-        'gravatar',
-        'location_id',
-        'phone',
-        'jobtitle',
-        'manager_id',
-        'employee_num',
-        'username',
-        'notes',
-        'ldap_import',
-        'locale',
-        'two_factor_enrolled',
-        'two_factor_optin',
-        'display_name',
-        'department_id',
-        'address',
-        'address2',
-        'city',
-        'state',
-        'zip',
-        'remote',
-        'start_date',
-        'end_date',
-        'autoassign_licenses',
-        'vip',
-        'password',
-        'permissions',
-    ];
 
     protected $fillable = [
         'activated',
@@ -174,6 +138,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',
+        'two_factor_secret' => 'encrypted',
     ];
 
     /**
@@ -190,7 +155,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
         'password' => 'required|min:8',
         'locale' => 'max:10|nullable',
         'website' => 'url|nullable|max:191',
-        'manager_id' => 'nullable|exists:users,id|cant_manage_self|non_circular:users,id|fmcs_manager',
+        'manager_id' => 'nullable|exists:users,id|cant_manage_self|non_circular:users,id|fmcs_manager|fmcs_target_compat',
         'location_id' => 'exists:locations,id|nullable|fmcs_location',
         'department_id' => 'nullable|integer|exists:departments,id|fmcs_department',
         'start_date' => 'nullable|date_format:Y-m-d',
@@ -204,6 +169,9 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
         'vip' => 'boolean',
         'remote' => 'boolean',
         'activated' => 'boolean',
+        'link_light_color' => 'nullable|css_color',
+        'link_dark_color' => 'nullable|css_color',
+        'nav_link_color' => 'nullable|css_color',
     ];
 
     /**
@@ -250,15 +218,14 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
      */
     protected function maskedLogFields(): array
     {
-        return $this->masked_fields;
-    }
-
-    /**
-     * @return list<string>|null
-     */
-    protected function allowedLogFields(): ?array
-    {
-        return $this->allowed_fields;
+        return [
+            'password',
+            'remember_token',
+            'reset_password_code',
+            'persist_code',
+            'two_factor_secret',
+            'activation_code',
+        ];
     }
 
     /**
@@ -1013,7 +980,8 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
             return false;
         }
 
-        return ($permissions[$section] ?? null) === '-1';
+        // Normalize to string so numeric and string -1 both read as deny.
+        return (string) ($permissions[$section] ?? '') === '-1';
     }
 
     /**
@@ -1287,6 +1255,15 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
             array_map('intval', array_filter($companyIds, 'is_scalar'))
         )));
 
+        // Model-level enforcement of the floater-promotion gate, so any
+        // write path that forgets a pre-save check cannot silently empty
+        // the pivot. Callers typically have already run the equivalent
+        // check via UserCompanyAssignmentGuard to produce a nice error
+        // response, but this assertion catches new or missed sites at
+        // the lowest common level. See
+        // App\Services\UserCompanyAssignmentGuard for the central rule.
+        \App\Services\UserCompanyAssignmentGuard::assertCanAssign(auth()->user(), $companyIds);
+
         $oldIds = $this->companies()->orderBy('companies.id')->pluck('companies.id')->toArray();
         $this->companies()->sync($companyIds);
         $newIds = $this->companies()->orderBy('companies.id')->pluck('companies.id')->toArray();
@@ -1530,9 +1507,15 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
             ->map(fn ($id) => (int) $id)
             ->all();
 
-        $this->syncCompaniesWithLogging(
-            array_values(array_unique(array_merge($submittedVisible, $invisiblePreserved))),
-        );
+        $finalSet = array_values(array_unique(array_merge($submittedVisible, $invisiblePreserved)));
+
+        // Explicit floater-gate check against the editor we were passed,
+        // not against auth()->user(). The downstream syncCompaniesWithLogging
+        // repeats the check against auth()->user() as a backstop. See
+        // App\Services\UserCompanyAssignmentGuard for the central rule.
+        \App\Services\UserCompanyAssignmentGuard::assertCanAssign($editor, $finalSet);
+
+        $this->syncCompaniesWithLogging($finalSet);
     }
 
     /**
@@ -1798,12 +1781,10 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
      */
     public function allAssignedCount(): int
     {
-        $assetsCount = $this->assets()->count();
-        $licensesCount = $this->licenses()->count();
-        $accessoriesCount = $this->accessories()->count();
-        $consumablesCount = $this->consumables()->count();
-
-        return $assetsCount + $licensesCount + $accessoriesCount + $consumablesCount;
+        return (int) ($this->assets_count ?? $this->assets()->count())
+            + (int) ($this->licenses_count ?? $this->licenses()->count())
+            + (int) ($this->accessories_count ?? $this->accessories()->count())
+            + (int) ($this->consumables_count ?? $this->consumables()->count());
     }
 
     /**

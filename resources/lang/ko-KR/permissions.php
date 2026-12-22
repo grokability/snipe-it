@@ -58,12 +58,12 @@ return [
 
     'assetscheckin' => [
         'name' => '반입',
-        'note' => '현재 반출된 자산을 재고로 다시 반입합니다.',
+        'note' => 'Check assets back into inventory that are currently checked out. If the asset has license seats attached, those seats are released back to the free pool as part of the check-in, even if the user does not have the Check In license permission.',
     ],
 
     'assetscheckout' => [
         'name' => '반출',
-        'note' => '재고 자산을 반출하여 할당',
+        'note' => 'Assign assets in inventory by checking them out. If the asset has license seats attached, those seats follow the asset to the new assignee, even if the user does not have the Check Out license permission.',
     ],
 
     'assetsaudit' => [

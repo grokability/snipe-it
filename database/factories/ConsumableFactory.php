@@ -8,8 +8,8 @@ use App\Models\Consumable;
 use App\Models\Manufacturer;
 use App\Models\Supplier;
 use App\Models\User;
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Carbon;
 
 class ConsumableFactory extends Factory
 {
@@ -28,7 +28,7 @@ class ConsumableFactory extends Factory
     public function definition()
     {
         return [
-            'category_id' => Category::factory(),
+            'category_id' => Category::factory()->state(['category_type' => 'consumable']),
             'company_id' => Company::factory(),
             'created_by' => User::factory()->superuser(),
             'item_no' => $this->faker->numberBetween(1000000, 50000000),

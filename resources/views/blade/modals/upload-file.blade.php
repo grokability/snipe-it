@@ -28,6 +28,8 @@
         </div>
         <div class="col-md-12">
             <span id="uploadFile-info"></span>
+            {{-- "file too big" warning into <id>-status. --}}
+            <p id="uploadFile-status" class="help-block"></p>
         </div>
         <div class="col-md-12">
             <x-form.help name="uploadFile">

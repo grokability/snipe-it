@@ -30,8 +30,9 @@ trait HasCustomLabelContentProperties
 
     protected float $logoMaxWidth = 12.0;
     protected float $logoMargin = 2.0;
-    protected string $logoHAlign = 'L';
+    protected string $logoHAlign = 'R';
     protected string $logoVAlign = 'T';
+    protected string $logoPosition = 'inline';
 
     //Tape only properities
     protected string $barcode1DVAlign = 'M';
@@ -179,6 +180,10 @@ trait HasCustomLabelContentProperties
         return $this->logoVAlign;
     }
 
+    public function getLogoPosition(): string
+    {
+        return $this->logoPosition;
+    }
     public function getTextAreaWidth(): ?float
     {
         return $this->textAreaWidth;
@@ -201,8 +206,13 @@ trait HasCustomLabelContentProperties
 
     protected function hydrateSheetGrid(array $grid): void
     {
-        $this->rows = isset($grid['rows']) ? (int)$grid['rows'] : $this->rows;
-        $this->columns = isset($grid['columns']) ? (int)$grid['columns'] : $this->columns;
+        // Floor rows and columns to 1. Validation requires min:1 on both
+        // when a template is saved or imported, but a template persisted
+        // before those rules existed can still hydrate to 0 and crash
+        // Sheet::writeAll() with a DivisionByZeroError when rows * columns
+        // is used as the per-page divisor.
+        $this->rows = isset($grid['rows']) ? max(1, (int)$grid['rows']) : $this->rows;
+        $this->columns = isset($grid['columns']) ? max(1, (int)$grid['columns']) : $this->columns;
         $this->labelRowSpacing = isset($grid['row_spacing']) ? (float)$grid['row_spacing'] : $this->labelRowSpacing;
         $this->labelColumnSpacing = isset($grid['column_spacing']) ? (float)$grid['column_spacing'] : $this->labelColumnSpacing;
     }
@@ -221,6 +231,13 @@ trait HasCustomLabelContentProperties
     {
         $this->hydrateNumericContent($content);
         $this->hydrateStringContent($content);
+
+        $this->logoPosition = $content['logo_position'] ?? 'inline';
+
+        \Log::debug('Logo position hydration', [
+            'raw' => $content['logo_position'] ?? 'MISSING',
+            'hydrated' => $this->logoPosition,
+        ]);
 
     }
 

@@ -79,7 +79,7 @@ jobs:
           chmod -R 777 storage bootstrap/cache
           chmod 600 storage/oauth-private.key storage/oauth-public.key
 
-      - name: Execute tests (Unit and Feature tests) via PHPUnit
+      - name: Execute tests (Unit and Feature tests) via Pest
         env:
           DB_CONNECTION: mysql
           DB_DATABASE: snipeit

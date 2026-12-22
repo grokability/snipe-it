@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Users;
 
+use App\Enums\ActionType;
 use App\Events\CheckoutableCheckedIn;
 use App\Events\CheckoutableCheckedOut;
 use App\Http\Controllers\Controller;
@@ -122,8 +123,20 @@ class UserItemTransferController extends Controller
                 continue;
             }
 
+            $seatsMovable = $asset->licenseseats->every(fn (LicenseSeat $seat) => ! $seat->unreassignable_seat
+                && $seat->license?->reassignable
+                && $seat->license->canCheckoutTo($target));
+            if (! $seatsMovable) {
+                $skipped[] = 'asset:'.$assetId;
+
+                continue;
+            }
+
             $this->checkInAsset($asset, $source, $note);
             $asset->checkOut($target, auth()->user(), date('Y-m-d H:i:s'), null, $note, $asset->name);
+            $asset->licenseseats->each(function (LicenseSeat $seat) use ($target) {
+                $seat->update(['assigned_to' => $target->id]);
+            });
             $count++;
         }
 
@@ -139,7 +152,16 @@ class UserItemTransferController extends Controller
         $skipped = [];
 
         foreach ($ids as $checkoutId) {
-            $checkout = AccessoryCheckout::with('accessory')->find($checkoutId);
+            // Lock the checkout row for the duration of the outer
+            // transaction so two concurrent transfers of the same
+            // AccessoryCheckout can't both pass the source-ownership
+            // check and each create a replacement checkout. Rows that
+            // have moved since the caller loaded the transfer form are
+            // skipped. Mirrors the asset branch above.
+            $checkout = AccessoryCheckout::with('accessory')
+                ->whereKey($checkoutId)
+                ->lockForUpdate()
+                ->first();
             $accessory = $checkout?->accessory;
             if (! $this->accessoryCheckoutBelongsToSource($checkout, $source) || ! $accessory?->canCheckoutTo($target)) {
                 $skipped[] = 'accessory:'.$checkoutId;
@@ -168,7 +190,14 @@ class UserItemTransferController extends Controller
         $skipped = [];
 
         foreach ($ids as $seatId) {
-            $seat = LicenseSeat::with('license')->find($seatId);
+            // Lock the seat row for the duration of the outer transaction
+            // so two concurrent transfers of the same license seat can't
+            // both pass the source-ownership check. Same shape as the
+            // asset and accessory branches above.
+            $seat = LicenseSeat::with('license')
+                ->whereKey($seatId)
+                ->lockForUpdate()
+                ->first();
             $license = $seat?->license;
             if (! $this->licenseSeatBelongsToSource($seat, $source) || ! $license?->reassignable || ! $license->canCheckoutTo($target)) {
                 $skipped[] = 'license:'.$seatId;
@@ -206,7 +235,7 @@ class UserItemTransferController extends Controller
 
     private function checkInAsset(Asset $asset, User $source, ?string $note): void
     {
-        $originalValues = $asset->getRawOriginal();
+
         $checkinAt = date('Y-m-d H:i:s');
 
         $asset->expected_checkin = null;
@@ -218,9 +247,14 @@ class UserItemTransferController extends Controller
             $seat->update(['assigned_to' => null]);
         });
 
-        $asset->save();
+        $asset->setLogActionType(ActionType::CheckinFrom);
+        $asset->setLogTarget($source);
+        $asset->setLogNote($note);
+        $asset->setLogActionDate($checkinAt);
+        $asset->checkin_counter++;
+        $asset->saveOrFail();
 
-        event(new CheckoutableCheckedIn($asset, $source, auth()->user(), $note, $checkinAt, $originalValues));
+        event(new CheckoutableCheckedIn($asset, $source, auth()->user(), $note, $checkinAt));
     }
 
     private function checkInAccessory(AccessoryCheckout $checkout, Accessory $accessory, ?string $note): void
@@ -232,6 +266,7 @@ class UserItemTransferController extends Controller
         // is run when the event below is fired.
         $checkout->delete();
 
+        $accessory->logCheckin($source, $note);
         event(new CheckoutableCheckedIn($accessory, $source, auth()->user(), $note, date('Y-m-d H:i:s')));
     }
 
@@ -246,7 +281,8 @@ class UserItemTransferController extends Controller
         $newCheckout->created_by = auth()->id();
         $newCheckout->save();
 
-        event(new CheckoutableCheckedOut($accessory, $target, auth()->user(), $note, [], 1, false));
+        $accessory->logCheckout($note, $target);
+        event(new CheckoutableCheckedOut($accessory, $target, auth()->user(), $note, 1, false));
     }
 
     private function transferLicenseSeat(LicenseSeat $seat, User $source, User $target, ?string $note): void
@@ -259,11 +295,18 @@ class UserItemTransferController extends Controller
             ->each(fn ($a) => $a->delete());
 
         $seat->assigned_to = null;
-        $seat->save();
+        $seat->setLogActionType(ActionType::CheckinFrom);
+        $seat->setLogTarget($source);
+        $seat->setLogNote($note);
+        $seat->saveOrFail();
         event(new CheckoutableCheckedIn($seat, $source, auth()->user(), $note));
 
         $seat->assigned_to = $target->id;
-        $seat->save();
-        event(new CheckoutableCheckedOut($seat, $target, auth()->user(), $note, [], 1, false));
+        $seat->setLogActionType(ActionType::Checkout);
+        $seat->setLogTarget($target);
+        $seat->setLogNote($note);
+        $seat->setLogQuantity(1);
+        $seat->saveOrFail();
+        event(new CheckoutableCheckedOut($seat, $target, auth()->user(), $note, 1, false));
     }
 }

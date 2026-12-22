@@ -28,18 +28,18 @@
             <x-tabs>
                 <x-slot:tabnav>
                     <x-tabs.details-tab/>
-                    <x-tabs.asset-tab count="{{ $user->assets()->AssetsForShow()->count() }}"/>
-                    <x-tabs.license-tab count="{{ $user->licenses()->count() }}"/>
-                    <x-tabs.accessory-tab count="{{ $user->accessories()->count() }}"/>
-                    <x-tabs.consumable-tab count="{{ $user->consumables()->count() }}"/>
-                    <x-tabs.maintenance-tab count="{{ $user->assignedMaintenances()->count() }}"/>
-                    <x-tabs.files-tab :item="$user" count="{{ $user->uploads()->count() }}"/>
-                    <x-tabs.eula-tab count="{{ $user->eulas()->count() }}"/>
+                    <x-tabs.asset-tab count="{{ $user->assets_for_show_count }}"/>
+                    <x-tabs.license-tab count="{{ $user->licenses_count }}"/>
+                    <x-tabs.accessory-tab count="{{ $user->accessories_count }}"/>
+                    <x-tabs.consumable-tab count="{{ $user->consumables_count }}"/>
+                    <x-tabs.maintenance-tab count="{{ $user->assigned_maintenances_count }}"/>
+                    <x-tabs.files-tab :item="$user" count="{{ $user->uploads_count }}"/>
+                    <x-tabs.eula-tab count="{{ $user->eulas_count }}"/>
                     @can('view', \App\Models\Location::class)
-                        <x-tabs.location-tab count="{{ $user->managedLocations()->count() }}"/>
+                        <x-tabs.location-tab count="{{ $user->manages_locations_count }}"/>
                     @endcan
-                    <x-tabs.user-tab count="{{ $user->managesUsers()->count() }}" name="managed-users" icon_type="manager" :label="trans('admin/users/table.managed_users')"/>
-                    <x-tabs.history-tab count="{{ $user->history->count() }}" :model="$user"/>
+                    <x-tabs.user-tab count="{{ $user->manages_users_count }}" name="managed-users" icon_type="manager" :label="trans('admin/users/table.managed_users')"/>
+                    <x-tabs.history-tab count="{{ $user->historyCount() }}" :model="$user"/>
                     <x-tabs.upload-tab :item="$user"/>
                 </x-slot:tabnav>
 
@@ -184,6 +184,8 @@
 
                             <!-- ./ definition list column -->
 
+                            <x-timeline :item="$user"/>
+
                         </x-page-column>
                         <!-- ./ definition list content -->
 
@@ -192,7 +194,7 @@
 
 
                             @if ($user->getUserTotalCost()->total_user_cost > 0)
-                                <x-well class="well-sm">
+                                <x-well class="well-sm" id="cost-summary" data-hideable="cost">
 
                                     <div class="well-display">
 
@@ -321,9 +323,11 @@
                         </x-page-column>
                         <!-- end side stats well column-->
 
+                        <x-visibility-toggles :toggles="['timeline', 'null-fields', 'cost']"/>
+
                     </x-tabs.pane>
 
-                    <x-tabs.pane name="licenses" :count="$user->licenses()->count()">
+                    <x-tabs.pane name="licenses" :count="$user->licenses_count">
 
                         <x-slot:table_header>{{ trans('general.licenses') }}</x-slot:table_header>
 
@@ -354,11 +358,11 @@
 
                     </x-tabs.pane>
 
-                    <x-tabs.pane name="assets" :count="$user->assets()->AssetsForShow()->count()">
+                    <x-tabs.pane name="assets" :count="$user->assets_for_show_count">
                         <x-table.assets name="userAssets" :route="route('api.assets.index',['assigned_to' => e($user->id), 'assigned_type' => 'App\Models\User'])"/>
                     </x-tabs.pane>
 
-                    <x-tabs.pane name="accessories" :count="$user->accessories()->count()">
+                    <x-tabs.pane name="accessories" :count="$user->accessories_count">
                         <x-slot:table_header>
                             {{ trans('general.accessories_assigned') }}
                         </x-slot:table_header>
@@ -377,7 +381,7 @@
 
                     </x-tabs.pane>
 
-                    <x-tabs.pane name="consumables" :count="$user->consumables()->count()">
+                    <x-tabs.pane name="consumables" :count="$user->consumables_count">
                         @can('view', \App\Models\Consumable::class)
                         <x-table
                             name="userConsumableTable"
@@ -396,41 +400,23 @@
                          asset was checked out to this user. Shows open and
                          closed; the tab badge only counts the open ones
                          (see assignedMaintenances()->active() above). --}}
-                    <x-tabs.pane name="maintenances" :count="$user->assignedMaintenances()->count()">
+                    <x-tabs.pane name="maintenances" :count="$user->assigned_maintenances_count">
                         <x-table.maintenances name="userMaintenances"
                             :route="route('api.maintenances.index', ['checked_out_to_id' => $user->id, 'checked_out_to_type' => \App\Models\User::class])"
                             export_filename="export-maintenances-{{ str_slug($user->username) }}-{{ date('Y-m-d') }}"
                         />
                     </x-tabs.pane>
 
-                    <x-tabs.pane name="managed-users" :count="$user->managesUsers()->count()">
-                        @include('partials.users-bulk-actions')
-
-                        <table
-                            data-columns="{{ \App\Presenters\UserPresenter::dataTableLayout() }}"
-                            data-cookie-id-table="managedUsersTable"
-                            data-id-table="managedUsersTable"
-                            data-toolbar="#usersBulkEditToolbar"
-                            data-bulk-button-id="#bulkUserEditButton"
-                            data-bulk-form-id="#usersBulkForm"
-                            data-side-pagination="server"
-                            id="managedUsersTable"
-                            data-buttons="userButtons"
-                            class="table table-striped snipe-table"
-                            data-url="{{ route('api.users.index', ['manager_id' => $user->id]) }}"
-                            data-export-options='{
-              "fileName": "export-users-{{ date('Y-m-d') }}",
-              "ignoreColumn": ["actions","image","change","checkbox","checkincheckout","icon"]
-              }'>
-                        </table>
+                    <x-tabs.pane name="managed-users" :count="$user->manages_users_count">
+                        <x-table.users name="managedUsers" :route="route('api.users.index', ['manager_id' => $user->id])"/>
                     </x-tabs.pane>
 
 
-                    <x-tabs.pane name="files" :count="$user->uploads()->count()">
+                    <x-tabs.pane name="files" :count="$user->uploads_count">
                         <x-table.files object_type="users" :object="$user"/>
                     </x-tabs.pane>
 
-                    <x-tabs.pane name="eulas" :count="$user->eulas()->count()">
+                    <x-tabs.pane name="eulas" :count="$user->eulas_count">
                         <x-slot:table_header>
                             {{ trans('general.eula') }}
                         </x-slot:table_header>
@@ -513,7 +499,7 @@
                         @endif
 
                         @can('checkout', \App\Models\Asset::class)
-                            @if (($user->assets()->whereNull('deleted_at')->count() + $user->accessories()->count() + $user->licenses()->count()) > 0)
+                            @if (($user->assets_count + $user->accessories_count + $user->licenses_count) > 0)
                                 <a href="{{ route('users.transfer.show', $user) }}" class="btn btn-sm btn-theme hidden-print" data-tooltip="true" data-title="{{ trans('admin/users/general.transfer.button_tooltip') }}">
                                     <x-icon type="transfer" class="fa-fw"/>
                                 </a>
@@ -586,6 +572,26 @@
     @endcan
 
     @include ('partials.bootstrap-table', ['simple_view' => true])
+
+    <x-table.advanced-search
+        tableId="userAssetsListingTable"
+        :model="\App\Models\Asset::class"
+    />
+    <x-table.advanced-search
+        tableId="userMaintenancesListingTable"
+        :model="\App\Models\Maintenance::class"
+    />
+    @can('view', \App\Models\Location::class)
+        <x-table.advanced-search
+            tableId="userLocations_{{ $user->id }}ListingTable"
+            :model="\App\Models\Location::class"
+        />
+    @endcan
+    <x-table.advanced-search
+        tableId="managedUsersListingTable"
+        :model="\App\Models\User::class"
+    />
+
 <script nonce="{{ csrf_token() }}">
 $(function () {
 

@@ -38,12 +38,8 @@ class CompleteMaintenanceTool extends Tool
 
         $maintenance = Maintenance::find($request->get('id'));
 
-        if (! $maintenance) {
-            return Response::make(Response::error(trans('admin/maintenances/message.not_found')));
-        }
-
-        if (! Gate::allows('update', $maintenance)) {
-            return Response::make(Response::error(trans('mcp.unauthorized')));
+        if (! $maintenance || ! Gate::allows('update', $maintenance)) {
+            return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('admin/maintenances/general.maintenance')])));
         }
 
         if ($maintenance->completed_at !== null) {
@@ -72,6 +68,9 @@ class CompleteMaintenanceTool extends Tool
         }
 
         $maintenance->fill(array_merge($input, $validated));
+        // completed_at / completed_by are not fillable. Set by
+        // direct assignment so attribution is always auth()->id().
+        $maintenance->completed_at = $completedAt;
         $maintenance->completed_by = auth()->id();
 
         if ($maintenance->save()) {

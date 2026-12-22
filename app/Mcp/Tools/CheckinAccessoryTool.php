@@ -2,10 +2,12 @@
 
 namespace App\Mcp\Tools;
 
+use App\Enums\ActionType;
 use App\Enums\McpScope;
 use App\Mcp\Traits\SnipeMcpTool;
 use App\Models\Accessory;
 use App\Models\AccessoryCheckout;
+use DomainException;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Mcp\Request;
@@ -25,7 +27,8 @@ class CheckinAccessoryTool extends Tool
 
     public function handle(Request $request): ResponseFactory
     {
-        if ($denied = $this->scopeDenied(McpScope::Checkin)) {
+        $denied = $this->scopeDenied(McpScope::Checkin);
+        if ($denied) {
             return $denied;
         }
 
@@ -38,28 +41,35 @@ class CheckinAccessoryTool extends Tool
         $accessory = $checkout ? Accessory::find($checkout->accessory_id) : null;
 
         if (! $checkout || ! $accessory || ! Gate::allows('checkin', $accessory)) {
-            return Response::make(Response::error(trans('mcp.unauthorized')));
+            return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.accessory')])));
         }
 
         $target = $checkout->assigned_type && $checkout->assigned_to
             ? $checkout->assigned_type::find($checkout->assigned_to)
             : null;
 
-        $accessory->logCheckin($target, $request->get('note'));
-
-        if ($checkout->delete()) {
-            return $this->structuredResponse(
-                trans('mcp.accessory_checked_in', ['name' => $accessory->name]),
-                [
-                    'success' => true,
-                    'message' => trans('mcp.accessory_checked_in', ['name' => $accessory->name]),
-                    'accessory_id' => $accessory->id,
-                    'accessory_name' => $accessory->name,
-                ]
-            );
+        try {
+            $accessory->logAndSave(ActionType::CheckinFrom, function (Accessory $locked) use ($checkout, $target, $request): void {
+                if (! $checkout->delete()) {
+                    throw new DomainException('Accessory checkout could not be deleted.');
+                }
+                $locked->setLogTarget($target);
+                $locked->setLogNote($request->get('note'));
+                $locked->setLogLocation(null);
+            });
+        } catch (DomainException) {
+            return Response::make(Response::error(trans('mcp.checkin_failed')));
         }
 
-        return Response::make(Response::error(trans('mcp.checkin_failed')));
+        return $this->structuredResponse(
+            trans('mcp.accessory_checked_in', ['name' => $accessory->name]),
+            [
+                'success' => true,
+                'message' => trans('mcp.accessory_checked_in', ['name' => $accessory->name]),
+                'accessory_id' => $accessory->id,
+                'accessory_name' => $accessory->name,
+            ]
+        );
     }
 
     public function schema(JsonSchema $schema): array

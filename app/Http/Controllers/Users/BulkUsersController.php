@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Users;
 
-use App\Events\UserMerged;
+use App\Actions\Users\MergeUsersAction;
+use App\Enums\ActionType;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Models\Accessory;
 use App\Models\AccessoryCheckout;
-use App\Models\Actionlog;
 use App\Models\Asset;
 use App\Models\CheckoutAcceptance;
 use App\Models\Company;
@@ -96,7 +96,10 @@ class BulkUsersController extends Controller
                     return redirect()->back()->with('error', trans('general.not_enough_users_selected', ['count' => 2]));
                 }
 
-                // bulk password reset, just do the thing
+                // bulk password reset, just do the thing. The class-level
+                // `view` gate above is deliberate for this branch: sending
+                // a reset link does not mutate the user record, the target
+                // must click their own link to actually reset.
             } elseif ($request->input('bulk_actions') == 'bulkpasswordreset') {
                 foreach ($users as $user) {
                     if (($user->activated == '1') && ($user->email != '') && ($user->ldap_import != '1')) {
@@ -317,6 +320,12 @@ class BulkUsersController extends Controller
                 ->with('error', trans('admin/users/general.cannot_make_floater'));
         }
 
+        // Collect display names of users whose company sync was skipped
+        // because they still hold assigned items in a company that
+        // would be removed by this bulk edit. Surfaced after the loop
+        // so the operator sees exactly which rows were untouched.
+        $skippedCompanySync = [];
+
         // Save per-user so Loggable writes field changes to the Activity Report.
         // A mass update() bypasses model lifecycle events entirely.
         foreach ($users as $user) {
@@ -348,7 +357,25 @@ class BulkUsersController extends Controller
             }
 
             if ($bulkCompanyIds || $clearCompanies) {
-                if ($clearCompanies && ! auth()->user()->isSuperUser() && Company::isFullMultipleCompanySupportEnabled()) {
+                // Mirror UserCannotSwitchCompaniesIfItemsAssigned for the
+                // bulk edit path. SaveUserRequest covers the single-user
+                // REST and web surfaces but bulk does not run through
+                // that form request. Skip the company sync for any
+                // target who would be orphaned from an assigned asset,
+                // license, or accessory by the resulting company set.
+                // GHSA-vm72-j3v4-469p.
+                $resultingCompanyIds = $clearCompanies ? [] : $bulkCompanyIds;
+                $wouldOrphan = Setting::getSettings()->full_multiple_companies_support == '1'
+                    && $user->allAssignedCount() > 0
+                    && (
+                        $user->assets()->whereNotIn('assets.company_id', $resultingCompanyIds)->exists()
+                        || $user->licenses()->whereNotIn('licenses.company_id', $resultingCompanyIds)->exists()
+                        || $user->accessories()->whereNotIn('accessories.company_id', $resultingCompanyIds)->exists()
+                    );
+
+                if ($wouldOrphan) {
+                    $skippedCompanySync[] = $user->display_name;
+                } elseif ($clearCompanies && ! auth()->user()->isSuperUser() && Company::isFullMultipleCompanySupportEnabled()) {
                     // Non-superusers can only detach companies they belong to. A raw
                     // sync([]) would also wipe memberships for companies outside their
                     // scope.
@@ -371,6 +398,11 @@ class BulkUsersController extends Controller
             if ($canEditAuth && $request->filled('groups') && auth()->user()->isSuperUser()) {
                 $user->syncGroupsWithLogging((array) $request->input('groups'));
             }
+        }
+
+        if (! empty($skippedCompanySync)) {
+            $return_array['warning'] = trans('admin/users/message.error.multi_company_items_assigned')
+                .' ('.implode(', ', $skippedCompanySync).')';
         }
 
         return redirect()->route('users.index')
@@ -424,14 +456,15 @@ class BulkUsersController extends Controller
 
         $user_raw_array = request('ids');
 
-        if (($key = array_search(auth()->id(), $user_raw_array)) !== false) {
+        $key = array_search(auth()->id(), $user_raw_array);
+        if ($key !== false) {
             unset($user_raw_array[$key]);
         }
 
         $users = User::whereIn('id', $user_raw_array)->get();
         $assets = Asset::whereIn('assigned_to', $user_raw_array)->where('assigned_type', User::class)->get();
         $accessoryUserRows = DB::table('accessories_checkout')->where('assigned_type', User::class)->whereIn('assigned_to', $user_raw_array)->get();
-        $licenses = DB::table('license_seats')->whereIn('assigned_to', $user_raw_array)->get();
+        $licenseSeats = LicenseSeat::whereIn('assigned_to', $user_raw_array)->get();
         $consumableUserRows = DB::table('consumables_users')->whereIn('assigned_to', $user_raw_array)->get();
 
         if ((($assets->count() > 0) && ((! $request->filled('status_id')) || ($request->input('status_id') == '')))) {
@@ -445,7 +478,7 @@ class BulkUsersController extends Controller
             }
         }
 
-        $licenseModels = License::whereIn('id', $licenses->pluck('license_id')->unique())->get();
+        $licenseModels = License::whereIn('id', $licenseSeats->pluck('license_id')->unique())->get();
         foreach ($licenseModels as $license) {
             if (auth()->user()->cannot('checkin', $license)) {
                 return redirect()->route('users.index')->with('error', trans('general.insufficient_permissions'));
@@ -468,18 +501,18 @@ class BulkUsersController extends Controller
         // intact for same-company operations.
         $scopedConsumableIds = Consumable::whereIn('id', $consumableUserRows->pluck('consumable_id')->unique())->pluck('id');
 
-        // Filter the raw pivot rows down to the scoped-parent id sets
+        // Filter the checkouts down to the scoped-parent id sets
         // computed above.
         $scopedAccessoryUserRows = $accessoryUserRows->whereIn('accessory_id', $accessoryModels->pluck('id'));
-        $scopedLicenseSeats = $licenses->whereIn('license_id', $licenseModels->pluck('id'));
+        $scopedLicenseSeats = $licenseSeats->whereIn('license_id', $licenseModels->pluck('id'));
 
         if ($request->input('delete_user') == '1' && $users->isNotEmpty() && auth()->user()->cannot('delete', User::class)) {
             return redirect()->route('users.index')->with('error', trans('general.insufficient_permissions'));
         }
 
-        $this->logItemCheckinAndDelete($assets, Asset::class);
+        $this->logItemCheckinAndDelete($assets);
         $this->logAccessoriesCheckin($scopedAccessoryUserRows);
-        $this->logItemCheckinAndDelete($scopedLicenseSeats, License::class);
+        $this->logItemCheckinAndDelete($scopedLicenseSeats);
 
         Asset::whereIn('id', $assets->pluck('id'))->update([
             'status_id' => e(request('status_id')),
@@ -503,7 +536,7 @@ class BulkUsersController extends Controller
         $scopedAcceptanceIds = CheckoutAcceptance::pending()
             ->whereIn('assigned_to_id', $user_raw_array)
             ->get(['id', 'checkoutable_type', 'checkoutable_id'])
-            ->filter(fn($acceptance) => match ($acceptance->checkoutable_type) {
+            ->filter(fn ($acceptance) => match ($acceptance->checkoutable_type) {
                 Asset::class => $assets->pluck('id')->contains($acceptance->checkoutable_id),
                 Accessory::class => $scopedAccessoryUserRows->pluck('accessory_id')->contains($acceptance->checkoutable_id),
                 LicenseSeat::class => $scopedLicenseSeats->pluck('id')->contains($acceptance->checkoutable_id),
@@ -536,44 +569,26 @@ class BulkUsersController extends Controller
     /**
      * Generate an action log entry for each of a group of items.
      *
-     * @param  $itemType  string name of items being passed.
+     * @param  Collection<int, Asset|LicenseSeat>  $items
      */
-    protected function logItemCheckinAndDelete($items, $itemType)
+    protected function logItemCheckinAndDelete(Collection $items): void
     {
         foreach ($items as $item) {
-            $item_id = $item->id;
-            $logAction = new Actionlog;
-
-            if ($itemType == License::class) {
-                $item_id = $item->license_id;
-            }
-
-            $logAction->item_id = $item_id;
-            // We can't rely on get_class here because the licenses/accessories fetched above are not eloquent models, but simply arrays.
-            $logAction->item_type = $itemType;
-            $logAction->target_id = $item->assigned_to;
-            $logAction->target_type = User::class;
-            $logAction->created_by = auth()->id();
-            $logAction->action_date = now();
-            $logAction->created_at = now();
-            $logAction->note = 'Bulk checkin items on user bulk edit/delete';
-            $logAction->logaction('checkin from');
+            $target = User::withTrashed()->find($item->assigned_to);
+            $item->logAndSave(ActionType::CheckinFrom, function (Asset|LicenseSeat $logged) use ($target): void {
+                $logged->setLogTarget($target);
+                $logged->setLogNote('Bulk checkin items on user bulk edit/delete');
+            });
         }
     }
 
     private function logAccessoriesCheckin(Collection $accessoryUserRows): void
     {
         foreach ($accessoryUserRows as $accessoryUserRow) {
-            $logAction = new Actionlog;
-            $logAction->item_id = $accessoryUserRow->accessory_id;
-            $logAction->item_type = Accessory::class;
-            $logAction->target_id = $accessoryUserRow->assigned_to;
-            $logAction->target_type = User::class;
-            $logAction->created_by = auth()->id();
-            $logAction->created_at = now();
-            $logAction->action_date = now();
-            $logAction->note = 'Bulk checkin accessory on user bulk edit/delete';
-            $logAction->logaction('checkin from');
+            Accessory::find($accessoryUserRow->accessory_id)->logAndSave(ActionType::CheckinFrom, function ($accessory) use ($accessoryUserRow) {
+                $accessory->setLogTarget(User::find($accessoryUserRow->assigned_to));
+                $accessory->setLogNote('Bulk checkin accessory on user bulk edit/delete');
+            });
         }
     }
 
@@ -596,6 +611,12 @@ class BulkUsersController extends Controller
             return redirect()->route('users.index')->with('error', trans('general.feature_disabled'));
         }
 
+        $request->validate([
+            'ids_to_merge' => ['required', 'array', 'min:1'],
+            'ids_to_merge.*' => ['required', 'integer', 'distinct'],
+            'merge_into_id' => ['required', 'integer'],
+        ]);
+
         $user_ids_to_merge = $request->input('ids_to_merge');
         $user_ids_to_merge = array_diff($user_ids_to_merge, [$request->input('merge_into_id')]);
 
@@ -604,89 +625,64 @@ class BulkUsersController extends Controller
         }
 
         // Get the users
-        $merge_into_user = User::find($request->input('merge_into_id'));
-        $users_to_merge = User::whereIn('id', $user_ids_to_merge)->with('assets', 'manager', 'userlog', 'licenses', 'consumables', 'accessories', 'managedLocations', 'uploads', 'acceptances')->get();
-        $admin = User::find(auth()->id());
+        $merge_into_user = User::findOrFail($request->input('merge_into_id'));
+        $users_to_merge = User::whereIn('id', $user_ids_to_merge)->get();
+        abort_if($users_to_merge->count() !== count($user_ids_to_merge), 404);
 
         if (! auth()->user()->can('canEditAuthFields', $merge_into_user) || ! auth()->user()->can('editableOnDemo')) {
             return redirect()->route('users.index')->with('error', trans('general.insufficient_permissions'));
         }
 
-        // Walk users
+        // Authorize every source before any merge is performed.
         foreach ($users_to_merge as $user_to_merge) {
 
             if (! auth()->user()->can('canEditAuthFields', $user_to_merge) || ! auth()->user()->can('editableOnDemo')) {
                 return redirect()->route('users.index')->with('error', trans('general.insufficient_permissions'));
             }
 
-            foreach ($user_to_merge->assets as $asset) {
-                Log::debug('Updating asset: '.$asset->asset_tag.' to '.$merge_into_user->id);
-                $asset->assigned_to = $request->input('merge_into_id');
-                $asset->save();
+        }
+
+        // Refuse a merge whose target is the acting non-superuser
+        // themselves AND where the source users hold items that would
+        // be reassigned onto the actor. MergeUsersAction reassigns
+        // every item the source users hold onto the merge target with
+        // a direct DB write, so without this check a caller with
+        // `users.delete` (and no per-item perms) could use the merge
+        // path to grant themselves custody of another user's assets,
+        // license seats, accessory checkouts and consumables.
+        //
+        // Scoping the ban to "source has transferable items" keeps
+        // the legitimate empty-user-consolidation pattern working
+        // (a scoped admin absorbing a shared-user's pivot memberships
+        // into their own account, GHSA-83xp-vf89-f9gc regression
+        // suite). An item-less merge-into-self moves no items, so
+        // there's no attack surface to close.
+        //
+        // Superusers are exempted because they already hold every
+        // permission the merge would have required anyway. A richer
+        // cross-surface fix (an explicit `offboard` permission
+        // unifying the single-delete, bulk-delete, merge, API delete,
+        // MCP tool, and user-importer delete paths) is tracked as a
+        // separate project in memory.
+        if (! auth()->user()->isSuperUser() && $merge_into_user->is(auth()->user())) {
+            $sourceHoldsItems = false;
+            foreach ($users_to_merge as $user_to_merge) {
+                if ($user_to_merge->assets()->exists()
+                    || $user_to_merge->directLicenses()->exists()
+                    || $user_to_merge->accessories()->exists()
+                    || $user_to_merge->consumables()->exists()
+                ) {
+                    $sourceHoldsItems = true;
+                    break;
+                }
             }
-
-            foreach ($user_to_merge->licenses as $license) {
-                Log::debug('Updating license pivot: '.$license->id.' to '.$merge_into_user->id);
-                $user_to_merge->licenses()->updateExistingPivot($license->id, ['assigned_to' => $merge_into_user->id]);
+            if ($sourceHoldsItems) {
+                return redirect()->route('users.index')->with('error', trans('general.insufficient_permissions'));
             }
+        }
 
-            foreach ($user_to_merge->consumables as $consumable) {
-                Log::debug('Updating consumable pivot: '.$consumable->id.' to '.$merge_into_user->id);
-                $user_to_merge->consumables()->updateExistingPivot($consumable->id, ['assigned_to' => $merge_into_user->id]);
-            }
-
-            foreach ($user_to_merge->accessories as $accessory) {
-                $user_to_merge->accessories()->updateExistingPivot($accessory->id, ['assigned_to' => $merge_into_user->id]);
-            }
-
-            foreach ($user_to_merge->userlog as $log) {
-                $log->target_id = $merge_into_user->id;
-                $log->save();
-            }
-
-            foreach ($user_to_merge->uploads as $upload) {
-                $upload->item_id = $merge_into_user->id;
-                $upload->save();
-            }
-
-            foreach ($user_to_merge->acceptances as $acceptance) {
-                $acceptance->item_id = $merge_into_user->id;
-                $acceptance->save();
-            }
-
-            User::where('manager_id', '=', $user_to_merge->id)->update(['manager_id' => $merge_into_user->id]);
-
-            foreach ($user_to_merge->managedLocations as $managedLocation) {
-                $managedLocation->manager_id = $merge_into_user->id;
-                $managedLocation->save();
-            }
-
-            // Carry over company pivot memberships from the merged
-            // user into the target.
-            $mergedCompanyIds = Company::getIdsForCurrentUser(
-                DB::table('company_user')
-                    ->where('user_id', $user_to_merge->id)
-                    ->pluck('company_id')
-                    ->map(fn($id) => (int) $id)
-                    ->all()
-            );
-            if (! empty($mergedCompanyIds)) {
-                $now = now();
-                DB::table('company_user')->insertOrIgnore(
-                    array_map(fn($companyId) => [
-                        'company_id' => $companyId,
-                        'user_id' => $merge_into_user->id,
-                        'created_at' => $now,
-                        'updated_at' => $now,
-                    ], $mergedCompanyIds)
-                );
-                $merge_into_user->syncLegacyCompanyIdMirror();
-            }
-
-            $user_to_merge->delete();
-
-            event(new UserMerged($user_to_merge, $merge_into_user, $admin));
-
+        foreach ($users_to_merge as $user_to_merge) {
+            MergeUsersAction::run(target: $merge_into_user, source: $user_to_merge);
         }
 
         return redirect()->route('users.index')->with('success', trans('general.merge_success', ['count' => $users_to_merge->count(), 'into_username' => $merge_into_user->username]));

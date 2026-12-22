@@ -13,17 +13,19 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('delete_maintenance')]
 #[Title('Delete Maintenance')]
 #[Description('Soft-delete a maintenance record by numeric ID')]
+#[IsDestructive]
 class DeleteMaintenanceTool extends Tool
 {
     use SnipeMcpTool;
 
     public function handle(Request $request): ResponseFactory
     {
-        if ($denied = $this->scopeDenied(McpScope::Write)) {
+        if ($denied = $this->scopeDenied(McpScope::Delete)) {
             return $denied;
         }
 
@@ -33,12 +35,8 @@ class DeleteMaintenanceTool extends Tool
 
         $maintenance = Maintenance::find($request->get('id'));
 
-        if (! $maintenance) {
-            return Response::make(Response::error(trans('admin/maintenances/message.not_found')));
-        }
-
-        if (! $maintenance->isDeletable()) {
-            return Response::make(Response::error(trans('mcp.unauthorized')));
+        if (! $maintenance || ! $maintenance->isDeletable()) {
+            return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('admin/maintenances/general.maintenance')])));
         }
 
         $maintenanceName = $maintenance->name;

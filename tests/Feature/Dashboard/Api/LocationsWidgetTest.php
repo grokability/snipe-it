@@ -4,7 +4,6 @@ namespace Tests\Feature\Dashboard\Api;
 
 use App\Models\Location;
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
@@ -16,7 +15,7 @@ class LocationsWidgetTest extends TestCase
 {
     public function test_user_without_any_view_permission_is_forbidden()
     {
-        Passport::actingAs(User::factory()->create());
+        $this->actingAsForApi(User::factory()->create());
 
         $this->getJson(route('api.dashboard.locations'))
             ->assertForbidden();
@@ -26,7 +25,7 @@ class LocationsWidgetTest extends TestCase
     {
         Location::factory()->create();
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $row = $this->getJson(route('api.dashboard.locations'))
             ->assertOk()
@@ -44,7 +43,7 @@ class LocationsWidgetTest extends TestCase
     {
         Location::factory()->create();
 
-        Passport::actingAs(User::factory()->viewAssets()->create());
+        $this->actingAsForApi(User::factory()->viewAssets()->create());
 
         $row = $this->getJson(route('api.dashboard.locations'))
             ->assertOk()
@@ -58,7 +57,7 @@ class LocationsWidgetTest extends TestCase
     {
         Location::factory()->create();
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $row = $this->getJson(route('api.dashboard.locations'))
             ->assertOk()
@@ -77,7 +76,7 @@ class LocationsWidgetTest extends TestCase
         // the widget alive.
         Location::factory()->count(2)->create();
 
-        Passport::actingAs(User::factory()->viewComponents()->create());
+        $this->actingAsForApi(User::factory()->viewComponents()->create());
 
         $this->getJson(route('api.dashboard.locations', ['sort' => 'accessories_count', 'order' => 'desc']))
             ->assertOk();
@@ -88,7 +87,7 @@ class LocationsWidgetTest extends TestCase
         // Issue #19979: `search` was ignored. Everything else still is.
         Location::factory()->count(3)->create();
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $unfilteredTotal = $this->getJson(route('api.dashboard.locations'))
             ->assertOk()

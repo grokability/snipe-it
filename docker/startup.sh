@@ -105,6 +105,9 @@ chown -R docker:root /var/lib/snipeit/dumps
 chown -R docker:root /var/lib/snipeit/keys
 chown -R docker:root /var/www/html/storage/framework/cache
 
+[ -f /var/lib/snipeit/keys/oauth-public.key ] && chmod 660 /var/lib/snipeit/keys/oauth-public.key
+[ -f /var/lib/snipeit/keys/oauth-private.key ] && chmod 600 /var/lib/snipeit/keys/oauth-private.key
+
 # Fix php settings
 if [ -v "PHP_UPLOAD_LIMIT" ]
 then
@@ -194,12 +197,6 @@ then
     echo "Changing Apache HTTPS port to ${APACHE_HTTPS_PORT}"
     sed -i --follow-symlinks -E "s/^(\s*)Listen\s+443\b/\1Listen ${APACHE_HTTPS_PORT}/" /etc/apache2/ports.conf
     sed -i --follow-symlinks -E "s/<VirtualHost\s+_default_:443>/<VirtualHost _default_:${APACHE_HTTPS_PORT}>/" /etc/apache2/sites-available/001-default-ssl.conf
-fi
-
-# If the Oauth DB files are not present copy the vendor files over to the db migrations
-if [ ! -f "/var/www/html/database/migrations/*create_oauth*" ]
-then
-  cp -ax /var/www/html/vendor/laravel/passport/database/migrations/* /var/www/html/database/migrations/
 fi
 
 if [ "$SESSION_DRIVER" = "database" ]

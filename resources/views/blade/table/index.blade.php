@@ -9,7 +9,7 @@
     'fixed_number' => null,
     'fixed_right_number' => null,
     'sort_order' => 'asc',
-    'sort_field' => 'name',
+    'sort_field' => null,
     'aria_labelledby' => null,
     'show_export' => true,
     'show_columns' => true,
@@ -44,6 +44,7 @@
     data-cookie-id-table="{{ $name }}ListingTable"
     data-id-table="{{ $name }}ListingTable"
     data-sort-order="{{ $sort_order }}"
+    @if ($sort_field) data-sort-name="{{ $sort_field }}" @endif
     data-toolbar="#{{ Illuminate\Support\Str::camel($name) }}Toolbar"
     data-bulk-button-id="#{{ Illuminate\Support\Str::camel($name) }}Button"
     data-bulk-form-id="#{{ Illuminate\Support\Str::camel($name) }}Form"

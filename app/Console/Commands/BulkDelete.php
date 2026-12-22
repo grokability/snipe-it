@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\ActionType;
 use App\Enums\FileStorage;
 use App\Events\CheckoutableCheckedIn;
 use App\Mail\BulkDeleteReportMail;
@@ -23,6 +24,7 @@ use App\Models\OrderItem;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -406,7 +408,13 @@ class BulkDelete extends Command
         return $counts;
     }
 
-    private function buildCompanyQuery(Builder $query, array $companyIds, bool $includeNull): Builder
+    /**
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
+    protected function buildCompanyQuery(Builder $query, array $companyIds, bool $includeNull): Builder
     {
         return $query->where(function (Builder $q) use ($companyIds, $includeNull) {
             if (! empty($companyIds)) {
@@ -434,7 +442,7 @@ class BulkDelete extends Command
             });
     }
 
-    private function processAssets(
+    protected function processAssets(
         array $companyIds,
         bool $includeNull,
         bool $sendNotifications,
@@ -450,120 +458,164 @@ class BulkDelete extends Command
         foreach ($assets as $asset) {
             $bar->setMessage("Assets: {$asset->asset_tag}");
 
-            if ($asset->assignedTo) {
-                if ($dryRun) {
-                    $this->line("  [dry-run] Would check in asset {$asset->asset_tag} from {$asset->assignedTo->name}");
-                    $this->reportLines[] = "Would check in asset {$asset->asset_tag} (assigned to {$asset->assignedTo->name})";
-                } else {
-                    $target = $asset->assignedTo;
-                    $checkinAt = now()->format('Y-m-d H:i:s');
-                    $originalValues = $asset->getRawOriginal();
-
-                    if ($sendNotifications) {
-                        event(new CheckoutableCheckedIn($asset, $target, $admin, self::CHECKIN_NOTE, $checkinAt, $originalValues));
-                        DB::table('assets')->where('id', $asset->id)->update(['assigned_to' => null, 'assigned_type' => null]);
-                    } else {
-                        DB::table('assets')->where('id', $asset->id)->update(['assigned_to' => null, 'assigned_type' => null]);
-                        $asset->logCheckin($target, self::CHECKIN_NOTE, $checkinAt, $originalValues);
-                    }
-
-                    $this->reportLines[] = "Checked in asset {$asset->asset_tag} from {$target->name}";
-                    $asset->licenseseats()->update(['assigned_to' => null]);
-
-                    CheckoutAcceptance::where('checkoutable_type', Asset::class)
-                        ->where('checkoutable_id', $asset->id)
-                        ->whereNull('accepted_at')
-                        ->whereNull('declined_at')
-                        ->forceDelete();
-                }
-            }
-
-            if (! $dryRun) {
-                // Collect action log file paths before logs may be cleared
-                $actionLogPaths = $deleteFiles
-                    ? $asset->assetlog()->whereNotNull('filename')->get()
-                        ->map(fn (Actionlog $log) => $log->uploads_file_path())
-                        ->filter()
-                        ->values()
-                        ->toArray()
-                    : [];
-
-                // Delete checkout acceptance files, then hard-remove all acceptances
-                if ($deleteFiles) {
-                    CheckoutAcceptance::where('checkoutable_type', Asset::class)
-                        ->where('checkoutable_id', $asset->id)
-                        ->get()
-                        ->each(fn (CheckoutAcceptance $ca) => $this->deleteAcceptanceFiles($ca));
-                }
-                CheckoutAcceptance::where('checkoutable_type', Asset::class)
-                    ->where('checkoutable_id', $asset->id)
-                    ->forceDelete();
-
-                // Hard-delete-only cleanup: maintenance records, accessory checkouts to this
-                // asset, and any other assets that were assigned to this one
-                $maintenanceImages = [];
-                if ($deleteType === 'hard') {
-                    $assetId = (int) $asset->getKey();
-                    if ($deleteFiles) {
-                        $maintenanceImages = $asset->maintenances()
-                            ->whereNotNull('image')
-                            ->pluck('image')
-                            ->toArray();
-                    }
-                    // Calendar events published by each maintenance must go with the
-                    // maintenance rows themselves. Nothing else observes maintenances
-                    // for calendar cleanup once the parent asset is gone.
-                    $maintenanceIds = Maintenance::where('item_id', $assetId)
-                        ->where('item_type', Asset::class)
-                        ->pluck('id')
-                        ->toArray();
-                    if (! empty($maintenanceIds)) {
-                        CalendarEvent::where('source_type', Maintenance::class)
-                            ->whereIn('source_id', $maintenanceIds)
-                            ->forceDelete();
-                    }
-                    $asset->maintenances()->forceDelete();
-                    AccessoryCheckout::where('assigned_to', $assetId)
-                        ->where('assigned_type', Asset::class)
-                        ->delete();
-                    DB::table('assets')
-                        ->where('assigned_to', $assetId)
-                        ->where('assigned_type', Asset::class)
-                        ->update(['assigned_to' => null, 'assigned_type' => null]);
-                    $this->purgeItemRelatedRecords(Asset::class, $assetId);
-                }
-
-                match ($deleteType) {
-                    'soft' => $asset->delete(),
-                    'hard' => $asset->forceDelete(),
-                    default => null,
-                };
-
-                if ($deleteType !== 'none') {
-                    $this->reportLines[] = ucfirst($deleteType)."-deleted asset {$asset->asset_tag}";
-                }
-
-                if ($clearLogs) {
-                    $asset->assetlog()->forceDelete();
-                }
-
-                if ($deleteFiles) {
-                    if ($asset->image) {
-                        $this->deleteStorageFile('public', FileStorage::Assets->publicPath().$asset->image);
-                    }
-                    foreach ($maintenanceImages as $img) {
-                        $this->deleteStorageFile('public', FileStorage::Maintenances->publicPath().$img);
-                    }
-                    foreach ($actionLogPaths as $path) {
-                        $this->deleteStorageFile('local', $path);
-                    }
-                }
-            } elseif ($deleteType !== 'none') {
-                $this->line("  [dry-run] Would {$deleteType}-delete asset {$asset->asset_tag}");
-                $this->reportLines[] = "Would {$deleteType}-delete asset {$asset->asset_tag}";
+            if ($dryRun) {
+                $this->previewAssetProcessing($asset, $deleteType);
+            } else {
+                $asset = $this->checkinAsset($asset, $admin, $sendNotifications);
+                $this->deleteAsset($asset, $deleteType, $clearLogs, $deleteFiles);
             }
 
             $bar->advance();
+        }
+    }
+
+    protected function previewAssetProcessing(Asset $asset, string $deleteType): void
+    {
+        if ($asset->assignedTo) {
+            $this->line("  [dry-run] Would check in asset {$asset->asset_tag} from {$asset->assignedTo->name}");
+            $this->reportLines[] = "Would check in asset {$asset->asset_tag} (assigned to {$asset->assignedTo->name})";
+        }
+
+        if ($deleteType !== 'none') {
+            $this->line("  [dry-run] Would {$deleteType}-delete asset {$asset->asset_tag}");
+            $this->reportLines[] = "Would {$deleteType}-delete asset {$asset->asset_tag}";
+        }
+    }
+
+    protected function checkinAsset(Asset $asset, User $admin, bool $sendNotifications): Asset
+    {
+        if (! $asset->assignedTo) {
+            return $asset;
+        }
+
+        $target = $asset->assignedTo;
+        $checkinAt = now()->format('Y-m-d H:i:s');
+
+        $asset->logAndSave(ActionType::CheckinFrom, function (Asset $lockedAsset) use (&$asset, &$target, $checkinAt): void {
+            $target = $lockedAsset->assignedTo;
+            $lockedAsset->assignedTo()->dissociate();
+            $lockedAsset->checkin_counter++;
+            $lockedAsset->setLogTarget($target);
+            $lockedAsset->setLogNote(self::CHECKIN_NOTE);
+            $lockedAsset->setLogActionDate($checkinAt);
+
+            $lockedAsset->licenseseats()->update(['assigned_to' => null]);
+
+            CheckoutAcceptance::where('checkoutable_type', Asset::class)
+                ->where('checkoutable_id', $lockedAsset->id)
+                ->whereNull('accepted_at')
+                ->whereNull('declined_at')
+                ->forceDelete();
+
+            $asset = $lockedAsset;
+        });
+        if ($sendNotifications) {
+            event(new CheckoutableCheckedIn($asset, $target, $admin, self::CHECKIN_NOTE, $checkinAt));
+        }
+
+        return $asset;
+    }
+
+    protected function deleteAsset(Asset $asset, string $deleteType, bool $clearLogs, bool $deleteFiles): void
+    {
+        // Collect action log file paths before logs may be cleared
+        $actionLogPaths = $deleteFiles
+            ? $asset->assetlog()->whereNotNull('filename')->get()
+                ->map(fn (Actionlog $log) => $log->uploads_file_path())
+                ->filter()
+                ->values()
+                ->toArray()
+            : [];
+
+        // Delete checkout acceptance files, then hard-remove all acceptances
+        if ($deleteFiles) {
+            CheckoutAcceptance::where('checkoutable_type', Asset::class)
+                ->where('checkoutable_id', $asset->id)
+                ->get()
+                ->each(fn (CheckoutAcceptance $ca) => $this->deleteAcceptanceFiles($ca));
+        }
+        CheckoutAcceptance::where('checkoutable_type', Asset::class)
+            ->where('checkoutable_id', $asset->id)
+            ->forceDelete();
+
+        // Hard-delete-only cleanup: maintenance records, accessory checkouts to this
+        // asset, and any other assets that were assigned to this one
+        $maintenanceImages = [];
+        if ($deleteType === 'hard') {
+            $maintenanceImages = $this->purgeAssetRelatedRecords($asset, $deleteFiles);
+        }
+
+        match ($deleteType) {
+            'soft' => $asset->delete(),
+            'hard' => $asset->forceDelete(),
+            default => null,
+        };
+
+        if ($deleteType !== 'none') {
+            $this->reportLines[] = ucfirst($deleteType)."-deleted asset {$asset->asset_tag}";
+        }
+
+        if ($clearLogs) {
+            $asset->assetlog()->forceDelete();
+        }
+
+        if ($deleteFiles) {
+            $this->deleteAssetFiles($asset, $maintenanceImages, $actionLogPaths);
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function purgeAssetRelatedRecords(Asset $asset, bool $deleteFiles): array
+    {
+        $maintenanceImages = [];
+        $assetId = (int) $asset->getKey();
+        if ($deleteFiles) {
+            $maintenanceImages = $asset->maintenances()
+                ->whereNotNull('image')
+                ->pluck('image')
+                ->toArray();
+        }
+        // Calendar events published by each maintenance must go with the
+        // maintenance rows themselves. Nothing else observes maintenances
+        // for calendar cleanup once the parent asset is gone.
+        $maintenanceIds = Maintenance::where('item_id', $assetId)
+            ->where('item_type', Asset::class)
+            ->pluck('id')
+            ->toArray();
+        if (! empty($maintenanceIds)) {
+            CalendarEvent::where('source_type', Maintenance::class)
+                ->whereIn('source_id', $maintenanceIds)
+                ->forceDelete();
+        }
+        $asset->maintenances()->forceDelete();
+        AccessoryCheckout::where('assigned_to', $assetId)
+            ->where('assigned_type', Asset::class)
+            ->delete();
+        DB::table('assets')
+            ->where('assigned_to', $assetId)
+            ->where('assigned_type', Asset::class)
+            ->update(['assigned_to' => null, 'assigned_type' => null]);
+        $this->purgeItemRelatedRecords(Asset::class, $assetId);
+
+        return $maintenanceImages;
+    }
+
+    /**
+     * @param  list<string>  $maintenanceImages
+     * @param  list<string>  $actionLogPaths
+     */
+    protected function deleteAssetFiles(Asset $asset, array $maintenanceImages, array $actionLogPaths): void
+    {
+        if ($asset->image) {
+            $this->deleteStorageFile('public', FileStorage::Assets->publicPath().$asset->image);
+        }
+        foreach ($maintenanceImages as $img) {
+            $this->deleteStorageFile('public', FileStorage::Maintenances->publicPath().$img);
+        }
+        foreach ($actionLogPaths as $path) {
+            $this->deleteStorageFile('local', $path);
         }
     }
 
@@ -600,12 +652,9 @@ class BulkDelete extends Command
 
                     $this->reportLines[] = "Checked in license seat for {$license->name} from ".($target?->name ?? $target?->asset_tag ?? 'unknown');
 
-                    if ($target) {
-                        if ($sendNotifications) {
-                            event(new CheckoutableCheckedIn($seat, $target, $admin, self::CHECKIN_NOTE));
-                        } else {
-                            $seat->logCheckin($target, self::CHECKIN_NOTE);
-                        }
+                    $seat->logCheckin($target, self::CHECKIN_NOTE);
+                    if ($target && $sendNotifications) {
+                        event(new CheckoutableCheckedIn($seat, $target, $admin, self::CHECKIN_NOTE));
                     }
                 }
             }
@@ -690,12 +739,9 @@ class BulkDelete extends Command
 
                     $this->reportLines[] = "Checked in accessory {$accessory->name} from ".($target?->name ?? 'unknown');
 
-                    if ($target) {
-                        if ($sendNotifications) {
-                            event(new CheckoutableCheckedIn($accessory, $target, $admin, self::CHECKIN_NOTE, $checkinAt));
-                        } else {
-                            $accessory->logCheckin($target, self::CHECKIN_NOTE, $checkinAt);
-                        }
+                    $accessory->logCheckin($target, self::CHECKIN_NOTE, $checkinAt);
+                    if ($target && $sendNotifications) {
+                        event(new CheckoutableCheckedIn($accessory, $target, $admin, self::CHECKIN_NOTE, $checkinAt));
                     }
                 }
             }
@@ -788,12 +834,9 @@ class BulkDelete extends Command
 
                     $this->reportLines[] = "Checked in component {$component->name} from asset ".($asset?->asset_tag ?? 'unknown');
 
-                    if ($asset) {
-                        if ($sendNotifications) {
-                            event(new CheckoutableCheckedIn($component, $asset, $admin, self::CHECKIN_NOTE, $checkinAt));
-                        } else {
-                            $component->logCheckin($asset, self::CHECKIN_NOTE, $checkinAt);
-                        }
+                    $component->logCheckin($asset, self::CHECKIN_NOTE, $checkinAt);
+                    if ($asset && $sendNotifications) {
+                        event(new CheckoutableCheckedIn($component, $asset, $admin, self::CHECKIN_NOTE, $checkinAt));
                     }
                 }
             }

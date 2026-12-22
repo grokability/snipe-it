@@ -2,8 +2,11 @@
 
 namespace Tests\Feature\Licenses\Ui;
 
+use App\Models\Category;
 use App\Models\License;
+use App\Models\Supplier;
 use App\Models\User;
+use League\Csv\Reader;
 use Tests\TestCase;
 
 class ExportLicensesCsvTest extends TestCase
@@ -84,5 +87,88 @@ class ExportLicensesCsvTest extends TestCase
                 'Name' => $license->name,
                 'Serial Number' => 'SUPERUSER-SHOULD-SEE-THIS',
             ]);
+    }
+
+    public function test_csv_export_includes_license_name_column(): void
+    {
+        $license = License::factory()->create([
+            'name' => 'Microsoft Office',
+            'license_name' => 'Jane Doe',
+        ]);
+
+        $this->actingAs(User::factory()->superuser()->create())
+            ->get(route('licenses.export'))
+            ->assertOk()
+            ->assertSeePairsInStreamedResponse([
+                'Name' => $license->name,
+                'Licensed To' => 'Jane Doe',
+            ]);
+    }
+
+    public function test_csv_export_includes_requestable_column(): void
+    {
+        $requestable = License::factory()->create([
+            'name' => 'Can be requested',
+            'requestable' => true,
+        ]);
+
+        $notRequestable = License::factory()->create([
+            'name' => 'Cannot be requested',
+            'requestable' => false,
+        ]);
+
+        $this->actingAs(User::factory()->superuser()->create())
+            ->get(route('licenses.export'))
+            ->assertOk()
+            ->assertSeePairsInStreamedResponse([
+                'Name' => $requestable->name,
+                'Requestable' => 'Yes',
+            ])
+            ->assertSeePairsInStreamedResponse([
+                'Name' => $notRequestable->name,
+                'Requestable' => 'No',
+            ]);
+    }
+
+    public function test_csv_export_formula_escapes_license_name_column(): void
+    {
+        // license_name is a free-form user-entered string, so it's a CWE-1236 sink
+        // just like name / notes / email. League\Csv\EscapeFormula prepends a
+        // backtick to any cell starting with =, +, -, or @. Pin that the new
+        // column runs through the same escape path as every other data value.
+        $license = License::factory()->create([
+            'name' => 'Formula injection probe',
+            'license_name' => '=SUM(1+1)',
+        ]);
+
+        $this->actingAs(User::factory()->superuser()->create())
+            ->get(route('licenses.export'))
+            ->assertOk()
+            ->assertSeePairsInStreamedResponse([
+                'Name' => $license->name,
+                'Licensed To' => '`=SUM(1+1)',
+            ]);
+    }
+
+    public function test_csv_export_emits_header_row_only_once_when_rows_exceed_chunk_size(): void
+    {
+        $sharedAdmin = User::factory()->superuser()->create();
+        $sharedCategory = Category::factory()->create();
+        $sharedSupplier = Supplier::factory()->create();
+
+        License::factory()->count(501)->create([
+            'created_by' => $sharedAdmin->id,
+            'category_id' => $sharedCategory->id,
+            'supplier_id' => $sharedSupplier->id,
+        ]);
+
+        $response = $this->actingAs($sharedAdmin)
+            ->get(route('licenses.export'))
+            ->assertOk();
+
+        $records = collect(Reader::createFromString($response->streamedContent())->getRecords());
+        $headerRowCount = $records->filter(fn ($row) => ($row[0] ?? null) === 'id')->count();
+
+        $this->assertSame(1, $headerRowCount, "Header row repeated {$headerRowCount}x; expected once.");
     }
 }

@@ -157,7 +157,7 @@ class CustomFieldsetsController extends Controller
     {
         $this->authorize('update', CustomField::class);
         $fieldset = CustomFieldset::findOrFail($id);
-        $fieldset->fill($request->all());
+        $fieldset->fill($request->only(['name']));
 
         if ($fieldset->save()) {
             return response()->json(Helper::formatStandardApiResponse('success', $fieldset, trans('admin/custom_fields/message.fieldset.update.success')));
@@ -177,7 +177,8 @@ class CustomFieldsetsController extends Controller
     {
         $this->authorize('create', CustomField::class);
         $fieldset = new CustomFieldset;
-        $fieldset->fill($request->all());
+        $fieldset->fill($request->only(['name']));
+        $fieldset->created_by = auth()->id();
 
         if ($fieldset->save()) {
             // Sync fieldset with auto_add_to_fieldsets

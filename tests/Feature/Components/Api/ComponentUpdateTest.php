@@ -4,6 +4,7 @@ namespace Tests\Feature\Components\Api;
 
 use App\Enums\ActionType;
 use App\Models\Actionlog;
+use App\Models\Company;
 use App\Models\Component;
 use App\Models\Supplier;
 use App\Models\User;
@@ -82,5 +83,22 @@ class ComponentUpdateTest extends TestCase
             ->where('item_id', $component->id)
             ->where('action_type', ActionType::QuantityAdjust->value)
             ->count());
+    }
+
+    public function test_partial_patch_without_company_id_preserves_existing_company_id(): void
+    {
+        $company = Company::factory()->create();
+        $component = Component::factory()->for($company)->create(['name' => 'Original Component']);
+
+        $this->actingAsForApi(User::factory()->superuser()->withoutCompany()->create())
+            ->patchJson(route('api.components.update', $component), [
+                'name' => 'Renamed Component',
+            ])
+            ->assertOk()
+            ->assertStatusMessageIs('success');
+
+        $component->refresh();
+        $this->assertSame('Renamed Component', $component->name);
+        $this->assertSame($company->id, $component->company_id);
     }
 }

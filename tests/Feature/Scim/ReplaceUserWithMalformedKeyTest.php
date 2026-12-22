@@ -3,7 +3,6 @@
 namespace Tests\Feature\Scim;
 
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 class ReplaceUserWithMalformedKeyTest extends TestCase
@@ -24,7 +23,7 @@ class ReplaceUserWithMalformedKeyTest extends TestCase
      */
     public function test_put_with_malformed_key_returns_400_not_500(): void
     {
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
         $target = User::factory()->create();
 
         $response = $this->putJson('/scim/v2/Users/'.$target->id, [
@@ -46,7 +45,7 @@ class ReplaceUserWithMalformedKeyTest extends TestCase
         // and Entra send add/replace ops without a top-level path field
         // and put attribute keys inside `value`, so this exercises the
         // sibling try/catch we added.
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
         $target = User::factory()->create();
 
         $response = $this->patchJson('/scim/v2/Users/'.$target->id, [

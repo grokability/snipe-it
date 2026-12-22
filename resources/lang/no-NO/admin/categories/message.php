@@ -21,7 +21,7 @@ return [
         'confirm' => 'Er du sikker på du vil slette denne kategorien?',
         'error' => 'Det oppsto et problem ved sletting av kategorien. Vennligst prøv igjen.
 ',
-        'success' => 'Category was deleted successfully.',
+        'success' => 'Vellykket sletting av kategori.',
         'bulk_success' => 'Category deleted successfully.|:count categories were deleted successfully.',
         'partial_success' => 'Category deleted successfully. See additional information below. | :count categories were deleted successfully. See additional information below.',
     ],

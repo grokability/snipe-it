@@ -1,8 +1,12 @@
 <?php
 
 use App\Http\Controllers\Api;
+use App\Http\Middleware\EncryptApiSessionCookies;
+use App\Http\Middleware\RecoverLegacyPassportSession;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Support\Facades\Route;
 use Laravel\Passport\Client;
+use Laravel\Passport\ClientRepository;
 
 /*
 |--------------------------------------------------------------------------
@@ -26,17 +30,13 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
             ], 404);
     });
 
-    Route::withoutMiddleware(['api'])->get('/client', function () {
-        $client = Client::firstOrCreate(
-            ['redirect' => 'com.grokability.snipeitmobile://home'],
-            [
-                'name' => 'Snipe-IT Mobile App',
-                'user_id' => null,
-                'secret' => '',
-                'personal_access_client' => false,
-                'password_client' => false,
-                'revoked' => false,
-            ]);
+    Route::withoutMiddleware(['api'])->get('/client', function (ClientRepository $clients) {
+        $client = Client::where('name', 'Snipe-IT Mobile App')->first()
+            ?? $clients->createAuthorizationCodeGrantClient(
+                name: 'Snipe-IT Mobile App',
+                redirectUris: ['com.grokability.snipeitmobile://home'],
+                confidential: false,
+            );
 
         return response()->json([
             'client_id' => $client->id,
@@ -146,26 +146,33 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
             [Api\LicensesController::class, 'requestable']
         )->name('api.licenses.requestable');
 
-        Route::post('personal-access-tokens',
-            [
-                Api\ProfileController::class,
-                'createApiToken',
-            ]
-        )->name('api.personal-access-token.create');
+        // Only token management needs the browser session's completed-2FA marker.
+        Route::middleware([
+            EncryptApiSessionCookies::class,
+            AddQueuedCookiesToResponse::class,
+            RecoverLegacyPassportSession::class,
+        ])->group(function () {
+            Route::post('personal-access-tokens',
+                [
+                    Api\ProfileController::class,
+                    'createApiToken',
+                ]
+            )->name('api.personal-access-token.create');
 
-        Route::get('personal-access-tokens',
-            [
-                Api\ProfileController::class,
-                'showApiTokens',
-            ]
-        )->name('api.personal-access-token.index');
+            Route::get('personal-access-tokens',
+                [
+                    Api\ProfileController::class,
+                    'showApiTokens',
+                ]
+            )->name('api.personal-access-token.index');
 
-        Route::delete('personal-access-tokens/{tokenId}',
-            [
-                Api\ProfileController::class,
-                'deleteApiToken',
-            ]
-        )->name('api.personal-access-token.delete');
+            Route::delete('personal-access-tokens/{tokenId}',
+                [
+                    Api\ProfileController::class,
+                    'deleteApiToken',
+                ]
+            )->name('api.personal-access-token.delete');
+        });
 
     }); // end account group
 
@@ -1146,7 +1153,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Settings API routes
      */
-    Route::group(['middleware' => ['auth', 'authorize:superuser'], 'prefix' => 'settings'], function () {
+    Route::group(['middleware' => ['auth', 'can:superuser'], 'prefix' => 'settings'], function () {
 
         Route::get('ldaptest',
             [
@@ -1347,6 +1354,13 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
                 'selectlist',
             ]
         )->name('api.users.selectlist');
+
+        Route::get('manager-selectlist',
+            [
+                Api\UsersController::class,
+                'managerSelectlist',
+            ]
+        )->name('api.users.manager-selectlist');
 
         Route::post('ldapsync',
             [

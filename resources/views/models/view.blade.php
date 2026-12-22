@@ -29,7 +29,7 @@
                     <x-tabs.asset-tab count="{{ $model->assets()->AssetsForShow()->count() }}" />
                     <x-tabs.files-tab :item="$model" count="{{ $model->uploads()->count() }}"/>
                     <x-tabs.orders-tab count="{{ $model->ordersCount() }}"/>
-                    <x-tabs.history-tab count="{{ $model->history()->count() }}" :model="$model"/>
+                    <x-tabs.history-tab count="{{ $model->historyCount() }}" :model="$model"/>
                     <x-tabs.upload-tab :item="$model"/>
                 </x-slot:tabnav>
 
@@ -94,4 +94,9 @@
     @endcan
 
     @include ('partials.bootstrap-table', ['exportFile' => 'models-' . $model->name . '-export', 'search' => false])
+
+    <x-table.advanced-search
+        tableId="modelAssetsListingTable"
+        :model="\App\Models\Asset::class"
+    />
 @endsection

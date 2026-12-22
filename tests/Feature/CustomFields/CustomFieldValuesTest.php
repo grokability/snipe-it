@@ -14,6 +14,7 @@ use App\Models\Traits\HasAndValidatesCustomFields;
 use App\Models\Traits\Loggable;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Notification;
@@ -218,12 +219,13 @@ class CustomFieldValuesTest extends TestCase
         $item = GenericCustomFieldItem::findOrFail($asset->id);
         $item->custom_fill([$field->db_column => 'before']);
         $this->assertTrue($item->save());
-        $original = $item->getAttributes();
         $item->custom_fill([$field->db_column => 'after']);
-        $this->assertTrue($item->save());
+        $checkout = $item->logCheckout(null, $user);
 
-        $checkout = $item->logCheckout(null, $user, originalValues: $original);
-        $checkin = $item->logCheckin($user, null, originalValues: $original);
+        $item->custom_fill([$field->db_column => 'before']);
+        $this->assertTrue($item->save());
+        $item->custom_fill([$field->db_column => 'after']);
+        $checkin = $item->logCheckin($user, null);
 
         foreach ([$checkout, $checkin] as $log) {
             $metadata = json_decode($log->log_meta, true);
@@ -238,6 +240,7 @@ class GenericCustomFieldItem extends SnipeModel implements HasCustomFields
 {
     use HasAndValidatesCustomFields;
     use Loggable;
+    use SoftDeletes;
 
     protected $table = 'assets';
 

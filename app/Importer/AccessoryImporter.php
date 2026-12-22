@@ -165,6 +165,10 @@ class AccessoryImporter extends ItemImporter
             return;
         }
 
+        if (! $this->targetPermittedByContract(Accessory::class, $target, trans('general.accessory'), $accessory->name)) {
+            return;
+        }
+
         if ($accessory->numRemaining() < 1) {
             $this->log('Accessory '.$accessory->name.' has no free units - skipping checkout');
 
@@ -190,12 +194,12 @@ class AccessoryImporter extends ItemImporter
         $checkout->created_by = $this->created_by;
 
         if ($checkout->save()) {
+            $accessory->logCheckout('Checkout from CSV Importer', $target);
             event(new CheckoutableCheckedOut(
                 $accessory,
                 $target,
                 auth()->user(),
                 'Checkout from CSV Importer',
-                [],
                 1,
                 false,
             ));

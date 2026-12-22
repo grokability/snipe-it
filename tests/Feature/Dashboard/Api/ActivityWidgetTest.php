@@ -7,7 +7,6 @@ use App\Models\Actionlog;
 use App\Models\Asset;
 use App\Models\Component;
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
@@ -21,7 +20,7 @@ class ActivityWidgetTest extends TestCase
 {
     public function test_user_without_any_view_permission_is_forbidden()
     {
-        Passport::actingAs(User::factory()->create());
+        $this->actingAsForApi(User::factory()->create());
 
         $this->getJson(route('api.dashboard.activity'))
             ->assertForbidden();
@@ -45,7 +44,7 @@ class ActivityWidgetTest extends TestCase
             'note' => 'ACCESSORY_ROW_SENTINEL',
         ]);
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $body = $this->getJson(route('api.dashboard.activity'))
             ->assertOk()
@@ -72,7 +71,7 @@ class ActivityWidgetTest extends TestCase
             'note' => 'ASSET_ROW_SENTINEL',
         ]);
 
-        Passport::actingAs(User::factory()->viewAccessories()->canViewReports()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->canViewReports()->create());
 
         $this->getJson(route('api.dashboard.activity'))
             ->assertOk()
@@ -91,7 +90,7 @@ class ActivityWidgetTest extends TestCase
             'action_type' => 'checkout',
         ]);
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
         $rows = $this->getJson(route('api.dashboard.activity', ['limit' => 10_000]))
             ->assertOk()
@@ -115,12 +114,12 @@ class ActivityWidgetTest extends TestCase
             'action_type' => 'checkout',
         ]);
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
-        $unfiltered = $this->getJson(route('api.dashboard.activity'))
+        $unfiltered = count($this->getJson(route('api.dashboard.activity'))
             ->assertOk()
-            ->json('total');
-        $withProbe = $this->getJson(route('api.dashboard.activity', [
+            ->json('rows'));
+        $withProbe = count($this->getJson(route('api.dashboard.activity', [
             'filter' => 'never-matches-anything',
             'action_type' => 'delete',
             'created_by' => 999_999,
@@ -129,7 +128,7 @@ class ActivityWidgetTest extends TestCase
             'item_type' => 'App\Models\Asset',
         ]))
             ->assertOk()
-            ->json('total');
+            ->json('rows'));
 
         $this->assertSame($unfiltered, $withProbe);
     }
@@ -156,11 +155,11 @@ class ActivityWidgetTest extends TestCase
             'note' => 'other note',
         ]);
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
-        $matched = $this->getJson(route('api.dashboard.activity', ['search' => 'MATCH_ME_SPECIFICALLY']))
+        $matched = count($this->getJson(route('api.dashboard.activity', ['search' => 'MATCH_ME_SPECIFICALLY']))
             ->assertOk()
-            ->json('total');
+            ->json('rows'));
         $this->assertSame(1, $matched);
     }
 
@@ -187,7 +186,7 @@ class ActivityWidgetTest extends TestCase
             'action_type' => 'checkout',
         ]);
 
-        Passport::actingAs(User::factory()->viewComponents()->create());
+        $this->actingAsForApi(User::factory()->viewComponents()->create());
 
         $ids = collect($this->getJson(route('api.dashboard.activity', ['search' => 'TAG-DASH-9977']))
             ->assertOk()
@@ -219,11 +218,11 @@ class ActivityWidgetTest extends TestCase
             'note' => 'other note',
         ]);
 
-        Passport::actingAs(User::factory()->viewAccessories()->create());
+        $this->actingAsForApi(User::factory()->viewAccessories()->create());
 
-        $matched = $this->getJson(route('api.dashboard.activity', ['search' => 'CROSS_TYPE_SENTINEL']))
+        $matched = count($this->getJson(route('api.dashboard.activity', ['search' => 'CROSS_TYPE_SENTINEL']))
             ->assertOk()
-            ->json('total');
+            ->json('rows'));
         $this->assertSame(0, $matched);
     }
 }

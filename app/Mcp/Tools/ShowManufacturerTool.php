@@ -14,10 +14,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('show_manufacturer')]
 #[Title('Show Manufacturer')]
 #[Description('Show details of a Snipe-IT manufacturer identified by numeric ID or name')]
+#[IsReadOnly]
 class ShowManufacturerTool extends Tool
 {
     use SnipeMcpTool;
@@ -33,18 +35,14 @@ class ShowManufacturerTool extends Tool
             'name' => 'nullable|string|max:255',
         ]);
 
-        $manufacturer = $this->resolveManufacturer($request);
-
-        if (! $manufacturer) {
-            if (! $request->filled('id') && ! $request->filled('name')) {
-                return Response::make(Response::error(trans('mcp.id_or_name_required')));
-            }
-
-            return Response::make(Response::error(trans('mcp.manufacturer_not_found')));
+        if (! $request->filled('id') && ! $request->filled('name')) {
+            return Response::make(Response::error(trans('mcp.id_or_name_required')));
         }
 
-        if (! Gate::allows('view', $manufacturer)) {
-            return Response::make(Response::error(trans('mcp.unauthorized')));
+        $manufacturer = $this->resolveManufacturer($request);
+
+        if (! $manufacturer || ! Gate::allows('view', $manufacturer)) {
+            return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.manufacturer')])));
         }
 
         $manufacturer->loadCount('assets as assets_count');

@@ -26,10 +26,10 @@ return [
     ],
 
     'bulkedit' => [
-        'warn' => 'You are about to edit the properties of the following category:|You are about to edit the properties of the following :count categories:',
-        'no_selection' => 'You must select at least one category to edit.',
+        'warn' => 'Stai per modificare le proprietà della seguente categoria:|Stai per modificare le proprietà delle seguenti :count categorie:',
+        'no_selection' => 'È necessario selezionare almeno una categoria da modificare.',
         'no_changes' => 'Nessun campo è stato modificato, quindi niente è stato aggiornato.',
-        'success' => 'Category successfully updated.|:count categories successfully updated.',
+        'success' => 'Categoria aggiornata correttamente.|:count categorie aggiornate correttamente.',
     ],
 
 ];

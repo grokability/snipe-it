@@ -56,7 +56,6 @@ class LoginController extends Controller
      */
     public function __construct(Saml $saml)
     {
-        parent::__construct();
         $this->middleware('guest', ['except' => ['logout', 'postTwoFactorAuth', 'getTwoFactorAuth', 'getTwoFactorEnroll']]);
 
         // backUrl feeds redirectTo(), which Laravel hands to the
@@ -119,7 +118,6 @@ class LoginController extends Controller
 
             try {
 
-                $user = $saml->samlLogin($samlData);
                 $notValidAfter = new \Carbon\Carbon(@$samlData['assertionNotOnOrAfter']);
                 if (\Carbon::now()->greaterThanOrEqualTo($notValidAfter)) {
                     abort(400, 'Expired SAML Assertion');
@@ -133,6 +131,8 @@ class LoginController extends Controller
                     \Log::error($e);
                     abort(400, 'Assertion has already been used.');
                 }
+                // Look up (or auto-create) the user only once the assertion is known fresh and unused.
+                $user = $saml->samlLogin($samlData);
                 if (! is_null($user)) {
                     Auth::login($user);
                 } else {

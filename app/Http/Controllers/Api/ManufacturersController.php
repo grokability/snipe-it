@@ -13,6 +13,7 @@ use App\Http\Requests\ImageUploadRequest;
 use App\Http\Transformers\ManufacturersTransformer;
 use App\Http\Transformers\SelectlistTransformer;
 use App\Models\Actionlog;
+use App\Models\CompanyableScope;
 use App\Models\Manufacturer;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -75,7 +76,18 @@ class ManufacturersController extends Controller
             ->withCount('licenses as licenses_count')
             ->withCount('consumables as consumables_count')
             ->withCount('accessories as accessories_count')
-            ->withCount('components as components_count');
+            ->withCount('components as components_count')
+            // Preload scope-stripped exists flags for Manufacturer::isDeletable()
+            // so the datatable disabled-state check matches the DestroyManufacturerAction's
+            // cross-tenant count. The withCount values above stay tenant-scoped so the
+            // visible columns keep showing what the acting user actually has.
+            ->withExists([
+                'assets as has_any_assets' => fn ($q) => $q->withoutGlobalScope(CompanyableScope::class),
+                'licenses as has_any_licenses' => fn ($q) => $q->withoutGlobalScope(CompanyableScope::class),
+                'consumables as has_any_consumables' => fn ($q) => $q->withoutGlobalScope(CompanyableScope::class),
+                'accessories as has_any_accessories' => fn ($q) => $q->withoutGlobalScope(CompanyableScope::class),
+                'components as has_any_components' => fn ($q) => $q->withoutGlobalScope(CompanyableScope::class),
+            ]);
 
         if ($request->input('deleted') == 'true') {
             $manufacturers->onlyTrashed();
@@ -288,7 +300,7 @@ class ManufacturersController extends Controller
             $manufacturers = $manufacturers->where('name', 'LIKE', '%'.$request->input('search').'%');
         }
 
-        $manufacturers = $manufacturers->orderBy('name', 'ASC')->paginate(50);
+        $manufacturers = Helper::paginateBuilderOrAll($manufacturers->orderBy('name', 'ASC'));
 
         // Loop through and set some custom properties for the transformer to use.
         // This lets us have more flexibility in special cases like assets, where

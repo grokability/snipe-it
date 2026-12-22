@@ -2,14 +2,16 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ActionType;
+use App\Events\CheckoutableCheckedIn;
 use App\Exceptions\MissingLogTarget;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Transformers\LicenseSeatsTransformer;
 use App\Models\Asset;
+use App\Models\CheckoutAcceptance;
 use App\Models\License;
 use App\Models\LicenseSeat;
-use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -89,6 +91,11 @@ class LicenseSeatsController extends Controller
     {
 
         $this->authorize('view', License::class);
+
+        // Load the owning License through CompanyableScope first
+        if (! License::find($licenseId)) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, 'Seat ID or license not found or the seat does not belong to this license'));
+        }
 
         if ($licenseSeat = LicenseSeat::where('license_id', $licenseId)->find($seatId)) {
             return (new LicenseSeatsTransformer)->transformLicenseSeat($licenseSeat);
@@ -173,7 +180,7 @@ class LicenseSeatsController extends Controller
                         return;
                     }
 
-                    if ((Setting::getSettings()->full_multiple_companies_support == '1') && (! $targetUser->companies()->where('companies.id', $license->company_id)->exists())) {
+                    if (! $license->canCheckoutTo($targetUser)) {
                         $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, trans('general.error_user_company')));
 
                         return;
@@ -191,7 +198,7 @@ class LicenseSeatsController extends Controller
                         return;
                     }
 
-                    if ((Setting::getSettings()->full_multiple_companies_support == '1') && ($license->company_id !== $targetAsset->company_id)) {
+                    if (! $license->canCheckoutTo($targetAsset)) {
                         $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, trans('general.error_user_company')));
 
                         return;
@@ -200,6 +207,7 @@ class LicenseSeatsController extends Controller
 
                 $oldUser = $licenseSeat->user;
                 $oldAsset = $licenseSeat->asset;
+                $wasOccupied = $oldUser !== null || $oldAsset !== null;
 
                 $licenseSeat->fill($validated);
 
@@ -218,23 +226,53 @@ class LicenseSeatsController extends Controller
                     return;
                 }
 
-                // Are the assignment fields cleared? If yes, this is a checkin operation.
+                // Are the assignment fields cleared? If yes, this is a pure checkin.
                 $is_checkin = ($assignmentTouched && $licenseSeat->assigned_to === null && $licenseSeat->asset_id === null);
 
-                // The method-level authorize() above requires licenses.checkout
-                // because most calls to this endpoint reassign a seat. When the
-                // update instead clears the assignment (a checkin), require the
-                // dedicated licenses.checkin permission too. Gate on the
-                // specific license so FMCS company scoping runs too (a caller
-                // in a different company shouldn't be able to free a seat on
-                // this one even with the permission bit).
-                if ($is_checkin && ! Gate::allows('checkin', $license)) {
+                // A displacement happens when the seat was already occupied
+                // and the assignment is being changed (either fully cleared
+                // or swapped to a different holder). Both subflows
+                // implicitly check in the old holder, so both must honor
+                // the checkin gate, the license-level reassignable flag,
+                // and the inactive-license block the POST /checkout path
+                // already enforces. GHSA-q4qx-774q-qchq.
+                $isDisplacement = $wasOccupied && $assignmentTouched;
+                $isReassignment = $isDisplacement && ! $is_checkin;
+
+                if ($isDisplacement && ! Gate::allows('checkin', $license)) {
                     $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, trans('general.unauthorized')), 403);
 
                     return;
                 }
 
-                // The logging functions expect only one "target"; assets take precedence over users.
+                if ($isReassignment && ! $license->reassignable) {
+                    $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/licenses/message.checkout.unavailable')));
+
+                    return;
+                }
+
+                // Block seat assignment on expired or terminated licenses.
+                // Pure checkins (clearing the seat) stay allowed so operators
+                // can still take an inactive license's seats back.
+                if ($assignmentTouched && ! $is_checkin && $license->isInactive()) {
+                    $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/licenses/message.checkout.license_is_inactive')));
+
+                    return;
+                }
+
+                // prohibits: validation only inspects the request body, so a
+                // PATCH that only sends asset_id would leave a stale
+                // assigned_to in place. Clear the other side whenever the
+                // caller is actively assigning. Matches LicensesController@checkout.
+                if (! is_null($request->input('assigned_to'))) {
+                    $licenseSeat->asset_id = null;
+                }
+                if (! is_null($request->input('asset_id'))) {
+                    $licenseSeat->assigned_to = null;
+                }
+
+                // The logging functions expect only one "target". Assets
+                // take precedence over users on the asset-id path.
                 $target = null;
                 if ($licenseSeat->isDirty('assigned_to')) {
                     $target = $is_checkin ? $oldUser : $targetUser;
@@ -244,7 +282,8 @@ class LicenseSeatsController extends Controller
                 }
 
                 if ($assignmentTouched && is_null($target)) {
-                    // Both fields are null but one was provided — the related model is purged or bad data.
+                    // Both fields are null but one was provided. The
+                    // related model is purged or bad data.
                     if (! is_null($request->input('asset_id')) || ! is_null($request->input('assigned_to'))) {
                         $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, 'Target not found'));
 
@@ -252,28 +291,78 @@ class LicenseSeatsController extends Controller
                     }
                 }
 
-                if (! $licenseSeat->save()) {
-                    $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, $licenseSeat->getErrors()));
+                // Reassignment (displacement + new holder): first run the
+                // old holder through a full checkin so the audit trail,
+                // pending acceptance cleanup, and CheckoutableCheckedIn
+                // event all fire before the seat is overwritten with the
+                // new target. Mirrors the pattern in
+                // LicensesController::checkout.
+                if ($isReassignment) {
+                    $displaced = $oldUser ?? $oldAsset;
 
-                    return;
+                    if ($displaced instanceof User) {
+                        CheckoutAcceptance::pending()
+                            ->where('checkoutable_type', LicenseSeat::class)
+                            ->where('checkoutable_id', $licenseSeat->id)
+                            ->where('assigned_to_id', $displaced->id)
+                            ->get()
+                            ->each(fn ($a) => $a->delete());
+                    }
+
+                    // Stash the pending dirty assignment, roll the seat
+                    // back to its freshly-checked-in state, write the
+                    // CheckinFrom log for the displaced holder, then
+                    // restore the new assignment before the normal
+                    // Checkout log below runs. No unreassignable-seat
+                    // marker is needed here because the reassignment
+                    // path is only reachable when license.reassignable
+                    // is true. The pure-checkin branch below handles
+                    // the unreassignable_seat case for the
+                    // reassignable=false case.
+                    $pendingAssignedTo = $licenseSeat->assigned_to;
+                    $pendingAssetId = $licenseSeat->asset_id;
+                    $licenseSeat->assigned_to = null;
+                    $licenseSeat->asset_id = null;
+                    $licenseSeat->setLogActionType(ActionType::CheckinFrom);
+                    $licenseSeat->setLogTarget($displaced);
+                    $licenseSeat->setLogNote($request->input('notes'));
+                    $licenseSeat->saveOrFail();
+
+                    if ($displaced) {
+                        event(new CheckoutableCheckedIn($licenseSeat, $displaced, auth()->user(), $request->input('notes')));
+                    }
+
+                    // Re-fetch the seat row so the checkin-marker fields
+                    // the save above committed don't trip the Loggable
+                    // dirty-check on the subsequent Checkout log.
+                    $licenseSeat = $licenseSeat->fresh();
+                    $licenseSeat->assigned_to = $pendingAssignedTo;
+                    $licenseSeat->asset_id = $pendingAssetId;
+                    if ($request->filled('notes')) {
+                        $licenseSeat->notes = $request->input('notes');
+                    }
                 }
 
                 if ($assignmentTouched) {
                     if ($is_checkin) {
-                        if (! $licenseSeat->license->reassignable) {
+                        if (! $license->reassignable) {
                             $licenseSeat->unreassignable_seat = true;
-
-                            if (! $licenseSeat->save()) {
-                                $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, $licenseSeat->getErrors()));
-
-                                return;
-                            }
                         }
-
-                        $licenseSeat->logCheckin($target, $licenseSeat->notes);
+                        $licenseSeat->setLogActionType(ActionType::CheckinFrom);
+                        $licenseSeat->setLogTarget($target);
+                        $licenseSeat->setLogNote($licenseSeat->notes);
                     } else {
-                        $licenseSeat->logCheckout($request->input('notes'), $target);
+                        $licenseSeat->setLogActionType(ActionType::Checkout);
+                        $licenseSeat->setLogTarget($target);
+                        $licenseSeat->setLogNote($request->input('notes'));
+                        $licenseSeat->setLogQuantity(1);
                     }
+                }
+
+                if (! $licenseSeat->save()) {
+                    $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, $licenseSeat->getErrors()));
+
+                    return;
                 }
 
                 $updatedSeat = $licenseSeat;
@@ -299,7 +388,13 @@ class LicenseSeatsController extends Controller
         }
 
         if ($updatedSeat) {
-            return response()->json(Helper::formatStandardApiResponse('success', $updatedSeat, trans('admin/licenses/message.update.success')));
+            // Route through the transformer that the sibling `show()`
+            // method uses. The raw model `->with(['license', 'asset',
+            // 'user'])` eager-loads the assigned Asset whose encrypted
+            // custom field columns decrypt on serialization via
+            // SnipeCrypt, which this endpoint's licenses.checkout gate
+            // does not authorize the caller to see.
+            return response()->json(Helper::formatStandardApiResponse('success', (new LicenseSeatsTransformer)->transformLicenseSeat($updatedSeat), trans('admin/licenses/message.update.success')));
         }
 
         return response()->json(Helper::formatStandardApiResponse('error', null, 'An unexpected error occurred'), 500);

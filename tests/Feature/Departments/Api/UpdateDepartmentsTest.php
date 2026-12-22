@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Departments\Api;
 
+use App\Models\Company;
 use App\Models\Department;
 use App\Models\User;
 use Tests\TestCase;
@@ -58,5 +59,22 @@ class UpdateDepartmentsTest extends TestCase
             $department->name,
             'Row was corrupted by an array payload — validation failed to reject it.'
         );
+    }
+
+    public function test_partial_patch_without_company_id_preserves_existing_company_id(): void
+    {
+        $company = Company::factory()->create();
+        $department = Department::factory()->for($company)->create(['name' => 'Original Department']);
+
+        $this->actingAsForApi(User::factory()->superuser()->withoutCompany()->create())
+            ->patchJson(route('api.departments.update', $department), [
+                'name' => 'Renamed Department',
+            ])
+            ->assertOk()
+            ->assertStatusMessageIs('success');
+
+        $department->refresh();
+        $this->assertSame('Renamed Department', $department->name);
+        $this->assertSame($company->id, $department->company_id);
     }
 }

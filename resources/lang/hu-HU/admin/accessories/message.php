@@ -20,8 +20,8 @@ return [
         'confirm' => 'Biztosan törölni akarja ezt a tartozékot?',
         'error' => 'A tartozék törlése közben probléma merült fel, kérjük, próbálja újra!',
         'success' => 'A tartozék sikeresen törlődött.',
-        'bulk_success' => 'Accessory deleted successfully.|:count accessories were deleted successfully.',
-        'partial_success' => ':count accessory was deleted successfully, but others could not be deleted. See below for details.|:count accessories were deleted successfully, but others could not be deleted. See below for details.',
+        'bulk_success' => 'Tartozék sikeresen törölve.|:count tartozék sikeresen törölve.',
+        'partial_success' => ':count tartozék sikeresen törölve lett, de néhányat nem lehetett törölni. Részletek alább láthatók.|:count tartozék sikeresen törölve lett, de néhányat nem lehetett törölni. Részletek alább láthatók.',
     ],
 
     'checkout' => [
@@ -42,28 +42,37 @@ return [
     ],
 
     'restore' => [
-        'error' => 'Accessory was not restored, please try again',
-        'success' => 'Accessory restored successfully.',
+        'error' => 'A tartozékot nem lehetett visszaállítani. Próbálkozzon újra!',
+        'success' => 'Tartozék sikeresen visszaállítva.',
     ],
 
     'bulk' => [
-        'no_accessories_selected' => 'No accessories were selected.',
-        'no_action_selected' => 'Please pick an action from the dropdown.',
+        'no_accessories_selected' => 'Nincs kiválasztott tartozék.',
+        'no_action_selected' => 'Válasszon egy műveletet a lenyílő menüből.',
         'no_fields_updated' => 'Nincsenek mezők megváltoztak, így semmi sem frissült.',
-        'skipped_unauthorized' => ':count accessory(s) were skipped because you do not have permission to update them.',
+        'skipped_unauthorized' => ':count tartozék át lett ugorva, mert nincsen engedélye a szerkesztésükre.',
 
         'update' => [
-            'success' => ':count accessory was updated.|:count accessories were updated.',
-            'none_updated' => 'The selected accessory could not be updated. See errors below for details.|None of the selected accessories could be updated. See errors below for details.',
+            'success' => ':count tartozék frissítve.|:count tartozék frissítve.',
+            'none_updated' => 'A kiválasztott tartozékot nem lehetett frissíteni. Részletek alább láthatók.|Egyik kiválasztott tartozékot sem lehetett frissíteni. Részletek alább láthatók.',
         ],
 
         'restore' => [
-            'success' => ':count accessory was restored.|:count accessories were restored.',
+            'success' => ':count tartozék visszaállítva.|:count tartozék visszaállítva.',
         ],
 
         'checkin_selected' => [
-            'no_rows_selected' => 'No checked-out accessories were selected.',
-            'success' => ':count accessory checkout was returned.|:count accessory checkouts were returned.',
+            'no_rows_selected' => 'Nincs kiválasztott kiadott tartozék.',
+            'success' => ':count kiadott tartozék visszavéve.|:count kiadott tartozék visszavéve.',
+        ],
+
+        'checkout' => [
+            'nothing_selectable' => 'Egyik kiválasztott tartozékot sem lehet kiadni. Archivált tartozékok és olyan tartozékok, amelyekből nincs egyetlen rendelkezésre álló egység sem, ki lettek hagyva.',
+            'excluded_notice' => 'A következő tartozékok ki lettek hagyva a kiadásból, mert archiválásra kerültek, vagy nincsen elérhető egység belőlük:',
+            'skipped_archived' => ':name ki lett hagyva, mert archivált.',
+            'skipped_unavailable' => ':name ki lett hagyva, mert nincs belőle rendelkezésre álló egység.',
+            'skipped_company_mismatch' => ':name ki lett hagyva, mert másik céghez (:item_company) tartozik, mint a kiválasztott cél.',
+            'summary' => ':checked_out tartozék kiadva az elérhető :total darabból.',
         ],
     ],
 ];

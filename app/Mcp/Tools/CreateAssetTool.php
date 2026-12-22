@@ -31,6 +31,18 @@ class CreateAssetTool extends Tool
     use ResolvesForeignKeyByName;
     use SnipeMcpTool;
 
+    /**
+     * @var list<array{0: string, 1: string, 2: class-string<\Illuminate\Database\Eloquent\Model>}>
+     */
+    protected array $foreignKeys = [
+        ['model_id', 'model_name', AssetModel::class],
+        ['status_id', 'status_name', Statuslabel::class],
+        ['company_id', 'company_name', Company::class],
+        ['location_id', 'location_name', Location::class],
+        ['rtd_location_id', 'rtd_location_name', Location::class],
+        ['supplier_id', 'supplier_name', Supplier::class],
+    ];
+
     public function handle(Request $request): ResponseFactory
     {
         if ($denied = $this->scopeDenied(McpScope::Write)) {
@@ -47,25 +59,7 @@ class CreateAssetTool extends Tool
         // non-superuser in a locked-down FMCS install gets a not-found
         // error for a name that only exists in a tenant they cannot
         // see, matching the UI's "that record does not exist" posture.
-        $fkMap = [
-            ['model_id', 'model_name', AssetModel::class],
-            ['status_id', 'status_name', Statuslabel::class],
-            ['company_id', 'company_name', Company::class],
-            ['location_id', 'location_name', Location::class],
-            ['rtd_location_id', 'rtd_location_name', Location::class],
-            ['supplier_id', 'supplier_name', Supplier::class],
-        ];
-
-        $resolvedFks = [];
-        foreach ($fkMap as [$idField, $nameField, $modelClass]) {
-            $resolved = $this->resolveFkByName($request, $idField, $nameField, $modelClass);
-            if ($this->fkResolutionFailed($resolved)) {
-                return Response::make(Response::error($this->fkErrorMessage($resolved)));
-            }
-            if ($resolved !== null) {
-                $resolvedFks[$idField] = $resolved;
-            }
-        }
+        $resolvedFks = $this->resolveForeignKeys($request);
 
         $input = array_merge($request->all(), $resolvedFks);
 
@@ -77,6 +71,9 @@ class CreateAssetTool extends Tool
         }
 
         $asset->fill(array_merge($input, $validated));
+        // Scope the submitted company_id to one the caller can see, so
+        // a non-superuser can't plant an asset into another tenant.
+        $asset->company_id = Company::getIdForCurrentUser($input['company_id'] ?? null);
         $asset->created_by = auth()->id();
 
         if ($asset->save()) {

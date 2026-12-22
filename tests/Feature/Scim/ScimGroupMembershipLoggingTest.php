@@ -5,7 +5,6 @@ namespace Tests\Feature\Scim;
 use App\Models\Actionlog;
 use App\Models\Group;
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
@@ -21,7 +20,7 @@ class ScimGroupMembershipLoggingTest extends TestCase
     {
         $group = Group::factory()->create(['name' => 'Engineering']);
         $newMember = User::factory()->create();
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $this->patchJson('/scim/v2/Groups/'.$group->id, [
             'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
@@ -57,7 +56,7 @@ class ScimGroupMembershipLoggingTest extends TestCase
         $group = Group::factory()->create(['name' => 'Engineering']);
         $departing = User::factory()->create();
         $group->users()->attach($departing->id);
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $this->patchJson('/scim/v2/Groups/'.$group->id, [
             'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
@@ -97,7 +96,7 @@ class ScimGroupMembershipLoggingTest extends TestCase
         $group = Group::factory()->create();
         $member = User::factory()->create();
         $group->users()->attach($member->id);
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $preLogCount = Actionlog::where('item_type', User::class)
             ->where('item_id', $member->id)
@@ -128,7 +127,7 @@ class ScimGroupMembershipLoggingTest extends TestCase
         // for each of them shows the group change independently.
         $group = Group::factory()->create();
         [$memberA, $memberB, $memberC] = User::factory()->count(3)->create();
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $this->patchJson('/scim/v2/Groups/'.$group->id, [
             'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],

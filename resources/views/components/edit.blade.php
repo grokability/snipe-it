@@ -132,7 +132,7 @@
                 type="textarea"
             />
 
-            <x-input.image-upload :item="$item" :imagePath="app('components_upload_path')" />
+            <x-input.image-upload :item="$item" :imagePath="app('components_upload_path')" :clonedModel="$cloned_model ?? null" />
 
             <x-form.checkbox-row
                 name="requestable"

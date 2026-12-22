@@ -23,10 +23,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_history')]
 #[Title('List History')]
 #[Description('List the activity history for a Snipe-IT object. Supported types: accessory, asset, asset_model, component, consumable, license, location, maintenance, user')]
+#[IsReadOnly]
 class ListHistoryTool extends Tool
 {
     use SnipeMcpTool;
@@ -65,12 +67,8 @@ class ListHistoryTool extends Tool
 
         $object = $modelClass::withTrashed()->find($request->get('id'));
 
-        if (! $object) {
+        if (! $object || ! Gate::allows('history', $object)) {
             return Response::make(Response::error(trans('mcp.object_not_found', ['type' => $objectType])));
-        }
-
-        if (! Gate::allows('history', $object)) {
-            return Response::make(Response::error(trans('mcp.unauthorized')));
         }
 
         $limit = $request->filled('limit') ? max(1, min(config('app.max_results'), (int) $request->get('limit'))) : 25;

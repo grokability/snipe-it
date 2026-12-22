@@ -76,6 +76,7 @@ class ToolScopeMap
         Tools\FindSimilarModelsTool::class => McpScope::Read,
 
         // mcp:write
+        Tools\AdjustItemQuantityTool::class => McpScope::Write,
         Tools\CreateAccessoryTool::class => McpScope::Write,
         Tools\CreateAssetModelTool::class => McpScope::Write,
         Tools\CreateAssetTool::class => McpScope::Write,
@@ -92,8 +93,6 @@ class ToolScopeMap
         Tools\UpdateMaintenanceTool::class => McpScope::Write,
         Tools\UpdateMaintenanceTypeTool::class => McpScope::Write,
         Tools\CompleteMaintenanceTool::class => McpScope::Write,
-        Tools\DeleteMaintenanceTool::class => McpScope::Write,
-        Tools\DeleteMaintenanceTypeTool::class => McpScope::Write,
         Tools\CreateManufacturerTool::class => McpScope::Write,
         Tools\CreateStatusLabelTool::class => McpScope::Write,
         Tools\CreateSupplierTool::class => McpScope::Write,
@@ -144,6 +143,7 @@ class ToolScopeMap
         Tools\CheckoutAssetTool::class => McpScope::Checkout,
         Tools\CheckoutComponentTool::class => McpScope::Checkout,
         Tools\CheckoutConsumableTool::class => McpScope::Checkout,
+        Tools\MarkConsumableOutstandingConsumedTool::class => McpScope::Checkout,
         Tools\CheckoutLicenseTool::class => McpScope::Checkout,
         Tools\OffboardUserTool::class => McpScope::Checkout,
         Tools\TransferAssetsTool::class => McpScope::Checkout,

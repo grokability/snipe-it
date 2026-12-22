@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ActionSource;
 use App\Models\Actionlog;
 use App\Rules\ExternalUrl;
 use App\SyncAdapters\PushableSyncAdapter;
@@ -190,6 +191,12 @@ class SyncAdapterController extends Controller
             abort(404);
         }
 
+        // Canonicalize the submitted URL before validation
+        $urlField = $instance->slug.'_url';
+        if ($request->filled($urlField)) {
+            $request->merge([$urlField => rtrim(trim((string) $request->input($urlField)), '/')]);
+        }
+
         // Adapter declares its own validation (ExternalUrl on the URL
         // field blocks loopback / RFC-1918 / metadata targets so the
         // sync path can't be abused as an SSRF or port-scan primitive).
@@ -207,7 +214,8 @@ class SyncAdapterController extends Controller
                     \Illuminate\Validation\Rule::unique('sync_adapter_instances', 'label')->ignore($instance->id),
                 ],
                 'company_id' => ['nullable', 'integer', 'exists:companies,id'],
-            ]
+            ],
+            $adapter->validationMessages(),
         );
 
         // "active" checkbox lives on the shared partial with a slug-
@@ -306,7 +314,7 @@ class SyncAdapterController extends Controller
             $seenExternalIds = [];
             $this->captureSyncRunLog($instance->slug, 'pull', function () use ($adapter, $instance, $dryRun, $limit, &$seen, &$skipped, &$errors, &$abortedRedirect, &$seenExternalIds) {
                 try {
-                    Actionlog::withActionSource('sync:'.$instance->slug, function () use ($adapter, $instance, $dryRun, $limit, &$seen, &$skipped, &$errors, &$seenExternalIds) {
+                    Actionlog::withActionSource(ActionSource::syncAdapter($instance->slug), function () use ($adapter, $instance, $dryRun, $limit, &$seen, &$skipped, &$errors, &$seenExternalIds) {
                         foreach ($adapter->pull() as $record) {
                             if ($limit !== null && ($seen + $skipped + $errors) >= $limit) {
                                 Log::channel('sync-adapters')->info($instance->slug.' sync: limit '.$limit.' reached, stopping early');
@@ -355,7 +363,7 @@ class SyncAdapterController extends Controller
                                 Log::channel('sync-adapters')->warning($instance->slug.' sync: failed to upsert host '.$record->sourceId.': '.$e->getMessage());
                             }
                         }
-                    });
+                    }, userAgent: ActionSource::syncAdapterUserAgent($instance->slug));
                 } catch (\Throwable $e) {
                     Log::channel('sync-adapters')->warning(
                         $instance->slug.' sync aborted: '.SyncErrorFormatter::summary($e),
@@ -379,10 +387,19 @@ class SyncAdapterController extends Controller
             }
 
             // Auto-archive reconcile (issue #20015). Same gating as the
-            // CLI path: successful non-empty non-dry-run pull. Failures
-            // here are logged but don't fail the overall pull.
+            // CLI path: successful non-empty non-dry-run pull with no
+            // limit set. A limited pull is a partial fleet view by
+            // design, so $seenExternalIds does not represent the full
+            // vendor inventory and reconciling against it would bump
+            // the missed-pull counter on every link outside the batch.
+            // Failures here are logged but don't fail the overall pull.
             $reconcileSummary = null;
-            if (! $dryRun && $seen > 0 && $adapter->archivesMissingLinks()) {
+            if (! $dryRun && $limit !== null && $seen > 0 && $adapter->archivesMissingLinks()) {
+                $reconcileSummary = trans('admin/settings/sync_adapters.archive_missing_skipped_due_to_limit', [
+                    'limit' => $limit,
+                ]);
+                Log::channel('sync-adapters')->info($instance->slug.' sync: '.$reconcileSummary);
+            } elseif (! $dryRun && $seen > 0 && $adapter->archivesMissingLinks()) {
                 try {
                     $recon = $adapter->reconcileMissingLinks($seenExternalIds);
                     $reconcileSummary = trans('admin/settings/sync_adapters.archive_missing_sync_summary', [

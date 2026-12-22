@@ -16,8 +16,8 @@ return [
     'create' => [
         'error' => 'L\'asset non è stato creato, riprova per favore. :(',
         'success' => 'L\'asset è stato creato con successo. :)',
-        'success_no_checkout' => 'Asset created successfully, but was not checked out because you do not have permission to check assets out.',
-        'checkout_skipped_no_permission' => 'The asset was created, but was not checked out to the requested target because you do not have permission to check assets out.',
+        'success_no_checkout' => 'Risorsa creata correttamente, ma non è stata presa in carico poiché non si dispone dell\'autorizzazione per prendere in carico le risorse.',
+        'checkout_skipped_no_permission' => 'L\'asset è stato creato, ma non è stato controllato al target richiesto perché non hai il permesso di controllare gli asset.',
         'success_linked' => 'Bene creato con tag :tag . <strong><a href=":link" style="color: white;">Clicca per vedere</a></strong>.',
         'multi_success_linked' => 'Il bene con tag :links è stato creato con successo.|:count beni sono stati creati con successo. :links.',
         'partial_failure' => 'Non è stato possibile creare un bene. Motivo: :failures|Non è stato possibile creare :count beni. Motivi: :failures',
@@ -163,7 +163,7 @@ return [
     'checkin' => [
         'error' => 'Il Bene non è stato restituito, riprova',
         'success' => 'Bene restituito con successo.',
-        'updated_without_checkin' => 'Asset was already checked in, but the form fields you set (status, location, name, notes) were applied anyway.',
+        'updated_without_checkin' => 'L\'asset è già stato verificato, ma i campi del modulo che hai impostato (stato, posizione, nome, note) sono stati comunque applicati.',
         'user_does_not_exist' => 'Questo utente non è valido. Riprova.',
         'already_checked_in' => 'Il prodotto è già rientrato.',
         'force_checkin_orphaned_success' => 'Assegnazione non valida annullata con successo.',

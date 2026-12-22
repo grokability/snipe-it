@@ -216,4 +216,30 @@ class ListAssetsToolTest extends TestCase
         $this->assertArrayHasKey('maintenances_count', $row);
         $this->assertArrayHasKey('notes', $row);
     }
+
+    public function test_status_type_inside_filter_payload_does_not_crash()
+    {
+        Asset::factory()->count(2)->create();
+
+        $response = $this->handle([
+            'status_type' => 'RTD',
+            'filter' => ['status_type' => 'RTD'],
+        ]);
+
+        $content = $response->getStructuredContent();
+
+        $this->assertArrayHasKey('total', $content);
+        $this->assertArrayHasKey('assets', $content);
+    }
+
+    public function test_status_type_sole_filter_key_results_in_unfiltered_text_search()
+    {
+        Asset::factory()->count(3)->create();
+
+        $content = $this->handle([
+            'filter' => ['status_type' => 'Deployed'],
+        ])->getStructuredContent();
+
+        $this->assertGreaterThanOrEqual(3, $content['total']);
+    }
 }

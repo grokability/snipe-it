@@ -7,6 +7,7 @@ use App\Mcp\Tools\CheckoutAccessoryTool;
 use App\Models\Accessory;
 use App\Models\AccessoryCheckout;
 use App\Models\User;
+use Illuminate\Support\Facades\Event;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\ResponseFactory;
 use Tests\TestCase;
@@ -104,5 +105,21 @@ class CheckinAccessoryToolTest extends TestCase
 
         $this->assertTrue($this->handle(['checkout_id' => $checkout->id])->responses()->first()->isError());
         $this->assertDatabaseHas('accessories_checkout', ['id' => $checkout->id]);
+    }
+
+    public function test_refused_checkout_deletion_does_not_create_a_checkin_log(): void
+    {
+        $accessory = Accessory::factory()->checkedOutToUser()->create();
+        $checkout = $accessory->checkouts->first();
+        Event::listen('eloquent.deleting: '.AccessoryCheckout::class, fn () => false);
+
+        $this->assertTrue($this->handle(['checkout_id' => $checkout->id])->responses()->first()->isError());
+
+        $this->assertDatabaseHas('accessories_checkout', ['id' => $checkout->id]);
+        $this->assertDatabaseMissing('action_logs', [
+            'item_type' => Accessory::class,
+            'item_id' => $accessory->id,
+            'action_type' => 'checkin from',
+        ]);
     }
 }

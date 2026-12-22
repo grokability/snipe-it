@@ -5,7 +5,6 @@ namespace Tests\Feature\Scim;
 use App\Models\Group;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
@@ -142,7 +141,7 @@ class PatchGroupMembersTest extends TestCase
 
     private function groupWithMembers(int $count): Group
     {
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $group = Group::factory()->create();
         $group->users()->attach(User::factory()->count($count)->create()->modelKeys());

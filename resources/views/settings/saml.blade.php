@@ -122,6 +122,10 @@
                             @disabled(config('app.lock_passwords'))
                             data-maxsize="{{ Helper::file_upload_max_size() }}"
                             accept="text/xml,application/xml" style="display:none; max-width: 90%" {{ $setting->demoMode }}>
+                        {{-- snipeit.js' .js-uploadFile handler writes the --}}
+                        {{-- "file too big" warning into <id>-status. --}}
+                        <span id="saml_idp_metadata_upload-info"></span>
+                        <p id="saml_idp_metadata_upload-status" class="help-block"></p>
                     </x-slot:input>
                 </x-form.row>
 
@@ -150,6 +154,15 @@
                     name="saml_slo"
                     :label="trans('admin/settings/general.saml_slo')"
                     :help_text="trans('admin/settings/general.saml_slo_help')"
+                    :item="$setting"
+                    :disabled="config('app.lock_passwords') === true"
+                />
+
+                {{-- SAML Auto-Create Users --}}
+                <x-form.checkbox-row
+                    name="saml_auto_create_users"
+                    :label="trans('admin/settings/general.saml_auto_create_users')"
+                    :help_text="trans('admin/settings/general.saml_auto_create_users_help')"
                     :item="$setting"
                     :disabled="config('app.lock_passwords') === true"
                 />

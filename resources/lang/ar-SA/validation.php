@@ -188,6 +188,7 @@ return [
     'eloquent_model_class' => 'يجب أن يحتوي الحقل :attribute على اسم الصنف المؤهل بالكامل لطراز Eloquent.',
     'fmcs_company' => 'الحقل :attribute مطلوب لأن دعم الشركات المتعددة الكامل مفعّل، ولا يُسمح بالعناصر غير التابعة لأي شركة.',
     'fmcs_location' => 'الموقع ":location" يتبع الشركة :location_company، وهي لا تطابق الشركة المحددة.',
+    'fmcs_target_compat' => 'The :attribute does not belong to a company this user can report to.',
     'is_unique_across_company_and_location' => 'يجب أن تكون قيمة :attribute فريدة ضمن الشركة والموقع المحددين.',
 
     /*
@@ -205,6 +206,7 @@ return [
     'checkboxes' => ':attribute يحتوي على خيارات غير صالحة.',
     'radio_buttons' => ':attribute غير صالح.',
     'image_file_too_large' => 'يجب ألا يتجاوز حجم الحقل :attribute القيمة :max.',
+    'image_svg_sanitize_failed' => 'The uploaded SVG could not be safely sanitized. Please re-export it or upload a different image.',
 
     'custom' => [
         'alpha_space' => 'يحتوي الحقل :attribute على حرف غير مسموح به.',

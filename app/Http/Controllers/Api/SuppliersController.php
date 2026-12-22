@@ -17,6 +17,8 @@ use App\Http\Requests\FilterRequest;
 use App\Http\Requests\ImageUploadRequest;
 use App\Http\Transformers\SelectlistTransformer;
 use App\Http\Transformers\SuppliersTransformer;
+use App\Models\CompanyableChildScope;
+use App\Models\CompanyableScope;
 use App\Models\Supplier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -68,6 +70,16 @@ class SuppliersController extends Controller
             ->withCount('accessories as accessories_count')
             ->withCount('components as components_count')
             ->withCount('consumables as consumables_count')
+            // Preload scope-stripped exists flags for Supplier::isDeletable
+            // so the datatable disabled-state matches the destroy Action's
+            // cross-tenant count. The visible ..._count columns above stay
+            // tenant-scoped. Only the three isDeletable-blocking relations
+            // get a has_any_* flag.
+            ->withExists([
+                'assets as has_any_assets' => fn ($q) => $q->withoutGlobalScope(CompanyableScope::class),
+                'licenses as has_any_licenses' => fn ($q) => $q->withoutGlobalScope(CompanyableScope::class),
+                'maintenances as has_any_maintenances' => fn ($q) => $q->withoutGlobalScope(CompanyableChildScope::class),
+            ])
             ->with('adminuser');
 
         // This invokes the Searchable model trait scopeTextSearch and will handle input by search or by advanced search filter
@@ -268,7 +280,7 @@ class SuppliersController extends Controller
             $suppliers = $suppliers->where('suppliers.name', 'LIKE', '%'.$request->input('search').'%');
         }
 
-        $suppliers = $suppliers->orderBy('name', 'ASC')->paginate(50);
+        $suppliers = Helper::paginateBuilderOrAll($suppliers->orderBy('name', 'ASC'));
 
         // Loop through and set some custom properties for the transformer to use.
         // This lets us have more flexibility in special cases like assets, where

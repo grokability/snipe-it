@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ActionType;
 use App\Events\CheckoutableCheckedIn;
 use App\Events\CheckoutableCheckedOut;
 use App\Helpers\Helper;
@@ -22,6 +23,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class LicensesController extends Controller
 {
@@ -52,7 +54,7 @@ class LicensesController extends Controller
         if ($request->input('status') == 'inactive') {
             $licenses->ExpiredLicenses();
         } elseif ($request->input('status') == 'expiring') {
-            $licenses->ExpiringLicenses($settings->alert_interval);
+            $licenses->ExpiringLicenses((int) ($settings->alert_interval ?: 60));
         } else {
             $licenses->ActiveLicenses();
         }
@@ -264,7 +266,9 @@ class LicensesController extends Controller
 
         $license = License::findOrFail($id);
         $license->fill($request->all());
-        $license->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        if ($request->has('company_id')) {
+            $license->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        }
 
         if ($license->save()) {
             return response()->json(Helper::formatStandardApiResponse('success', $license, trans('admin/licenses/message.update.success')));
@@ -322,7 +326,7 @@ class LicensesController extends Controller
 
         $validated = $this->validate($request, [
             'seat_id' => 'sometimes|integer|nullable',
-            'target_type' => 'required|in:user,asset',
+            'target_type' => ['required', Rule::in(array_map([Helper::class, 'shortTypeName'], License::allowedCheckoutTargetTypes()))],
             'assigned_to' => 'required_if:target_type,user|integer|nullable',
             'asset_id' => 'required_if:target_type,asset|integer|nullable',
             'notes' => 'sometimes|string|nullable',
@@ -380,30 +384,27 @@ class LicensesController extends Controller
 
             if ($validated['target_type'] === 'user') {
                 $target = User::withoutGlobalScopes()->whereNull('deleted_at')->find($validated['assigned_to'] ?? null);
-                if (!$target) {
+                if (! $target) {
                     $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/licenses/message.user_does_not_exist')));
-
-                    return;
-                }
-
-                if (Company::isFullMultipleCompanySupportEnabled() && !$target->companies()->where('companies.id', $license->company_id)->exists()) {
-                    $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, trans('general.error_user_company')));
 
                     return;
                 }
             } else {
                 $target = Asset::withoutGlobalScopes()->whereNull('deleted_at')->find($validated['asset_id'] ?? null);
-                if (!$target) {
+                if (! $target) {
                     $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/licenses/message.asset_does_not_exist')));
 
                     return;
                 }
+            }
 
-                if (Company::isFullMultipleCompanySupportEnabled() && $license->company_id && $license->company_id !== $target->company_id) {
-                    $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, trans('general.error_user_company')));
+            // Route the company check through the shared helper the UI
+            // checkout path uses. canCheckoutTo honors null_company_is_floater
+            // and the parent/child company hierarchy expansion.
+            if (! $license->canCheckoutTo($target)) {
+                $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, trans('general.error_user_company')));
 
-                    return;
-                }
+                return;
             }
 
             // All validation passed. Safe to mutate.
@@ -423,7 +424,10 @@ class LicensesController extends Controller
 
                 $licenseSeat->assigned_to = null;
                 $licenseSeat->asset_id = null;
-                $licenseSeat->save();
+                $licenseSeat->setLogActionType(ActionType::CheckinFrom);
+                $licenseSeat->setLogTarget($displaced);
+                $licenseSeat->setLogNote($validated['notes'] ?? null);
+                $licenseSeat->saveOrFail();
 
                 if ($displaced) {
                     event(new CheckoutableCheckedIn($licenseSeat, $displaced, auth()->user(), $validated['notes'] ?? null));
@@ -444,6 +448,10 @@ class LicensesController extends Controller
 
             $licenseSeat->notes = $validated['notes'] ?? null;
             $licenseSeat->created_by = auth()->id();
+            $licenseSeat->setLogActionType(ActionType::Checkout);
+            $licenseSeat->setLogTarget($target);
+            $licenseSeat->setLogNote($validated['notes'] ?? null);
+            $licenseSeat->setLogQuantity(1);
 
             if (! $licenseSeat->save()) {
                 $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, $licenseSeat->getErrors()));
@@ -505,6 +513,9 @@ class LicensesController extends Controller
             $licenseSeat->unreassignable_seat = true;
         }
 
+        $licenseSeat->setLogActionType(ActionType::CheckinFrom);
+        $licenseSeat->setLogTarget($target);
+        $licenseSeat->setLogNote($licenseSeat->notes);
         if (! $licenseSeat->save()) {
             return response()->json(Helper::formatStandardApiResponse('error', null, $licenseSeat->getErrors()));
         }

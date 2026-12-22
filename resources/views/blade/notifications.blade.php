@@ -163,7 +163,14 @@
         </x-alert>
     </div>
 @endif
-
+@if ($message = session()->get('warning-unescaped'))
+    <div class="col-md-12">
+        <x-alert type="warning" icon="warning" :title="trans('general.notification_warning')" aria-live="assertive" aria-atomic="true">
+            <button type="button" class="close" data-dismiss="alert" aria-label="{{ trans('general.close') }}"><span aria-hidden="true">&times;</span></button>
+            {!! $message !!}
+        </x-alert>
+    </div>
+@endif
 
 @if ($message = session()->get('info'))
     <div class="col-md-12">

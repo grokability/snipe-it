@@ -2,11 +2,11 @@
 
 namespace App\Mcp\Tools;
 
+use App\Enums\ActionType;
 use App\Enums\McpScope;
 use App\Events\CheckoutableCheckedIn;
 use App\Mcp\Traits\SnipeMcpTool;
 use App\Models\Asset;
-use App\Models\License;
 use App\Models\LicenseSeat;
 use App\Models\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -40,11 +40,9 @@ class CheckinLicenseTool extends Tool
         $seat = LicenseSeat::with('license')->find($request->get('seat_id'));
         $license = $seat?->license;
 
-        // License checkin reuses the checkout gate. Collapse the three
-        // "no" cases so seat state can't be probed by an unauthorized
-        // caller.
-        if (! $seat || ! $license || ! Gate::allows('checkout', $license)) {
-            return Response::make(Response::error(trans('mcp.unauthorized')));
+        // Require licenses.checkin
+        if (! $seat || ! $license || ! Gate::allows('checkin', $license)) {
+            return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.license')])));
         }
 
         if (is_null($seat->assigned_to) && is_null($seat->asset_id)) {
@@ -68,6 +66,9 @@ class CheckinLicenseTool extends Tool
             $seat->unreassignable_seat = true;
         }
 
+        $seat->setLogActionType(ActionType::CheckinFrom);
+        $seat->setLogTarget($returnTo);
+        $seat->setLogNote($note);
         if ($seat->save()) {
             event(new CheckoutableCheckedIn($seat, $returnTo, auth()->user(), $note));
 

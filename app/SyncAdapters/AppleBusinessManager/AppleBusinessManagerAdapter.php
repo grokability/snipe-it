@@ -224,7 +224,7 @@ class AppleBusinessManagerAdapter extends SyncAdapter
         return [
             ...$this->appleDbExtraFieldsDeclaration(),
             'abm_product_family' => ['label_key' => 'admin/settings/sync_adapters.abm_extra_product_family'],
-            'abm_model_marketing_name' => ['label_key' => 'admin/settings/sync_adapters.abm_extra_model_marketing_name'],
+            'abm_model_marketing_name' => ['label_key' => 'admin/settings/sync_adapters.extra_model_marketing_name'],
             'abm_product_type' => ['label_key' => 'admin/settings/sync_adapters.abm_extra_product_type'],
             'abm_part_number' => ['label_key' => 'admin/settings/sync_adapters.abm_extra_part_number'],
             'abm_color' => ['label_key' => 'admin/settings/sync_adapters.abm_extra_color'],
@@ -242,8 +242,8 @@ class AppleBusinessManagerAdapter extends SyncAdapter
             'abm_applecare_is_canceled' => ['label_key' => 'admin/settings/sync_adapters.extra_applecare_is_canceled', 'type' => 'boolean'],
             'abm_applecare_is_renewable' => ['label_key' => 'admin/settings/sync_adapters.extra_applecare_is_renewable', 'type' => 'boolean'],
             'abm_device_capacity' => ['label_key' => 'admin/settings/sync_adapters.abm_extra_device_capacity'],
-            'abm_wifi_mac' => ['label_key' => 'admin/settings/sync_adapters.abm_extra_wifi_mac'],
-            'abm_bluetooth_mac' => ['label_key' => 'admin/settings/sync_adapters.abm_extra_bluetooth_mac'],
+            'abm_wifi_mac' => ['label_key' => 'admin/settings/sync_adapters.extra_wifi_mac'],
+            'abm_bluetooth_mac' => ['label_key' => 'admin/settings/sync_adapters.extra_bluetooth_mac'],
             // Desktop Macs with two Ethernet NICs (Mac Pro, iMac Pro)
             // return ethernetMacAddress as a two-element array. Split
             // positionally so admins can map each physical port to its
@@ -255,7 +255,7 @@ class AppleBusinessManagerAdapter extends SyncAdapter
             // map each to its own custom field. #19754.
             'abm_imei_1' => ['label_key' => 'admin/settings/sync_adapters.abm_extra_imei_1'],
             'abm_imei_2' => ['label_key' => 'admin/settings/sync_adapters.abm_extra_imei_2'],
-            'abm_meid' => ['label_key' => 'admin/settings/sync_adapters.abm_extra_meid'],
+            'abm_meid' => ['label_key' => 'admin/settings/sync_adapters.extra_meid'],
             'abm_eid' => ['label_key' => 'admin/settings/sync_adapters.abm_extra_eid'],
             'abm_added_to_org' => ['label_key' => 'admin/settings/sync_adapters.abm_extra_added_to_org', 'type' => 'date'],
             'abm_released_from_org' => ['label_key' => 'admin/settings/sync_adapters.abm_extra_released_from_org', 'type' => 'date'],

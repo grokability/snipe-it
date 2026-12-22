@@ -4,7 +4,6 @@ namespace Tests\Feature\Scim;
 
 use App\Models\Department;
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
@@ -32,7 +31,7 @@ class MappedTableComplexValueTest extends TestCase
 {
     public function test_put_with_department_as_complex_value_object_does_not_crash(): void
     {
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
         $target = User::factory()->create();
 
         $response = $this->putJson('/scim/v2/Users/'.$target->id, [
@@ -49,7 +48,7 @@ class MappedTableComplexValueTest extends TestCase
 
     public function test_put_with_department_as_display_name_object_does_not_crash(): void
     {
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
         $target = User::factory()->create();
 
         $response = $this->putJson('/scim/v2/Users/'.$target->id, [
@@ -65,7 +64,7 @@ class MappedTableComplexValueTest extends TestCase
 
     public function test_put_with_location_as_complex_value_object_does_not_crash(): void
     {
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
         $target = User::factory()->create();
 
         $response = $this->putJson('/scim/v2/Users/'.$target->id, [
@@ -84,7 +83,7 @@ class MappedTableComplexValueTest extends TestCase
     {
         // Non-regression guard: the historical scalar shape must
         // continue to work unchanged.
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
         $target = User::factory()->create();
 
         $response = $this->putJson('/scim/v2/Users/'.$target->id, [
@@ -102,7 +101,7 @@ class MappedTableComplexValueTest extends TestCase
     {
         // PATCH shape from Entra / Okta: op=replace, no top-level
         // path, complex value under the attribute key.
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
         $target = User::factory()->create();
 
         $response = $this->patchJson('/scim/v2/Users/'.$target->id, [
@@ -127,7 +126,7 @@ class MappedTableComplexValueTest extends TestCase
         // Clients sometimes send {} to clear a relationship. The
         // coercion falls through to null, which the caller uses to
         // null the foreign-key column. No crash, no orphan row.
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
         $existingDepartment = Department::factory()->create();
         $target = User::factory()->create(['department_id' => $existingDepartment->id]);
 

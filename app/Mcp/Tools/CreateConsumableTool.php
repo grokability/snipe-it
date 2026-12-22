@@ -31,6 +31,17 @@ class CreateConsumableTool extends Tool
     use ResolvesForeignKeyByName;
     use SnipeMcpTool;
 
+    /**
+     * @var list<array{0: string, 1: string, 2: class-string<\Illuminate\Database\Eloquent\Model>}>
+     */
+    protected array $foreignKeys = [
+        ['category_id', 'category_name', Category::class],
+        ['manufacturer_id', 'manufacturer_name', Manufacturer::class],
+        ['supplier_id', 'supplier_name', Supplier::class],
+        ['location_id', 'location_name', Location::class],
+        ['company_id', 'company_name', Company::class],
+    ];
+
     public function handle(Request $request): ResponseFactory
     {
         if ($denied = $this->scopeDenied(McpScope::Write)) {
@@ -47,24 +58,7 @@ class CreateConsumableTool extends Tool
         // non-superuser in a locked-down FMCS install gets a not-found
         // error for a name that only exists in a tenant they cannot
         // see, matching the UI's "that record does not exist" posture.
-        $fkMap = [
-            ['category_id', 'category_name', Category::class],
-            ['manufacturer_id', 'manufacturer_name', Manufacturer::class],
-            ['supplier_id', 'supplier_name', Supplier::class],
-            ['location_id', 'location_name', Location::class],
-            ['company_id', 'company_name', Company::class],
-        ];
-
-        $resolvedFks = [];
-        foreach ($fkMap as [$idField, $nameField, $modelClass]) {
-            $resolved = $this->resolveFkByName($request, $idField, $nameField, $modelClass);
-            if ($this->fkResolutionFailed($resolved)) {
-                return Response::make(Response::error($this->fkErrorMessage($resolved)));
-            }
-            if ($resolved !== null) {
-                $resolvedFks[$idField] = $resolved;
-            }
-        }
+        $resolvedFks = $this->resolveForeignKeys($request);
 
         // supplier_id and purchase_cost moved to default_* templates.
         // Per-acquisition data (order_number, purchase_date) lives on
@@ -88,6 +82,9 @@ class CreateConsumableTool extends Tool
         }
 
         $consumable->fill(array_merge($input, $validated));
+        // Scope the submitted company_id to one the caller can see, so
+        // a non-superuser can't plant a consumable into another tenant.
+        $consumable->company_id = Company::getIdForCurrentUser($input['company_id'] ?? null);
         $consumable->created_by = auth()->id();
 
         if ($consumable->save()) {
@@ -130,6 +127,7 @@ class CreateConsumableTool extends Tool
             'min_amt' => $schema->number()->description('Minimum quantity threshold for alerts'),
             'requestable' => $schema->boolean()->description('Whether users can request this consumable. Mutually exclusive with archived.'),
             'archived' => $schema->boolean()->description('Whether the consumable is archived. Archived consumables are hidden from the default list, cannot be checked out, and are excluded from low-stock alerts. Mutually exclusive with requestable, and cannot be set while outstanding distributions remain.'),
+            'auto_consume_on_checkout' => $schema->boolean()->description('When true, every checkout of this consumable is immediately stamped consumed. Use for items that leave the shelf used up (toner, cleaning supplies). Leave false to track outstanding distributions. Defaults to true if omitted.'),
             'notes' => $schema->string()->description('Notes'),
         ];
     }

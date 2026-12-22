@@ -14,10 +14,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_groups')]
 #[Title('List Groups')]
 #[Description('List Snipe-IT permission groups with optional search and pagination')]
+#[IsReadOnly]
 class ListGroupsTool extends Tool
 {
     use SnipeMcpTool;
@@ -28,7 +30,7 @@ class ListGroupsTool extends Tool
             return $denied;
         }
 
-        if (! Gate::allows('superadmin')) {
+        if (! Gate::allows('superuser')) {
             return Response::make(Response::error(trans('mcp.unauthorized')));
         }
 

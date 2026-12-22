@@ -188,6 +188,7 @@ return [
     'eloquent_model_class' => 'The :attribute field must be the fully-qualified class name of an Eloquent model.',
     'fmcs_company' => 'The :attribute field is required because full multiple companies support is enabled and floaters are not allowed.',
     'fmcs_location' => '위치 ":location"은(는) :location_company에 속하며, 선택한 회사와 일치하지 않습니다.',
+    'fmcs_target_compat' => 'The :attribute does not belong to a company this user can report to.',
     'is_unique_across_company_and_location' => ':attribute은(는) 선택한 회사 및 위치 내에서 고유해야 합니다.',
 
     /*
@@ -205,6 +206,7 @@ return [
     'checkboxes' => ':attribute에 잘못된 옵션이 포함되어 있습니다.',
     'radio_buttons' => ':attribute이(가) 잘못되었습니다.',
     'image_file_too_large' => 'The :attribute may not be larger than :max.',
+    'image_svg_sanitize_failed' => 'The uploaded SVG could not be safely sanitized. Please re-export it or upload a different image.',
 
     'custom' => [
         'alpha_space' => ':attribute 항목에는 문자를 입력할 수 없습니다.',

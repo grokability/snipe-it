@@ -152,7 +152,7 @@ class JamfAdapter extends PushableSyncAdapter
 
         if ($this->shouldPullMobileDevices()) {
             foreach ($client->mobileDevices() as $device) {
-                if ($filter !== null && ! isset($filter['mobileIds'][(int) Arr::get($device, 'id')])) {
+                if ($filter !== null && ! isset($filter['mobileIds'][(int) Arr::get($device, 'mobileDeviceId')])) {
                     continue;
                 }
                 $record = $this->normalizeMobileDevice($device);
@@ -443,48 +443,56 @@ class JamfAdapter extends PushableSyncAdapter
     }
 
     /**
-     * Convert a /api/v2/mobile-devices list entry into the normalized
-     * record shape. Mobile Jamf payloads are flatter than computer
-     * ones: everything except assigned-user info lives at the top
-     * level, so no section dot-paths. Manufacturer isn't carried
-     * either (Jamf Pro's mobile fleet is Apple-only in practice), so
-     * we hard-code 'Apple' to match what the computer path emits for
-     * macs and let model-dedup land both on the same manufacturer.
+     * Convert a /api/v2/mobile-devices/detail entry into the
+     * normalized record shape. Detail payloads are section-scoped:
+     * the top level carries `mobileDeviceId` + `deviceType` and the
+     * requested sections (`general`, `hardware`, `userAndLocation`)
+     * hang below. Manufacturer isn't carried by Jamf (Jamf Pro's
+     * mobile fleet is Apple-only in practice), so we hard-code
+     * 'Apple' to match what the computer path emits for macs and
+     * let model-dedup land both on the same manufacturer.
+     *
+     * The `id` top-level alias that the plain list endpoint used to
+     * surface is gone on the detail endpoint. Jamf's canonical
+     * identifier for a mobile device record is `mobileDeviceId`.
      *
      * @param  array<string, mixed>  $device
      */
     private function normalizeMobileDevice(array $device): HostInventoryRecord
     {
-        $sourceId = 'mobile:'.(string) Arr::get($device, 'id');
-        $productType = Arr::get($device, 'modelIdentifier');
-        $modelName = Arr::get($device, 'model');
+        $sourceId = 'mobile:'.(string) Arr::get($device, 'mobileDeviceId');
+        $productType = Arr::get($device, 'hardware.modelIdentifier');
+        $modelName = Arr::get($device, 'hardware.model');
         $canonical = $this->canonicalIdentityFor($productType, $modelName);
         $appleDbExtras = $this->appleDbExtrasFor($productType, $modelName);
 
         return new HostInventoryRecord(
             sourceKey: $this->name(),
             sourceId: $sourceId,
-            hostname: Arr::get($device, 'name'),
-            hardwareSerial: Arr::get($device, 'serialNumber'),
-            hardwareModel: Arr::get($device, 'model'),
+            hostname: Arr::get($device, 'general.displayName'),
+            hardwareSerial: Arr::get($device, 'hardware.serialNumber'),
+            hardwareModel: $modelName,
             manufacturer: 'Apple',
-            primaryMac: Arr::get($device, 'wifiMacAddress'),
-            primaryIp: Arr::get($device, 'ipAddress'),
-            os: Arr::get($device, 'osType'),
-            osVersion: Arr::get($device, 'osVersion'),
-            lastSeen: $this->parseTimestamp(Arr::get($device, 'lastInventoryUpdateTimestamp')),
-            assetTag: Arr::get($device, 'assetTag'),
-            assignedUserEmail: Arr::get($device, 'location.emailAddress'),
-            assignedUserName: Arr::get($device, 'location.username'),
-            vendorGroupId: Arr::has($device, 'site.id') ? (string) Arr::get($device, 'site.id') : null,
+            primaryMac: Arr::get($device, 'hardware.wifiMacAddress'),
+            primaryIp: Arr::get($device, 'general.ipAddress'),
+            // `deviceType` (iOS / tvOS / watchOS / visionOS) stands in
+            // for the pre-upgrade `osType` field, which the detail
+            // endpoint does not carry.
+            os: Arr::get($device, 'deviceType'),
+            osVersion: Arr::get($device, 'general.osVersion'),
+            lastSeen: $this->parseTimestamp(Arr::get($device, 'general.lastInventoryUpdateDate')),
+            assetTag: Arr::get($device, 'general.assetTag'),
+            assignedUserEmail: Arr::get($device, 'userAndLocation.emailAddress'),
+            assignedUserName: Arr::get($device, 'userAndLocation.username'),
+            vendorGroupId: Arr::has($device, 'general.siteId') ? (string) Arr::get($device, 'general.siteId') : null,
             extra: [
                 ...$appleDbExtras,
-                'jamf_udid' => Arr::get($device, 'udid'),
-                'jamf_model_identifier' => Arr::get($device, 'modelIdentifier'),
+                'jamf_udid' => Arr::get($device, 'general.udid'),
+                'jamf_model_identifier' => $productType,
                 'jamf_mobile_device_type' => Arr::get($device, 'deviceType'),
-                'jamf_mobile_managed' => Arr::get($device, 'managed'),
-                'jamf_mobile_supervised' => Arr::get($device, 'supervised'),
-                'jamf_mobile_storage_gb' => self::megabytesToGb(Arr::get($device, 'capacityMb')),
+                'jamf_mobile_managed' => Arr::get($device, 'general.managed'),
+                'jamf_mobile_supervised' => Arr::get($device, 'general.supervised'),
+                'jamf_mobile_storage_gb' => self::megabytesToGb(Arr::get($device, 'hardware.capacityMb')),
             ],
             canonicalMarketingName: $canonical['canonicalMarketingName'],
             canonicalModelNumber: $canonical['canonicalModelNumber'],

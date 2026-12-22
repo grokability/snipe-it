@@ -70,7 +70,7 @@
                     <x-tabs.note-tab :item="$asset" count="{{ $asset->journal->count() }}"/>
                     <x-tabs.files-tab :item="$asset" count="{{ $asset->uploads()->count() }}"/>
                     <x-tabs.model-files-tab :item="$asset->model" count="{{ $asset->model?->uploads()->count() }}"/>
-                    <x-tabs.history-tab count="{{ $asset->history()->count() }}" :model="$asset"/>
+                    <x-tabs.history-tab count="{{ $asset->historyCount() }}" :model="$asset"/>
                     <x-tabs.upload-tab :item="$asset"/>
                 </x-slot:tabnav>
 
@@ -201,31 +201,31 @@
                                      never got synced (or that skipped
                                      these mappings) don't show empty
                                      rows. --}}
-                                @if ($asset->externalSource)
-                                    @if ($asset->externalSource->primary_mac)
+                                @if ($asset->display_external_source)
+                                    @if ($asset->display_external_source->primary_mac)
                                         <x-data-row :label="trans('admin/settings/sync_adapters.field_mac')" copy_what="external_mac">
-                                            {{ $asset->externalSource->primary_mac }}
+                                            {{ $asset->display_external_source->primary_mac }}
                                         </x-data-row>
                                     @endif
-                                    @if ($asset->externalSource->primary_ip)
+                                    @if ($asset->display_external_source->primary_ip)
                                         <x-data-row :label="trans('admin/settings/sync_adapters.field_ip')" copy_what="external_ip">
-                                            {{ $asset->externalSource->primary_ip }}
+                                            {{ $asset->display_external_source->primary_ip }}
                                         </x-data-row>
                                     @endif
-                                    @if ($asset->externalSource->os)
+                                    @if ($asset->display_external_source->os)
                                         <x-data-row :label="trans('admin/settings/sync_adapters.field_os')" copy_what="external_os">
-                                            {{ $asset->externalSource->os }}
+                                            {{ $asset->display_external_source->os }}
                                         </x-data-row>
                                     @endif
-                                    @if ($asset->externalSource->os_version)
+                                    @if ($asset->display_external_source->os_version)
                                         <x-data-row :label="trans('admin/settings/sync_adapters.field_os_version')" copy_what="external_os_version">
-                                            {{ $asset->externalSource->os_version }}
+                                            {{ $asset->display_external_source->os_version }}
                                         </x-data-row>
                                     @endif
-                                    @if ($asset->externalSource->last_seen)
+                                    @if ($asset->display_external_source->last_seen)
                                         <x-data-row :label="trans('admin/settings/sync_adapters.field_last_seen')" copy_what="external_last_seen">
-                                            {{ $asset->externalSource->last_seen->diffForHumans() }}
-                                            <span class="text-muted">({{ Helper::getFormattedDateObject($asset->externalSource->last_seen, 'datetime', false) }})</span>
+                                            {{ $asset->display_external_source->last_seen->diffForHumans() }}
+                                            <span class="text-muted">({{ Helper::getFormattedDateObject($asset->display_external_source->last_seen, 'datetime', false) }})</span>
                                         </x-data-row>
                                     @endif
                                 @endif
@@ -251,6 +251,8 @@
 
                             </x-page-data>
                             <!-- ./ definition list content -->
+
+                            <x-timeline :item="$asset"/>
 
                         </x-page-column>
                         <!-- ./ definition list column -->
@@ -300,7 +302,7 @@
                                 </x-well>
                             @endif
 
-                            <x-well class="well-sm">
+                            <x-well class="well-sm" data-hideable="cost">
                                 <div class="well-display">
                                     <x-data-row icon_type="money" :label="trans('general.purchase_cost')" align="right">
                                         {{ Helper::formatCurrencyOutput($asset->purchase_cost) }}
@@ -364,6 +366,8 @@
 
                         </x-page-column>
                         <!-- end side stats  column -->
+
+                        <x-visibility-toggles :toggles="['timeline', 'null-fields', 'cost']"/>
 
                     </x-tabs.pane>
 
@@ -517,6 +521,15 @@
     @endcan
         @include ('partials.bootstrap-table')
         <x-modals.maintenance-complete />
+
+        <x-table.advanced-search
+            tableId="assetChildAssetsListingTable"
+            :model="\App\Models\Asset::class"
+        />
+        <x-table.advanced-search
+            tableId="assetMaintenanceListingTable"
+            :model="\App\Models\Maintenance::class"
+        />
     @endsection
 
 @stop

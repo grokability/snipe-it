@@ -188,6 +188,7 @@ return [
     'eloquent_model_class' => 'crwdns18211:0crwdne18211:0',
     'fmcs_company' => 'crwdns15215:0crwdne15215:0',
     'fmcs_location' => 'crwdns14949:0crwdne14949:0',
+    'fmcs_target_compat' => 'crwdns18777:0crwdne18777:0',
     'is_unique_across_company_and_location' => 'crwdns14272:0crwdne14272:0',
 
     /*
@@ -205,6 +206,7 @@ return [
     'checkboxes' => 'crwdns13166:0crwdne13166:0',
     'radio_buttons' => 'crwdns13168:0crwdne13168:0',
     'image_file_too_large' => 'crwdns17567:0crwdne17567:0',
+    'image_svg_sanitize_failed' => 'crwdns19145:0crwdne19145:0',
 
     'custom' => [
         'alpha_space' => 'crwdns1944:0crwdne1944:0',

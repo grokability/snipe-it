@@ -17,7 +17,9 @@ class SamlServiceProvider extends ServiceProvider
     {
         $this->app->singleton(Saml::class, Saml::class);
 
-        Route::group(['namespace' => 'App\Http\Controllers'], function () {
+        // SAML endpoints need session middleware so SamlController's
+        // flash to /login survives the redirect.
+        Route::group(['namespace' => 'App\Http\Controllers', 'middleware' => 'web'], function () {
             Route::group(['prefix' => 'saml'], function () {
                 Route::get(
                     'metadata',

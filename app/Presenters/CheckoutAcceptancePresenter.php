@@ -39,9 +39,20 @@ class CheckoutAcceptancePresenter extends Presenter
             'scope' => 'col',
             'searchable' => false,
             'sortable' => true,
-            'title' => trans('general.date'),
+            'title' => trans('general.checked_out'),
             'visible' => true,
             'formatter' => 'dateDisplayFormatter',
+        ];
+        
+        $columns[] = [
+            'field' => 'days_pending',
+            'scope' => 'col',
+            'searchable' => false,
+            'sortable' => true,
+            'switchable' => true,
+            'visible' => true,
+            'title' => trans('general.pending_for'),
+            'formatter' => 'daysPendingFormatter',
         ];
 
         $columns[] = [
@@ -118,8 +129,7 @@ class CheckoutAcceptancePresenter extends Presenter
             'field' => 'checked_out_by',
             'scope' => 'col',
             'searchable' => true,
-            'sortable' => true,
-            'sortName' => 'checked_out_by.name',
+            'sortable' => false,
             'switchable' => true,
             'visible' => true,
             'title' => trans('general.created_by'),

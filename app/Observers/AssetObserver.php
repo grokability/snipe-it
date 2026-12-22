@@ -2,7 +2,6 @@
 
 namespace App\Observers;
 
-use App\Models\Actionlog;
 use App\Models\Asset;
 use App\Models\CalendarEvent;
 use App\Models\CheckoutRequest;
@@ -14,35 +13,6 @@ use Illuminate\Support\Facades\DB;
 
 class AssetObserver
 {
-    /**
-     * Listen to the Asset updating event. This fires automatically every time an existing asset is saved.
-     *
-     * @return void
-     */
-    public function updating(Asset $asset)
-    {
-        $attributes = $asset->getAttributes();
-        $attributesOriginal = $asset->getRawOriginal();
-        $same_checkout_counter = false;
-        $same_checkin_counter = false;
-        $same_requests_counter = false;
-        $restoring_or_deleting = false;
-
-        if (array_key_exists('checkout_counter', $attributes) && array_key_exists('checkout_counter', $attributesOriginal)) {
-            $same_checkout_counter = (($attributes['checkout_counter'] == $attributesOriginal['checkout_counter']));
-        }
-
-        if (array_key_exists('checkin_counter', $attributes) && array_key_exists('checkin_counter', $attributesOriginal)) {
-            $same_checkin_counter = (($attributes['checkin_counter'] == $attributesOriginal['checkin_counter']));
-        }
-
-        // Loggable::log_lifecycle_events() now handles suppression of update
-        // logs during request-counter changes.
-        if (array_key_exists('requests_counter', $attributes) && array_key_exists('requests_counter', $attributesOriginal)) {
-            $same_requests_counter = (($attributes['requests_counter'] == $attributesOriginal['requests_counter']));
-        }
-    }
-
     /**
      * Listen to the Asset created event, and increment
      * the next_auto_tag_base value in the settings table when i
@@ -58,42 +28,30 @@ class AssetObserver
             $number = substr($tag, strlen($prefix));
             // IF - auto_increment_assets is on, AND (there is no prefix OR the prefix matches the start of the tag)
             //      AND the rest of the string after the prefix is all digits, THEN...
-            if ($settings->auto_increment_assets && ($prefix == '' || strpos($tag, $prefix) === 0) && preg_match('/\d+/', $number) === 1) {
-                // intval() rather than cast because $number could be '01234'
-                // which would otherwise be read as octal
-                $next_asset_tag = intval($number, 10) + 1;
+            $computedTag = ($settings->auto_increment_assets && ($prefix == '' || strpos($tag, $prefix) === 0) && preg_match('/\d+/', $number) === 1)
+                ? intval($number, 10) + 1
+                : null;
 
-                // Server-side UPDATE so two concurrent asset
-                // creates can't clobber each other's catch-up write. If another
-                // request already pushed next_auto_tag_base past our
-                // value between our read and save, the update matches
-                // zero rows and we leave their (higher) value in place.
-                // PHP_INT_MAX guard matches the pre-#19744 behavior so an
-                // asset tag at the ceiling can't push the base to a value
-                // that overflows on the next bump.
-                //
-                // No $settings->refresh() here. The static Setting cache
-                // is a cross-request optimization that survives a
-                // DB::transaction rollback in the same PHP process, so
-                // mutating its next_auto_tag_base in-place (via refresh
-                // or direct model save) leaves subsequent asset-tag
-                // reads in that process ahead of the committed DB value
-                // on any rollback. autoincrement_asset reads
-                // next_auto_tag_base straight from the DB for exactly
-                // this reason, so an in-transaction UPDATE is still
-                // visible to later reads in the same transaction (#19954).
-                if ($next_asset_tag < PHP_INT_MAX) {
-                    Setting::where('id', $settings->id)
-                        ->where('next_auto_tag_base', '<', $next_asset_tag)
-                        ->update(['next_auto_tag_base' => $next_asset_tag]);
+            // Defer the settings write until after asset-create
+            // transaction commits.
+            DB::afterCommit(function () use ($settings, $computedTag) {
+                if ($computedTag !== null) {
+                    if ($computedTag < PHP_INT_MAX) {
+                        DB::table('settings')
+                            ->where('id', $settings->id)
+                            ->where('next_auto_tag_base', '<', $computedTag)
+                            ->update(['next_auto_tag_base' => $computedTag]);
+                    }
+
+                    return;
                 }
-            } else {
-                // Legacy method. Atomic server-side increment through
-                // the query builder so the Setting model instance
-                // (static cache) isn't mutated. Same rollback-safety
-                // rationale as the modern branch above.
-                Setting::where('id', $settings->id)->increment('next_auto_tag_base');
-            }
+
+                // Legacy method for non-matching tag shapes. Atomic
+                // server-side increment, still no updated_at write.
+                DB::table('settings')
+                    ->where('id', $settings->id)
+                    ->increment('next_auto_tag_base');
+            });
         }
 
         // Every new asset is a transaction: supplier, price, currency,

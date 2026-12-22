@@ -437,7 +437,11 @@ class UsersController extends Controller
     public function getRestore(User $user)
     {
 
-        $this->authorize('delete', $user);
+        $this->authorize('restore', $user);
+
+        if (! auth()->user()->can('canEditAuthFields', $user) || ! auth()->user()->can('editableOnDemo')) {
+            abort(403);
+        }
 
         if ($user->deleted_at == '') {
             return redirect()->back()->with('error', trans('general.not_deleted', ['item_type' => trans('general.user')]));
@@ -475,16 +479,27 @@ class UsersController extends Controller
      */
     public function show(User $user)
     {
-        // Make sure the user can view users at all
         $this->authorize('view', $user);
 
+        // Eager-count every relation the view reads a count for, so the
+        // tab-nav badges, the side-stats block, allAssignedCount() and
+        // areItemsAssigned() all read a precomputed attribute instead of
+        // issuing the same count(*) query four or five times per section.
         $user = User::with([
             'userloc',
             'groups',
+        ])->withCount([
+            'assets',
+            'assets as assets_for_show_count' => fn ($q) => $q->assetsForShow(),
+            'licenses',
+            'accessories',
+            'consumables',
+            'assignedMaintenances as assigned_maintenances_count',
+            'managesUsers as manages_users_count',
+            'managedLocations as manages_locations_count',
+            'uploads',
+            'eulas',
         ])->withTrashed()->find($user->id);
-
-        // Make sure they can view this particular user
-        $this->authorize('view', $user);
 
         return view('users/view', [
             'user' => $user,
@@ -863,6 +878,9 @@ class UsersController extends Controller
      */
     public function sendPasswordReset($id)
     {
+        // `view` is deliberate. Sending a reset link does not mutate
+        // the user record, the target must click their own link to
+        // actually reset.
         $this->authorize('view', User::class);
 
         $user = User::find($id);

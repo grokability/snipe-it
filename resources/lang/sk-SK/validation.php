@@ -188,6 +188,7 @@ return [
     'eloquent_model_class' => 'Pole :attribute musí byť plne kvalifikovaný názov triedy modelu Eloquent.',
     'fmcs_company' => 'Pole :attribute je povinné, pretože je zapnutá plná podpora pre viacero spoločností a nezaradené položky nie sú povolené.',
     'fmcs_location' => 'Lokalita ":location" patrí spoločnosti :location_company, ktorá nezodpovedá vybranej spoločnosti.',
+    'fmcs_target_compat' => 'The :attribute does not belong to a company this user can report to.',
     'is_unique_across_company_and_location' => 'Atribút :attribute musí byť jedinečný v rámci vybranej spoločnosti a lokality.',
 
     /*
@@ -205,6 +206,7 @@ return [
     'checkboxes' => ':attribute obsahuje neplatné možnosti.',
     'radio_buttons' => ':attribute je neplatný.',
     'image_file_too_large' => 'Hodnota :attribute nesmie byť väčšia ako :max.',
+    'image_svg_sanitize_failed' => 'The uploaded SVG could not be safely sanitized. Please re-export it or upload a different image.',
 
     'custom' => [
         'alpha_space' => 'Pole :attribute obsahuje nepovolený znak.',

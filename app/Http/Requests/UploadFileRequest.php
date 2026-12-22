@@ -3,9 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Helpers\Helper;
+use App\Helpers\SvgHelper;
 use App\Http\Traits\ConvertsBase64ToFiles;
 use App\Rules\AllowedUploadExtension;
-use enshrined\svgSanitize\Sanitizer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -39,13 +39,23 @@ class UploadFileRequest extends Request
         // rejecting legitimate uploads (empty .txt, INI-shaped text,
         // Windows-sniffed .csv reporting octet-stream) with a generic
         // "check the form below" error. See issues #12460 and #10387.
+        // Laravel's `max:` rule on a file is in KILOBYTES, but
+        // Helper::file_upload_max_size() returns bytes (it's computed
+        // from `ini_get('post_max_size')` / `upload_max_filesize`
+        // which the helper already normalizes to bytes). Divide so
+        // the rule enforces the intended per-file limit instead of
+        // 1024x the limit. Without the divide the Laravel rule was
+        // effectively dead and PHP's web-layer upload_max_filesize
+        // was the only backstop.
+        $maxKilobytes = (int) (Helper::file_upload_max_size() / 1024);
+
         return [
             'file.*' => [
                 'bail',
                 'required',
                 'file',
                 new AllowedUploadExtension(config('filesystems.allowed_upload_extensions_array')),
-                'max:'.Helper::file_upload_max_size(),
+                'max:'.$maxKilobytes,
             ],
         ];
     }
@@ -79,9 +89,24 @@ class UploadFileRequest extends Request
         $extension = strtolower((string) $file->getClientOriginalExtension());
         $file_name = $name_prefix.'-'.str_random(8).'-'.str_slug(basename($file->getClientOriginalName(), '.'.$extension)).'.'.$extension;
 
-        // Check for SVG and sanitize it
-        if ($file->getMimeType() === 'image/svg+xml') {
+        // Sanitize when the stored extension is .svg OR the content
+        // sniffs as SVG. Gating on getMimeType() alone used to let an
+        // SVG prefixed with an XML comment through, because finfo
+        // sniffs that content as text/plain while the file still
+        // lands on disk as .svg and is served inline as
+        // image/svg+xml. Keeping both signals catches the known
+        // bypass and any real SVG bytes uploaded under a non-.svg
+        // extension that a future serve path might render.
+        if ($extension === 'svg' || $file->getMimeType() === 'image/svg+xml') {
             $uploaded_file = $this->handleSVG($file);
+            // SvgHelper returns false when sanitization cannot safely
+            // process the input. Reject rather than falling back to the
+            // original bytes - the original is what was rejected, and
+            // may contain a <script> payload that fires when the file
+            // is later served inline as image/svg+xml.
+            if ($uploaded_file === false) {
+                throw new RuntimeException('rejected upload: SVG failed sanitization');
+            }
         } else {
             $uploaded_file = file_get_contents($file);
         }
@@ -113,10 +138,9 @@ class UploadFileRequest extends Request
 
     public function handleSVG($file)
     {
-        $sanitizer = new Sanitizer;
         $dirtySVG = file_get_contents($file->getRealPath());
 
-        return $sanitizer->sanitize($dirtySVG);
+        return SvgHelper::cleanForStorage($dirtySVG);
     }
 
     /**

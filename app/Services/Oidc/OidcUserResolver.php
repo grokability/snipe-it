@@ -68,7 +68,24 @@ class OidcUserResolver
             return null;
         }
 
-        if (!$this->issuerFallbackAllowed($verified, $issuer)) {
+        // The username fallback is for users whose (iss, sub) binding has
+        // not yet been populated. If the matched user already carries a
+        // subject pin and the token's subject does not match, the token
+        // belongs to a different identity (an IdP account that was
+        // deleted and whose username was reused by a different person).
+        // Refusing here keeps a recycled IdP username from silently
+        // taking over an existing Snipe-IT account.
+        $pinnedSubject = $verified->oidc_subject;
+        if (is_string($pinnedSubject) && $pinnedSubject !== '' && ! hash_equals($pinnedSubject, $subject)) {
+            Log::warning('[OIDC] Rejected fallback: user already pinned to a different subject', [
+                'username' => $verified->username,
+                'token_iss' => $issuer,
+            ]);
+
+            return null;
+        }
+
+        if (! $this->issuerFallbackAllowed($verified, $issuer)) {
             return null;
         }
 
@@ -90,7 +107,7 @@ class OidcUserResolver
         }
 
         $pinned = $user->oidc_issuer ?? null;
-        if (!is_string($pinned) || $pinned === '') {
+        if (! is_string($pinned) || $pinned === '') {
             Log::warning('[OIDC] Rejected fallback: multi-issuer deployment but user has no oidc_issuer pin', [
                 'username' => $user->username,
                 'token_iss' => $tokenIssuer,
@@ -99,7 +116,7 @@ class OidcUserResolver
             return false;
         }
 
-        if (!hash_equals($pinned, $tokenIssuer)) {
+        if (! hash_equals($pinned, $tokenIssuer)) {
             Log::warning('[OIDC] Rejected fallback: user is pinned to a different issuer', [
                 'username' => $user->username,
                 'token_iss' => $tokenIssuer,
@@ -120,6 +137,19 @@ class OidcUserResolver
     protected function pinIssuerAndSubject(User $user, string $issuer, string $subject): void
     {
         if ($user->oidc_issuer === $issuer && $user->oidc_subject === $subject) {
+            return;
+        }
+
+        // Defense in depth. Callers above should have already refused
+        // a subject-rebind, but a future caller that skips the guard
+        // must not silently overwrite an existing non-matching
+        // subject.
+        $existingSubject = $user->oidc_subject;
+        if (is_string($existingSubject) && $existingSubject !== '' && ! hash_equals($existingSubject, $subject)) {
+            Log::warning('[OIDC] Refused to overwrite existing subject binding', [
+                'username' => $user->username,
+            ]);
+
             return;
         }
 

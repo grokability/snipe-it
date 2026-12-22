@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\ActionSource;
 use App\Enums\ActionType;
 use App\Enums\FileStorage;
 use App\Models\Builders\ActionlogQueryBuilder;
+use App\Models\Contracts\CompanyableChild;
 use App\Models\Traits\CompanyableTrait;
 use App\Models\Traits\Searchable;
 use App\Presenters\ActionlogPresenter;
@@ -38,17 +40,23 @@ class Actionlog extends SnipeModel
     protected ?string $source = null;
 
     /**
-     * Ambient action-source for every action_log written inside a
+     * Action-source for every action_log written inside a
      * long-running operation (LDAP sync, sync-adapter pulls) that has
-     * no HTTP context to infer `gui` / `api` from and that spawns many
-     * observer-driven writes we can't reach into individually.
-     *
-     * Set + restored around a callback via withActionSource(). The
-     * priority order in determineActionSource() is: explicit per-log
-     * $this->source first, ambient second, then the request-shape
-     * fallbacks.
+     * no HTTP context (`gui` / `api`) from and that kicks off many
+     * observer-driven writes we can't see individually.
      */
     protected static ?string $ambientSource = null;
+
+    /**
+     * `user_agent` for every action_log written inside a
+     * context where `request()->header('User-Agent')` would record
+     * the wrong thing. The MCP middleware sets this to `Snipe-IT MCP`
+     * so tool-driven writes show up as MCP activity instead of the
+     * triggering HTTP client's UA. Sync-adapter pulls set it to the
+     * adapter slug so "Sync Now" writes aren't attributed to the
+     * admin's browser.
+     */
+    protected static ?string $ambientUserAgent = null;
 
     protected $with = ['adminuser'];
 
@@ -58,6 +66,13 @@ class Actionlog extends SnipeModel
      * @var array<class-string, string>|null
      */
     private static ?array $scalarCompanyItemTablesCache = null;
+
+    /**
+     * Process-wide cache for companyableChildItemTables().
+     *
+     * @var array<class-string, string>|null
+     */
+    private static ?array $companyableChildItemTablesCache = null;
 
     /**
      * Mask the diff blob on read when it carries license-key values the
@@ -132,7 +147,7 @@ class Actionlog extends SnipeModel
 
         $map = [];
         foreach (glob(app_path('Models/*.php')) ?: [] as $file) {
-            $class = 'App\\Models\\' . basename($file, '.php');
+            $class = 'App\\Models\\'.basename($file, '.php');
 
             // Action logs don't log themselves, so self-reference is a
             // dead branch. Skipping keeps the subquery list tight.
@@ -140,7 +155,7 @@ class Actionlog extends SnipeModel
                 continue;
             }
 
-            if (!class_exists($class) || !is_subclass_of($class, Model::class)) {
+            if (! class_exists($class) || ! is_subclass_of($class, Model::class)) {
                 continue;
             }
 
@@ -148,7 +163,7 @@ class Actionlog extends SnipeModel
                 continue;
             }
 
-            if (!in_array(CompanyableTrait::class, class_uses_recursive($class), true)) {
+            if (! in_array(CompanyableTrait::class, class_uses_recursive($class), true)) {
                 continue;
             }
 
@@ -159,7 +174,7 @@ class Actionlog extends SnipeModel
             $hasCompanyColumn = static::$companyColumnCache[$table]
                 ??= Schema::hasColumn($table, 'company_id');
 
-            if (!$hasCompanyColumn) {
+            if (! $hasCompanyColumn) {
                 continue;
             }
 
@@ -170,20 +185,74 @@ class Actionlog extends SnipeModel
     }
 
     /**
+     * All App\Models classes that implement CompanyableChild. These are
+     * tenant-scoped via a parent relation (Maintenance -> Asset,
+     * LicenseSeat -> License, AccessoryCheckout -> Accessory, etc.) and
+     * carry no `company_id` column of their own, so NULL-company
+     * action_logs rows written for these item_types historically fell
+     * into the "safe global config" branch of applyCrossCompanyScope
+     * and leaked cross-tenant. GHSA-q97p-vcgp-rpf5.
+     *
+     * Cached process-wide: the CompanyableChild set is stable within a
+     * request lifecycle.
+     *
+     * @return array<class-string, string>
+     */
+    public static function companyableChildItemTables(): array
+    {
+        if (self::$companyableChildItemTablesCache !== null) {
+            return self::$companyableChildItemTablesCache;
+        }
+
+        $map = [];
+        foreach (glob(app_path('Models/*.php')) ?: [] as $file) {
+            $class = 'App\\Models\\'.basename($file, '.php');
+
+            if ($class === self::class) {
+                continue;
+            }
+
+            if (! class_exists($class) || ! is_subclass_of($class, Model::class)) {
+                continue;
+            }
+
+            if ((new \ReflectionClass($class))->isAbstract()) {
+                continue;
+            }
+
+            if (! is_subclass_of($class, CompanyableChild::class)) {
+                continue;
+            }
+
+            /** @var Model $instance */
+            $instance = app($class);
+            $map[$class] = $instance->getTable();
+        }
+
+        return self::$companyableChildItemTablesCache = $map;
+    }
+
+    /**
      * Apply tenant scoping to an action_logs query for the given caller
      * company IDs. Delegated to from Company::scopeCompanyables so every
      * reader of the action_logs table (API, UI, MCP, importer) flows
      * through the same rule set.
      *
-     * Covers GHSA-mch3-g6rh-gj22 (User-item PII) and
+     * Covers GHSA-mch3-g6rh-gj22 (User-item PII),
      * GHSA-m955-p5pg-78mv (scalar-column tenant-scoped NULL-company
-     * historical rows).
+     * historical rows), and GHSA-q97p-vcgp-rpf5 (Company + CompanyableChild
+     * types: Maintenance notes, LicenseSeat lifecycle, Company diffs).
      */
     public static function applyCrossCompanyScope(Builder $query, array $companyIds): Builder
     {
         $userClass = User::class;
         $scalarCompanyItems = self::scalarCompanyItemTables();
-        $allTenantScopedTypes = array_merge(array_keys($scalarCompanyItems), [$userClass]);
+        $companyableChildItems = self::companyableChildItemTables();
+        $allTenantScopedTypes = array_merge(
+            array_keys($scalarCompanyItems),
+            array_keys($companyableChildItems),
+            [$userClass, Company::class],
+        );
 
         return $query->where(function ($q) use ($companyIds, $allTenantScopedTypes) {
             $q->whereIn('action_logs.company_id', $companyIds)
@@ -498,13 +567,35 @@ class Actionlog extends SnipeModel
     }
 
     /**
-     * Resolve company_id from a model class and ID, but only if that model's
-     * table has a company_id column.
+     * Resolve company_id from a model class and ID.
+     *
+     * Two paths:
+     *
+     * 1. The model's table has a scalar `company_id` column: read it directly.
+     * 2. The model class IS `Company`: the row *is* the company, so `id` is
+     *    the company_id. Without this branch Company action_logs stamp NULL
+     *    and leak to every tenant via the "safe global config" fallback in
+     *    applyCrossCompanyScope. GHSA-q97p-vcgp-rpf5.
+     *
+     * CompanyableChild models (Maintenance, LicenseSeat, AccessoryCheckout,
+     * ...) intentionally return null here. Their tenant visibility is
+     * inherited dynamically from the parent via CompanyableChildScope,
+     * so a NULL-company action_log row follows the parent on transfer.
+     * applyCrossCompanyScope handles those rows through the NULL-company
+     * path by delegating to the child model's own scope. Stamping a
+     * parent snapshot at write time would freeze the row to today's
+     * owner and break inheritance after an asset transfer.
      */
     protected static function resolveCompanyIdFromModelClass(?string $modelClass, ?int $id): ?int
     {
         if (! $modelClass || ! $id || ! class_exists($modelClass) || ! is_subclass_of($modelClass, Model::class)) {
             return null;
+        }
+
+        if (is_subclass_of($modelClass, Company::class) || $modelClass === Company::class) {
+            return Company::withoutGlobalScopes()
+                ->whereKey($id)
+                ->value('id');
         }
 
         /** @var Model $instance */
@@ -514,14 +605,13 @@ class Actionlog extends SnipeModel
         $hasCompanyColumn = static::$companyColumnCache[$table]
             ??= Schema::hasColumn($table, 'company_id');
 
-        if (! $hasCompanyColumn) {
-            return null;
+        if ($hasCompanyColumn) {
+            return $modelClass::withoutGlobalScopes()
+                ->whereKey($id)
+                ->value('company_id');
         }
 
-        return $modelClass::withoutGlobalScopes()
-            ->whereKey($id)
-            ->value('company_id');
-
+        return null;
     }
 
     /**
@@ -862,7 +952,12 @@ class Actionlog extends SnipeModel
         }
         $this->action_type = $actiontype->value;
         $this->remote_ip = request()->ip();
-        $this->user_agent = request()->header('User-Agent');
+        // Ambient value wins over the triggering HTTP request's UA.
+        // A sync-adapter "Sync Now" click would otherwise attribute
+        // every write to the admin's browser, and MCP tool calls
+        // would carry the MCP client's UA instead of a clear
+        // "Snipe-IT MCP" marker. See withActionSource().
+        $this->user_agent = self::$ambientUserAgent ?? request()->header('User-Agent');
         $this->action_source = $this->determineActionSource();
 
         if ($this->save()) {
@@ -934,17 +1029,44 @@ class Actionlog extends SnipeModel
      * Run $callback with every action_log it writes stamped as $source.
      * Previous ambient value is restored on exit (including on
      * exception) so nested wraps don't leak out of their scope. Used by
-     * LdapSync + the sync-adapter pull entry points to attribute
-     * observer-driven writes to the owning operation.
+     * LdapSync + the sync-adapter pull entry points + the MCP
+     * middleware to attribute observer-driven writes to the owning
+     * operation.
+     *
+     * Pass `$userAgent` to additionally override `action_logs.user_agent`
+     * for every write inside the callback. Needed for GUI-triggered
+     * sync runs where `request()->header('User-Agent')` would otherwise
+     * record the admin's browser instead of the adapter, and for the
+     * MCP server which wants every tool-driven write tagged as
+     * `Snipe-IT MCP` regardless of the triggering HTTP client.
      */
-    public static function withActionSource(string $source, callable $callback): mixed
+    public static function withActionSource(ActionSource|string $source, callable $callback, ActionSource|string|null $userAgent = null): mixed
     {
-        $previous = self::$ambientSource;
-        self::$ambientSource = $source;
+        $sourceValue = $source instanceof ActionSource ? $source->value : $source;
+
+        // Convenience: when the caller passes an ActionSource case
+        // without an explicit userAgent override, fall back to the
+        // enum's canonical label (Snipe-IT MCP, Snipe-IT LDAP sync,
+        // etc.). HTTP-driven sources (Gui / Api / Cli) return null
+        // from defaultUserAgent() so the real request header stays.
+        $resolvedUserAgent = $userAgent instanceof ActionSource
+            ? $userAgent->defaultUserAgent()
+            : $userAgent;
+        if ($resolvedUserAgent === null && $source instanceof ActionSource) {
+            $resolvedUserAgent = $source->defaultUserAgent();
+        }
+
+        $previousSource = self::$ambientSource;
+        $previousUserAgent = self::$ambientUserAgent;
+        self::$ambientSource = $sourceValue;
+        if ($resolvedUserAgent !== null) {
+            self::$ambientUserAgent = $resolvedUserAgent;
+        }
         try {
             return $callback();
         } finally {
-            self::$ambientSource = $previous;
+            self::$ambientSource = $previousSource;
+            self::$ambientUserAgent = $previousUserAgent;
         }
     }
 
@@ -967,16 +1089,16 @@ class Actionlog extends SnipeModel
         if (((request()->header('content-type') && (request()->header('accept')) == 'application/json'))
             && (starts_with(request()->header('authorization'), 'Bearer '))
         ) {
-            return 'api';
+            return ActionSource::Api->value;
         }
 
         // This is probably NOT an API call
         if (request()->filled('_token')) {
-            return 'gui';
+            return ActionSource::Gui->value;
         }
 
         // We're not sure, probably cli
-        return 'cli/unknown';
+        return ActionSource::Cli->value;
 
     }
 

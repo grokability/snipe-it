@@ -21,8 +21,8 @@ return [
     ],
 
     'fields' => [
-        'width' => 'Page Width',
-        'height' => 'Page Height',
+        'width' => 'Label Width',
+        'height' => 'Label Height',
         'label_gap' => 'Label Gap',
         'margin_top' => 'Top Margin',
         'margin_right' => 'Right Margin',
@@ -44,7 +44,7 @@ return [
         'barcode2D_h_align' => 'Horizontal Alignment',
         'barcode2D_v_align' => 'Vertical Alignment',
         'tag_font' => 'Police de caractères',
-        'tag_font_size' => 'Font Size',
+        'tag_font_size' => 'Taille de police',
         'tag_alignment' => 'Alignment',
         'tag_offset_x' => 'Offset X',
         'tag_offset_y' => 'Offset Y',
@@ -63,6 +63,7 @@ return [
         'logo_max_width' => 'Maximum Width',
         'logo_margin' => 'Marge',
         'logo_h_align' => 'Horizontal Alignment',
+        'logo_position' => 'Logo Position',
         'asset_tag' => 'Numéro d\'inventaire',
         'barcode_1d' => '1D Barcode',
         'barcode_2d' => '2D Barcode',
@@ -71,7 +72,7 @@ return [
     ],
 
     'options' => [
-        'left' => 'Left',
+        'left' => 'Gauche',
         'center' => 'Center',
         'right' => 'Right',
         'top' => 'Top',

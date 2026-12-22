@@ -5,9 +5,11 @@ namespace Tests;
 use App\Http\Middleware\SecurityHeaders;
 use App\Models\Asset;
 use App\Models\Company;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Tests\Support\AssertHasActionLogs;
@@ -16,6 +18,8 @@ use Tests\Support\CanSkipTests;
 use Tests\Support\CustomTestMacros;
 use Tests\Support\InitializesSettings;
 use Tests\Support\InteractsWithAuthentication;
+use Tests\Support\LdapFunctionMocks;
+use Tests\Support\MySqlDatabaseSnapshot;
 use Tests\Support\SeedsShippedSyncAdapters;
 
 abstract class TestCase extends BaseTestCase
@@ -27,7 +31,9 @@ abstract class TestCase extends BaseTestCase
     use CustomTestMacros;
     use InitializesSettings;
     use InteractsWithAuthentication;
-    use LazilyRefreshDatabase;
+    use LazilyRefreshDatabase {
+        migrateDatabases as protected migrateDatabasesUsingMigrations;
+    }
     use SeedsShippedSyncAdapters;
 
     private array $globallyDisabledMiddleware = [
@@ -56,15 +62,30 @@ abstract class TestCase extends BaseTestCase
      * would race Worker B's in-flight writes. Parallel mode uses
      * Storage::fake() in setUp instead.
      *
-     * @var array<int, string>
+     * Null until setUp captures the baseline, so a failed setup cannot
+     * make tearDown treat existing uploads as files created by the test.
+     *
+     * @var array<int, string>|null
      */
-    private array $uploadTreeSnapshot = [];
+    private ?array $uploadTreeSnapshot = null;
+
+    /**
+     * Snapshots belong to this PHP process, so every parallel worker builds
+     * its baseline from migrations once per run before creating test fixtures.
+     *
+     * @var array<string, string>
+     */
+    protected static array $databaseSnapshots = [];
 
     protected function setUp(): void
     {
+        LdapFunctionMocks::markTestsStarted();
+
         $this->guardAgainstMissingEnv();
 
         parent::setUp();
+
+        $this->isolateFileCache();
 
         $this->registerCustomMacros();
 
@@ -95,10 +116,10 @@ abstract class TestCase extends BaseTestCase
             // so controllers that call Storage::disk('public')->put()
             // for avatars, item images, and barcodes land in the test
             // garbage dir rather than polluting the real public tree.
-            // The default disk stays real because the import flow
-            // mixes Storage::put() writes with storage_path() reads
-            // and the two must agree. Single-process mode keeps the
-            // snapshot/diff sweep instead.
+            // The default disk stays real under the worker's storage
+            // path because the import flow mixes Storage::put() writes
+            // with storage_path() reads and the two must agree.
+            // Single-process mode keeps the snapshot/diff sweep instead.
             Storage::fake('public');
         } else {
             $this->uploadTreeSnapshot = $this->currentUploadTreeListing();
@@ -112,7 +133,7 @@ abstract class TestCase extends BaseTestCase
         }
         $this->uploadedTempPaths = [];
 
-        if (! $this->isRunningInParallel()) {
+        if (! $this->isRunningInParallel() && $this->uploadTreeSnapshot !== null) {
             $after = $this->currentUploadTreeListing();
             foreach (array_diff($after, $this->uploadTreeSnapshot) as $path) {
                 @unlink($path);
@@ -120,6 +141,68 @@ abstract class TestCase extends BaseTestCase
         }
 
         parent::tearDown();
+    }
+
+    public function migrateDatabases(): void
+    {
+        $connection = $this->app->make('db')->connection();
+
+        // Seeded tests retain the framework's behavior: restoring a snapshot
+        // that already contains their seed data would run the seeder twice.
+        if (! MySqlDatabaseSnapshot::isSupported($connection) || $this->shouldSeed() || $this->seeder()) {
+            $this->migrateDatabasesUsingMigrations();
+
+            return;
+        }
+
+        $key = hash('sha256', serialize([$connection->getConfig(), $this->migrateFreshUsing()]));
+        $path = self::$databaseSnapshots[$key] ?? null;
+
+        if ($path !== null) {
+            $exitCode = $this->artisan('migrate:fresh', array_merge($this->migrateFreshUsing(), [
+                '--schema-path' => $path,
+            ]));
+
+            if ($exitCode !== 0) {
+                throw new RuntimeException('Unable to restore the test database snapshot.');
+            }
+
+            return;
+        }
+
+        $this->migrateDatabasesUsingMigrations();
+
+        $path = tempnam(sys_get_temp_dir(), 'snipe-test-database-');
+        if ($path === false) {
+            throw new RuntimeException('Unable to create the test database snapshot.');
+        }
+
+        register_shutdown_function(static function () use ($path): void {
+            if (is_file($path)) {
+                unlink($path);
+            }
+        });
+
+        (new MySqlDatabaseSnapshot($connection))->dump($connection, $path);
+        self::$databaseSnapshots[$key] = $path;
+    }
+
+    /**
+     * Operation mutexes explicitly use the file store, even when the default
+     * cache driver is array. Keep those locks out of other tests and the app.
+     */
+    public function isolateFileCache(): void
+    {
+        $path = sys_get_temp_dir().'/snipe-test-cache-'.bin2hex(random_bytes(16));
+        $files = new Filesystem;
+        $files->makeDirectory($path, 0700);
+
+        config(['cache.stores.file.path' => $path, 'cache.stores.file.lock_path' => $path]);
+        Cache::forgetDriver('file');
+
+        $this->beforeApplicationDestroyed(static function () use ($files, $path): void {
+            $files->deleteDirectory($path);
+        });
     }
 
     /**
@@ -158,7 +241,7 @@ abstract class TestCase extends BaseTestCase
      * tempUploadedFile() covers. The path does not need to exist at
      * registration time (tearDown unlink is noop safe).
      */
-    protected function trackTempFile(string $path): string
+    public function trackTempFile(string $path): string
     {
         $this->uploadedTempPaths[] = $path;
 

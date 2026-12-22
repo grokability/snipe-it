@@ -4,7 +4,6 @@ namespace Tests\Feature\Scim;
 
 use App\Models\Group;
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
@@ -30,7 +29,7 @@ class CreateMultipleGroupsTest extends TestCase
 {
     public function test_two_consecutive_group_posts_create_two_distinct_groups()
     {
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $first = $this->postJson('/scim/v2/Groups', [
             'schemas' => ['urn:ietf:params:scim:schemas:core:2.0:Group'],
@@ -72,7 +71,7 @@ class CreateMultipleGroupsTest extends TestCase
         $preexisting = Group::factory()->create(['name' => 'Preexisting Admins']);
         $preexistingId = $preexisting->id;
 
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $response = $this->postJson('/scim/v2/Groups', [
             'schemas' => ['urn:ietf:params:scim:schemas:core:2.0:Group'],

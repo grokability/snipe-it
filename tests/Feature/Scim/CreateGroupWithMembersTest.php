@@ -5,7 +5,6 @@ namespace Tests\Feature\Scim;
 use App\Models\Group;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 class CreateGroupWithMembersTest extends TestCase
@@ -18,7 +17,7 @@ class CreateGroupWithMembersTest extends TestCase
         // displayName used to write pivot rows with a NULL group_id
         // and blow up with an integrity-constraint violation. The
         // SnipeMutableCollection::add override saves the parent first.
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $memberOne = User::factory()->create();
         $memberTwo = User::factory()->create();
@@ -55,7 +54,7 @@ class CreateGroupWithMembersTest extends TestCase
     {
         // Sanity check that the save-if-unsaved shortcut doesn't break the
         // ordinary create path where no members are attached.
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $response = $this->postJson('/scim/v2/Groups', [
             'schemas' => ['urn:ietf:params:scim:schemas:core:2.0:Group'],
@@ -83,7 +82,7 @@ class CreateGroupWithMembersTest extends TestCase
         // fine on 256MB but any code path that reintroduces it is caught
         // by the mechanism-level assertion in
         // GroupMembersValidationShapeTest.
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $members = User::factory()->count(25)->create();
 
@@ -107,7 +106,7 @@ class CreateGroupWithMembersTest extends TestCase
         // offending indices, matching how bad request bodies are surfaced
         // elsewhere in the SCIM stack (SnipeRootComplex::add/replace also
         // route malformed keys through 400s).
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $goodMember = User::factory()->create();
 

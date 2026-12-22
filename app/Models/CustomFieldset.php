@@ -6,6 +6,7 @@ use App\Models\Contracts\HasCustomFields;
 use App\Presenters\CustomFieldsetPresenter;
 use App\Presenters\Presentable;
 use App\Rules\DecryptableAttribute;
+use App\Services\CustomFieldsetCache;
 use Gate;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -49,6 +50,13 @@ class CustomFieldset extends SnipeModel
      */
     protected $injectUniqueIdentifier = true;
 
+    protected static function booted(): void
+    {
+        static::deleted(function () {
+            app(CustomFieldsetCache::class)->clear();
+        });
+    }
+
     /**
      * Establishes the fieldset -> field relationship
      *
@@ -58,7 +66,7 @@ class CustomFieldset extends SnipeModel
      */
     public function fields(): BelongsToMany
     {
-        return $this->belongsToMany(CustomField::class)->withPivot(['required', 'order'])->orderBy('pivot_order');
+        return $this->belongsToMany(CustomField::class)->using(CustomFieldCustomFieldset::class)->withPivot(['required', 'order'])->orderBy('pivot_order');
     }
 
     /**

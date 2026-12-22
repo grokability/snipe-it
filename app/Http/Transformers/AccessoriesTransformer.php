@@ -127,7 +127,7 @@ class AccessoriesTransformer
             // Top-level so genericActionsFormatter renders the per-row
             // restore button on the Deleted index. The bulk_selectable
             // mirror below drives the bulk-actions dropdown.
-            'restore' => $isDeleted && Gate::allows('delete', $accessory),
+            'restore' => $isDeleted && Gate::allows('restore', $accessory),
             // Request / cancel: if the requestable flag is off the row
             // never surfaces on /account/requestable anyway (scoped out
             // by Requestable()), but honor it here too for
@@ -141,7 +141,11 @@ class AccessoriesTransformer
                 'delete' => $canDelete && ! $isDeleted,
                 // Restore is only meaningful on the Deleted index.
                 // Delete-tier action (matches postRestore pattern).
-                'restore' => $isDeleted && Gate::allows('delete', $accessory),
+                'restore' => $isDeleted && Gate::allows('restore', $accessory),
+                'checkout' => Gate::allows('checkout', $accessory)
+                    && ! $isDeleted
+                    && ! $accessory->archived
+                    && ($accessory->qty - $accessory->checkouts_count) > 0,
             ],
         ];
 

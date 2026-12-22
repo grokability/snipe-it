@@ -4,8 +4,12 @@ namespace Tests\Feature\Mcp;
 
 use App\Enums\McpScope;
 use App\Mcp\Tools\DeleteAssetTool;
+use App\Mcp\Tools\DeleteMaintenanceTool;
+use App\Mcp\Tools\DeleteMaintenanceTypeTool;
 use App\Mcp\Tools\ShowAssetTool;
 use App\Models\Asset;
+use App\Models\Maintenance;
+use App\Models\MaintenanceType;
 use App\Models\User;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\ResponseFactory;
@@ -40,7 +44,7 @@ class McpScopeEnforcementTest extends TestCase
     public function test_read_scope_is_sufficient_for_show_asset(): void
     {
         $asset = Asset::factory()->create();
-        Passport::actingAs(User::factory()->viewAssets()->create(), [McpScope::Read->value]);
+        $this->actingAsForApi(User::factory()->viewAssets()->create(), [McpScope::Read->value]);
 
         $response = $this->callShow(['id' => $asset->id]);
 
@@ -50,7 +54,7 @@ class McpScopeEnforcementTest extends TestCase
     public function test_write_scope_cannot_call_a_read_tool(): void
     {
         $asset = Asset::factory()->create();
-        Passport::actingAs(User::factory()->viewAssets()->create(), [McpScope::Write->value]);
+        $this->actingAsForApi(User::factory()->viewAssets()->create(), [McpScope::Write->value]);
 
         $response = $this->callShow(['id' => $asset->id]);
 
@@ -60,7 +64,7 @@ class McpScopeEnforcementTest extends TestCase
     public function test_delete_scope_cannot_call_a_read_tool_even_with_full_permissions(): void
     {
         $asset = Asset::factory()->create();
-        Passport::actingAs(User::factory()->superuser()->create(), [McpScope::Delete->value]);
+        $this->actingAsForApi(User::factory()->superuser()->create(), [McpScope::Delete->value]);
 
         $response = $this->callShow(['id' => $asset->id]);
 
@@ -70,7 +74,7 @@ class McpScopeEnforcementTest extends TestCase
     public function test_read_scope_cannot_call_a_delete_tool(): void
     {
         $asset = Asset::factory()->create();
-        Passport::actingAs(User::factory()->superuser()->create(), [McpScope::Read->value]);
+        $this->actingAsForApi(User::factory()->superuser()->create(), [McpScope::Read->value]);
 
         $response = $this->callDelete(['id' => $asset->id]);
 
@@ -81,7 +85,7 @@ class McpScopeEnforcementTest extends TestCase
     public function test_delete_scope_plus_delete_permission_can_delete(): void
     {
         $asset = Asset::factory()->create();
-        Passport::actingAs(User::factory()->deleteAssets()->create(), [McpScope::Delete->value]);
+        $this->actingAsForApi(User::factory()->deleteAssets()->create(), [McpScope::Delete->value]);
 
         $response = $this->callDelete(['id' => $asset->id]);
 
@@ -92,7 +96,7 @@ class McpScopeEnforcementTest extends TestCase
     public function test_multiple_scopes_on_token_allow_matching_tools(): void
     {
         $asset = Asset::factory()->create();
-        Passport::actingAs(
+        $this->actingAsForApi(
             User::factory()->deleteAssets()->viewAssets()->create(),
             [McpScope::Read->value, McpScope::Delete->value],
         );
@@ -119,11 +123,45 @@ class McpScopeEnforcementTest extends TestCase
     public function test_token_with_no_mcp_scopes_is_refused(): void
     {
         $asset = Asset::factory()->create();
-        Passport::actingAs(User::factory()->superuser()->create(), []);
+        $this->actingAsForApi(User::factory()->superuser()->create(), []);
 
         $response = $this->callShow(['id' => $asset->id]);
 
         $this->assertTrue($response->responses()->first()->isError());
+    }
+
+    public function test_delete_maintenance_requires_delete_scope_not_write(): void
+    {
+        // Every `delete_*` tool belongs to McpScope::Delete per the
+        // capability model in app/Mcp/README.md. Pins the label on
+        // delete_maintenance so a future refactor of ToolScopeMap
+        // can't silently drift it back under Write.
+        $maintenance = Maintenance::factory()->create();
+
+        $this->actingAsForApi(User::factory()->editAssets()->create(), [McpScope::Write->value]);
+        $writeResponse = (new DeleteMaintenanceTool)->handle(new Request(['id' => $maintenance->id]));
+        $this->assertTrue($writeResponse->responses()->first()->isError());
+        $this->assertDatabaseHas('maintenances', ['id' => $maintenance->id, 'deleted_at' => null]);
+
+        $this->actingAsForApi(User::factory()->editAssets()->create(), [McpScope::Delete->value]);
+        $deleteResponse = (new DeleteMaintenanceTool)->handle(new Request(['id' => $maintenance->id]));
+        $this->assertFalse($deleteResponse->responses()->first()->isError());
+        $this->assertSoftDeleted('maintenances', ['id' => $maintenance->id]);
+    }
+
+    public function test_delete_maintenance_type_requires_delete_scope_not_write(): void
+    {
+        $type = MaintenanceType::factory()->create();
+
+        $this->actingAsForApi(User::factory()->superuser()->create(), [McpScope::Write->value]);
+        $writeResponse = (new DeleteMaintenanceTypeTool)->handle(new Request(['id' => $type->id]));
+        $this->assertTrue($writeResponse->responses()->first()->isError());
+        $this->assertDatabaseHas('maintenance_types', ['id' => $type->id, 'deleted_at' => null]);
+
+        $this->actingAsForApi(User::factory()->superuser()->create(), [McpScope::Delete->value]);
+        $deleteResponse = (new DeleteMaintenanceTypeTool)->handle(new Request(['id' => $type->id]));
+        $this->assertFalse($deleteResponse->responses()->first()->isError());
+        $this->assertSoftDeleted('maintenance_types', ['id' => $type->id]);
     }
 
     public function test_session_scope_alone_cannot_call_a_capability_tool(): void
@@ -134,7 +172,7 @@ class McpScopeEnforcementTest extends TestCase
         // calls. This is the layered design: a session-only client
         // can enumerate but cannot execute.
         $asset = Asset::factory()->create();
-        Passport::actingAs(User::factory()->viewAssets()->create(), [McpScope::Session->value]);
+        $this->actingAsForApi(User::factory()->viewAssets()->create(), [McpScope::Session->value]);
 
         $response = $this->callShow(['id' => $asset->id]);
 

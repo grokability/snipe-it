@@ -79,6 +79,37 @@ class GetActivityLogToolTest extends TestCase
         }
     }
 
+    public function test_filters_by_user_id_against_the_actor()
+    {
+        $actor = User::factory()->create();
+        $otherActor = User::factory()->create();
+        $asset = Asset::factory()->laptopZenbook()->create();
+
+        $log = new Actionlog;
+        $log->item_type = Asset::class;
+        $log->item_id = $asset->id;
+        $log->action_type = 'update';
+        $log->created_by = $actor->id;
+        $log->target_id = auth()->id();
+        $log->save();
+
+        $otherLog = new Actionlog;
+        $otherLog->item_type = Asset::class;
+        $otherLog->item_id = $asset->id;
+        $otherLog->action_type = 'update';
+        $otherLog->created_by = $otherActor->id;
+        $otherLog->target_id = auth()->id();
+        $otherLog->save();
+
+        $content = $this->handle(['user_id' => $actor->id])->getStructuredContent();
+
+        $this->assertGreaterThanOrEqual(1, $content['total']);
+        foreach ($content['activity'] as $entry) {
+            $this->assertSame($actor->id, $entry['user_id']);
+            $this->assertSame($actor->username, $entry['user']);
+        }
+    }
+
     public function test_user_without_activity_view_or_type_view_gets_empty_feed()
     {
         // Mirrors Api\DashboardController::activity: callers without

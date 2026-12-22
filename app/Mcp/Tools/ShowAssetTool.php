@@ -15,10 +15,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('show_asset')]
 #[Title('Show Asset Details')]
 #[Description('Look up a single Snipe-IT asset by asset tag or numeric ID and return its full details')]
+#[IsReadOnly]
 class ShowAssetTool extends Tool
 {
     use SnipeMcpTool;
@@ -97,7 +99,7 @@ class ShowAssetTool extends Tool
             'maintenance_count' => (int) ($asset->maintenance_count ?? 0),
             'open_maintenance_count' => (int) ($asset->open_maintenance_count ?? 0),
             'maintenance_cost_total' => (float) ($asset->getAttribute('maintenance_cost_total') ?? 0),
-            'custom_fields' => $this->buildCustomFields($asset),
+            'custom_fields' => $this->buildCustomFields($asset) ?: new \stdClass,
         ];
     }
 

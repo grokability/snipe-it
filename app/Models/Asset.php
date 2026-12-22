@@ -9,6 +9,7 @@ use App\Exceptions\CheckoutNotAllowed;
 use App\Helpers\Helper;
 use App\Http\Traits\UniqueUndeletedTrait;
 use App\Models\Builders\AssetQueryBuilder;
+use App\Models\Contracts\Checkoutable;
 use App\Models\Contracts\HasCustomFields;
 use App\Models\Contracts\Importable;
 use App\Models\Traits\Acceptable;
@@ -19,6 +20,7 @@ use App\Models\Traits\HasImageUpload;
 use App\Models\Traits\HasOrders;
 use App\Models\Traits\HasUploads;
 use App\Models\Traits\Loggable;
+use App\Models\Traits\NormalizesPolymorphicAssignee;
 use App\Models\Traits\Requestable;
 use App\Models\Traits\Searchable;
 use App\Presenters\AssetPresenter;
@@ -27,7 +29,9 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -35,13 +39,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
  * Model for Assets.
  *
  * @version v1.0
- *
  * @property ?int $location_id
  * @property \Carbon\Carbon|string|null $next_audit_date
  * @property \Carbon\Carbon|string|null $last_audit_date
@@ -51,12 +55,16 @@ use Illuminate\Validation\Validator;
  * @property bool $requestable
  * @property Asset|Location|User|null $assigned Current checkout target. morphTo relation named `assigned` (declared on method `assignedTo()`). Eloquent resolves the dynamic property by the morphTo name arg, not the method name, so this `@property` is distinct from `@property ... $assignedTo` written by ide-helper.
  * @property Asset|Location|User|null $assignedTo Current checkout target. morphTo relation named `assigned` (declared on method `assignedTo()`). Eloquent resolves the dynamic property by the morphTo name arg, not the method name, so this `@property` is distinct from `@property ... $assigned` written by ide-helper.
- *
  * @mixin IdeHelperAsset
  */
-class Asset extends Depreciable implements HasCustomFields, Importable
+class Asset extends Depreciable implements Checkoutable, HasCustomFields, Importable
 {
     protected $presenter = AssetPresenter::class;
+
+    public static function allowedCheckoutTargetTypes(): array
+    {
+        return [User::class, Asset::class, Location::class];
+    }
 
     // protected $with = ['model', 'adminuser', 'location', 'company'];
 
@@ -68,6 +76,7 @@ class Asset extends Depreciable implements HasCustomFields, Importable
     use HasOrders;
     use HasUploads;
     use Loggable;
+    use NormalizesPolymorphicAssignee;
     use Presentable;
     use Requestable;
     use SoftDeletes;
@@ -184,6 +193,24 @@ class Asset extends Depreciable implements HasCustomFields, Importable
         );
     }
 
+    /**
+     * $rules is static array syntax, so Rule::in can't be referenced
+     * at property-default time (PHP forbids method calls in property
+     * initializers). Inject the Checkoutable contract's in: list into
+     * the assigned_type rule here so HasAndValidatesCustomFields'
+     * getRules() picks it up without this model needing to override
+     * getRules() and drop the custom-field rule merge.
+     */
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+
+        $this->rules['assigned_type'] = array_merge(
+            $this->rules['assigned_type'] ?? [],
+            [Rule::in(static::allowedCheckoutTargetTypes())],
+        );
+    }
+
     protected $rules = [
         'model_id' => ['required', 'integer', 'exists:models,id,deleted_at,NULL', 'not_array'],
         'status_id' => ['required', 'integer', 'exists:status_labels,id'],
@@ -208,7 +235,10 @@ class Asset extends Depreciable implements HasCustomFields, Importable
         'order_number' => ['nullable', 'string', 'max:191'],
         'notes' => ['nullable', 'string', 'max:65535'],
         'assigned_to' => ['nullable', 'integer', 'required_with:assigned_type'],
-        'assigned_type' => ['nullable', 'required_with:assigned_to', 'in:'.User::class.','.Location::class.','.Asset::class],
+        // in: list is injected dynamically in getRules() from
+        // allowedCheckoutTargetTypes() so this rule can't drift from
+        // the Checkoutable contract.
+        'assigned_type' => ['nullable', 'required_with:assigned_to'],
         'requestable' => ['nullable', 'boolean'],
         'assigned_user' => ['integer', 'nullable', 'exists:users,id,deleted_at,NULL'],
         'assigned_location' => ['integer', 'nullable', 'exists:locations,id,deleted_at,NULL', 'fmcs_location'],
@@ -1200,20 +1230,17 @@ class Asset extends Depreciable implements HasCustomFields, Importable
     /**
      * Checks the asset out to the target
      *
-     * @todo The admin parameter is never used. Can probably be removed.
-     *
-     * @author [A. Gianotto] [<snipe@snipe.net>]
-     *
-     * @param  User  $admin
+     * @param  User|int|string|null  $admin  User instance or user id. The importer threads auth()->id() (now a string via User::getAuthIdentifier()) through as the id form.
      * @param  Carbon  $checkout_at
      * @param  Carbon  $expected_checkin
      * @param  string  $note
      * @param  string|null  $name
      * @return bool
-     *
-     * @since  [v3.0]
-     *
      * @return bool
+     *
+     *@since  [v3.0]
+     *
+     * @author [A. Gianotto] [<snipe@snipe.net>]
      */
     public function checkOut($target, $admin = null, $checkout_at = null, $expected_checkin = null, $note = null, $name = null, $location = null, bool $signInPlace = false)
     {
@@ -1244,22 +1271,19 @@ class Asset extends Depreciable implements HasCustomFields, Importable
             }
         }
 
-        $originalValues = $this->getRawOriginal();
-
-        // attempt to detect change in value if different from today's date
-        if ($checkout_at && strpos($checkout_at, date('Y-m-d')) === false) {
-            $originalValues['action_date'] = date('Y-m-d H:i:s');
-        }
-
-        if ($this->save()) {
-            if (is_int($admin)) {
-                $checkedOutBy = User::findOrFail($admin);
-            } elseif ($admin && get_class($admin) === User::class) {
+        if ($this->isValid()) {
+            $checkoutLog = $this->logCheckout($note, $target, $checkout_at);
+            // Numeric-string ids are returned by User::getAuthIdentifier().
+            if (is_numeric($admin)) {
+                $checkedOutBy = User::findOrFail((int) $admin);
+            } elseif ($admin instanceof User) {
                 $checkedOutBy = $admin;
             } else {
                 $checkedOutBy = auth()->user();
             }
-            event(new CheckoutableCheckedOut($this, $target, $checkedOutBy, $note, $originalValues, 1, $signInPlace));
+            $event = (new CheckoutableCheckedOut($this, $target, $checkedOutBy, $note, 1, $signInPlace))
+                ->setCheckoutlog($checkoutLog);
+            $this->getConnection()->afterCommit(fn () => event($event));
 
             $this->increment('checkout_counter', 1);
 
@@ -1277,10 +1301,9 @@ class Asset extends Depreciable implements HasCustomFields, Importable
      * Disassociates the current holder, resets location to rtd (or a
      * provided override), releases license seats, cleans up pending
      * Acceptance records, saves, and fires the checked-in event. The
-     * checkin_counter is incremented by the Loggable trait's event
-     * listener, not here.
+     * checkin_counter is incremented while saving the locked asset.
      *
-     * @param  User|null  $admin  Actor performing the checkin. Defaults to the authed user.
+     * @param  User|int|string|null  $admin  Actor performing the checkin. Defaults to the authed user. Accepts either a User instance or a user id (int or numeric string).
      * @param  string|null  $note  Optional checkin note recorded on the event.
      * @param  string|null  $checkin_at  Optional timestamp. Defaults to now.
      * @param  int|null  $location  Optional location override. Null keeps the rtd-reset default.
@@ -1290,15 +1313,10 @@ class Asset extends Depreciable implements HasCustomFields, Importable
     {
         $target = $this->assignedTo;
         $checkin_at = $checkin_at ?? date('Y-m-d H:i:s');
-        $originalValues = $this->getRawOriginal();
-
-        if (substr($checkin_at, 0, 10) !== date('Y-m-d')) {
-            $originalValues['action_date'] = date('Y-m-d H:i:s');
-        }
 
         $this->expected_checkin = null;
         $this->last_checkin = $checkin_at;
-        $this->assignedTo()->disassociate($this);
+        $this->assignedTo()->dissociate();
         $this->accepted = null;
 
         // This bit cleans up weird data where a location_id or rtd_location_id is set to 0. This should never happen,
@@ -1319,32 +1337,61 @@ class Asset extends Depreciable implements HasCustomFields, Importable
             }
         }
 
-        $this->licenseseats->each(fn($seat) => $seat->update(['assigned_to' => null]));
-
-        CheckoutAcceptance::pending()
-            ->whereHasMorph('checkoutable', [self::class], fn(Builder $q) => $q->where('id', $this->id))
-            ->get()
-            ->each(fn($acceptance) => $acceptance->delete());
-
-        if ($this->save()) {
-            self::where('assigned_type', self::class)
-                ->where('assigned_to', $this->id)
-                ->update(['location_id' => $this->location_id]);
-
-            if (is_int($admin)) {
-                $checkedInBy = User::findOrFail($admin);
-            } elseif ($admin && get_class($admin) === User::class) {
-                $checkedInBy = $admin;
-            } else {
-                $checkedInBy = auth()->user();
-            }
-
-            event(new CheckoutableCheckedIn($this, $target, $checkedInBy, $note, $checkin_at, $originalValues));
-
-            return true;
+        // Accept string ids from auth()->id(), as checkOut() does.
+        if (is_numeric($admin)) {
+            $checkedInBy = User::findOrFail((int) $admin);
+        } elseif ($admin instanceof User) {
+            $checkedInBy = $admin;
+        } else {
+            $checkedInBy = auth()->user();
         }
 
-        return false;
+        return $this->saveCheckin($target, $checkedInBy, $note, $checkin_at);
+    }
+
+    /**
+     * Save a prepared asset check-in and its related changes together.
+     */
+    public function saveCheckin(?Model $target, User $actor, ?string $note, string $checkinAt): bool
+    {
+        if ($this->isInvalid()) {
+            return false;
+        }
+
+        $save = function () use ($target, $actor, $note, $checkinAt): bool {
+            $asset = self::withTrashed()->whereKey($this->id)->lockForUpdate()->firstOrFail();
+            // Compare stored keys: the original assignee may no longer exist.
+            if ($asset->assigned_to != $this->getRawOriginal('assigned_to')
+                || $asset->assigned_type !== $this->getRawOriginal('assigned_type')) {
+                return false;
+            }
+            $asset->setRawAttributes(array_replace($asset->getAttributes(), $this->getDirty()));
+            $asset->assignedTo()->dissociate();
+            $asset->licenseseats()->get()->each(fn ($seat) => $seat->update(['assigned_to' => null]));
+            // Get all pending Acceptances for this asset and delete them
+            CheckoutAcceptance::pending()
+                ->whereHasMorph('checkoutable', [self::class], fn (Builder $query) => $query->whereKey($asset->id))
+                ->get()->each(fn ($acceptance) => $acceptance->delete());
+
+            $asset->checkin_counter++;
+            $asset->logCheckin($target, $note, $checkinAt);
+            // Update the location of any child assets
+            // Child-asset location propagation only fires on a real
+            // checkin so a status-only update on an already-checked-in
+            // parent does not drag children to its rtd_location.
+            self::where('assigned_type', self::class)->where('assigned_to', $asset->id)
+                ->update(['location_id' => $asset->location_id]);
+            $asset->getConnection()->afterCommit(fn () => event(new CheckoutableCheckedIn($asset, $target, $actor, $note, $checkinAt)));
+            $this->setRawAttributes($asset->getAttributes(), true);
+            $this->currentActionLog = $asset->currentActionLog;
+            $this->resetLogHelpers();
+
+            return true;
+        };
+
+        return $this->getConnection()->transactionLevel() > 0
+            ? $save()
+            : $this->getConnection()->transaction($save);
     }
 
     /**
@@ -1563,7 +1610,7 @@ class Asset extends Depreciable implements HasCustomFields, Importable
      */
     public function assignedType()
     {
-        return $this->assigned_type ? strtolower(class_basename($this->assigned_type)) : null;
+        return $this->assigned_type ? Helper::shortTypeName($this->assigned_type) : null;
     }
 
     /**
@@ -1775,19 +1822,22 @@ class Asset extends Depreciable implements HasCustomFields, Importable
             ->whereBetween('asset_eol_date', [$now, $end])
             ->get();
 
-        $assets_with_warranties = self::query()
+        // Chunk the assets rather than loading every row into memory at once.
+        $expired_warranties = collect();
+        self::query()
             ->where('archived', '=', '0')
             ->NotArchived()
             ->whereNull('deleted_at')
             ->whereNotNull('purchase_date')
             ->whereNotNull('warranty_months')
-            ->get();
-
-        $expired_warranties = $assets_with_warranties->filter(function ($asset) use ($now, $end) {
-            $expiration_window = Carbon::parse($asset->purchase_date)->addMonthsNoOverflow((int) $asset->warranty_months);
-
-            return $expiration_window->betweenIncluded($now, $end);
-        });
+            ->chunkById(500, function ($chunk) use ($expired_warranties, $now, $end) {
+                foreach ($chunk as $asset) {
+                    $expiration = Carbon::parse($asset->purchase_date)->addMonthsNoOverflow((int) $asset->warranty_months);
+                    if ($expiration->betweenIncluded($now, $end)) {
+                        $expired_warranties->push($asset);
+                    }
+                }
+            });
 
         return $expired_assets->concat($expired_warranties)
             ->unique('id')
@@ -1830,12 +1880,51 @@ class Asset extends Depreciable implements HasCustomFields, Importable
      * Sync-adapter side row: identity (source + external_id) plus
      * last-known network / OS inventory (primary MAC / IP / OS /
      * OS version / last seen). Nullable relation: only assets that
-     * have been synced from an adapter have a row. Detail view +
-     * assets table render these fields when the relation is present.
+     * have been synced from an adapter have a row. Kept as a hasOne
+     * for whereHas / searchable-relation query paths. The
+     * display-side accessor below merges across adapter rows for
+     * views that need all fields in one shape.
      */
     public function externalSource()
     {
         return $this->hasOne(AssetExternalSource::class);
+    }
+
+    /**
+     * All sync-adapter rows for the asset. An asset synced by more
+     * than one adapter (ABM creates it, Kandji adopts by serial and
+     * reports heartbeats) has one row per source.
+     */
+    public function externalSources(): HasMany
+    {
+        return $this->hasMany(AssetExternalSource::class);
+    }
+
+    /**
+     * Display view of adapter inventory, merged across every adapter
+     * row attached to the asset. Per field, prefers the most-
+     * recently-updated non-null value. Different adapters populate
+     * different subsets (Kandji writes last_seen / OS but not MAC,
+     * ABM writes MAC but no heartbeat), so a single-row pick would
+     * always lose one side.
+     *
+     * Returns null when the asset has no adapter rows.
+     */
+    public function getDisplayExternalSourceAttribute(): ?object
+    {
+        if ($this->externalSources->isEmpty()) {
+            return null;
+        }
+
+        $sorted = $this->externalSources->sortByDesc('updated_at');
+
+        return (object) [
+            'primary_mac' => $sorted->pluck('primary_mac')->filter()->first(),
+            'primary_ip' => $sorted->pluck('primary_ip')->filter()->first(),
+            'os' => $sorted->pluck('os')->filter()->first(),
+            'os_version' => $sorted->pluck('os_version')->filter()->first(),
+            'last_seen' => $sorted->pluck('last_seen')->filter()->first(),
+        ];
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Exceptions\ItemStillHasComponents;
 use App\Exceptions\ItemStillHasConsumables;
 use App\Exceptions\ItemStillHasLicenses;
 use App\Models\Category;
+use App\Models\CompanyableScope;
 
 class DestroyCategoryAction
 {
@@ -22,12 +23,16 @@ class DestroyCategoryAction
      */
     public static function run(Category $category): bool
     {
+        // Categories are global lookup records, so reference counts must span
+        // every company under FMCS rather than only the caller's tenant.
+        $withoutCompanyScope = static fn ($query) => $query->withoutGlobalScope(CompanyableScope::class);
+
         $category->loadCount([
-            'assets as assets_count',
-            'accessories as accessories_count',
-            'consumables as consumables_count',
-            'components as components_count',
-            'licenses as licenses_count',
+            'assets as assets_count' => $withoutCompanyScope,
+            'accessories as accessories_count' => $withoutCompanyScope,
+            'consumables as consumables_count' => $withoutCompanyScope,
+            'components as components_count' => $withoutCompanyScope,
+            'licenses as licenses_count' => $withoutCompanyScope,
             'models as models_count',
         ]);
 

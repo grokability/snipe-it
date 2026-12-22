@@ -3,7 +3,6 @@
 namespace Tests\Feature\Scim;
 
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
@@ -23,7 +22,7 @@ class ScimActivationGuardTest extends TestCase
     public function test_deactivated_user_cannot_read_scim_users_endpoint(): void
     {
         $user = User::factory()->superuser()->create(['activated' => 0]);
-        Passport::actingAs($user);
+        $this->actingAsForApi($user);
 
         $this->getJson('/scim/v2/Users/'.$user->id)
             ->assertStatus(401);
@@ -35,7 +34,7 @@ class ScimActivationGuardTest extends TestCase
         // PAT to flip `active: true` on their own SCIM user record,
         // reactivating themselves and defeating offboarding.
         $user = User::factory()->superuser()->create(['activated' => 0]);
-        Passport::actingAs($user);
+        $this->actingAsForApi($user);
 
         $this->patchJson('/scim/v2/Users/'.$user->id, [
             'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
@@ -50,7 +49,7 @@ class ScimActivationGuardTest extends TestCase
     public function test_deactivated_user_cannot_read_scim_me_endpoint(): void
     {
         $user = User::factory()->superuser()->create(['activated' => 0]);
-        Passport::actingAs($user);
+        $this->actingAsForApi($user);
 
         $this->getJson('/scim/v2/Me')
             ->assertStatus(401);
@@ -62,7 +61,7 @@ class ScimActivationGuardTest extends TestCase
         // usage. An activated superadmin's PAT should continue to work
         // against SCIM endpoints exactly as before.
         $user = User::factory()->superuser()->create(['activated' => 1]);
-        Passport::actingAs($user);
+        $this->actingAsForApi($user);
 
         $this->getJson('/scim/v2/Users/'.$user->id)
             ->assertOk();

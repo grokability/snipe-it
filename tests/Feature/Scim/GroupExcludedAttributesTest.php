@@ -4,14 +4,13 @@ namespace Tests\Feature\Scim;
 
 use App\Models\Group;
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 class GroupExcludedAttributesTest extends TestCase
 {
     public function test_group_response_omits_members_when_excluded(): void
     {
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $group = Group::factory()->create();
         $group->users()->attach(User::factory()->create()->id);
@@ -25,7 +24,7 @@ class GroupExcludedAttributesTest extends TestCase
 
     public function test_group_response_still_lists_members_by_default(): void
     {
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
 
         $group = Group::factory()->create();
         $user = User::factory()->create();

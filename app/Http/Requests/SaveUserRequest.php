@@ -66,12 +66,18 @@ class SaveUserRequest extends FormRequest
                 $rules['username'] = 'required_unless:ldap_import,1|string|min:1';
                 $rules['password'] = Setting::passwordComplexityRulesSaving('update').'|confirmed';
                 $rules['company_id'] = ['nullable', 'integer', 'exists:companies,id', new UserCannotSwitchCompaniesIfItemsAssigned];
+                // Plural company_ids payload hits the same assigned-items
+                // boundary. Pre-fix the rule only ran on company_id, so
+                // callers could sidestep it by posting company_ids
+                // instead. GHSA-vm72-j3v4-469p.
+                $rules['company_ids'] = ['nullable', 'array', new UserCannotSwitchCompaniesIfItemsAssigned];
                 break;
 
                 // Save only what's passed
             case 'PATCH':
                 $rules['password'] = Setting::passwordComplexityRulesSaving('update');
                 $rules['company_id'] = ['nullable', 'integer', 'exists:companies,id', new UserCannotSwitchCompaniesIfItemsAssigned];
+                $rules['company_ids'] = ['nullable', 'array', new UserCannotSwitchCompaniesIfItemsAssigned];
                 break;
 
             default:
@@ -111,6 +117,13 @@ class SaveUserRequest extends FormRequest
                 return;
             }
 
+            // An API PATCH that doesn't send company_ids or company_id leaves
+            // the user's memberships untouched, so there's nothing to gate.
+            // The web update always syncs companies, so it stays gated.
+            if ($this->routeIs('api.users.update') && $this->isMethod('PATCH') && ! $this->has('company_ids') && ! $this->filled('company_id')) {
+                return;
+            }
+
             // Mirror the controller's resolution: prefer company_ids[], fall
             // back to legacy company_id, intval, drop empties.
             $submitted = (array) ($this->input('company_ids') ?? ($this->filled('company_id') ? [$this->input('company_id')] : []));
@@ -122,29 +135,13 @@ class SaveUserRequest extends FormRequest
             // user's pivot.
             $effective = Company::getIdsForCurrentUser($submitted);
 
-            if (empty($effective)) {
-                $settings = Setting::getSettings();
-                $actor = auth()->user();
-                $creatorIsSuper = (bool) $actor?->isSuperUser();
-                $creatorHasCompanies = (bool) $actor?->companies()->exists();
-                $strictFmcs = $settings->full_multiple_companies_support && ! $settings->null_company_is_floater;
-
-                // Strict-FMCS #19192 gate — hits before the older floater
-                // gate so its more specific error message wins when both
-                // apply. Skips uncompanied actors because they legitimately
-                // work in the null pseudo-company namespace under strict
-                // mode; forcing them to add memberships they don't have
-                // would lock them out of their normal workflow.
-                if ($strictFmcs && ! $creatorIsSuper && $creatorHasCompanies) {
-                    $validator->errors()->add('company_ids', trans('validation.fmcs_company', ['attribute' => trans('general.company')]));
-
-                    return;
-                }
-
-                // Original #19200 floater-grant gate.
-                if (! $actor?->canGrantFloaterStatus()) {
-                    $validator->errors()->add('company_ids', trans('admin/users/general.cannot_make_floater'));
-                }
+            // Floater-promotion gate delegated to the central guard so this
+            // validator, CreateUserTool, and UpdateUserTool all share one
+            // rule. The sync method on User also asserts this at the lowest
+            // level as a backstop.
+            $reason = \App\Services\UserCompanyAssignmentGuard::reasonCannotAssign(auth()->user(), $effective);
+            if ($reason !== null) {
+                $validator->errors()->add('company_ids', trans($reason, ['attribute' => trans('general.company')]));
             }
         });
     }

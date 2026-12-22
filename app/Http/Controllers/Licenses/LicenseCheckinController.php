@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Licenses;
 
+use App\Enums\ActionType;
 use App\Events\CheckoutableCheckedIn;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
@@ -112,6 +113,10 @@ class LicenseCheckinController extends Controller
             session()->put(['checkout_to_type' => 'user']);
         }
 
+        $licenseSeat->setLogActionType(ActionType::CheckinFrom);
+        $licenseSeat->setLogTarget($return_to);
+        $licenseSeat->setLogNote($licenseSeat->notes);
+
         // Was the asset updated?
         if ($licenseSeat->save()) {
             event(new CheckoutableCheckedIn($licenseSeat, $return_to, auth()->user(), $licenseSeat->notes));
@@ -190,6 +195,9 @@ class LicenseCheckinController extends Controller
             if (! $seat->license->reassignable) {
                 $seat->unreassignable_seat = true;
             }
+            $seat->setLogActionType(ActionType::CheckinFrom);
+            $seat->setLogTarget($target);
+            $seat->setLogNote($note);
             if ($seat->save()) {
                 event(new CheckoutableCheckedIn($seat, $target, auth()->user(), $note));
                 $count++;
@@ -231,13 +239,16 @@ class LicenseCheckinController extends Controller
 
         $license = $licenseSeatsByUser->first()?->license;
         foreach ($licenseSeatsByUser as $user_seat) {
+            $target = $user_seat->user;
             $user_seat->assigned_to = null;
             if ($license && ! $license->reassignable) {
                 $user_seat->unreassignable_seat = true;
             }
+            $user_seat->setLogActionType(ActionType::CheckinFrom);
+            $user_seat->setLogTarget($target);
+            $user_seat->setLogNote(trans('admin/licenses/general.bulk.checkin_all.log_msg'));
             if ($user_seat->save()) {
                 Log::debug('Checking in '.$license->name.' from user '.$user_seat->username);
-                $user_seat->logCheckin($user_seat->user, trans('admin/licenses/general.bulk.checkin_all.log_msg'));
             }
         }
 
@@ -249,13 +260,16 @@ class LicenseCheckinController extends Controller
         $count = 0;
         $license = $licenseSeatsByAsset->first()?->license;
         foreach ($licenseSeatsByAsset as $asset_seat) {
+            $target = $asset_seat->asset;
             $asset_seat->asset_id = null;
             if ($license && ! $license->reassignable) {
                 $asset_seat->unreassignable_seat = true;
             }
+            $asset_seat->setLogActionType(ActionType::CheckinFrom);
+            $asset_seat->setLogTarget($target);
+            $asset_seat->setLogNote(trans('admin/licenses/general.bulk.checkin_all.log_msg'));
             if ($asset_seat->save()) {
                 Log::debug('Checking in '.$license->name.' from asset '.$asset_seat->asset_tag);
-                $asset_seat->logCheckin($asset_seat->asset, trans('admin/licenses/general.bulk.checkin_all.log_msg'));
                 $count++;
             }
         }

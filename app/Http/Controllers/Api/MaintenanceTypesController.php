@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\FilterRequest;
 use App\Http\Transformers\MaintenanceTypesTransformer;
 use App\Http\Transformers\SelectlistTransformer;
+use App\Models\CompanyableChildScope;
 use App\Models\MaintenanceType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -95,7 +96,7 @@ class MaintenanceTypesController extends Controller
             return response()->json(
                 Helper::formatStandardApiResponse('error', null, trans('general.bulk_delete_associations.assoc_maintenances', [
                     'item_name' => $maintenanceType->name,
-                    'maintenance_count' => $maintenanceType->maintenances()->count(),
+                    'maintenance_count' => $maintenanceType->maintenances()->withoutGlobalScope(CompanyableChildScope::class)->count(),
                     'item' => trans('admin/maintenance_types/general.maintenance_type'),
                 ])),
                 409,
@@ -121,7 +122,7 @@ class MaintenanceTypesController extends Controller
             $types = $types->where('name', 'LIKE', '%'.$request->input('search').'%');
         }
 
-        $types = $types->orderBy('name', 'ASC')->paginate(50);
+        $types = Helper::paginateBuilderOrAll($types->orderBy('name', 'ASC'));
 
         foreach ($types as $type) {
             $type->use_text = $type->name;

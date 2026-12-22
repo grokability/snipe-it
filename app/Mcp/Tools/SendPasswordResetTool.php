@@ -37,6 +37,9 @@ class SendPasswordResetTool extends Tool
 
         $user = $this->resolveUser($request);
 
+        // `view` is deliberate. Sending a reset link does not mutate
+        // the user record, the target must click their own link to
+        // actually reset.
         if (! $user || ! Gate::allows('view', $user)) {
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.user')])));
         }

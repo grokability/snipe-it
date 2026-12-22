@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Console;
 
+use App\Enums\ActionType;
 use App\Events\CheckoutableCheckedIn;
 use App\Mail\BulkDeleteReportMail;
 use App\Models\Accessory;
+use App\Models\Actionlog;
 use App\Models\Asset;
 use App\Models\CheckoutAcceptance;
 use App\Models\Company;
@@ -19,6 +21,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\PendingCommand;
+use RuntimeException;
 use Tests\TestCase;
 
 class BulkDeleteTest extends TestCase
@@ -132,6 +135,68 @@ class BulkDeleteTest extends TestCase
             ->assertExitCode(0);
 
         $this->assertSoftDeleted($asset);
+    }
+
+    public function test_asset_checkin_uses_the_assignment_and_counter_from_the_locked_record(): void
+    {
+        $admin = User::factory()->superuser()->create();
+        $company = Company::factory()->create();
+        $asset = Asset::factory()->for($company)->assignedToUser()->create(['checkin_counter' => 0]);
+        $newHolder = User::factory()->forCompany($company->id)->create();
+        $changed = false;
+        Asset::retrieved(function (Asset $retrieved) use ($asset, $newHolder, &$changed): void {
+            if ($retrieved->is($asset) && ! $changed) {
+                $changed = true;
+                DB::table('assets')->where('id', $asset->id)->update([
+                    'assigned_to' => $newHolder->id,
+                    'checkin_counter' => 10,
+                ]);
+            }
+        });
+
+        $this->runCommand($admin, [$company->id], ['assets'])->assertExitCode(0);
+
+        $this->assertTrue($changed);
+        $this->assertSame(11, (int) $asset->fresh()->checkin_counter);
+        $this->assertNull($asset->fresh()->assigned_to);
+        $log = $asset->assetlog()->where('action_type', ActionType::CheckinFrom->value)->sole();
+        $this->assertSame($newHolder->id, $log->target_id);
+    }
+
+    public function test_asset_checkin_rolls_back_related_changes_when_logging_fails(): void
+    {
+        Event::fake([CheckoutableCheckedIn::class]);
+        $admin = User::factory()->superuser()->create();
+        $company = Company::factory()->create();
+        $user = User::factory()->forCompany($company->id)->create();
+        $asset = Asset::factory()->for($company)->assignedToUser($user)->create(['checkin_counter' => 0]);
+        $seat = LicenseSeat::factory()->create(['asset_id' => $asset->id, 'assigned_to' => $user->id]);
+        $acceptance = CheckoutAcceptance::factory()->withoutActionLog()->pending()->create([
+            'checkoutable_type' => Asset::class,
+            'checkoutable_id' => $asset->id,
+            'assigned_to_id' => $user->id,
+        ]);
+        Actionlog::saving(function (Actionlog $log) use ($asset): void {
+            if ($log->item_type === Asset::class && $log->item_id === $asset->id
+                && $log->action_type === ActionType::CheckinFrom->value) {
+                throw new RuntimeException('Checkin log failed');
+            }
+        });
+
+        try {
+            $this->runCommand($admin, [$company->id], ['assets'], sendNotifications: true)->run();
+            $this->fail('The log failure must stop the checkin and deletion.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Checkin log failed', $exception->getMessage());
+        }
+
+        $this->assertNotSoftDeleted($asset);
+        $this->assertSame($user->id, $asset->fresh()->assigned_to);
+        $this->assertSame(0, (int) $asset->fresh()->checkin_counter);
+        $this->assertSame($user->id, $seat->fresh()->assigned_to);
+        $this->assertDatabaseHas('checkout_acceptances', ['id' => $acceptance->id]);
+        $this->assertHasTheseActionLogs($asset, ['create']);
+        Event::assertNotDispatched(CheckoutableCheckedIn::class);
     }
 
     public function test_asset_is_hard_deleted(): void

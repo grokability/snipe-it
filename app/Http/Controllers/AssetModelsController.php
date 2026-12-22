@@ -10,10 +10,9 @@ use App\Http\Requests\StoreAssetModelRequest;
 use App\Models\Asset;
 use App\Models\AssetModel;
 use App\Models\CheckoutRequest;
-use App\Models\CustomField;
+use App\Models\CompanyableScope;
 use App\Models\CustomFieldDefault;
 use App\Models\CustomFieldset;
-use App\Models\SnipeModel;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\View\View;
@@ -86,6 +85,9 @@ class AssetModelsController extends Controller
         $model->manufacturer_id = $request->input('manufacturer_id');
         $model->category_id = $request->input('category_id');
         $model->notes = $request->input('notes');
+        $model->mfg_marketing_name = $request->input('mfg_marketing_name');
+        $model->mfg_release_date = $request->input('mfg_release_date');
+        $model->mfg_discontinued_date = $request->input('mfg_discontinued_date');
         $model->created_by = auth()->id();
         $model->requestable = $request->has('requestable');
         $model->require_serial = $request->input('require_serial', 0);
@@ -101,12 +103,18 @@ class AssetModelsController extends Controller
 
             $source_image = $cloned->image;
             if ($source_image) {
-                $new_image_name = 'clone-' . date('U') . '-' . $source_image;
-                Storage::disk('public')->copy(
-                    FileStorage::Models->publicPath() . $source_image,
-                    FileStorage::Models->publicPath() . $new_image_name,
+                $new_image_name = 'clone-'.date('U').'-'.$source_image;
+                // Storage::copy returns false (non-throwing default) when
+                // the source is missing or the destination write fails.
+                // Don't record a filename on the model unless the file
+                // was actually saved to disk.
+                $copied = Storage::disk('public')->copy(
+                    FileStorage::Models->publicPath().$source_image,
+                    FileStorage::Models->publicPath().$new_image_name,
                 );
-                $model->image = $new_image_name;
+                if ($copied) {
+                    $model->image = $new_image_name;
+                }
             }
 
         } else {
@@ -164,6 +172,9 @@ class AssetModelsController extends Controller
         $model->manufacturer_id = $request->input('manufacturer_id');
         $model->category_id = $request->input('category_id');
         $model->notes = $request->input('notes');
+        $model->mfg_marketing_name = $request->input('mfg_marketing_name');
+        $model->mfg_release_date = $request->input('mfg_release_date');
+        $model->mfg_discontinued_date = $request->input('mfg_discontinued_date');
         $model->requestable = $request->input('requestable', '0');
         $model->require_serial = $request->input('require_serial', 0);
         $model->fieldset_id = $request->input('fieldset_id');
@@ -204,7 +215,7 @@ class AssetModelsController extends Controller
     {
         $this->authorize('delete', AssetModel::class);
 
-        if ($model->assets()->count() > 0) {
+        if ($model->assets()->withoutGlobalScope(CompanyableScope::class)->count() > 0) {
             // Throw an error that this model is associated with assets
             return redirect()->route('models.index')->with('error', trans('admin/models/message.assoc_users'));
         }
@@ -654,6 +665,14 @@ class AssetModelsController extends Controller
                 }
                 if (! $locked->availableForCheckout()) {
                     $errors[] = trans('admin/hardware/message.requests.row_asset_not_available', ['id' => $requestId]);
+
+                    return;
+                }
+                if (! $locked->canCheckoutTo($requester)) {
+                    $errors[] = trans('admin/hardware/message.requests.row_company_mismatch', [
+                        'id' => $requestId,
+                        'user' => $requester->display_name,
+                    ]);
 
                     return;
                 }

@@ -23,6 +23,6 @@ return [
         'success' => 'Manutenzione segnata come completata.',
         'error' => 'Si è verificato un problema segnando questa manutenzione come completata. Riprova.',
     ],
-    'bulk_delete' => 'No maintenance records were deleted (:skipped skipped).|Deleted :count maintenance record. (:skipped skipped)|Deleted :count maintenance records. (:skipped skipped)',
-    'bulk_complete' => 'No maintenance records were marked complete (:skipped skipped or already complete).|Marked :count maintenance record complete. (:skipped skipped or already complete)|Marked :count maintenance records complete. (:skipped skipped or already complete)',
+    'bulk_delete' => 'Nessun record di manutenzione eliminato (:skipped saltati).|Eliminato :count record di manutenzione. (:skipped saltati)|Eliminati :count record di manutenzione. (:skipped saltati)',
+    'bulk_complete' => 'Nessun record di manutenzione segnato come completato (:skipped saltati o già completati).|Segnato :count record di manutenzione come completato. (:skipped saltati o già completati)|Segnati :count record di manutenzione come completati. (:skipped saltati o già completati)',
 ];

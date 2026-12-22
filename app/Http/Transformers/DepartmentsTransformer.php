@@ -53,11 +53,15 @@ class DepartmentsTransformer
                 'updated_at' => Helper::getFormattedDateObject($department->updated_at, 'datetime'),
             ];
 
+            // Delete gate now goes through Department::isDeletable() which
+            // does a scope-stripped exists check instead of the previous
+            // tenant-scoped users_count == 0, so the datatable disabled-
+            // state stays consistent with the destroy Action under FMCS.
             $permissions_array['available_actions'] = [
                 'update' => Gate::allows('update', $department),
-                'delete' => (Gate::allows('delete', $department) && ($department->users_count == 0)),
+                'delete' => $department->isDeletable(),
                 'bulk_selectable' => [
-                    'delete' => $department->users_count == 0,
+                    'delete' => $department->isDeletable(),
                 ],
             ];
 

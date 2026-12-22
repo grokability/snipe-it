@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Assets;
 
+use App\Enums\ActionType;
 use App\Enums\FileStorage;
 use App\Events\CheckoutableCheckedIn;
 use App\Helpers\Helper;
@@ -20,7 +21,6 @@ use App\Models\Location;
 use App\Models\Setting;
 use App\Models\Statuslabel;
 use App\Models\User;
-use App\Observers\AssetObserver;
 use App\View\Label;
 use Carbon\Carbon;
 use Com\Tecnick\Barcode\Barcode;
@@ -52,7 +52,6 @@ class AssetsController extends Controller
     public function __construct()
     {
         $this->middleware('auth');
-        parent::__construct();
     }
 
     /**
@@ -216,12 +215,18 @@ class AssetsController extends Controller
 
                     $source_image = $cloned->image;
                     if ($source_image) {
-                        $new_image_name = 'clone-' . date('U') . '-' . $source_image;
-                        Storage::disk('public')->copy(
-                            FileStorage::Assets->publicPath() . $source_image,
-                            FileStorage::Assets->publicPath() . $new_image_name,
+                        $new_image_name = 'clone-'.date('U').'-'.$source_image;
+                        // Storage::copy returns false (non-throwing default) when
+                        // the source is missing or the destination write fails.
+                        // Don't record a filename on the model unless the file
+                        // was actually saved to disk.
+                        $copied = Storage::disk('public')->copy(
+                            FileStorage::Assets->publicPath().$source_image,
+                            FileStorage::Assets->publicPath().$new_image_name,
                         );
-                        $asset->image = $new_image_name;
+                        if ($copied) {
+                            $asset->image = $new_image_name;
+                        }
                     }
 
                 } else {
@@ -360,8 +365,8 @@ class AssetsController extends Controller
         $this->authorize('view', $asset);
         $settings = Setting::getSettings();
 
-        // Eager-load the sync-adapter side row
-        $asset->loadMissing('externalSource');
+        // Eager-load the sync-adapter side rows for the merged display accessor.
+        $asset->loadMissing('externalSources');
 
         $audit_log = Actionlog::where('action_type', '=', 'audit')
             ->where('item_id', '=', $asset->id)
@@ -477,16 +482,22 @@ class AssetsController extends Controller
         $asset->byod = $request->input('byod', 0);
 
         $status = Statuslabel::find($request->input('status_id'));
+        $target = $asset->assignedTo;
+        $checkinEvent = null;
 
         // This is an archived or undeployable - we should check the asset back in.
         // Pending is allowed here
-        if (($status) && (($status->getStatuslabelType() != 'pending') && ($status->getStatuslabelType() != 'deployable')) && ($target = $asset->assignedTo)) {
-            $originalValues = $asset->getRawOriginal();
+        if (($status) && (($status->getStatuslabelType() != 'pending') && ($status->getStatuslabelType() != 'deployable')) && $target) {
+
             $asset->assigned_to = null;
             $asset->assigned_type = null;
             $asset->accepted = null;
             $asset->last_checkin = now();
-            event(new CheckoutableCheckedIn($asset, $target, auth()->user(), 'Checkin on asset update with '.$status->getStatuslabelType().' status', date('Y-m-d H:i:s'), $originalValues));
+            $asset->setLogActionType(ActionType::CheckinFrom);
+            $asset->setLogTarget($target);
+            $asset->setLogNote('Checkin on asset update with '.$status->getStatuslabelType().' status');
+            $asset->checkin_counter++;
+            $checkinEvent = new CheckoutableCheckedIn($asset, $target, auth()->user(), 'Checkin on asset update with '.$status->getStatuslabelType().' status', date('Y-m-d H:i:s'));
         }
 
         if ($request->filled('image_delete')) {
@@ -542,6 +553,10 @@ class AssetsController extends Controller
                 ]));
         }
         if ($asset->save()) {
+            if ($checkinEvent !== null) {
+                event($checkinEvent);
+            }
+
             return Helper::getRedirectOption($request, $asset->id, 'Assets')
                 ->with('success', trans('admin/hardware/message.update.success'));
         }
@@ -560,14 +575,7 @@ class AssetsController extends Controller
     {
         $this->authorize('delete', $asset);
         if ($asset->assignedTo) {
-
-            $target = $asset->assignedTo;
-            $checkin_at = date('Y-m-d H:i:s');
-            $originalValues = $asset->getRawOriginal();
-            event(new CheckoutableCheckedIn($asset, $target, auth()->user(), 'Checkin on delete', $checkin_at, $originalValues));
-            DB::table('assets')
-                ->where('id', $asset->id)
-                ->update(['assigned_to' => null, 'assigned_type' => null]);
+            $asset->checkIn(auth()->user(), 'Checkin on delete');
         }
 
         // Note: the image file is deliberately preserved across this
@@ -751,8 +759,6 @@ class AssetsController extends Controller
      * @author [A. Gianotto] [<snipe@snipe.net>]
      *
      * @since [v1.0]
-     *
-     * @return View
      */
     public function getClone(Asset $asset): View
     {
@@ -792,7 +798,7 @@ class AssetsController extends Controller
     public function getRestore($assetId = null)
     {
         if ($asset = Asset::withTrashed()->find($assetId)) {
-            $this->authorize('delete', $asset);
+            $this->authorize('restore', $asset);
 
             if ($asset->deleted_at == '') {
                 return redirect()->back()->with('error', trans('general.not_deleted', ['item_type' => trans('general.asset')]));
@@ -819,7 +825,7 @@ class AssetsController extends Controller
     {
         $this->authorize('audit', Asset::class);
         $settings = Setting::getSettings();
-        $dt = Carbon::now()->addMonths($settings->audit_interval)->toDateString();
+        $dt = Carbon::now()->addMonths((int) $settings->audit_interval)->toDateString();
 
         return view('hardware/quickscan')->with('next_audit_date', $dt);
     }
@@ -877,8 +883,6 @@ class AssetsController extends Controller
         session()->put('redirect_option', $request->input('redirect_option'));
         session()->put('other_redirect', 'audit');
 
-        $originalValues = $asset->getRawOriginal();
-
         $asset->next_audit_date = $request->input('next_audit_date');
         $asset->last_audit_date = date('Y-m-d H:i:s');
 
@@ -895,29 +899,7 @@ class AssetsController extends Controller
             return redirect()->back()->withInput()->withErrors($asset->getErrors());
         }
 
-        /**
-         * Even though we do a save() further down, we don't want to log this as a "normal" asset update,
-         * which would trigger the Asset Observer and would log an asset *update* log entry (because the
-         * de-normed fields like next_audit_date on the asset itself will change on save()) *in addition* to
-         * the audit log entry we're creating through this controller.
-         *
-         * To prevent this double-logging (one for update and one for audit), we skip the observer and bypass
-         * that de-normed update log entry by using unsetEventDispatcher(), BUT invoking unsetEventDispatcher()
-         * will bypass normal model-level validation that's usually handled at the observer )
-         *
-         * We handle validation on the save() by checking if the asset is valid via the ->isValid() method,
-         * which manually invokes Watson Validating to make sure the asset's model is valid.
-         *
-         * @see AssetObserver::updating()
-         * @see Asset::save()
-         */
-        $asset->unsetEventDispatcher();
-
-        /**
-         * Invoke Watson Validating to check the asset itself and check to make sure it saved correctly.
-         * We have to invoke this manually because of the unsetEventDispatcher() above.)
-         */
-        if ($asset->isValid() && $asset->save()) {
+        if ($asset->isValid()) {
 
             $file_name = null;
             // Field name changed from `image` to the `file[]` shape UploadFileRequest actually validates.
@@ -925,7 +907,8 @@ class AssetsController extends Controller
                 $file_name = $request->handleFile(FileStorage::Audits->privateStorageKey(), 'audit-'.$asset->id, $request->file('file.0'));
             }
 
-            $asset->logAudit($request->input('note'), $request->input('location_id'), $file_name, $originalValues);
+            // Note: this saves the asset
+            $asset->logAudit($request->input('note'), $request->input('location_id'), $file_name);
 
             return Helper::getRedirectOption($request, $asset->id, 'Assets')->with('success', trans('admin/hardware/message.audit.success'));
         }
@@ -1026,6 +1009,7 @@ class AssetsController extends Controller
         return redirect()->route('requests.index')
             ->with('success', trans('admin/hardware/message.requests.canceled'));
     }
+
     /** @return array{selected_model: ?AssetModel, fieldset: ?CustomFieldset, defaultValues: array<string, mixed>} */
     protected function customFieldFormData(mixed $modelId): array
     {
@@ -1039,5 +1023,4 @@ class AssetsController extends Controller
             'defaultValues' => CustomFieldDefault::valuesFor($model),
         ];
     }
-
 }

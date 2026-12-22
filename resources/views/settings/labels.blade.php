@@ -37,7 +37,7 @@
                         <div class="form-group{{ $errors->has('label2_enable') ? ' has-error' : '' }}">
                             <div class="col-md-9 col-md-offset-3">
                                 <label class="form-control" for="label2_enable">
-                                    <input type="checkbox" value="1" name="label2_enable" id="label2_enable" @checked(old('label2_enable', $setting->label2_enable))>
+                                    <input type="checkbox" value="1" name="label2_enable" id="label2_enable" @checked(old('label2_enable', $setting->label2_enable)) @disabled(config('app.lock_passwords'))>
                                     {{ trans('admin/settings/general.label2_enable') }}
                                 </label>
 

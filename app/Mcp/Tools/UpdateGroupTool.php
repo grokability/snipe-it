@@ -16,10 +16,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 #[Name('update_group')]
 #[Title('Update Group')]
 #[Description('Update an existing Snipe-IT permission group by ID or name. Requires superadmin. Supplying permissions replaces the group\'s entire permission set.')]
+#[IsIdempotent]
 class UpdateGroupTool extends Tool
 {
     use SnipeMcpTool;
@@ -30,7 +32,7 @@ class UpdateGroupTool extends Tool
             return $denied;
         }
 
-        if (! Gate::allows('superadmin')) {
+        if (! Gate::allows('superuser')) {
             return Response::make(Response::error(trans('mcp.unauthorized')));
         }
 

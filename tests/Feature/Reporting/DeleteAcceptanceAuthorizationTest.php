@@ -46,7 +46,10 @@ class DeleteAcceptanceAuthorizationTest extends TestCase
         [$companyA] = Company::factory()->count(2)->create();
 
         $asset = Asset::factory()->create(['company_id' => $companyA->id]);
-        $reporter = User::factory()->checkoutAccessories()->forCompany($companyA)->create();
+        // viewAssets so the actor can see the concrete checkoutable type
+        // (asset acceptance). This test is about FMCS scoping, not the
+        // per-type view gate V013 introduced.
+        $reporter = User::factory()->viewAssets()->checkoutAccessories()->forCompany($companyA)->create();
         $acceptance = CheckoutAcceptance::factory()->pending()->for($asset, 'checkoutable')->create();
 
         $this->actingAs($reporter)
@@ -64,7 +67,10 @@ class DeleteAcceptanceAuthorizationTest extends TestCase
         [$companyA, $companyB] = Company::factory()->count(2)->create();
 
         $assetB = Asset::factory()->create(['company_id' => $companyB->id]);
-        $reporter = User::factory()->checkoutAccessories()->forCompany($companyA)->create();
+        // viewAssets so the actor can see the concrete checkoutable type
+        // (asset acceptance). This test is about FMCS scoping, not the
+        // per-type view gate V013 introduced.
+        $reporter = User::factory()->viewAssets()->checkoutAccessories()->forCompany($companyA)->create();
         $acceptance = CheckoutAcceptance::factory()->pending()->for($assetB, 'checkoutable')->create();
 
         $this->actingAs($reporter)
@@ -120,7 +126,10 @@ class DeleteAcceptanceAuthorizationTest extends TestCase
         [$companyA, $companyB] = Company::factory()->count(2)->create();
 
         $assetB = Asset::factory()->create(['company_id' => $companyB->id]);
-        $reporter = User::factory()->checkoutAccessories()->forCompany($companyA)->create();
+        // viewAssets so the actor can see the concrete checkoutable type
+        // (asset acceptance). This test is about FMCS scoping, not the
+        // per-type view gate V013 introduced.
+        $reporter = User::factory()->viewAssets()->checkoutAccessories()->forCompany($companyA)->create();
         $acceptance = CheckoutAcceptance::factory()->pending()->for($assetB, 'checkoutable')->create();
 
         $this->actingAs($reporter)

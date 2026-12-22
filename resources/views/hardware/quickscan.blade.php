@@ -242,7 +242,10 @@
             let messages = '';
             if ((data.messages) && (data.messages)) {
                 for (let x in data.messages) {
-                    messages += data.messages[x];
+                    // Validation messages are built from the custom
+                    // field's stored name. Text-node escape before the
+                    // string goes into innerHTML.
+                    messages += $('<div/>').text(data.messages[x]).html();
                 }
             }
 

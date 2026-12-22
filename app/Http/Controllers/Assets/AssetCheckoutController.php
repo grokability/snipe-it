@@ -130,11 +130,11 @@ class AssetCheckoutController extends Controller
             $asset = $this->updateAssetLocation($asset, $target);
 
             foreach (['location_id', 'rtd_location_id'] as $field) {
-                if (!$request->filled($field)) {
+                if (! $request->filled($field)) {
                     continue;
                 }
                 $submittedLocation = Location::find($request->input($field));
-                if (!$submittedLocation) {
+                if (! $submittedLocation) {
                     return redirect()->back()->withInput()
                         ->with('error', trans('admin/hardware/message.create.target_not_found.location'));
                 }
@@ -171,7 +171,7 @@ class AssetCheckoutController extends Controller
                         }
 
                         $isOccupiedByOther = $seat->assigned_to !== null && (int) $seat->assigned_to !== (int) $target->id;
-                        if ($isOccupiedByOther && !$seat->license->reassignable) {
+                        if ($isOccupiedByOther && ! $seat->license->reassignable) {
                             return redirect()->back()->withInput()->with('error', trans('admin/licenses/message.checkout.unavailable'));
                         }
                     }
@@ -191,14 +191,15 @@ class AssetCheckoutController extends Controller
                                     ->where('checkoutable_id', $seat->id)
                                     ->where('assigned_to_id', $displaced->id)
                                     ->get()
-                                    ->each(fn($a) => $a->delete());
+                                    ->each(fn ($a) => $a->delete());
 
+                                $seat->logCheckin($displaced, null);
                                 event(new CheckoutableCheckedIn($seat, $displaced, auth()->user(), null));
                             }
                         }
 
                         $seat->assigned_to = $target->id;
-                        $seat->save();
+                        $seat->saveOrFail();
                     }
                 }
             }

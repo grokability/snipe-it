@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\FileStorage;
-use App\Events\CheckoutableCheckedIn;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AssetCheckoutRequest;
@@ -20,7 +19,6 @@ use App\Http\Transformers\SelectlistTransformer;
 use App\Models\AccessoryCheckout;
 use App\Models\Asset;
 use App\Models\AssetModel;
-use App\Models\CheckoutAcceptance;
 use App\Models\Company;
 use App\Models\ComponentAssignment;
 use App\Models\CustomField;
@@ -31,7 +29,6 @@ use App\Models\Setting;
 use App\Models\User;
 use App\View\Label;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -175,7 +172,7 @@ class AssetsController extends Controller
                 'custom_fieldset',
                 'model.depreciation',
                 'supplier',
-                'externalSource',
+                'externalSources',
             ) // it might be tempting to add 'assetlog' here, but don't. It blows up update-heavy users.
             ->withCount([
                 'licenses as licenses_count',
@@ -692,9 +689,14 @@ class AssetsController extends Controller
     {
         $this->authorize('view', $asset);
         $this->authorize('view', License::class);
-        $licenses = $asset->licenseseats()->get();
 
-        return (new AssetsTransformer)->transformLicensesCheckedToAsset($licenses, $licenses->count());
+        // load the License through CompanyableScope first and
+        // drop any seat whose license the caller cannot see.
+        $seats = $asset->licenseseats()->get()->filter(function (LicenseSeat $seat) {
+            return License::find($seat->license_id) !== null;
+        })->values();
+
+        return (new AssetsTransformer)->transformLicensesCheckedToAsset($seats, $seats->count());
     }
 
     /**
@@ -777,7 +779,7 @@ class AssetsController extends Controller
             $assets = $assets->AssignedSearch($request->input('search'));
         }
 
-        $assets = $assets->paginate(50);
+        $assets = Helper::paginateBuilderOrAll($assets);
 
         // Loop through and set some custom properties for the transformer to use.
         // This lets us have more flexibility in special cases like assets, where
@@ -1262,18 +1264,12 @@ class AssetsController extends Controller
     {
         $this->authorize('delete', Asset::class);
 
-        if ($asset = Asset::find($id)) {
+        $asset = Asset::find($id);
+        if ($asset) {
             $this->authorize('delete', $asset);
 
             if ($asset->assignedTo) {
-
-                $target = $asset->assignedTo;
-                $checkin_at = date('Y-m-d H:i:s');
-                $originalValues = $asset->getRawOriginal();
-                event(new CheckoutableCheckedIn($asset, $target, auth()->user(), 'Checkin on delete', $checkin_at, $originalValues));
-                DB::table('assets')
-                    ->where('id', $asset->id)
-                    ->update(['assigned_to' => null]);
+                $asset->checkIn(auth()->user(), 'Checkin on delete');
             }
 
             $asset->delete();
@@ -1297,7 +1293,7 @@ class AssetsController extends Controller
     {
 
         if ($asset = Asset::withTrashed()->find($assetId)) {
-            $this->authorize('delete', $asset);
+            $this->authorize('restore', $asset);
 
             if ($asset->deleted_at == '') {
                 return response()->json(Helper::formatStandardApiResponse('error', trans('general.not_deleted', ['item_type' => trans('general.asset')])), 200);
@@ -1532,49 +1528,18 @@ class AssetsController extends Controller
             }
 
             $checkin_at = $request->filled('checkin_at') ? $request->input('checkin_at').' '.date('H:i:s') : date('Y-m-d H:i:s');
-            $originalValues = $locked->getRawOriginal();
-
-            if (($request->filled('checkin_at')) && ($request->input('checkin_at') != date('Y-m-d'))) {
-                $originalValues['action_date'] = $checkin_at;
-            }
 
             // License-seat release and pending-Acceptance cleanup only
             // on a real checkin. An already-checked-in asset has no
             // seat to free and nothing is pending acceptance for it.
             if (! $alreadyCheckedIn) {
-                $locked->licenseseats->each(function (LicenseSeat $seat) {
-                    $seat->update(['assigned_to' => null]);
-                });
+                $saved = $locked->saveCheckin($target, auth()->user(), $request->input('note'), $checkin_at);
 
-                CheckoutAcceptance::pending()
-                    ->whereHasMorph(
-                        'checkoutable',
-                        [Asset::class],
-                        function (Builder $query) use ($locked) {
-                            $query->where('id', $locked->id);
-                        }
-                    )
-                    ->get()
-                    ->map(function ($acceptance) {
-                        $acceptance->delete();
-                    });
+                return ['status' => $saved ? 'success' : 'save_failed', 'asset' => $locked];
             }
 
             if (! $locked->save()) {
                 return ['status' => 'save_failed', 'asset' => $locked];
-            }
-
-            if (! $alreadyCheckedIn) {
-                // Child-asset location propagation only fires on a real
-                // checkin so a status-only update on an already-checked-in
-                // parent does not drag children to its rtd_location.
-                Asset::where('assigned_type', Asset::class)
-                    ->where('assigned_to', $locked->id)
-                    ->update(['location_id' => $locked->location_id]);
-
-                event(new CheckoutableCheckedIn($locked, $target, auth()->user(), $request->input('note'), $checkin_at, $originalValues));
-
-                return ['status' => 'success', 'asset' => $locked];
             }
 
             return ['status' => 'updated_without_checkin', 'asset' => $locked];
@@ -1805,8 +1770,6 @@ class AssetsController extends Controller
         $audit_by_field = $request->input('audit_by_field', 'asset_tag');
         $audit_key = $request->input('audit_key', null);
 
-        $originalValues = $asset->getRawOriginal();
-
         $asset->next_audit_date = $dt;
 
         if ($request->filled('next_audit_date')) {
@@ -1839,7 +1802,7 @@ class AssetsController extends Controller
         if ($asset->custom_fieldset) {
             $payload['custom_fields'] = $asset->custom_fill($request, false, 'display_audit');
         }
-        
+
         if ($asset->isInvalid()) {
             return [
                 'success' => false,
@@ -1850,17 +1813,7 @@ class AssetsController extends Controller
             ];
         }
 
-        // We save() further down but don't want an "update" log entry (the
-        // observer would emit one because de-normed fields like
-        // next_audit_date change here) in addition to the "audit" log entry
-        // we create below. unsetEventDispatcher() bypasses the observer;
-        // isValid() above already ran the Watson validation manually.
-        //
-        // @see \App\Observers\AssetObserver::updating()
-        // @see \App\Models\Asset::save()
-        $asset->unsetEventDispatcher();
-
-        if ($asset->isValid() && $asset->save()) {
+        if ($asset->isValid()) {
             // Persist an audit image if the caller uploaded one, matching
             // the web audit form's behavior. Filename is stored on the
             // action log so it renders in the audit history.
@@ -1870,8 +1823,8 @@ class AssetsController extends Controller
                 $file_name = $request->handleFile(FileStorage::Audits->privateStorageKey(), 'audit-'.$asset->id, $request->file('file.0'));
                 $payload['image'] = $file_name;
             }
-
-            $asset->logAudit($request->input('note'), $request->input('location_id'), $file_name, $originalValues);
+            // NOTE: logAudit *will* actually save the asset!
+            $asset->logAudit($request->input('note'), $request->input('location_id'), $file_name);
 
             return [
                 'success' => true,
@@ -2012,14 +1965,15 @@ class AssetsController extends Controller
             'serial',
             'model_number',
             'image',
-            'purchase_cost',
             'expected_checkin',
         ];
 
         $all_custom_fields = CustomField::all(); // used as a 'cache' of custom fields throughout this page load
-
+        
         foreach ($all_custom_fields as $field) {
-            $allowed_columns[] = $field->db_column_name();
+            if ($field->show_in_requestable_list == '1' && $field->field_encrypted == '0' && $field->db_column) {
+                $allowed_columns[] = $field->db_column_name();
+            }
         }
 
         $assets = Asset::select('assets.*')

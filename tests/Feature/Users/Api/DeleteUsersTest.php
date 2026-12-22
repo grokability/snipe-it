@@ -101,6 +101,18 @@ class DeleteUsersTest extends TestCase implements TestsFullMultipleCompaniesSupp
 
     }
 
+    public function test_users_cannot_delete_themselves_using_leading_zero_route_id(): void
+    {
+        $user = User::factory()->deleteUsers()->create();
+
+        $this->actingAsForApi($user)
+            ->deleteJson(route('api.users.destroy', ['user' => '0'.$user->id]))
+            ->assertOk()
+            ->assertStatusMessageIs('error');
+
+        $this->assertNotSoftDeleted($user);
+    }
+
     public function test_adheres_to_full_multiple_companies_support_scoping()
     {
         $this->settings->enableMultipleFullCompanySupport();

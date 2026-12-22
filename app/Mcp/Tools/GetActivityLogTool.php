@@ -17,10 +17,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_activity_log')]
 #[Title('Get Activity Log')]
 #[Description('Retrieve the Snipe-IT activity log with optional filtering by item type, item ID, user, and action type')]
+#[IsReadOnly]
 class GetActivityLogTool extends Tool
 {
     use SnipeMcpTool;
@@ -40,7 +42,7 @@ class GetActivityLogTool extends Tool
             'offset' => 'nullable|integer|min:0',
         ]);
 
-        $logs = Actionlog::with('user', 'item')->orderBy('created_at', 'desc');
+        $logs = Actionlog::with('adminuser', 'item')->orderBy('created_at', 'desc');
 
         // Mirrors Api\DashboardController::activity. Callers with
         // activity.view (reports / admin users) get the full feed.
@@ -75,7 +77,7 @@ class GetActivityLogTool extends Tool
         }
 
         if ($request->filled('user_id')) {
-            $logs->where('user_id', $request->get('user_id'));
+            $logs->where('created_by', $request->get('user_id'));
         }
 
         if ($request->filled('action_type')) {
@@ -93,8 +95,8 @@ class GetActivityLogTool extends Tool
             'action_type' => $log->action_type,
             'item_type' => $log->item_type,
             'item_id' => $log->item_id,
-            'user_id' => $log->user_id,
-            'user' => $log->user?->username,
+            'user_id' => $log->created_by,
+            'user' => $log->adminuser?->username,
             'note' => $log->note,
             'created_at' => $log->created_at?->toDateTimeString(),
         ])->values()->all();

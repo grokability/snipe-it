@@ -26,12 +26,11 @@ use Illuminate\Support\Facades\Http;
  *   On-prem (self-hosted): the admin generates an API Key /
  *   AuthToken in the Admin -> Integrations area of the on-prem
  *   console and pastes it into Snipe-IT. We send it as a
- *   `Authorization: Zoho-authtoken {token}` header, which is the
- *   historical ME header shape still used by current on-prem
- *   releases per the vendor docs. FIXME: this needs confirmation
- *   against a modern on-prem tenant since the ME docs on the auth
- *   shape have some gaps in public cloud docs. Admins seeing 401 should
- *   file an issue so we can switch to Bearer / Basic as needed.
+ *   `Authorization: Zoho-authtoken {token}` header, and the on-prem
+ *   console requires the vendor-namespaced media type
+ *   `application/somComputersInfo.v1+json` on Accept + Content-Type
+ *   rather than plain application/json. Confirmed against Endpoint
+ *   Central 11.5.x via issue #20174.
  *
  * ME API reference: https://www.manageengine.com/products/desktop-central/help/api/cloud/api-index.html
  */
@@ -75,8 +74,7 @@ class EndpointCentralClient
         private readonly ?string $accountsHost = null,
         // On-prem mode: API Key / AuthToken from Admin -> Integrations in the on-prem console.
         private readonly ?string $authToken = null,
-    ) {
-    }
+    ) {}
 
     /**
      * Iterate every managed computer on the tenant, one page at a
@@ -98,10 +96,11 @@ class EndpointCentralClient
         $page = 1;
 
         do {
+
             $response = $this->request()
                 ->get('/dcapi/som/computersInfo', [
                     'page' => $page,
-                    'pageLimit' => $pageSize,
+                    'size' => $pageSize,
                 ])
                 ->throw()
                 ->json();
@@ -111,7 +110,7 @@ class EndpointCentralClient
                 ?? $response['computers']
                 ?? (is_array($response) ? $response : []);
 
-            if (!is_array($results)) {
+            if (! is_array($results)) {
                 $results = [];
             }
 
@@ -124,7 +123,7 @@ class EndpointCentralClient
             // shape, so a short page is the terminal signal.
             $done = count($results) < $pageSize;
             $page++;
-        } while (!$done);
+        } while (! $done);
     }
 
     /**
@@ -142,14 +141,14 @@ class EndpointCentralClient
     {
         try {
             $response = $this->request()
-                ->get('/dcapi/inventory/computers/' . rawurlencode($resourceId) . '/hardware')
+                ->get('/dcapi/inventory/computers/'.rawurlencode($resourceId).'/hardware')
                 ->throwIfServerError()
                 ->json();
         } catch (\Throwable) {
             return null;
         }
 
-        if (!is_array($response)) {
+        if (! is_array($response)) {
             return null;
         }
 
@@ -189,13 +188,16 @@ class EndpointCentralClient
 
         if ($this->mode === self::MODE_CLOUD) {
             $request = $request->withHeaders([
-                'Authorization' => 'Zoho-oauthtoken ' . $this->bearer(),
+                'Authorization' => 'Zoho-oauthtoken '.$this->bearer(),
             ]);
         } else {
-            // On-prem AuthToken header per ME's historical scheme.
-            // FIXME: confirm against a modern on-prem tenant.
+            // On-prem console wants the vendor-namespaced media type on
+            // both headers, not plain application/json, plus the
+            // AuthToken auth scheme.
             $request = $request->withHeaders([
-                'Authorization' => 'Zoho-authtoken ' . $this->authToken,
+                'Authorization' => 'Zoho-authtoken '.$this->authToken,
+                'Accept' => 'application/somComputersInfo.v1+json',
+                'Content-Type' => 'application/somComputersInfo.v1+json',
             ]);
         }
 
@@ -221,7 +223,7 @@ class EndpointCentralClient
         $response = Http::asForm()
             ->withOptions(['allow_redirects' => false])
             ->timeout(30)
-            ->post(rtrim((string) $this->accountsHost, '/') . '/oauth/v2/token', [
+            ->post(rtrim((string) $this->accountsHost, '/').'/oauth/v2/token', [
                 'grant_type' => 'refresh_token',
                 'refresh_token' => $this->refreshToken,
                 'client_id' => $this->clientId,

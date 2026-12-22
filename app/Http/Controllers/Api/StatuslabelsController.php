@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\StatusLabels\DestroyStatuslabelAction;
 use App\Enums\StatusLabelType;
+use App\Exceptions\ItemStillHasAssets;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FilterRequest;
@@ -11,6 +13,7 @@ use App\Http\Transformers\PieChartTransformer;
 use App\Http\Transformers\SelectlistTransformer;
 use App\Http\Transformers\StatuslabelsTransformer;
 use App\Models\Asset;
+use App\Models\CompanyableScope;
 use App\Models\Setting;
 use App\Models\Statuslabel;
 use App\Rules\CssColor;
@@ -42,7 +45,15 @@ class StatuslabelsController extends Controller
             'show_in_nav',
         ];
 
-        $statuslabels = Statuslabel::with('adminuser')->withCount('assets as assets_count');
+        $statuslabels = Statuslabel::with('adminuser')
+            ->withCount('assets as assets_count')
+            // Preload scope-stripped exists flag for Statuslabel::isDeletable
+            // so the datatable disabled-state matches the destroy Action's
+            // cross-tenant count. Separate from the visible assets_count
+            // which stays tenant-scoped.
+            ->withExists([
+                'assets as has_any_assets' => fn ($q) => $q->withoutGlobalScope(CompanyableScope::class),
+            ]);
 
         // This invokes the Searchable model trait scopeTextSearch and will handle input by search or by advanced search filter
         if ($request->filled('filter') || $request->filled('search')) {
@@ -207,14 +218,13 @@ class StatuslabelsController extends Controller
         $statuslabel = Statuslabel::findOrFail($id);
         $this->authorize('delete', $statuslabel);
 
-        // Check that there are no assets associated
-        if ($statuslabel->assets()->count() == 0) {
-            $statuslabel->delete();
-
-            return response()->json(Helper::formatStandardApiResponse('success', null, trans('admin/statuslabels/message.delete.success')));
+        try {
+            DestroyStatuslabelAction::run($statuslabel);
+        } catch (ItemStillHasAssets $e) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/statuslabels/message.assoc_assets')));
         }
 
-        return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/statuslabels/message.assoc_assets')));
+        return response()->json(Helper::formatStandardApiResponse('success', null, trans('admin/statuslabels/message.delete.success')));
     }
 
     /**
@@ -370,13 +380,13 @@ class StatuslabelsController extends Controller
             $statuslabels = $statuslabels->where('archived', '=', '1');
         }
 
-        $statuslabels = $statuslabels->orderBy('name', 'ASC')->paginate(50);
+        $statuslabels = Helper::paginateBuilderOrAll($statuslabels->orderBy('name', 'ASC'));
 
         // Loop through and set some custom properties for the transformer to use.
         // This lets us have more flexibility in special cases like assets, where
         // they may not have a ->name value but we want to display something anyway
         foreach ($statuslabels as $statuslabel) {
-            $statuslabels->use_text = $statuslabel->name;
+            $statuslabel->use_text = $statuslabel->name;
         }
 
         return (new SelectlistTransformer)->transformSelectlist($statuslabels);

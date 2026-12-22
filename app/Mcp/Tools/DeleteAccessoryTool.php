@@ -14,6 +14,7 @@ use App\Models\Supplier;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -22,6 +23,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Throwable;
 
 /**
@@ -36,15 +38,34 @@ use Throwable;
 #[Name('delete_accessory')]
 #[Title('Delete Accessory')]
 #[Description('Soft-delete one accessory by identifier, several by identifier array, or many by filter. Accessories must have no units currently checked out. Filter and array shapes default to dry_run=true for preview-first safety.')]
+#[IsDestructive]
 class DeleteAccessoryTool extends Tool
 {
     use ResolvesForeignKeyByName;
     use SnipeMcpTool;
 
+    /**
+     * @var list<array{0: string, 1: string, 2: class-string<\Illuminate\Database\Eloquent\Model>}>
+     */
+    protected array $foreignKeys = [
+        ['company_id', 'company_name', Company::class],
+        ['category_id', 'category_name', Category::class],
+        ['manufacturer_id', 'manufacturer_name', Manufacturer::class],
+        ['supplier_id', 'supplier_name', Supplier::class],
+        ['location_id', 'location_name', Location::class],
+    ];
+
     public function handle(Request $request): ResponseFactory
     {
         if ($denied = $this->scopeDenied(McpScope::Delete)) {
             return $denied;
+        }
+
+        // Gate the preview: the dry-run shape returns record names,
+        // ids and a total_matched count, so a caller without view OR
+        // delete would otherwise be able to enumerate records.
+        if (! Gate::allows('index', Accessory::class) && ! Gate::allows('delete', Accessory::class)) {
+            return Response::make(Response::error(trans('mcp.unauthorized')));
         }
 
         try {
@@ -86,22 +107,7 @@ class DeleteAccessoryTool extends Tool
             return $this->handleSingle($request);
         }
 
-        $fkMap = [
-            ['company_id', 'company_name', Company::class],
-            ['category_id', 'category_name', Category::class],
-            ['manufacturer_id', 'manufacturer_name', Manufacturer::class],
-            ['supplier_id', 'supplier_name', Supplier::class],
-            ['location_id', 'location_name', Location::class],
-        ];
-        foreach ($fkMap as [$idField, $nameField, $modelClass]) {
-            $resolved = $this->resolveFkByName($request, $idField, $nameField, $modelClass);
-            if ($this->fkResolutionFailed($resolved)) {
-                return Response::make(Response::error($this->fkErrorMessage($resolved)));
-            }
-            if ($resolved !== null) {
-                $request->merge([$idField => $resolved]);
-            }
-        }
+        $request->merge($this->resolveForeignKeys($request));
 
         $targets = $shape === 'array'
             ? $this->resolveByArray($request)

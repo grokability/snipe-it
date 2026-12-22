@@ -99,7 +99,7 @@
     @include ('partials.forms.edit.status', [ 'required' => 'true'])
     @if (!$item->id)
         
-                    @include ('partials.forms.checkout-selector', ['user_select' => 'true','asset_select' => 'true', 'location_select' => 'true', 'style' => 'display:none;', 'optional' => true])
+                    <x-checkout.target-selector :item="$item" style="display:none;" :optional="true" />
         <x-input.user-select
             :label="trans('general.user')"
             name="assigned_user"
@@ -147,7 +147,7 @@
 
 
 
-    <x-input.image-upload :item="$item" :imagePath="app('assets_upload_path')" />
+    <x-input.image-upload :item="$item" :imagePath="app('assets_upload_path')" :clonedModel="$cloned_model ?? null" />
 
 
     <div id='custom_fields_content'>

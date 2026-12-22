@@ -234,7 +234,10 @@ class AcceptanceController extends Controller
 
         // Convert PDF logo to base64 for TCPDF. Reading via the disk (rather
         // than file_get_contents on a local path) keeps this working when
-        // uploads live on s3 or another non-local filesystem.
+        // uploads live on s3 or another non-local filesystem. SVG uploads
+        // are normalized at upload time (ImageUploadRequest ->
+        // SvgHelper::cleanForStorage) so on-disk content is already
+        // TCPDF-safe.
         $encoded_logo = null;
         if (($settings->acceptance_pdf_logo) && (Storage::disk('public')->exists($settings->acceptance_pdf_logo))) {
             $encoded_logo = base64_encode(Storage::disk('public')->get($settings->acceptance_pdf_logo));

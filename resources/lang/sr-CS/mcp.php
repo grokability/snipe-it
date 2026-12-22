@@ -91,6 +91,7 @@ return [
     // -----------------------------------------------------------------
     'create_failed' => 'Create failed: :error',
     'update_failed' => 'Update failed: :error',
+    'update_no_fields' => 'No updatable fields were supplied',
     'delete_failed' => 'Delete failed',
     'delete_failed_error' => 'Delete failed: :error',
     'checkin_failed' => 'Checkin failed',
@@ -98,6 +99,7 @@ return [
     'checkout_failed' => 'Zaduženje nije uspelo',
     'audit_failed' => 'Audit failed: :error',
     'note_save_failed' => 'Failed to save note',
+    'adjust_quantity_unsupported_item_type' => 'item_type must be one of: :types',
 
     // -----------------------------------------------------------------
     // Asset messages
@@ -153,6 +155,8 @@ return [
     'consumable_updated' => 'Consumable :name updated successfully',
     'consumable_deleted' => 'Consumable :name deleted successfully',
     'consumable_checked_out' => 'Consumable :name checked out to :username',
+    'consumable_outstanding_consumed' => ':count outstanding distribution of :name was marked consumed.|:count outstanding distributions of :name were marked consumed.',
+    'consumable_no_outstanding_to_consume' => 'Consumable :name has no outstanding distributions to mark consumed.',
 
     // -----------------------------------------------------------------
     // License messages
@@ -249,6 +253,7 @@ return [
     // Maintenance messages
     // -----------------------------------------------------------------
     'maintenance_created' => 'Maintenance :name created successfully',
+    'maintenance_already_completed' => 'Maintenance :name was already completed on :completed_at',
 
     // -----------------------------------------------------------------
     // List messages
@@ -311,6 +316,9 @@ return [
     'transfer_dry_run_summary' => 'Transfer preview from :from to :to: :assets assets, :accessories accessories, :seats license seats would move.',
     'transfer_completed_message' => 'Transfer complete from :from to :to.',
     'transfer_completed_summary' => 'Transferred from :from to :to: :assets assets, :accessories accessories, :seats license seats moved.',
+    'transfer_non_reassignable_prompt' => ':count license seat(s) cannot be transferred because the license is marked non-reassignable (:names). Would you like to check them in instead? Once checked in, these seats stay unavailable and cannot be checked out to anyone else. Call this tool again with checkin_non_reassignable_seats=true to check them in, or =false to leave them with the source user.',
+    'transfer_checked_in_suffix' => ':count non-reassignable license seat(s) were checked in. They stay unavailable: :names',
+    'transfer_skipped_suffix' => ':count non-reassignable license seat(s) were left with the source user: :names',
     'transfer_failed' => 'Transfer failed, rolled back. Reason: :failures',
 
 ];

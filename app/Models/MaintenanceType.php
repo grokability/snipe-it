@@ -27,6 +27,7 @@ class MaintenanceType extends SnipeModel
 
     protected $rules = [
         'name' => 'required|max:100|unique:maintenance_types,name,NULL,id,deleted_at,NULL',
+        'tag_color' => 'nullable|css_color',
     ];
 
     protected $injectUniqueIdentifier = true;
@@ -71,7 +72,7 @@ class MaintenanceType extends SnipeModel
     {
         return Gate::allows('delete', $this)
             && ($this->deleted_at == '')
-            && $this->maintenances()->doesntExist();
+            && $this->maintenances()->withoutGlobalScope(CompanyableChildScope::class)->doesntExist();
     }
 
     public function maintenances()

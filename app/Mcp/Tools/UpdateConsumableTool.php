@@ -22,14 +22,27 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 #[Name('update_consumable')]
 #[Title('Update Consumable')]
 #[Description('Update fields on a Snipe-IT consumable identified by numeric ID or name')]
+#[IsIdempotent]
 class UpdateConsumableTool extends Tool
 {
     use ResolvesForeignKeyByName;
     use SnipeMcpTool;
+
+    /**
+     * @var list<array{0: string, 1: string, 2: class-string<\Illuminate\Database\Eloquent\Model>}>
+     */
+    protected array $foreignKeys = [
+        ['category_id', 'category_name', Category::class],
+        ['company_id', 'company_name', Company::class],
+        ['location_id', 'location_name', Location::class],
+        ['manufacturer_id', 'manufacturer_name', Manufacturer::class],
+        ['supplier_id', 'supplier_name', Supplier::class],
+    ];
 
     public function handle(Request $request): ResponseFactory
     {
@@ -52,24 +65,7 @@ class UpdateConsumableTool extends Tool
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.consumable')])));
         }
 
-        $fkMap = [
-            ['category_id', 'category_name', Category::class],
-            ['company_id', 'company_name', Company::class],
-            ['location_id', 'location_name', Location::class],
-            ['manufacturer_id', 'manufacturer_name', Manufacturer::class],
-            ['supplier_id', 'supplier_name', Supplier::class],
-        ];
-
-        $resolvedFks = [];
-        foreach ($fkMap as [$idField, $nameField, $modelClass]) {
-            $resolved = $this->resolveFkByName($request, $idField, $nameField, $modelClass);
-            if ($this->fkResolutionFailed($resolved)) {
-                return Response::make(Response::error($this->fkErrorMessage($resolved)));
-            }
-            if ($resolved !== null) {
-                $resolvedFks[$idField] = $resolved;
-            }
-        }
+        $resolvedFks = $this->resolveForeignKeys($request);
 
         // supplier_id / purchase_cost forward to default_*, new_name
         // renames via name. Intersect with model rules so partial
@@ -93,6 +89,12 @@ class UpdateConsumableTool extends Tool
         }
 
         $consumable->fill(array_merge($input, $validated));
+        // Only re-scope company when the caller actually tried to
+        // change it, so an unrelated update doesn't move the
+        // consumable to the floater.
+        if (array_key_exists('company_id', $input)) {
+            $consumable->company_id = Company::getIdForCurrentUser($input['company_id']);
+        }
 
         if ($consumable->save()) {
             return $this->structuredResponse(
@@ -144,6 +146,7 @@ class UpdateConsumableTool extends Tool
             'min_amt' => $schema->number()->description('Minimum quantity alert threshold'),
             'requestable' => $schema->boolean()->description('Whether users can request this consumable. Mutually exclusive with archived.'),
             'archived' => $schema->boolean()->description('Set true to archive, false to unarchive. Archived consumables cannot be checked out and are hidden from the default list. Cannot be archived while outstanding distributions remain.'),
+            'auto_consume_on_checkout' => $schema->boolean()->description('When true, every checkout of this consumable is immediately stamped consumed. Use for items that leave the shelf used up (toner, cleaning supplies). Leave false to track outstanding distributions.'),
             'notes' => $schema->string()->description('Notes'),
         ];
     }

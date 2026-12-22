@@ -57,6 +57,7 @@ class Department extends SnipeModel
         'phone' => 'string|max:255|nullable',
         'fax' => 'string|max:255|nullable',
         'notes' => 'string|max:255|nullable',
+        'tag_color' => 'nullable|css_color',
     ];
 
     /**
@@ -65,7 +66,6 @@ class Department extends SnipeModel
      * @var list<string>
      */
     protected $fillable = [
-        'created_by',
         'name',
         'phone',
         'fax',
@@ -182,9 +182,22 @@ class Department extends SnipeModel
         });
     }
 
+    public function hasVisibleReferences(): bool
+    {
+        return ($this->users_count ?? $this->users()->count()) > 0;
+    }
+
     public function isDeletable()
     {
-        return Gate::allows('delete', $this) && (($this->users_count ?? $this->users()->count()) === 0);
+        if (! Gate::allows('delete', $this)) {
+            return false;
+        }
+
+        if (isset($this->attributes['has_any_users'])) {
+            return ! $this->getAttribute('has_any_users');
+        }
+
+        return ! $this->users()->withoutGlobalScope(CompanyableScope::class)->exists();
     }
 
     /**

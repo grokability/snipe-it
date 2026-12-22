@@ -15,10 +15,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_maintenance_types')]
 #[Title('List Maintenance Types')]
 #[Description('List configured maintenance types (the taxonomy that create_maintenance requires via maintenance_type_id). Use this to look up the right id before creating a maintenance so you do not create duplicate type rows.')]
+#[IsReadOnly]
 class ListMaintenanceTypesTool extends Tool
 {
     use SnipeMcpTool;

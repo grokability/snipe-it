@@ -17,7 +17,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use ReflectionClass;
 use Watson\Validating\ValidatingTrait;
-
+use App\Services\CustomFieldsetCache;
 trait HasAndValidatesCustomFields
 {
     use ValidatingTrait {
@@ -157,8 +157,12 @@ trait HasAndValidatesCustomFields
                 // then read the fieldset directly off of the relation
                 $fieldset = $this->getRelation('custom_fieldset');
             } else {
+                $fieldset = is_null($value)
+                    ? null
+                    : app(CustomFieldsetCache::class)->remember(static::class . ':' . $value,
+                        fn() => $this->custom_fieldset()->with('fields')->first()
+                    );
                 // we can *only* do a lookup when the fieldset-discriminator isn't null
-                $fieldset = is_null($value) ? null : $this->custom_fieldset()->with('fields')->first();
                 $this->setRelation('custom_fieldset', $fieldset);
             }
 

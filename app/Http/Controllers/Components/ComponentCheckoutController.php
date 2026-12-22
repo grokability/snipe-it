@@ -154,8 +154,9 @@ class ComponentCheckoutController extends Controller
         // the locked snapshot, then write. Mirrors the License checkout
         // locking pattern.
         $overAllocated = false;
+        $checkoutLog = null;
 
-        DB::transaction(function () use ($component, $request, &$overAllocated): void {
+        DB::transaction(function () use ($component, $request, $asset, &$overAllocated, &$checkoutLog): void {
             $locked = Component::whereKey($component->id)->lockForUpdate()->first();
 
             if (! $locked || $locked->numRemaining() < $component->checkout_qty) {
@@ -173,6 +174,7 @@ class ComponentCheckoutController extends Controller
                 'asset_id' => $request->input('asset_id'),
                 'note' => $request->input('note'),
             ]);
+            $checkoutLog = $locked->logCheckout($request->input('note'), $asset, null, (int) $component->checkout_qty);
         });
 
         if ($overAllocated) {
@@ -182,14 +184,13 @@ class ComponentCheckoutController extends Controller
             ]));
         }
 
-        event(new CheckoutableCheckedOut(
+        event((new CheckoutableCheckedOut(
             $component,
             $asset,
             auth()->user(),
             $request->input('note'),
-            [],
             $component->checkout_qty,
-        ));
+        ))->setCheckoutlog($checkoutLog));
 
         $request->request->add(['checkout_to_type' => 'asset']);
         $request->request->add(['assigned_asset' => $asset->id]);
@@ -364,7 +365,9 @@ class ComponentCheckoutController extends Controller
 
             $overAllocated = false;
 
-            DB::transaction(function () use ($component, $targetAsset, $qty, $note, $adminUser, &$overAllocated): void {
+            $checkoutLog = null;
+
+            DB::transaction(function () use ($component, $targetAsset, $qty, $note, $adminUser, &$overAllocated, &$checkoutLog): void {
                 $locked = Component::whereKey($component->id)->lockForUpdate()->first();
 
                 if (! $locked || $locked->numRemaining() < $qty) {
@@ -381,6 +384,7 @@ class ComponentCheckoutController extends Controller
                     'asset_id' => $targetAsset->id,
                     'note' => $note,
                 ]);
+                $checkoutLog = $locked->logCheckout($note, $targetAsset, null, $qty);
             });
 
             if ($overAllocated) {
@@ -390,14 +394,13 @@ class ComponentCheckoutController extends Controller
             }
 
             try {
-                event(new CheckoutableCheckedOut(
+                event((new CheckoutableCheckedOut(
                     $component,
                     $targetAsset,
                     $adminUser,
                     $note,
-                    [],
                     $qty,
-                ));
+                ))->setCheckoutlog($checkoutLog));
             } catch (\Throwable $e) {
                 Log::warning('Bulk-fulfill event dispatch failed for request '.$requestId.': '.$e->getMessage());
             }

@@ -5,7 +5,9 @@ namespace App\Mcp\Tools;
 use App\Enums\McpScope;
 use App\Mcp\Traits\ResolvesForeignKeyByName;
 use App\Mcp\Traits\SnipeMcpTool;
+use App\Models\Company;
 use App\Models\Location;
+use App\Models\Setting;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
@@ -17,14 +19,23 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 #[Name('update_location')]
 #[Title('Update Location')]
 #[Description('Update fields on a Snipe-IT location identified by numeric ID or name')]
+#[IsIdempotent]
 class UpdateLocationTool extends Tool
 {
     use ResolvesForeignKeyByName;
     use SnipeMcpTool;
+
+    /**
+     * @var list<array{0: string, 1: string, 2: class-string<\Illuminate\Database\Eloquent\Model>}>
+     */
+    protected array $foreignKeys = [
+        ['parent_id', 'parent_name', Location::class],
+    ];
 
     public function handle(Request $request): ResponseFactory
     {
@@ -47,20 +58,7 @@ class UpdateLocationTool extends Tool
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.location')])));
         }
 
-        $fkMap = [
-            ['parent_id', 'parent_name', Location::class],
-        ];
-
-        $resolvedFks = [];
-        foreach ($fkMap as [$idField, $nameField, $modelClass]) {
-            $resolved = $this->resolveFkByName($request, $idField, $nameField, $modelClass);
-            if ($this->fkResolutionFailed($resolved)) {
-                return Response::make(Response::error($this->fkErrorMessage($resolved)));
-            }
-            if ($resolved !== null) {
-                $resolvedFks[$idField] = $resolved;
-            }
-        }
+        $resolvedFks = $this->resolveForeignKeys($request);
 
         $input = array_merge($request->all(), $resolvedFks);
         if ($request->filled('new_name')) {
@@ -75,6 +73,11 @@ class UpdateLocationTool extends Tool
         }
 
         $location->fill(array_merge($input, $validated));
+        // Only re-scope company when the caller actually tried to
+        // change it, and only when scope_locations_fmcs is on.
+        if (array_key_exists('company_id', $input) && Setting::getSettings()->scope_locations_fmcs) {
+            $location->company_id = Company::getIdForCurrentUser($input['company_id']);
+        }
 
         if ($location->save()) {
             return $this->structuredResponse(

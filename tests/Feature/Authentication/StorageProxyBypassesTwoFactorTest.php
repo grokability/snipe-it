@@ -20,6 +20,11 @@ class StorageProxyBypassesTwoFactorTest extends TestCase
 {
     public function test_storage_proxy_is_not_redirected_for_a_two_factor_incomplete_session(): void
     {
+        // The regression this test pins is only reachable when the
+        // proxy is on. Without the flag the controller 404s at the top
+        // and the 2FA middleware ordering is moot.
+        config(['filesystems.public_s3_proxy' => true]);
+
         // 2 = universal mandatory 2FA
         Setting::factory()->create();
         $settings = Setting::getSettings();

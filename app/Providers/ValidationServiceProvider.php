@@ -8,6 +8,7 @@ use App\Models\Department;
 use App\Models\Location;
 use App\Models\Setting;
 use App\Models\User;
+use App\Rules\CssColor;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
@@ -165,6 +166,16 @@ class ValidationServiceProvider extends ServiceProvider
             }
 
             return $query->count() < 1;
+        });
+
+        Validator::replacer('unique_undeleted_in_scope', function ($message, $attribute, $rule, $parameters, $validator) {
+            if ($message === 'validation.unique_undeleted_in_scope') {
+                return trans('validation.unique_undeleted', [
+                    'attribute' => $validator->getDisplayableAttribute($attribute),
+                ]);
+            }
+
+            return $message;
         });
 
         /**
@@ -454,6 +465,22 @@ class ValidationServiceProvider extends ServiceProvider
             return preg_match('/\p{Z}|\p{S}|\p{P}/', $value);
         });
 
+        // String form of the CssColor Rule class so model `$rules`
+        // arrays (which cannot embed `new CssColor()` because PHP
+        // property defaults must be constant expressions) share the
+        // exact same anchored pattern that the Rule-object form
+        // uses. The value is accepted when null/empty, or when the
+        // whole string matches `CssColor::PATTERN`. Declaration
+        // injection like `#ff0000,position,fixed,...` fails because
+        // any trailing declaration breaks the anchor.
+        Validator::extend('css_color', function ($attribute, $value, $parameters, $validator) {
+            if ($value === null || $value === '') {
+                return true;
+            }
+
+            return is_string($value) && (bool) preg_match(CssColor::PATTERN, $value);
+        });
+
         Validator::extend('cant_manage_self', function ($attribute, $value, $parameters, $validator) {
             // $value is the actual *value* of the thing that's being validated
             // $attribute is the name of the field that the validation is running on - probably manager_id in our case
@@ -713,6 +740,68 @@ class ValidationServiceProvider extends ServiceProvider
         });
 
         Validator::replacer('fmcs_manager', function ($message) {
+            return str_replace(':attribute', trans('general.manager'), $message);
+        });
+
+        /*
+         * Check for manager_id writes under FMCS.
+         * This rule walks the manager's company pivot and calls
+         * User::canReceiveFromCompany on the target for each company,
+         * which already knows about floater mode and parent/child
+         * hierarchy expansion.
+         */
+        Validator::extend('fmcs_target_compat', function ($attribute, $value, $parameters, $validator) {
+            if (empty($value)) {
+                return true;
+            }
+            if (! Company::isFullMultipleCompanySupportEnabled()) {
+                return true;
+            }
+            // CLI (LDAP sync, importer, seeders, queue workers)
+            if (! auth()->check()) {
+                return true;
+            }
+            // Superusers bypass validator-level FMCS rules
+            if (auth()->user()->isSuperUser()) {
+                return true;
+            }
+
+            $data = $validator->getData();
+            $targetId = $data['id'] ?? null;
+            if ($targetId === null) {
+                // Create path: target has no pivot yet.
+                return true;
+            }
+
+            $target = User::withoutGlobalScopes()->find((int) $targetId);
+            if (! $target) {
+                return true;
+            }
+
+            $manager = User::withoutGlobalScopes()->find((int) $value);
+            if (! $manager) {
+                return true;
+            }
+
+            $managerCompanyIds = DB::table('company_user')
+                ->where('user_id', $manager->id)
+                ->pluck('company_id');
+
+            if ($managerCompanyIds->isEmpty()) {
+                // Null-company manager
+                return $target->canReceiveFromCompany(null);
+            }
+
+            foreach ($managerCompanyIds as $mgrCompanyId) {
+                if ($target->canReceiveFromCompany((int) $mgrCompanyId)) {
+                    return true;
+                }
+            }
+
+            return false;
+        });
+
+        Validator::replacer('fmcs_target_compat', function ($message) {
             return str_replace(':attribute', trans('general.manager'), $message);
         });
 

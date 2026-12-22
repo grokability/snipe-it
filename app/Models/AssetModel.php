@@ -13,6 +13,7 @@ use App\Models\Traits\Requestable;
 use App\Models\Traits\Searchable;
 use App\Presenters\AssetModelPresenter;
 use App\Presenters\Presentable;
+use App\Services\CustomFieldsetCache;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -28,7 +29,6 @@ use Watson\Validating\ValidatingTrait;
  * attributes that are common among the same type of asset.
  *
  * @version v1.0
- *
  * @mixin IdeHelperAssetModel
  */
 class AssetModel extends SnipeModel implements Importable
@@ -267,7 +267,15 @@ class AssetModel extends SnipeModel implements Importable
 
     protected static function booted(): void
     {
+
+        static::updated(function (AssetModel $assetModel) {
+            if ($assetModel->wasChanged('fieldset_id')) {
+                app(CustomFieldsetCache::class)->clear();
+            }
+        });
+
         static::forceDeleted(function (AssetModel $assetModel) {
+            app(CustomFieldsetCache::class)->clear();
             $assetModel->requests()->forceDelete();
 
             // Image + Files-tab attachments wipe on hard-delete only, so
@@ -494,7 +502,7 @@ class AssetModel extends SnipeModel implements Importable
     public function isDeletable()
     {
         return Gate::allows('delete', $this)
-            && ((int) ($this->assets_count ?? $this->assets()->count()) === 0)
+            && ((int) ($this->assets_count ?? $this->assets()->withoutGlobalScope(CompanyableScope::class)->count()) === 0)
             && ($this->deleted_at == '');
     }
 

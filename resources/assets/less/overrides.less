@@ -1364,12 +1364,12 @@ th.text-right.text-padding-number-footer-cell {
 }
 
 code.single-line {
-  white-space: pre-wrap;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-  overflow: hidden;
+  display: inline-block;
   max-width: 400px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
 }
 
 p.monospace, span.monospace {
@@ -1666,6 +1666,20 @@ Radio toggle styles for permission settings and check/uncheck all
 .modal-body {
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+// Override Bootstrap 3's .label { display: inline } so that long labels in the
+// file upload modal don't get cut off when they wrap to a second line.
+.modal-body .label {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  vertical-align: baseline;
+  margin: 3px 2px 3px 0;
+  line-height: 1.4;
+  text-align: left;
 }
 
 // Set overflow info-panel rows on detail pages, so they don't
@@ -4298,6 +4312,26 @@ dl.table-display {
   padding-right: 28px;
 }
 
+/* select2 4.0.x clears .select2-search__field's placeholder attribute
+   every time a selection changes (Search.prototype.update) and then
+   calls resizeSearch, which without a placeholder shrinks the inline
+   search field to (val.length + 1) * 0.75em — about 9px when empty.
+   For our multi-select checkbox pickers that's an invisible stub
+   wedged between the pills, and the operator can't find where to type
+   next. This forced the inline search field onto its own full-width line
+   underneath the chips so it never disappears regardless of what
+   resizeSearch set its width to. */
+.js-select2-checkboxes-search-container .select2-search--inline {
+  display: block;
+  width: 100%;
+}
+
+.js-select2-checkboxes-search-container .select2-search--inline .select2-search__field {
+  width: 100% !important;
+  min-width: 100px;
+  margin-left: 0;
+}
+
 .js-select2-checkboxes-search-clear {
   position: absolute;
   right: 10px;
@@ -4493,3 +4527,40 @@ mark {
   padding: 0 !important;
 }
 
+
+.timeline-header, .time-label, .timeline {
+  font-size: 13px !important;
+}
+
+.timeline > .time-label > span {
+  font-size: 11px !important;
+}
+
+// AdminLTE 2's .timeline component hardcodes white card backgrounds and
+// grey mid-tone text that both become invisible against the dark-theme
+// box. Route the surfaces through the same CSS variables as the rest of
+// the dark-mode layer.
+.timeline > li > .timeline-item {
+  background: var(--box-bg);
+  color: var(--color-fg);
+  box-shadow: none;
+  
+}
+
+
+.timeline > li > .timeline-item > .timeline-header {
+  color: var(--color-fg);
+  border-bottom: 1px solid var(--box-header-bottom-border-color);
+}
+
+.timeline > li > .timeline-item > .time {
+  color: var(--text-help);
+}
+
+.timeline:before {
+  background: var(--box-header-bottom-border-color);
+}
+
+.timeline-heading {
+  margin-bottom: 30px !important;
+}

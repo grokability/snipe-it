@@ -58,12 +58,12 @@ return [
 
     'assetscheckin' => [
         'name' => 'crwdns13940:0crwdne13940:0',
-        'note' => 'crwdns13942:0crwdne13942:0',
+        'note' => 'crwdns19229:0crwdne19229:0',
     ],
 
     'assetscheckout' => [
         'name' => 'crwdns13944:0crwdne13944:0',
-        'note' => 'crwdns13946:0crwdne13946:0',
+        'note' => 'crwdns19231:0crwdne19231:0',
     ],
 
     'assetsaudit' => [

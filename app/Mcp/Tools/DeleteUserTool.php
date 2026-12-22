@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -20,6 +21,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Throwable;
 
 /**
@@ -39,15 +41,30 @@ use Throwable;
 #[Name('delete_user')]
 #[Title('Delete User')]
 #[Description('Soft-delete one user by identifier, several by identifier array, or many by filter. User(s) must have no assigned assets, licenses, accessories, or consumables. Filter and array shapes default to dry_run=true for preview-first safety.')]
+#[IsDestructive]
 class DeleteUserTool extends Tool
 {
     use ResolvesForeignKeyByName;
     use SnipeMcpTool;
 
+    /**
+     * @var list<array{0: string, 1: string, 2: class-string<\Illuminate\Database\Eloquent\Model>}>
+     */
+    protected array $foreignKeys = [
+        ['company_id', 'company_name', Company::class],
+        ['department_id', 'department_name', Department::class],
+        ['location_id', 'location_name', Location::class],
+    ];
+
     public function handle(Request $request): ResponseFactory
     {
         if ($denied = $this->scopeDenied(McpScope::Delete)) {
             return $denied;
+        }
+
+        // See DeleteAccessoryTool for rationale on gating the preview.
+        if (! Gate::allows('index', User::class) && ! Gate::allows('delete', User::class)) {
+            return Response::make(Response::error(trans('mcp.unauthorized')));
         }
 
         try {
@@ -88,20 +105,15 @@ class DeleteUserTool extends Tool
             return $this->handleSingle($request);
         }
 
-        $fkMap = [
-            ['company_id', 'company_name', Company::class],
-            ['department_id', 'department_name', Department::class],
-            ['location_id', 'location_name', Location::class],
-        ];
-        foreach ($fkMap as [$idField, $nameField, $modelClass]) {
-            $resolved = $this->resolveFkByName($request, $idField, $nameField, $modelClass);
-            if ($this->fkResolutionFailed($resolved)) {
-                return Response::make(Response::error($this->fkErrorMessage($resolved)));
-            }
-            if ($resolved !== null) {
-                $request->merge([$idField => $resolved]);
-            }
+        // Bulk and filter shapes are destructive no matter which target
+        // row is hit, so the demo lock is a whole-operation gate here.
+        // The single path checks this per-target after the probe-safe
+        // denial merge.
+        if (! Gate::allows('editableOnDemo')) {
+            return Response::make(Response::error(trans('general.feature_disabled')));
         }
+
+        $request->merge($this->resolveForeignKeys($request));
 
         $targets = $shape === 'array'
             ? $this->resolveByArray($request)
@@ -129,7 +141,7 @@ class DeleteUserTool extends Tool
             }
         }
 
-        [$deletable, $undeletable] = $targets->partition(fn (User $u) => $u->isDeletable());
+        [$deletable, $undeletable] = $targets->partition(fn (User $u) => $this->canDeleteTarget($u));
 
         if ($undeletable->isNotEmpty() && ! $request->boolean('skip_undeletable', false)) {
             return Response::make(Response::error(trans('mcp.bulk_batch_has_undeletable', [
@@ -138,6 +150,18 @@ class DeleteUserTool extends Tool
         }
 
         return $this->commitBulkDelete($deletable);
+    }
+
+    /**
+     * Combined gate every bulk target has to pass. Used by both the
+     * preview and the commit paths so the dry-run reflects what
+     * would actually happen.
+     */
+    private function canDeleteTarget(User $user): bool
+    {
+        return Gate::allows('delete', $user)
+            && Gate::allows('canEditAuthFields', $user)
+            && $user->isDeletable();
     }
 
     private function detectShape(Request $request): string
@@ -175,8 +199,18 @@ class DeleteUserTool extends Tool
     {
         $user = $this->resolveSingle($request);
 
-        if (! $user) {
+        // Single error path for not-found and every denial case so the
+        // response cannot be used to probe which user IDs / usernames
+        // / emails exist.
+        if (! $user || ! Gate::allows('delete', $user) || ! Gate::allows('canEditAuthFields', $user)) {
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.user')])));
+        }
+
+        // Caller has the normal perms, so no information-disclosure risk
+        // in telling them specifically that the demo lock is what's
+        // blocking the delete.
+        if (! Gate::allows('editableOnDemo')) {
+            return Response::make(Response::error(trans('general.feature_disabled')));
         }
 
         if ($user->id === auth()->id()) {
@@ -284,7 +318,7 @@ class DeleteUserTool extends Tool
 
     private function buildPreview(Collection $targets): ResponseFactory
     {
-        [$deletable, $undeletable] = $targets->partition(fn (User $u) => $u->isDeletable());
+        [$deletable, $undeletable] = $targets->partition(fn (User $u) => $this->canDeleteTarget($u));
 
         $sampleRows = $targets->take(10)->map(fn (User $u) => [
             'id' => $u->id,

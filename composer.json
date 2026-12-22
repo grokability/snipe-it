@@ -28,7 +28,6 @@
     "alek13/slack": "^2.0",
     "arietimmerman/laravel-scim-server": "dev-main",
     "bacon/bacon-qr-code": "^2.0",
-    "doctrine/cache": "^1.10",
     "doctrine/dbal": "^3.1",
     "doctrine/instantiator": "^1.3",
     "eduardokum/laravel-mail-auto-embed": "^2.0",
@@ -58,7 +57,7 @@
     "nesbot/carbon": "^3.0",
     "nunomaduro/collision": "^8.1",
     "okvpn/clock-lts": "^1.0",
-    "onelogin/php-saml": "^3.4",
+    "onelogin/php-saml": "^4.6",
     "onnov/detect-encoding": "^2.0",
     "osa-eg/laravel-teams-notification": "^2.1",
     "paragonie/constant_time_encoding": "^2.3",
@@ -83,7 +82,6 @@
   },
   "require-dev": {
     "barryvdh/laravel-ide-helper": "^3.7",
-    "brianium/paratest": "^7.8",
     "fruitcake/laravel-debugbar": "^4.0",
     "larastan/larastan": "^3.0",
     "laravel/boost": "^2.10",
@@ -91,9 +89,12 @@
     "laravel/telescope": "^5.11",
     "mockery/mockery": "^1.4",
     "nunomaduro/phpinsights": "^2.11",
+    "pdepend/pdepend": "^3.1",
+    "pestphp/pest": "^3.8",
+    "pestphp/pest-plugin-drift": "^3.0",
+    "pestphp/pest-plugin-laravel": "^3.2",
     "php-mock/php-mock-phpunit": "^2.10",
-    "phpmd/phpmd": "^2.15",
-    "phpunit/phpunit": "^11.0",
+    "phpmd/phpmd": "3.*",
     "squizlabs/php_codesniffer": "^3.5"
   },
   "conflict": {
@@ -111,6 +112,10 @@
     "classmap": [
       "database"
     ],
+    "exclude-from-classmap": [
+      "vendor/league/flysystem/src/Local/",
+      "vendor/league/flysystem/src/AwsS3V3/"
+    ],
     "psr-4": {
       "App\\": "app/",
       "Database\\Factories\\": "database/factories/",
@@ -123,7 +128,8 @@
     ],
     "psr-4": {
       "App\\": "app/",
-      "Tests\\": "tests/"
+      "Tests\\": "tests/",
+      "SnipeIt\\PhpStan\\": "tools/phpstan/"
     }
   },
   "scripts": {
@@ -135,16 +141,21 @@
     "post-create-project-cmd": [
       "php artisan key:generate"
     ],
-    "coverage:herd:clover": "herd coverage vendor/bin/phpunit --coverage-clover tests/coverage/clover.xml",
-    "coverage:herd:html": "herd coverage vendor/bin/phpunit --coverage-html tests/coverage/html",
+    "coverage:herd:clover": "herd coverage vendor/bin/pest --coverage-clover tests/coverage/clover.xml",
+    "coverage:herd:html": "herd coverage vendor/bin/pest --coverage-html tests/coverage/html",
     "analyse": [
       "@analyse:phpstan",
       "@analyse:phpmd"
     ],
     "analyse:phpstan": "phpstan analyse --memory-limit=2G",
     "analyse:phpstan:baseline": "phpstan analyse --memory-limit=2G --generate-baseline=phpstan-baseline.neon",
-    "analyse:phpmd": "phpmd app text phpmd-ruleset.xml --baseline-file phpmd.baseline.xml",
-    "analyse:phpmd:baseline": "phpmd app xml phpmd-ruleset.xml --generate-baseline"
+    "analyse:phpmd": "phpmd analyze app --format text --ruleset phpmd-ruleset.yml --baseline-file phpmd.baseline.xml",
+    "analyse:phpmd:baseline": "phpmd analyze app --format xml --ruleset phpmd-ruleset.yml --generate-baseline",
+    "ide-helper": [
+      "@php artisan ide-helper:models --write --reset",
+      "sed -i.bak -E '/\\* @property.*\\$_snipeit_/d' _ide_helper_models.php",
+      "rm -f _ide_helper_models.php.bak"
+    ]
   },
   "config": {
     "preferred-install": "dist",
@@ -157,6 +168,7 @@
     },
     "allow-plugins": {
       "dealerdirect/phpcodesniffer-composer-installer": true,
+      "pestphp/pest-plugin": true,
       "php-http/discovery": true
     }
   }

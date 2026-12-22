@@ -21,8 +21,8 @@ use Illuminate\Support\Facades\DB;
  *
  * Winner rule per cluster:
  *   1. Count how many duplicates in the cluster have any real data
- *      (any Maintenance referencing the asset, or any action_log
- *      referencing the asset with a non-null filename).
+ *      (checked out, any Maintenance referencing the asset, or any
+ *      action_log referencing the asset with a non-null filename).
  *   2. If exactly one has data, keep that one.
  *   3. If none do, keep the newest by primary key.
  *   4. If more than one has data, skip the cluster entirely and flag
@@ -209,13 +209,17 @@ class DedupeAssets extends Command
     }
 
     /**
-     * Any Maintenance referencing the asset, or any action_log with a
-     * non-null filename referencing the asset. Filename covers both
+     * Checked out, any Maintenance referencing the asset, or any action_log
+     * with a non-null filename referencing the asset. Filename covers both
      * the Files tab uploads and checkin/checkout notes with
      * attachments — both go through the action_log filename column.
      */
     protected function hasRealData(Asset $asset): bool
     {
+        if ($asset->assigned_to) {
+            return true;
+        }
+
         $hasMaintenance = Maintenance::where('item_type', Asset::class)
             ->where('item_id', $asset->id)
             ->exists();

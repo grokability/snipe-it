@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ActionType;
 use App\Events\CheckoutableCheckedOut;
 use App\Exceptions\CheckoutNotAllowed;
 use App\Models\Accessory;
@@ -276,6 +277,10 @@ class PredefinedKitCheckoutService
                     }
                     $locked->created_by = $admin->id;
                     $locked->assigned_to = $user->id;
+                    $locked->setLogActionType(ActionType::Checkout);
+                    $locked->setLogTarget($user);
+                    $locked->setLogNote($note);
+                    $locked->setLogQuantity(1);
                     if ($locked->save()) {
                         event(new CheckoutableCheckedOut($locked, $user, $admin, $note));
                     } else {
@@ -307,6 +312,7 @@ class PredefinedKitCheckoutService
                         'created_by' => $admin->id,
                         'assigned_to' => $user->id,
                     ]);
+                    $locked->logCheckout($note, $user);
                     event(new CheckoutableCheckedOut($locked, $user, $admin, $note));
                 }
                 // accessories
@@ -335,6 +341,7 @@ class PredefinedKitCheckoutService
                     ]);
                     $checkout->created_by = $admin->id;
                     $checkout->save();
+                    $locked->logCheckout($note, $user);
                     event(new CheckoutableCheckedOut($locked, $user, $admin, $note));
                 }
 

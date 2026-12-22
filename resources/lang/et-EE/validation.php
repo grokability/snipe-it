@@ -188,6 +188,7 @@ return [
     'eloquent_model_class' => 'Väli :attribute peab olema Eloquenti mudeli täielikult kvalifitseeritud klassinimi.',
     'fmcs_company' => 'Väli :attribute on kohustuslik, sest täielik mitme ettevõtte tugi on lubatud ja ettevõtteta kirjed pole lubatud.',
     'fmcs_location' => 'Asukoht „:location” kuulub ettevõttele :location_company, mis ei vasta valitud ettevõttele.',
+    'fmcs_target_compat' => 'The :attribute does not belong to a company this user can report to.',
     'is_unique_across_company_and_location' => 'Väli :attribute peab olema valitud ettevõtte ja asukoha piires kordumatu.',
 
     /*
@@ -205,6 +206,7 @@ return [
     'checkboxes' => ':attribute sisaldab vigaseid valikuid.',
     'radio_buttons' => ':attribute on vigane.',
     'image_file_too_large' => 'Väli :attribute ei tohi olla suurem kui :max.',
+    'image_svg_sanitize_failed' => 'The uploaded SVG could not be safely sanitized. Please re-export it or upload a different image.',
 
     'custom' => [
         'alpha_space' => 'Atribuudi väli sisaldab märk, mis pole lubatud.',

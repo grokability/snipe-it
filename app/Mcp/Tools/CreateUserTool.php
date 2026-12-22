@@ -10,7 +10,9 @@ use App\Models\Department;
 use App\Models\Group;
 use App\Models\Location;
 use App\Models\User;
+use App\Services\UserCompanyAssignmentGuard;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -29,6 +31,14 @@ class CreateUserTool extends Tool
 {
     use ResolvesForeignKeyByName;
     use SnipeMcpTool;
+
+    /**
+     * @var list<array{0: string, 1: string, 2: class-string<\Illuminate\Database\Eloquent\Model>}>
+     */
+    protected array $foreignKeys = [
+        ['department_id', 'department_name', Department::class],
+        ['location_id', 'location_name', Location::class],
+    ];
 
     public function handle(Request $request): ResponseFactory
     {
@@ -50,22 +60,7 @@ class CreateUserTool extends Tool
         // non-superuser in a locked-down FMCS install gets a not-found
         // error for a name that only exists in a tenant they cannot
         // see, matching the UI's "that record does not exist" posture.
-        $fkMap = [
-            ['company_id', 'company_name', Company::class],
-            ['department_id', 'department_name', Department::class],
-            ['location_id', 'location_name', Location::class],
-        ];
-
-        $resolvedFks = [];
-        foreach ($fkMap as [$idField, $nameField, $modelClass]) {
-            $resolved = $this->resolveFkByName($request, $idField, $nameField, $modelClass);
-            if ($this->fkResolutionFailed($resolved)) {
-                return Response::make(Response::error($this->fkErrorMessage($resolved)));
-            }
-            if ($resolved !== null) {
-                $resolvedFks[$idField] = $resolved;
-            }
-        }
+        $resolvedFks = $this->resolveForeignKeys($request);
 
         $user = new User;
 
@@ -86,6 +81,37 @@ class CreateUserTool extends Tool
             return Response::make(Response::error($e->validator->errors()->first()));
         }
 
+        // Resolve the requested company memberships before save. The
+        // user-to-company relationship lives on the company_user pivot,
+        // so the MCP surface only exposes the plural company_ids payload.
+        $requestedCompanyIds = [];
+        if ($request->has('company_ids')) {
+            $requestedCompanyIds = array_values(array_filter(array_map(
+                'intval',
+                (array) $request->get('company_ids'),
+            )));
+        }
+        $permittedCompanyIds = Company::getIdsForCurrentUser($requestedCompanyIds);
+
+        if (count($requestedCompanyIds) !== count($permittedCompanyIds)) {
+            return Response::make(Response::error(trans('admin/users/message.error.company_not_permitted')));
+        }
+
+        // Floater-promotion gate via the central guard service so this
+        // path stays in lock-step with the web, REST, and UpdateUserTool
+        // equivalents. The sync method on User also asserts as a backstop.
+        $floaterReason = UserCompanyAssignmentGuard::reasonCannotAssign(auth()->user(), $permittedCompanyIds);
+        if ($floaterReason !== null) {
+            return Response::make(Response::error(trans($floaterReason, ['attribute' => trans('general.company')])));
+        }
+
+        // Validate the group-ids payload up front so the transaction below
+        // is a straight-line succeed-or-rollback instead of needing to
+        // unwind an already-saved user record.
+        if ($request->filled('group_ids') && ! auth()->user()->isSuperUser()) {
+            return Response::make(Response::error(trans('mcp.superadmin_required_for_groups')));
+        }
+
         if ($request->filled('password')) {
             $validated['password'] = bcrypt($validated['password']);
         }
@@ -94,42 +120,50 @@ class CreateUserTool extends Tool
         $user->activated = $request->filled('activated') ? (int) $request->boolean('activated') : 1;
         $user->created_by = auth()->id();
 
-        if ($user->save()) {
-            // Company membership is pivot-based (company_user) after the
-            // parent-company feature landed. users.company_id was renamed
-            // to legacy_company_id as a non-authoritative mirror. Attach
-            // the resolved company via the pivot, then sync the legacy
-            // mirror so FMCS checks that still read either can agree.
-            $companyId = Company::getIdForCurrentUser($input['company_id'] ?? null);
-            if ($companyId !== null) {
-                $user->companies()->syncWithoutDetaching([$companyId]);
-                $user->syncLegacyCompanyIdMirror();
+        $saveFailed = false;
+        $errorMessage = null;
+        $groupIds = [];
+
+        DB::transaction(function () use (
+            $user,
+            $request,
+            $permittedCompanyIds,
+            &$saveFailed,
+            &$errorMessage,
+            &$groupIds
+        ) {
+            if (! $user->save()) {
+                $saveFailed = true;
+                $errorMessage = $user->getErrors()->first();
+
+                return;
             }
 
-            $groupIds = [];
-            if ($request->filled('group_ids') && auth()->user()->isSuperUser()) {
+            $user->syncCompaniesWithLogging($permittedCompanyIds);
+
+            if ($request->filled('group_ids')) {
                 $groupIds = Group::whereIn('id', $request->get('group_ids'))->pluck('id')->all();
                 $user->groups()->sync($groupIds);
-            } elseif ($request->filled('group_ids')) {
-                return Response::make(Response::error(trans('mcp.superadmin_required_for_groups')));
             }
+        });
 
-            return $this->structuredResponse(
-                trans('mcp.user_created', ['username' => $user->username]),
-                [
-                    'success' => true,
-                    'message' => trans('mcp.user_created', ['username' => $user->username]),
-                    'id' => $user->id,
-                    'username' => $user->username,
-                    'email' => $user->email,
-                    'first_name' => $user->first_name,
-                    'last_name' => $user->last_name,
-                    'group_ids' => $groupIds,
-                ]
-            );
+        if ($saveFailed) {
+            return Response::make(Response::error(trans('mcp.create_failed', ['error' => $errorMessage])));
         }
 
-        return Response::make(Response::error(trans('mcp.create_failed', ['error' => $user->getErrors()->first()])));
+        return $this->structuredResponse(
+            trans('mcp.user_created', ['username' => $user->username]),
+            [
+                'success' => true,
+                'message' => trans('mcp.user_created', ['username' => $user->username]),
+                'id' => $user->id,
+                'username' => $user->username,
+                'email' => $user->email,
+                'first_name' => $user->first_name,
+                'last_name' => $user->last_name,
+                'group_ids' => $groupIds,
+            ]
+        );
     }
 
     public function schema(JsonSchema $schema): array
@@ -144,8 +178,7 @@ class CreateUserTool extends Tool
             'jobtitle' => $schema->string()->description('Job title'),
             'phone' => $schema->string()->description('Phone number'),
             'mobile' => $schema->string()->description('Mobile number'),
-            'company_id' => $schema->number()->description('Company ID (defaults to the authenticated user\'s company). Alternative: company_name.'),
-            'company_name' => $schema->string()->description('Company name. Resolved to an ID server-side.'),
+            'company_ids' => $schema->array()->description('Array of Company IDs the new user should belong to. Defaults to the authenticated user\'s companies. Example: [1, 3]'),
             'department_id' => $schema->number()->description('Department ID. Alternative: department_name.'),
             'department_name' => $schema->string()->description('Department name. Resolved to an ID server-side.'),
             'location_id' => $schema->number()->description('Location ID. Alternative: location_name.'),

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Maintenances\Api;
 
 use App\Models\Asset;
+use App\Models\Company;
 use App\Models\Maintenance;
 use App\Models\MaintenanceType;
 use App\Models\User;
@@ -108,5 +109,30 @@ class MaintenanceTypesTest extends TestCase
             ->getJson(route('api.maintenance-types.index'))
             ->assertOk()
             ->assertJsonFragment(['id' => $type->id, 'maintenances_count' => 2]);
+    }
+
+    public function test_company_a_cannot_delete_maintenance_type_referenced_by_company_b_maintenance(): void
+    {
+        $this->settings->enableMultipleFullCompanySupport();
+
+        [$companyA, $companyB] = Company::factory()->count(2)->create();
+        $type = MaintenanceType::factory()->create();
+        $assetInB = Asset::factory()->for($companyB)->create();
+        Maintenance::factory()->create([
+            'maintenance_type_id' => $type->id,
+            'item_id' => $assetInB->id,
+            'item_type' => Asset::class,
+        ]);
+
+        $actorInA = User::factory()->forCompany($companyA)->create([
+            'permissions' => json_encode(['maintenances.delete' => '1']),
+        ]);
+
+        $this->actingAsForApi($actorInA)
+            ->deleteJson(route('api.maintenance-types.destroy', $type))
+            ->assertStatus(409)
+            ->assertStatusMessageIs('error');
+
+        $this->assertNotSoftDeleted($type);
     }
 }

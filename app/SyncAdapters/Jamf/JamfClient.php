@@ -85,11 +85,15 @@ class JamfClient
     }
 
     /**
-     * Iterate every mobile device (iOS, iPadOS, tvOS) in the Jamf
-     * tenant, one page at a time. Hits /api/v2/mobile-devices which,
-     * unlike /api/v1/computers-inventory, already returns most of the
-     * fields we need at the top level without a per-device detail
-     * fetch. Separate pager from computers() because the pagination
+     * Iterate every mobile device (iOS, iPadOS, tvOS, watchOS, visionOS)
+     * in the Jamf tenant, one page at a time. Hits
+     * /api/v2/mobile-devices/detail so the response includes the
+     * section payloads the normalizer needs. The plain
+     * /api/v2/mobile-devices list endpoint returns only a handful of
+     * top-level fields and omits site, OS version, asset tag,
+     * user/location, and network details entirely.
+     *
+     * Separate pager from computers() because the pagination
      * terminator shape matches but the URL + fields differ enough that
      * sharing the loop would obscure both.
      *
@@ -99,14 +103,23 @@ class JamfClient
     {
         $page = 0;
 
+        // Sections mirror what normalizeMobileDevice() reads. Jamf
+        // responds with one key per requested section (plus the top-
+        // level discriminator fields like mobileDeviceId and
+        // deviceType).
+        $sections = ['GENERAL', 'HARDWARE', 'USER_AND_LOCATION'];
+
         do {
             $query = http_build_query([
                 'page' => $page,
                 'page-size' => $pageSize,
             ]);
+            foreach ($sections as $section) {
+                $query .= '&section='.urlencode($section);
+            }
 
             $response = $this->request()
-                ->get('/api/v2/mobile-devices?'.$query)
+                ->get('/api/v2/mobile-devices/detail?'.$query)
                 ->throw()
                 ->json();
 

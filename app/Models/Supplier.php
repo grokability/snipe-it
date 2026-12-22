@@ -47,6 +47,7 @@ class Supplier extends SnipeModel implements Importable
         'country' => 'min:2|max:191|nullable',
         'zip' => 'max:10|nullable',
         'url' => 'sometimes|url|nullable|string|max:250',
+        'tag_color' => 'nullable|css_color',
     ];
 
     /**
@@ -113,19 +114,41 @@ class Supplier extends SnipeModel implements Importable
      */
     protected $fillable = ['name', 'address', 'address2', 'city', 'state', 'country', 'zip', 'phone', 'fax', 'email', 'contact', 'url', 'tag_color', 'notes'];
 
+    /**
+     * See Manufacturer::hasVisibleReferences for the full rationale.
+     */
+    public function hasVisibleReferences(): bool
+    {
+        return (($this->assets_count ?? $this->assets()->count()) > 0)
+            || (($this->licenses_count ?? $this->licenses()->count()) > 0)
+            || (($this->maintenances_count ?? $this->maintenances()->count()) > 0);
+    }
+
     public function isDeletable()
     {
         // accessories / consumables / components no longer block delete:
         // their `default_supplier_id` reference is a soft template that
         // the deleting hook below nulls out on delete. assets, licenses,
         // and maintenances still use a per-record `supplier_id` column
-        // (out of scope for the Orders refactor) — those remain hard
+        // (out of scope for the Orders refactor), those remain hard
         // blockers to avoid stranding acquisition records mid-lifecycle.
-        return Gate::allows('delete', $this)
-            && (($this->assets_count ?? $this->assets()->count()) === 0)
-            && (($this->licenses_count ?? $this->licenses()->count()) === 0)
-            && (($this->maintenances_count ?? $this->maintenances()->count()) === 0)
-            && ($this->deleted_at == '');
+        if (! Gate::allows('delete', $this) || $this->deleted_at != '') {
+            return false;
+        }
+
+        if (isset(
+            $this->attributes['has_any_assets'],
+            $this->attributes['has_any_licenses'],
+            $this->attributes['has_any_maintenances'],
+        )) {
+            return ! $this->getAttribute('has_any_assets')
+                && ! $this->getAttribute('has_any_licenses')
+                && ! $this->getAttribute('has_any_maintenances');
+        }
+
+        return ! $this->assets()->withoutGlobalScope(CompanyableScope::class)->exists()
+            && ! $this->licenses()->withoutGlobalScope(CompanyableScope::class)->exists()
+            && ! $this->maintenances()->withoutGlobalScope(CompanyableChildScope::class)->exists();
     }
 
     /**

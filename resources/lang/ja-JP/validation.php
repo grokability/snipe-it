@@ -188,6 +188,7 @@ return [
     'eloquent_model_class' => 'The :attribute field must be the fully-qualified class name of an Eloquent model.',
     'fmcs_company' => '完全な複数会社対応が有効で、会社未所属のユーザーは許可されていないため、:attributeは必須です。',
     'fmcs_location' => '場所「:location」は:location_companyに属しており、選択した会社と一致しません。',
+    'fmcs_target_compat' => 'The :attribute does not belong to a company this user can report to.',
     'is_unique_across_company_and_location' => ':attributeは、選択した会社と場所の組み合わせ内で一意にしてください。',
 
     /*
@@ -205,6 +206,7 @@ return [
     'checkboxes' => ':attribute に無効なオプションが含まれています。',
     'radio_buttons' => ':attribute は不正です。',
     'image_file_too_large' => ':attributeは:max以下にしてください。',
+    'image_svg_sanitize_failed' => 'The uploaded SVG could not be safely sanitized. Please re-export it or upload a different image.',
 
     'custom' => [
         'alpha_space' => ':attribute フィールドに、禁止文字列が含まれています。',

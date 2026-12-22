@@ -33,14 +33,6 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ReportsController extends Controller
 {
-    /**
-     * Checks for correct permissions
-     */
-    public function __construct()
-    {
-        parent::__construct();
-    }
-
     public function index(): View
     {
         $this->authorize('reports.view');

@@ -22,14 +22,27 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_licenses')]
 #[Title('List Licenses')]
 #[Description('Search and list Snipe-IT licenses with optional filtering by keyword, company, category, and manufacturer')]
+#[IsReadOnly]
 class ListLicensesTool extends Tool
 {
     use ResolvesForeignKeyByName;
     use SnipeMcpTool;
+
+    /**
+     * @var list<array{0: string, 1: string, 2: class-string<\Illuminate\Database\Eloquent\Model>}>
+     */
+    protected array $foreignKeys = [
+        ['company_id', 'company_name', Company::class],
+        ['category_id', 'category_name', Category::class],
+        ['manufacturer_id', 'manufacturer_name', Manufacturer::class],
+        ['supplier_id', 'supplier_name', Supplier::class],
+        ['depreciation_id', 'depreciation_name', Depreciation::class],
+    ];
 
     public function handle(Request $request): ResponseFactory
     {
@@ -57,34 +70,25 @@ class ListLicensesTool extends Tool
 
         // Resolve *_name filters to IDs and merge back onto the request
         // so the existing filled() reads below keep working unchanged.
-        $fkMap = [
-            ['company_id', 'company_name', Company::class],
-            ['category_id', 'category_name', Category::class],
-            ['manufacturer_id', 'manufacturer_name', Manufacturer::class],
-            ['supplier_id', 'supplier_name', Supplier::class],
-            ['depreciation_id', 'depreciation_name', Depreciation::class],
-        ];
-
-        $resolvedFks = [];
-        foreach ($fkMap as [$idField, $nameField, $modelClass]) {
-            $resolved = $this->resolveFkByName($request, $idField, $nameField, $modelClass);
-            if ($this->fkResolutionFailed($resolved)) {
-                return Response::make(Response::error($this->fkErrorMessage($resolved)));
-            }
-            if ($resolved !== null) {
-                $resolvedFks[$idField] = $resolved;
-            }
-        }
+        $resolvedFks = $this->resolveForeignKeys($request);
         $request->merge($resolvedFks);
 
         $licenses = License::with('company', 'manufacturer', 'supplier', 'category', 'depreciation')
             ->withCount('freeSeats as free_seats_count');
 
+        // Callers without viewKeys must not be able to filter or search on
+        // licenses.serial because the response row count leaks key
+        // existence even when the serial is masked in the output.
+        $canViewKeys = Gate::allows('viewKeys', License::class);
+
         // filter wins when both are present, matching the HTTP API contract.
-        if ($request->filled('filter')) {
-            $licenses->TextSearch($request->get('filter'));
-        } elseif ($request->filled('search')) {
-            $licenses->TextSearch($request->get('search'));
+        if ($request->filled('filter') || $request->filled('search')) {
+            $searchTerm = $request->filled('filter')
+                ? $request->get('filter')
+                : $request->get('search');
+            $canViewKeys
+                ? $licenses->TextSearch($searchTerm)
+                : $licenses->TextSearchWithoutSerial($searchTerm);
         }
 
         if ($request->filled('company_id')) {

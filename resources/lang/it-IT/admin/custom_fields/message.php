@@ -23,9 +23,9 @@ return [
             'error' => 'C\'è stato un problema cancellando il campo. Riprova.',
             'success' => 'Campo cancellato con successo.',
             'in_use' => 'Campo ancora in uso.',
-            'in_use_named' => ':name is still attached to at least one fieldset and cannot be deleted.',
-            'bulk_success' => 'Field deleted successfully.|:count fields were deleted successfully.',
-            'partial_success' => ':count field was deleted successfully, but others could not be deleted. See below for details.|:count fields were deleted successfully, but others could not be deleted. See below for details.',
+            'in_use_named' => ':name è ancora associato ad almeno un set di campi e non può essere eliminato.',
+            'bulk_success' => 'Campo eliminato con successo.|:count campi sono stati eliminati con successo.',
+            'partial_success' => ':count campo è stato eliminato con successo, ma altri non hanno potuto essere eliminati. Vedi i dettagli di seguito.|:count campi sono stati eliminati con successo, ma altri non hanno potuto essere eliminati. Vedi i dettagli di seguito.',
         ],
 
     ],
@@ -49,13 +49,13 @@ return [
             'error' => 'C\'è stato un problema cancellando il fieldset. Riprova.',
             'success' => 'Fieldset cancellato con successo.',
             'in_use' => 'Fieldset ancora in uso.',
-            'in_use_named' => ':name is still attached to at least one asset model and cannot be deleted.',
-            'bulk_success' => 'Fieldset deleted successfully.|:count fieldsets were deleted successfully.',
-            'partial_success' => ':count fieldset was deleted successfully, but others could not be deleted. See below for details.|:count fieldsets were deleted successfully, but others could not be deleted. See below for details.',
+            'in_use_named' => ':name è ancora associato ad almeno un modello di bene e non può essere eliminato.',
+            'bulk_success' => 'Set di campi eliminato con successo.|:count set di campi sono stati eliminati con successo.',
+            'partial_success' => ':count set di campi è stato eliminato con successo, ma altri non hanno potuto essere eliminati. Vedi i dettagli di seguito.|:count set di campi sono stati eliminati con successo, ma altri non hanno potuto essere eliminati. Vedi i dettagli di seguito.',
         ],
 
         'clone' => [
-            'success' => 'Fieldset cloned successfully.',
+            'success' => 'Set di campi clonato con successo.',
         ],
 
     ],

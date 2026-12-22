@@ -8,9 +8,11 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
-
+use App\Models\Setting;
+use Illuminate\Contracts\Validation\Validator;
 class StoreLabelSettings extends FormRequest
 {
+    public bool $orphanedTemplate = false;
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -19,6 +21,31 @@ class StoreLabelSettings extends FormRequest
         return Gate::allows('superuser');
     }
 
+    protected function prepareForValidation(): void
+    {
+        $template = $this->input('label2_template');
+        $storedTemplate = Setting::getSettings()?->label2_template;
+
+        if (is_string($storedTemplate) && str_starts_with($storedTemplate, 'custom:')) {
+            $customLabelId = (int)substr($storedTemplate, 7);
+
+            if (!CustomUserLabel::whereKey($customLabelId)->exists()) {
+                $this->orphanedTemplate = true;
+
+                $this->merge([
+                    'label2_template' => 'DefaultLabel',
+                ]);
+
+                return;
+            }
+        }
+
+        if (empty($template)) {
+            $this->merge([
+                'label2_template' => 'DefaultLabel',
+            ]);
+        }
+    }
     /**
      * Get the validation rules that apply to the request.
      *
@@ -37,12 +64,6 @@ class StoreLabelSettings extends FormRequest
             ->toArray();
 
         $names = array_merge($names, $customNames);
-
-        if (empty($this->input('label2_template'))) {
-            $this->merge([
-                'label2_template' => 'DefaultLabel',
-            ]);
-        }
 
         return [
             'labels_per_page' => 'numeric',

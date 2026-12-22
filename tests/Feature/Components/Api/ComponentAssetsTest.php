@@ -35,7 +35,7 @@ class ComponentAssetsTest extends TestCase
     public function test_can_search_assets_assigned_to_specific_component()
     {
         $component = Component::factory()->create();
-        $user = User::factory()->viewAssets()->create();
+        $user = User::factory()->viewComponents()->create();
 
         $matchingAsset = Asset::factory()->create([
             'name' => 'Laptop 1331',

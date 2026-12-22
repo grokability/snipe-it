@@ -530,7 +530,11 @@
                 }
 
                 var colMap = {};
-                this.columns.forEach(c => colMap[c.field] = c.title);
+                // Decode HTML entities from the cached column title so a
+                // custom field name with an ampersand or other HTML
+                // special renders as the user-typed literal text in the
+                // pill.
+                this.columns.forEach(c => colMap[c.field] = $('<div/>').html(c.title || c.field).text().trim());
                 var op = this.getAdvancedSearchOperator();
                 var html = '<span class="label label-warning" style="font-size: 12px; margin-right:6px;display:inline-block;margin-bottom:6px; padding: 4px;">' +
                     advancedSearchOperatorLabel + ': ' + (op === 'or' ? advancedSearchOrText : advancedSearchAndText) + '</span>';
@@ -1257,6 +1261,7 @@
                     'columns',
                     'btnAdd',
                     'btnShowArchived',
+                    'btnShowRevoked',
                     'btnShowDeleted',
                     'btnToggleCompleted',
                     'btnDue',
@@ -1370,6 +1375,24 @@
                     var instance = arguments[arguments.length - 1];
                     if (instance && instance.$el) {
                         clearBootstrapTableLoadError(instance);
+
+                        // Disable browser spellcheck / autocorrect /
+                        // autocapitalize / autocomplete on every search
+                        // input in this table. Target `input.search-input`
+                        // directly (the class bootstrap-table itself
+                        // stamps on its toolbar search field) because the
+                        // bootstrap-table-search-highlight extension
+                        // re-renders the input after the default
+                        // `.search input` wrapper would have matched. Also
+                        // cover the column-level filter inputs the
+                        // filter-control extension generates.
+                        var $wrap = instance.$el.closest('.bootstrap-table');
+                        $wrap.find('input.search-input, .filter-control input, input.column-search-input').attr({
+                            spellcheck: 'false',
+                            autocorrect: 'off',
+                            autocapitalize: 'off',
+                            autocomplete: 'off',
+                        });
                     }
                 },
                 onPostBody: function () {
@@ -1831,17 +1854,30 @@
         btnAdd: {
             text: '{{ (request()->input('status') == "deleted") ? trans('admin/users/table.show_current') : trans('admin/users/table.show_deleted') }}',
             icon: 'fa fa-plus',
+            // handles bs-tables+livewire where the table lost toolbars after modal was opened.
+            event() {
+                $('#modal-create-client').modal('show');
+            },
             attributes: {
-                event() {
-                    wire:click = "$dispatch('openModal')"
-                    onclick = "$('#modal-create-client').modal('show');"
-                },
-
                 title: '{{ trans('general.create') }}',
                 class: 'btn-warning',
                 @if ($snipeSettings->shortcuts_enabled == 1)
                 accesskey: 'n'
                 @endif
+            },
+        },
+
+        {{-- Toggle between the active and revoked OAuth clients --}}
+        btnShowRevoked: {
+            text: '{{ request()->input('revoked') ? trans('general.show_current') : trans('admin/settings/mcp.show_revoked_toggle_show') }}',
+            icon: '{{ \App\Helpers\IconHelper::icon('archived') }}',
+            event() {
+                var href = '{{ route('settings.oauth.index') }}' + ('{{ request()->input('revoked') ? '' : '?revoked=1' }}') + '#oauth-clients';
+                window.location.href = href;
+            },
+            attributes: {
+                class: '{{ request()->input('revoked') ? 'btn-selected' : '' }}',
+                title: '{{ request()->input('revoked') ? trans('general.show_current') : trans('admin/settings/mcp.show_revoked_toggle_show') }}',
             },
         },
 
@@ -3149,7 +3185,7 @@
     // supposed to line up with.
     // If we ever add a new style of numeric footer aggregator,
     // add it to this array.
-    var numericFooterFormatters = ['qtySumFormatter', 'sumFormatter', 'sumFormatterQuantity'];
+    var numericFooterFormatters = ['qtySumFormatter', 'sumFormatter'];
     window.footerStyle = function (column) {
         if (!column || !column.footerFormatter) {
             return;
@@ -3339,9 +3375,14 @@
 
 
     function colorTagFormatter(value, row) {
-        if (value) {
-            return '<i class="fa-solid fa-square" style="color: ' + value + ';" aria-hidden="true"></i> ' + value;
+        if (!value) {
+            return;
         }
+       
+        if (!/^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(value)) {
+            return '';
+        }
+        return '<i class="fa-solid fa-square" style="color: ' + value + ';" aria-hidden="true"></i> ' + value;
     }
 
 
@@ -3349,7 +3390,7 @@
 
     function licenseKeyFormatter(value, row) {
         if (value) {
-            return '<code class="single-line"><span class="js-copy-link" data-clipboard-target=".js-copy-key-' + row.id + '" aria-hidden="true" data-tooltip="true" data-placement="top" title="{{ trans('general.copy_to_clipboard') }}"><span class="js-copy-key-' + row.id + '">' + value + '</span></span></code>';
+            return '<code class="single-line"><span class="js-copy-link" data-clipboard-target=".js-copy-key-' + row.id + '" data-tooltip="true" data-placement="top" title="{{ trans('general.copy_to_clipboard') }}"><span class="js-copy-key-' + row.id + '">' + value + '</span></span></code>';
         }
     }
 
@@ -3456,7 +3497,26 @@
                 // Suppress the disabled-delete on already-deleted
                 // rows. Those render the Restore button in its place for things that have soft-deletes.
                 if ((row.available_actions) && (row.available_actions.restore != true)) {
-                    actions += '<span data-tooltip="true" title="{{ trans('general.cannot_be_deleted') }}"><a class="btn btn-danger btn-sm delete-asset disabled hidden-print" onClick="return false;"><x-icon type="delete" class="fa-fw" /><span class="sr-only">{{ trans('general.cannot_be_deleted') }}</span></a></span>&nbsp;';
+                    // Global-lookup destroy Actions (manufacturer,
+                    // supplier, category, statuslabel, department,
+                    // depreciation) count references across every
+                    // tenant under FMCS. The shared-lookup
+                    // tooltip applies when the viewer is a non-
+                    // superuser under FMCS and every tenant-scoped
+                    // count on the row is zero. The generic tooltip
+                    // covers every other case.
+                    var tooltip = '{{ trans('general.cannot_be_deleted') }}';
+                    @if (\App\Models\Company::isFullMultipleCompanySupportEnabled() && ! auth()->user()?->isSuperUser())
+                    var allTenantCountsZero = Object.keys(row).filter(function (k) {
+                        return k.endsWith('_count');
+                    }).every(function (k) {
+                        return row[k] === 0;
+                    });
+                    if (allTenantCountsZero) {
+                        tooltip = '{{ trans('general.cannot_be_deleted_shared_lookup') }}';
+                    }
+                    @endif
+                        actions += '<span data-tooltip="true" title="' + tooltip + '"><a class="btn btn-danger btn-sm delete-asset disabled hidden-print" onClick="return false;"><x-icon type="delete" class="fa-fw" /><span class="sr-only">' + tooltip + '</span></a></span>&nbsp;';
                 }
 
             }
@@ -3594,7 +3654,7 @@
         }
 
         var esc = function (v) {
-            return $('<div/>').text(v == null ? '' : v).html();
+            return $('<div/>').text(v == null ? '' : v).html().replace(/"/g, '&quot;');
         };
 
         if (value.length === 1) {
@@ -4345,10 +4405,21 @@
         return actions;
     };
 
+    // Status pill for the Assigned tab on the consumable show page.
+    // row.status is the flat enum from the API ('consumed' / 'outstanding').
+    // Falls back to outstanding styling if the field is missing so a stale
+    // JS bundle rendering fresh API data doesn't produce an empty cell.
+    window.consumableAssignmentStatusFormatter = function (value, row) {
+        if (row.status === 'consumed') {
+            return '<span class="label label-default">{{ trans('general.consumed') }}</span>';
+        }
+        return '<span class="label label-warning">{{ trans('general.outstanding') }}</span>';
+    };
+
     // Actions column for the Assigned tab on the consumable show page.
-    // The Assigned tab only lists outstanding rows, so when the consume
-    // action isn't available the row shouldn't be here at all. Fail
-    // closed to an empty cell.
+    // Consumed rows render an empty actions cell (available_actions.consume
+    // is false on them from the API). Outstanding rows get a Mark Consumed
+    // button.
     window.consumablesConsumeActionFormatter = function (value, row) {
         if (!row.available_actions || !row.available_actions.consume) {
             return '';
@@ -4440,9 +4511,10 @@
 
             var field_column = this.title;
 
-            // Pull out any HTMl that might be passed via the presenter
-            // (for example, the locked icon for encrypted fields)
-            var field_column_plain = field_column.replace(/<(?:.|\n)*?> ?/gm, '');
+        // Pull out any HTML that might be passed via the presenter
+        // (for example, the locked icon for encrypted fields), then
+        // decode the five HTML entities Laravel's e() handles.
+        var field_column_plain = field_column.replace(/<(?:.|\n)*?> ?/gm, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&amp;/g, '&');
             if ((row.custom_fields) && (row.custom_fields[field_column_plain])) {
 
                 // If the field type needs special formatting, do that here
@@ -4711,6 +4783,16 @@
         if (value) {
             return  value.formatted;
         }
+    }
+    
+    function daysPendingFormatter(value, row) {
+        if (value === null || value === undefined) {
+            return '';
+        }
+        var days = parseInt(value, 10);
+        var label = row && row.days_pending_display ? row.days_pending_display : days;
+        var klass = days > 30 ? 'text-danger' : (days > 7 ? 'text-warning' : '');
+        return klass ? '<span class="' + klass + '">' + label + '</span>' : label;
     }
 
     function iconFormatter(value) {
@@ -5228,31 +5310,6 @@
         return 'not an array';
     }
 
-    function sumFormatterQuantity(data){
-        if(Array.isArray(data)) {
-            
-            // Prevents issues on page load where data is an empty array
-            if(data[0] == undefined){
-                return 0.00
-            }
-            // Check that we are actually trying to sum cost from a table
-            // that has a quantity column. We must perform this check to
-            // support licences which use seats instead of qty
-            if('qty' in data[0]) {
-                var multiplier = 'qty';
-            } else if('seats' in data[0]) {
-                var multiplier = 'seats';
-            } else {
-                return 'no quantity';
-            }
-            var total_sum = data.reduce(function(sum, row) {
-                return (sum) + (cleanFloat(row["purchase_cost"])*row[multiplier] || 0);
-            }, 0);
-            return numberWithCommas(total_sum.toFixed(2));
-        }
-        return 'not an array';
-    }
-
     function numberWithCommas(value) {
         
         if ((value) && ("{{$snipeSettings->digit_separator}}" == "1.234,56")){
@@ -5278,6 +5335,23 @@
     }
 
     function initializeBootstrapTableSearchUi() {
+
+        // Disable browser spellcheck / autocorrect / autocapitalize on
+        // every bootstrap-table search input. bootstrap-table hard-codes
+        // only `autocomplete="off"` when it creates the input, which
+        // leaves the squiggly red underline + autocorrect suggestions +
+        // iOS title-case autocapitalization in play for asset tags,
+        // serials, and other technical identifiers nobody wants treated
+        // as prose. Applied here (one pageload tick after bootstrap-table
+        // has rendered its toolbar) because the per-table onLoadSuccess
+        // hook doesn't fire for every table config in this project, but
+        // this function definitely runs (the yellow search-highlight
+        // behaviour below depends on it).
+        $('.search-input').attr({
+            spellcheck: 'false',
+            autocorrect: 'off',
+            autocapitalize: 'off',
+        });
 
         // This handles the search box highlighting on both ajax and client-side
         // bootstrap tables

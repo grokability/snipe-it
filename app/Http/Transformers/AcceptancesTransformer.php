@@ -39,9 +39,18 @@ class AcceptancesTransformer
         $hasEmail = $assignee !== null && ! empty($assignee->email);
         $isTrashed = $acceptance->trashed();
 
+        // Full-day diff from checkout to now. 
+        $daysPending = $acceptance->created_at
+            ? (int) max(0, floor($acceptance->created_at->diffInDays(now(), true)))
+            : null;
+
         return [
             'id' => (int) $acceptance->id,
             'created_at' => Helper::getFormattedDateObject($acceptance->created_at, 'datetime'),
+            'days_pending' => $daysPending,
+            'days_pending_display' => $daysPending !== null
+                ? trans_choice('general.days_count', $daysPending, ['count' => $daysPending])
+                : null,
             'item' => $item ? [
                 'id' => (int) ($item instanceof LicenseSeat ? $item->license?->id : $item->id),
                 'name' => e($item instanceof LicenseSeat

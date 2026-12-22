@@ -7,6 +7,7 @@ use App\Mcp\Traits\ResolvesForeignKeyByName;
 use App\Mcp\Traits\SnipeMcpTool;
 use App\Models\Asset;
 use App\Models\AssetModel;
+use App\Models\Company;
 use App\Models\Location;
 use App\Models\Statuslabel;
 use App\Models\Supplier;
@@ -21,14 +22,27 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 #[Name('update_asset')]
 #[Title('Update Asset')]
 #[Description('Update fields on a Snipe-IT asset identified by asset tag, serial, or numeric ID')]
+#[IsIdempotent]
 class UpdateAssetTool extends Tool
 {
     use ResolvesForeignKeyByName;
     use SnipeMcpTool;
+
+    /**
+     * @var list<array{0: string, 1: string, 2: class-string<\Illuminate\Database\Eloquent\Model>}>
+     */
+    protected array $foreignKeys = [
+        ['model_id', 'model_name', AssetModel::class],
+        ['status_id', 'status_name', Statuslabel::class],
+        ['location_id', 'location_name', Location::class],
+        ['rtd_location_id', 'rtd_location_name', Location::class],
+        ['supplier_id', 'supplier_name', Supplier::class],
+    ];
 
     public function handle(Request $request): ResponseFactory
     {
@@ -52,24 +66,7 @@ class UpdateAssetTool extends Tool
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.asset')])));
         }
 
-        $fkMap = [
-            ['model_id', 'model_name', AssetModel::class],
-            ['status_id', 'status_name', Statuslabel::class],
-            ['location_id', 'location_name', Location::class],
-            ['rtd_location_id', 'rtd_location_name', Location::class],
-            ['supplier_id', 'supplier_name', Supplier::class],
-        ];
-
-        $resolvedFks = [];
-        foreach ($fkMap as [$idField, $nameField, $modelClass]) {
-            $resolved = $this->resolveFkByName($request, $idField, $nameField, $modelClass);
-            if ($this->fkResolutionFailed($resolved)) {
-                return Response::make(Response::error($this->fkErrorMessage($resolved)));
-            }
-            if ($resolved !== null) {
-                $resolvedFks[$idField] = $resolved;
-            }
-        }
+        $resolvedFks = $this->resolveForeignKeys($request);
 
         // new_asset_tag / new_serial let callers change the identifiers
         // without conflicting with the asset_tag/serial used to look up
@@ -93,6 +90,12 @@ class UpdateAssetTool extends Tool
         }
 
         $asset->fill(array_merge($input, $validated));
+        // Only re-scope company when the caller actually tried to
+        // change it. Otherwise fill() leaves the existing company_id
+        // untouched and we don't want to overwrite it with a floater.
+        if (array_key_exists('company_id', $input)) {
+            $asset->company_id = Company::getIdForCurrentUser($input['company_id']);
+        }
 
         if ($asset->save()) {
             return $this->structuredResponse(

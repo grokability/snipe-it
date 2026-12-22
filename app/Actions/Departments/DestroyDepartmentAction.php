@@ -3,6 +3,7 @@
 namespace App\Actions\Departments;
 
 use App\Exceptions\ItemStillHasUsers;
+use App\Models\CompanyableScope;
 use App\Models\Department;
 
 class DestroyDepartmentAction
@@ -12,7 +13,10 @@ class DestroyDepartmentAction
      */
     public static function run(Department $department): bool
     {
-        $department->loadCount(['users as users_count']);
+        // Departments can be shared across tenants (floater or
+        // cross-company references), so the still-in-use count must
+        // walk every tenant's users.
+        $department->loadCount(['users as users_count' => fn($q) => $q->withoutGlobalScope(CompanyableScope::class)]);
 
         if ($department->users_count > 0) {
             throw new ItemStillHasUsers($department);

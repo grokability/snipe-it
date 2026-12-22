@@ -146,4 +146,41 @@ class RestoreUserTest extends TestCase
         $this->assertNull($userFromA->deleted_at);
 
     }
+
+    public function test_non_admin_with_delete_users_permission_can_restore_deleted_user(): void
+    {
+        $deletedUser = User::factory()->deletedUser()->create();
+        $actor = User::factory()->deleteUsers()->create();
+
+        $this->actingAsForApi($actor)
+            ->postJson(route('api.users.restore', ['user' => $deletedUser->id]))
+            ->assertOk()
+            ->assertStatusMessageIs('success');
+
+        $this->assertNull($deletedUser->fresh()->deleted_at);
+    }
+
+    public function test_admin_cannot_restore_deleted_superuser(): void
+    {
+        $deletedSuperuser = User::factory()->superuser()->deletedUser()->create();
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAsForApi($admin)
+            ->postJson(route('api.users.restore', ['user' => $deletedSuperuser->id]))
+            ->assertForbidden();
+
+        $this->assertNotNull($deletedSuperuser->fresh()->deleted_at);
+    }
+
+    public function test_non_admin_with_delete_users_permission_cannot_restore_deleted_admin(): void
+    {
+        $deletedAdmin = User::factory()->admin()->deletedUser()->create();
+        $actor = User::factory()->deleteUsers()->create();
+
+        $this->actingAsForApi($actor)
+            ->postJson(route('api.users.restore', ['user' => $deletedAdmin->id]))
+            ->assertForbidden();
+
+        $this->assertNotNull($deletedAdmin->fresh()->deleted_at);
+    }
 }

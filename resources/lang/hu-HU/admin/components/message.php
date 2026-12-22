@@ -15,8 +15,8 @@ return [
     ],
 
     'restore' => [
-        'error' => 'Component was not restored, please try again',
-        'success' => 'Component restored successfully.',
+        'error' => 'Az alkatrész visszaállítása sikertelen, kérjük próbálja meg újra!',
+        'success' => 'Alkatrész sikeresen visszaállítva.',
     ],
 
     'delete' => [
@@ -34,28 +34,28 @@ return [
     ],
 
     'bulk' => [
-        'no_components_selected' => 'No components were selected.',
-        'no_action_selected' => 'Please pick an action from the dropdown.',
+        'no_components_selected' => 'Nincs kiválasztott alkatrész.',
+        'no_action_selected' => 'Válasszon egy műveletet a lenyílő menüből!',
         'no_fields_updated' => 'Nincsenek mezők megváltoztak, így semmi sem frissült.',
-        'skipped_unauthorized' => ':count component(s) were skipped because you do not have permission to update them.',
+        'skipped_unauthorized' => ':count alkatrész át lett ugorva, mert nincsen engedélye a szerkesztésükre.',
 
         'update' => [
-            'success' => ':count component was updated.|:count components were updated.',
-            'none_updated' => 'The selected component could not be updated. See errors below for details.|None of the selected components could be updated. See errors below for details.',
+            'success' => ':count alkatrész frissítve.|:count alkatrész frissítve.',
+            'none_updated' => 'A kiválasztott alkatrészt nem lehetett frissíteni. Részletek alább láthatók.|Egyik kiválasztott alkatrészt sem lehetett frissíteni. Részletek alább láthatók.',
         ],
 
         'delete' => [
-            'success' => ':count component was deleted.|:count components were deleted.',
-            'partial_success' => ':count component was deleted. See errors below for the rest.|:count components were deleted. See errors below for the rest.',
+            'success' => ':count alkatrész törölve.|:count alkatrész törölve.',
+            'partial_success' => ':count alkatrész törölve lett. A többivel kapcsolatos hibák alább láthatók.|:count alkatrész törölve lett. A többivel kapcsolatos hibák alább láthatók.',
         ],
 
         'restore' => [
-            'success' => ':count component was restored.|:count components were restored.',
+            'success' => ':count alkatrész visszaállítva.|:count alkatrész visszaállítva.',
         ],
 
         'checkin_selected' => [
-            'no_rows_selected' => 'No checked-out components were selected.',
-            'success' => ':unit_count unit returned across :count checkout.|:unit_count units returned across :count checkouts.',
+            'no_rows_selected' => 'Nincs kiválasztva kiadott alkatrész.',
+            'success' => ':unit_count alkatrész visszavéde :count kiadásból.|:unit_count alkatrész visszavéde :count kiadásból.',
         ],
     ],
 

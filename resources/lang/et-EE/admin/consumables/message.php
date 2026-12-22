@@ -54,6 +54,7 @@ return [
         'no_action_selected' => 'Vali rippmenüüst toiming.',
         'no_fields_updated' => 'Ühtegi välja ei muudetud, uuendusi ei tehtud',
         'skipped_unauthorized' => ':count kulumaterjali jäeti vahele, sest sul puudub õigus neid uuendada.',
+        'consumed_appended' => ':count outstanding distribution was marked consumed.|:count outstanding distributions were marked consumed.',
 
         'update' => [
             'success' => ':count kulumaterjal uuendati.|:count kulumaterjali uuendati.',

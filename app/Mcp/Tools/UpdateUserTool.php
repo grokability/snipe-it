@@ -10,7 +10,9 @@ use App\Models\Department;
 use App\Models\Group;
 use App\Models\Location;
 use App\Models\User;
+use App\Services\UserCompanyAssignmentGuard;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -21,14 +23,24 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 #[Name('update_user')]
 #[Title('Update User')]
 #[Description('Update fields on a Snipe-IT user identified by numeric ID, username, or email address')]
+#[IsIdempotent]
 class UpdateUserTool extends Tool
 {
     use ResolvesForeignKeyByName;
     use SnipeMcpTool;
+
+    /**
+     * @var list<array{0: string, 1: string, 2: class-string<\Illuminate\Database\Eloquent\Model>}>
+     */
+    protected array $foreignKeys = [
+        ['department_id', 'department_name', Department::class],
+        ['location_id', 'location_name', Location::class],
+    ];
 
     public function handle(Request $request): ResponseFactory
     {
@@ -53,32 +65,30 @@ class UpdateUserTool extends Tool
         }
 
         // Gate auth-field edits BEFORE building input, so an attempt to
-        // change username/email/password/activated without permission
-        // fails cleanly rather than silently dropping the fields.
+        // change any User::GATED_AUTH_FIELDS without permission fails
+        // cleanly rather than silently dropping (or worse, persisting)
+        // the field. Keep the MCP-side aliases that map to gated keys
+        // (new_username -> username, new_email -> email) in sync. Compose
+        // canEditAuthFields with editableOnDemo the same way the REST
+        // path does so the demo lock applies regardless of surface. Split
+        // the error paths so a caller who would normally be allowed sees
+        // the demo-specific message rather than a generic permission
+        // denial.
         $canEditAuthFields = Gate::allows('canEditAuthFields', $user);
-        $wantsAuthEdit = $request->filled('new_username') || $request->filled('new_email')
-            || $request->filled('password') || $request->has('activated');
+        $editableOnDemo = Gate::allows('editableOnDemo');
+        $gatedAliases = ['new_username', 'new_email'];
+        $wantsAuthEdit = count(array_intersect(User::GATED_AUTH_FIELDS, array_keys($request->all()))) > 0
+            || collect($gatedAliases)->contains(fn ($alias) => $request->filled($alias));
 
         if ($wantsAuthEdit && ! $canEditAuthFields) {
             return Response::make(Response::error(trans('mcp.cannot_edit_auth_fields')));
         }
 
-        $fkMap = [
-            ['company_id', 'company_name', Company::class],
-            ['department_id', 'department_name', Department::class],
-            ['location_id', 'location_name', Location::class],
-        ];
-
-        $resolvedFks = [];
-        foreach ($fkMap as [$idField, $nameField, $modelClass]) {
-            $resolved = $this->resolveFkByName($request, $idField, $nameField, $modelClass);
-            if ($this->fkResolutionFailed($resolved)) {
-                return Response::make(Response::error($this->fkErrorMessage($resolved)));
-            }
-            if ($resolved !== null) {
-                $resolvedFks[$idField] = $resolved;
-            }
+        if ($wantsAuthEdit && ! $editableOnDemo) {
+            return Response::make(Response::error(trans('admin/users/table.lock_passwords')));
         }
+
+        $resolvedFks = $this->resolveForeignKeys($request);
 
         // Map aliases (new_username -> username, new_email -> email) and
         // strip the lookup fields so they don't get validated as updates.
@@ -110,37 +120,102 @@ class UpdateUserTool extends Tool
 
         $user->fill(array_merge($input, $validated));
 
-        if (! empty($input['company_id'])) {
-            $user->company_id = Company::getIdForCurrentUser($input['company_id']);
+        // Resolve requested company membership. User-to-company
+        // membership lives on the company_user pivot, and the MCP
+        // surface only exposes the plural company_ids payload.
+        // Every requested id must be in the actor's permitted set or the whole update is
+        // rejected pre-save.
+        $permittedReplacementIds = null;
+
+        if ($request->has('company_ids')) {
+            $requestedCompanyIds = array_values(array_filter(array_map(
+                'intval',
+                (array) $request->get('company_ids'),
+            )));
+            $permittedCompanyIds = Company::getIdsForCurrentUser($requestedCompanyIds);
+
+            if (count($requestedCompanyIds) !== count($permittedCompanyIds)) {
+                return Response::make(Response::error(trans('admin/users/message.error.company_not_permitted')));
+            }
+
+            // Floater-promotion gate via the central guard service so
+            // this path stays in lock-step with the web, REST, and
+            // CreateUserTool equivalents. The sync method on User also
+            // asserts as a backstop, but calling the guard here lets us
+            // surface the specific translation key in the response.
+            $reason = UserCompanyAssignmentGuard::reasonCannotAssign(auth()->user(), $permittedCompanyIds);
+            if ($reason !== null) {
+                return Response::make(Response::error(trans($reason, ['attribute' => trans('general.company')])));
+            }
+
+            $permittedReplacementIds = $permittedCompanyIds;
         }
 
-        if ($user->save()) {
-            $groupIds = null;
-            if ($request->filled('group_ids') && auth()->user()->isSuperUser()) {
+        // Group sync requires superuser. If the caller asked for it but
+        // is not one, surface a warning in the response instead of
+        // failing the whole update, matching Api\UsersController::update
+        // which silently skips the group sync on non-superusers.
+        $groupSyncSkippedReason = null;
+        if ($request->filled('group_ids') && ! auth()->user()->isSuperUser()) {
+            $groupSyncSkippedReason = trans('mcp.superadmin_required_for_groups');
+        }
+
+        $saveFailed = false;
+        $errorMessage = null;
+        $groupIds = null;
+
+        DB::transaction(function () use (
+            $user,
+            $request,
+            $permittedReplacementIds,
+            $groupSyncSkippedReason,
+            &$saveFailed,
+            &$errorMessage,
+            &$groupIds,
+        ) {
+            if (! $user->save()) {
+                $saveFailed = true;
+                $errorMessage = $user->getErrors()->first();
+
+                return;
+            }
+
+            if ($permittedReplacementIds !== null) {
+                $user->syncCompaniesPreservingInvisibleTo(auth()->user(), $permittedReplacementIds);
+            }
+
+            if ($request->filled('group_ids') && $groupSyncSkippedReason === null) {
                 $groupIds = Group::whereIn('id', $request->get('group_ids'))->pluck('id')->all();
                 $user->groups()->sync($groupIds);
-            } elseif ($request->filled('group_ids')) {
-                return Response::make(Response::error(trans('mcp.superadmin_required_for_groups')));
             }
+        });
 
-            $content = [
-                'success' => true,
-                'message' => trans('mcp.user_updated', ['username' => $user->username]),
-                'id' => $user->id,
-                'username' => $user->username,
-                'email' => $user->email,
-            ];
-            if ($groupIds !== null) {
-                $content['group_ids'] = $groupIds;
-            }
-
-            return $this->structuredResponse(
-                trans('mcp.user_updated', ['username' => $user->username]),
-                $content
-            );
+        if ($saveFailed) {
+            return Response::make(Response::error(trans('mcp.update_failed', ['error' => $errorMessage])));
         }
 
-        return Response::make(Response::error(trans('mcp.update_failed', ['error' => $user->getErrors()->first()])));
+        $message = trans('mcp.user_updated', ['username' => $user->username]);
+        $warnings = [];
+        if ($groupSyncSkippedReason !== null) {
+            $warnings[] = $groupSyncSkippedReason;
+            $message .= ' '.$groupSyncSkippedReason;
+        }
+
+        $content = [
+            'success' => true,
+            'message' => $message,
+            'id' => $user->id,
+            'username' => $user->username,
+            'email' => $user->email,
+        ];
+        if ($groupIds !== null) {
+            $content['group_ids'] = $groupIds;
+        }
+        if ($warnings !== []) {
+            $content['warnings'] = $warnings;
+        }
+
+        return $this->structuredResponse($message, $content);
     }
 
     private function resolveUser(Request $request): ?User
@@ -173,8 +248,7 @@ class UpdateUserTool extends Tool
             'jobtitle' => $schema->string()->description('Job title'),
             'phone' => $schema->string()->description('Phone number'),
             'mobile' => $schema->string()->description('Mobile number'),
-            'company_id' => $schema->number()->description('Company ID. Alternative: company_name.'),
-            'company_name' => $schema->string()->description('Company name. Resolved to an ID server-side.'),
+            'company_ids' => $schema->array()->description('Array of Company IDs that the user should belong to AFTER this update. Full replacement sync. Memberships in companies the acting user cannot see are preserved. Example: [1, 3]'),
             'department_id' => $schema->number()->description('Department ID. Alternative: department_name.'),
             'department_name' => $schema->string()->description('Department name. Resolved to an ID server-side.'),
             'location_id' => $schema->number()->description('Location ID. Alternative: location_name.'),

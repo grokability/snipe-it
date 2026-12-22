@@ -170,7 +170,7 @@ class IntuneAdapterTest extends TestCase
      * concatenated it directly onto the origin, producing an
      * unparseable "https://hostpage2". Pagination aborted on the next
      * iteration (fail-safe) but we'd rather be explicit. The
-     * rebasedCursor helper now rejects the cursor outright when its
+     * cursorOnOrigin helper now rejects the cursor outright when its
      * path lacks a leading slash.
      */
     public function test_relative_nextlink_cursor_without_leading_slash_terminates_pagination_without_malformed_request()
@@ -343,10 +343,10 @@ class IntuneAdapterTest extends TestCase
         $this->assertSame('3,7', $records[0]->extra['intune_role_scope_tag_ids']);
     }
 
-    private function configuredAdapter(?string $scopeTagFilter = null): IntuneAdapter
+    private function configuredAdapter(?string $scopeTagFilter = null, string $url = 'https://graph.microsoft.com'): IntuneAdapter
     {
         $instance = SyncAdapterInstance::where('slug', 'intune')->firstOrFail();
-        SyncAdapterConfig::put($instance->id, 'url', 'https://graph.microsoft.com');
+        SyncAdapterConfig::put($instance->id, 'url', $url);
         SyncAdapterConfig::put($instance->id, 'tenant_id', 'stub-tenant');
         SyncAdapterConfig::put($instance->id, 'client_id', 'stub-client');
         SyncAdapterConfig::put($instance->id, 'client_secret', Crypt::encrypt('fake-secret'));
@@ -355,6 +355,74 @@ class IntuneAdapterTest extends TestCase
         }
 
         return new IntuneAdapter($instance->fresh());
+    }
+
+    public function test_base_url_presets_cover_every_microsoft_graph_cloud_still_in_service()
+    {
+        $adapter = $this->configuredAdapter();
+
+        $presets = $adapter->baseUrlPresets();
+
+        $this->assertIsArray($presets);
+        $this->assertContains('https://graph.microsoft.com', $presets);
+        $this->assertContains('https://graph.microsoft.us', $presets);
+        $this->assertContains('https://microsoftgraph.chinacloudapi.cn', $presets);
+    }
+
+    public function test_url_validation_rejects_non_preset_hosts_with_a_listed_error()
+    {
+        // An admin typing `https://not-graph.example.com` would otherwise
+        // see Laravel's stock "The selected intune_url is invalid"
+        // message, which doesn't tell them WHICH URLs would be valid.
+        // The adapter supplies a custom message that lists the three
+        // live Microsoft Graph clouds.
+        $rules = (new IntuneAdapter(SyncAdapterInstance::where('slug', 'intune')->firstOrFail()))->validationRules();
+        $messages = (new IntuneAdapter(SyncAdapterInstance::where('slug', 'intune')->firstOrFail()))->validationMessages();
+
+        $this->assertArrayHasKey('intune_url.in', $messages);
+        $this->assertStringContainsString('https://graph.microsoft.com', $messages['intune_url.in']);
+        $this->assertStringContainsString('https://graph.microsoft.us', $messages['intune_url.in']);
+        $this->assertStringContainsString('https://microsoftgraph.chinacloudapi.cn', $messages['intune_url.in']);
+
+        $this->assertContains('required', $rules['intune_url']);
+        $this->assertNotEmpty(
+            array_filter($rules['intune_url'], fn ($rule) => $rule instanceof \Illuminate\Validation\Rules\In),
+            'intune_url rules must include an In:[presets] constraint',
+        );
+    }
+
+    public function test_oauth_scope_is_graph_origin_only_regardless_of_configured_base_url_path()
+    {
+        // Regression for issue #20118 field report. Admins who follow
+        // Microsoft's "Graph starts at this URL" docs sometimes paste
+        // the full endpoint (`https://graph.microsoft.com/beta/
+        // deviceManagement/managedDevices`) into the Base URL field.
+        // Entra rejects a client-credentials scope that carries a
+        // path with AADSTS500011 because there's no service
+        // principal registered at that URI. The Graph service
+        // principal is identified by the origin only. Scope must be
+        // `https://graph.microsoft.com/.default` regardless of which
+        // Graph endpoint the caller plans to hit.
+        $adapter = $this->configuredAdapter(
+            url: 'https://graph.microsoft.com/beta/deviceManagement/managedDevices',
+        );
+
+        $capturedScope = null;
+        Http::fake([
+            '*/oauth2/v2.0/token' => function ($request) use (&$capturedScope) {
+                parse_str($request->body(), $parsed);
+                $capturedScope = $parsed['scope'] ?? null;
+
+                return Http::response(['access_token' => 'stub-bearer', 'expires_in' => 3600]);
+            },
+            '*' => Http::response(['value' => []]),
+        ]);
+
+        foreach ($adapter->pull() as $_record) {
+            // Draining the iterator triggers the token request.
+        }
+
+        $this->assertSame('https://graph.microsoft.com/.default', $capturedScope);
     }
 
     /**
@@ -467,5 +535,62 @@ class IntuneAdapterTest extends TestCase
         }
 
         $this->assertDatabaseHas('asset_external_sources', ['source' => 'intune', 'external_id' => 'guid-no-serial-ok']);
+    }
+
+    public function test_model_string_matching_an_existing_model_number_reuses_that_model()
+    {
+        // Regression for #19781. Intune reports Lenovo machine types like
+        // "20UHCTO1WW" in `model`. When an admin already has a model with
+        // that model number, sync should use it rather than create a
+        // duplicate named after the number.
+        $existing = AssetModel::factory()->create([
+            'name' => 'ThinkPad T14 Gen 1',
+            'model_number' => '20UHCTO1WW',
+        ]);
+
+        $this->pullIntuneDevice(['id' => 'guid-lenovo', 'deviceName' => 'lenovo-1', 'serialNumber' => 'PF-1', 'model' => '20UHCTO1WW']);
+
+        $this->assertDatabaseHas('assets', ['serial' => 'PF-1', 'model_id' => $existing->id]);
+        $this->assertDatabaseMissing('models', ['name' => '20UHCTO1WW']);
+    }
+
+    public function test_model_string_matching_several_model_numbers_creates_a_new_model()
+    {
+        AssetModel::factory()->count(2)->create(['model_number' => '20UHCTO1WW']);
+
+        $this->pullIntuneDevice(['id' => 'guid-lenovo', 'deviceName' => 'lenovo-1', 'serialNumber' => 'PF-1', 'model' => '20UHCTO1WW']);
+
+        $created = AssetModel::where('name', '20UHCTO1WW')->firstOrFail();
+        $this->assertDatabaseHas('assets', ['serial' => 'PF-1', 'model_id' => $created->id]);
+    }
+
+    public function test_vendor_record_without_serial_is_skipped_when_model_matched_by_number_requires_serial()
+    {
+        AssetModel::factory()->create([
+            'name' => 'ThinkPad T14 Gen 1',
+            'model_number' => '20UHCTO1WW',
+            'require_serial' => 1,
+        ]);
+
+        $this->pullIntuneDevice(['id' => 'guid-no-serial', 'deviceName' => 'lenovo-2', 'serialNumber' => '', 'model' => '20UHCTO1WW']);
+
+        $this->assertSame(0, Asset::query()->count());
+    }
+
+    /**
+     * @param  array<string, mixed>  $device
+     */
+    private function pullIntuneDevice(array $device): void
+    {
+        $adapter = $this->configuredAdapter();
+
+        Http::fake([
+            '*/oauth2/v2.0/token' => Http::response(['access_token' => 'stub-bearer', 'expires_in' => 3600]),
+            '*/v1.0/deviceManagement/managedDevices*' => Http::response(['value' => [$device]]),
+        ]);
+
+        foreach ($adapter->pull() as $record) {
+            SyncAdapter::syncFromRecord($record);
+        }
     }
 }

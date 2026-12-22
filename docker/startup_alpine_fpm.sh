@@ -101,17 +101,14 @@ if [ ! -f /var/lib/snipeit/data/uploads/default.png ]; then
   cp /var/www/html/public/img/default.png /var/lib/snipeit/data/uploads/default.png
 fi
 
-# If the Oauth DB files are not present copy the vendor files over to the db migrations
-if [ ! -f "/var/www/html/database/migrations/*create_oauth*" ]
-then
-  cp -a /var/www/html/vendor/laravel/passport/database/migrations/* /var/www/html/database/migrations/
-fi
-
 # Add correct permissions for files and directories
 chown -R www-data:www-data \
   /var/lib/snipeit/data \
   /var/lib/snipeit/dumps \
   /var/lib/snipeit/keys
+
+[ -f /var/lib/snipeit/keys/oauth-public.key ] && chmod 660 /var/lib/snipeit/keys/oauth-public.key
+[ -f /var/lib/snipeit/keys/oauth-private.key ] && chmod 600 /var/lib/snipeit/keys/oauth-private.key
 
 # Migrate/create database
 php artisan migrate --force

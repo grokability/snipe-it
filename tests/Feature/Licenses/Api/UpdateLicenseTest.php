@@ -3,6 +3,7 @@
 namespace Tests\Feature\Licenses\Api;
 
 use App\Models\Actionlog;
+use App\Models\Company;
 use App\Models\License;
 use App\Models\User;
 use Tests\TestCase;
@@ -55,5 +56,23 @@ class UpdateLicenseTest extends TestCase
             ->count();
 
         $this->assertEquals($before, $after, 'A spurious log entry was created for a no-op update');
+    }
+
+    public function test_partial_patch_without_company_id_preserves_existing_company_id(): void
+    {
+        $company = Company::factory()->create();
+        $license = License::factory()->for($company)->create(['name' => 'Original License']);
+
+        $this->actingAsForApi(User::factory()->superuser()->withoutCompany()->create())
+            ->patchJson(route('api.licenses.update', $license), [
+                'name' => 'Renamed License',
+                'category_id' => $license->category_id,
+            ])
+            ->assertOk()
+            ->assertStatusMessageIs('success');
+
+        $license->refresh();
+        $this->assertSame('Renamed License', $license->name);
+        $this->assertSame($company->id, $license->company_id);
     }
 }

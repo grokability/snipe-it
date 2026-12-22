@@ -148,7 +148,8 @@ class ShowAssetToolTest extends TestCase
         $content = $this->handle(['asset_tag' => $asset->asset_tag])->getStructuredContent();
 
         $this->assertArrayHasKey('custom_fields', $content);
-        $this->assertSame([], $content['custom_fields']);
+        // Must encode as {} to match the object type in outputSchema().
+        $this->assertSame('{}', json_encode($content['custom_fields']));
     }
 
     public function test_custom_fields_surfaces_cpu_and_ram_from_fieldset()

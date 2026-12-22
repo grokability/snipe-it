@@ -8,6 +8,8 @@ use App\Exceptions\ItemStillHasComponents;
 use App\Exceptions\ItemStillHasConsumables;
 use App\Exceptions\ItemStillHasLicenses;
 use App\Exceptions\ItemStillHasMaintenances;
+use App\Models\CompanyableChildScope;
+use App\Models\CompanyableScope;
 use App\Models\Supplier;
 
 class DestroySupplierAction
@@ -22,13 +24,18 @@ class DestroySupplierAction
      */
     public static function run(Supplier $supplier): bool
     {
+        // Suppliers are global lookup records, so reference counts must span
+        // every company under FMCS rather than only the caller's tenant.
+        $withoutCompanyScope = static fn ($query) => $query->withoutGlobalScope(CompanyableScope::class);
+        $withoutCompanyChildScope = static fn ($query) => $query->withoutGlobalScope(CompanyableChildScope::class);
+
         $supplier->loadCount([
-            'maintenances as maintenances_count',
-            'assets as assets_count',
-            'licenses as licenses_count',
-            'accessories as accessories_count',
-            'consumables as consumables_count',
-            'components as components_count',
+            'maintenances as maintenances_count' => $withoutCompanyChildScope,
+            'assets as assets_count' => $withoutCompanyScope,
+            'licenses as licenses_count' => $withoutCompanyScope,
+            'accessories as accessories_count' => $withoutCompanyScope,
+            'consumables as consumables_count' => $withoutCompanyScope,
+            'components as components_count' => $withoutCompanyScope,
         ]);
         if ($supplier->assets_count > 0) {
             throw new ItemStillHasAssets($supplier);

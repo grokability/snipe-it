@@ -15,10 +15,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_asset_notes')]
 #[Title('List Asset Notes')]
 #[Description('List manual notes added to a Snipe-IT asset, identified by asset tag, serial number, or numeric ID')]
+#[IsReadOnly]
 class ListAssetNotesTool extends Tool
 {
     use SnipeMcpTool;

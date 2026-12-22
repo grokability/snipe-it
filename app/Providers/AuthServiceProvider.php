@@ -91,6 +91,44 @@ class AuthServiceProvider extends ServiceProvider
     ];
 
     /**
+     * Swap `auth.password` to the Snipe-IT PasswordBrokerManager
+     * subclass that returns a BinaryEmailTokenRepository instead of
+     * Laravel's default DatabaseTokenRepository. Covers every broker
+     * in `config/auth.php:passwords` (currently `users` and `invites`,
+     * both database-driven) so the accent/case-folded WHERE on
+     * `password_resets.email` cannot be used to redeem a look-alike
+     * mailbox's token against a different account.
+     *
+     * Laravel's deferred PasswordResetServiceProvider registers the
+     * default `auth.password` binding AFTER this file in the provider
+     * list, so an eager singleton call here would lose the race. Bind
+     * the manager AND strip the deferred-service entry so Laravel's
+     * default provider never reregisters.
+     *
+     * @SuppressWarnings("PHPMD.UnusedFormalParameter")
+     */
+    public function register()
+    {
+        parent::register();
+
+        // Replace Laravel's default DatabaseTokenRepository with our
+        // BinaryEmailTokenRepository wherever auth.password is
+        // resolved. Use extend() rather than singleton() because the
+        // framework's PasswordResetServiceProvider is listed in
+        // config/app.php and would overwrite an eager singleton bind.
+        // extend() runs at resolution time, so it wraps whatever is
+        // bound regardless of provider order. The $manager arg is the
+        // existing PasswordBrokerManager that would have been returned
+        // by the default binding. We discard it and instantiate the
+        // Snipe-IT subclass instead, because the subclass needs its
+        // own constructor-time state (none of which is reachable from
+        // the default manager instance).
+        $this->app->extend('auth.password', function ($manager, $app) {
+            return new \App\Auth\SnipePasswordBrokerManager($app);
+        });
+    }
+
+    /**
      * Register any authentication / authorization services.
      *
      * @return void
@@ -113,11 +151,38 @@ class AuthServiceProvider extends ServiceProvider
 
         Passport::cookie(config('passport.cookie_name'));
 
+        // Snipe-IT's OAuth client subclass adds the approval workflow on top of Passport's base Client.
+        // Every Passport code path (ClientRepository, client:create commands,
+        // laravel/mcp DCR) reads/writes through this.
+        Passport::useClientModel(\App\Models\OAuthClient::class);
+
         // Register the MCP scopes so Passport recognizes them during
         // token issuance (OAuth consent and PATs). Tool-level
         // enforcement lives in the SnipeMcpTool trait, which calls
         // $user->tokenCan('mcp:read') (etc.) per request.
         Passport::tokensCan(\App\Enums\McpScope::forPassport());
+
+        // Pre-MCP (Passport 13) upgrade PATs carry the old bigint client_id in their JWT
+        // aud claim, which no longer exists after the Passport v13 UUID
+        // migration. Swap Passport's TokenGuard for a subclass that
+        // falls back to oauth_access_tokens.client_id when the aud
+        // lookup misses. See App\Auth\CompatTokenGuard.
+        Auth::resolved(function ($auth): void {
+            $auth->extend('passport', function ($app, $name, array $config) {
+                return tap(new \App\Auth\CompatTokenGuard(
+                    $app->make(\League\OAuth2\Server\ResourceServer::class),
+                    new \Laravel\Passport\PassportUserProvider(
+                        Auth::createUserProvider($config['provider']),
+                        $config['provider']
+                    ),
+                    $app->make(\Laravel\Passport\ClientRepository::class),
+                    $app->make('encrypter'),
+                    $app->make('request')
+                ), function ($guard) use ($app) {
+                    $app->refresh('request', $guard, 'setRequest');
+                });
+            });
+        });
 
         // Federated identity: a provider-agnostic OIDC bearer guard, layered
         // alongside Passport via the `auth:oidc,api` multi-guard. Inert until

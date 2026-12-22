@@ -26,10 +26,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_uploads')]
 #[Title('List Uploads')]
 #[Description('List files uploaded to a Snipe-IT object. Supported types: accessories, assets, companies, components, consumables, departments, licenses, locations, maintenances, models, suppliers, users')]
+#[IsReadOnly]
 class ListUploadsTool extends Tool
 {
     use SnipeMcpTool;
@@ -69,12 +71,8 @@ class ListUploadsTool extends Tool
 
         $object = $modelClass::withTrashed()->find($request->get('id'));
 
-        if (! $object) {
+        if (! $object || ! Gate::allows('files', $object)) {
             return Response::make(Response::error(trans('mcp.object_not_found', ['type' => $objectType])));
-        }
-
-        if (! Gate::allows('files', $object)) {
-            return Response::make(Response::error(trans('mcp.unauthorized')));
         }
 
         $limit = $request->filled('limit') ? max(1, min(config('app.max_results'), (int) $request->get('limit'))) : 25;

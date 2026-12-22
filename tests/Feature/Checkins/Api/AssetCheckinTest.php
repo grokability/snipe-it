@@ -69,7 +69,7 @@ class AssetCheckinTest extends TestCase
         $this->assertEquals('Changed Name', $asset->name);
         $this->assertEquals($status->id, $asset->status_id);
         $this->assertTrue($asset->location()->is($location));
-        $this->assertHasTheseActionLogs($asset, ['create'/* , 'checkout', 'checkin from' */]); // TODO - the Event::fake() is probably getting in the way here
+        $this->assertHasTheseActionLogs($asset, ['create', 'checkin from']);
 
         Event::assertDispatched(function (CheckoutableCheckedIn $event) use ($currentTimestamp) {
             // this could be better mocked but is ok for now.
@@ -177,7 +177,7 @@ class AssetCheckinTest extends TestCase
 
     public function test_checkin_time_and_action_log_note_can_be_set()
     {
-        Event::fake();
+        Event::fake([CheckoutableCheckedIn::class]);
 
         $this->actingAsForApi(User::factory()->checkinAssets()->create())
             ->postJson(route('api.asset.checkin', Asset::factory()->assignedToUser()->create()), [

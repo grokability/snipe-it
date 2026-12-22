@@ -51,17 +51,17 @@ class ListUsersToolTest extends TestCase
         $this->assertArrayHasKey('assets_count', $user);
     }
 
-    public function test_filters_by_company_id()
+    public function test_filters_by_company_ids()
     {
         $company = Company::factory()->create();
         $user = $company->users()->save(User::factory()->make());
 
-        $content = $this->handle(['company_id' => $company->id])->getStructuredContent();
+        $content = $this->handle(['company_ids' => [$company->id]])->getStructuredContent();
 
         $ids = array_column($content['users'], 'id');
         $this->assertContains($user->id, $ids);
         foreach ($content['users'] as $u) {
-            $this->assertEquals($company->name, $u['company']);
+            $this->assertContains($company->id, $u['company_ids']);
         }
     }
 

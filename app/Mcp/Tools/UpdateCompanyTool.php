@@ -16,10 +16,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 #[Name('update_company')]
 #[Title('Update Company')]
 #[Description('Update fields on a Snipe-IT company identified by numeric ID or name')]
+#[IsIdempotent]
 class UpdateCompanyTool extends Tool
 {
     use SnipeMcpTool;
@@ -43,6 +45,10 @@ class UpdateCompanyTool extends Tool
 
         if (! $company || ! Gate::allows('update', $company)) {
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.company')])));
+        }
+
+        if ($denied = $this->rejectUnauthorizedWebhookFields($request)) {
+            return $denied;
         }
 
         $input = $request->all();
@@ -84,6 +90,26 @@ class UpdateCompanyTool extends Tool
         }
 
         return null;
+    }
+
+    /**
+     * Returns an error response when the caller sent any
+     * Company::GATED_WEBHOOK_FIELDS and is not a superuser.
+     */
+    private function rejectUnauthorizedWebhookFields(Request $request): ?ResponseFactory
+    {
+        $requested = array_values(array_intersect(
+            Company::GATED_WEBHOOK_FIELDS,
+            array_keys($request->all())
+        ));
+
+        if (empty($requested) || auth()->user()->isSuperUser()) {
+            return null;
+        }
+
+        return Response::make(Response::error(trans('admin/companies/message.webhook_fields_require_superuser', [
+            'fields' => implode(', ', $requested),
+        ])));
     }
 
     public function schema(JsonSchema $schema): array

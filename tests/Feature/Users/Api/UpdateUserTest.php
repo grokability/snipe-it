@@ -305,6 +305,47 @@ class UpdateUserTest extends TestCase
         $this->assertSame('New Title', $fresh->jobtitle);
     }
 
+    public function test_api_refuses_ldap_import_on_admin_target(): void
+    {
+        // ldap_import is an authentication attribute: once set, the
+        // target cannot rotate their password through the web form and
+        // forgot-password silently drops. Belongs behind the same gate
+        // as password / activated / permissions.
+        $editing_user = User::factory()->editUsers()->create();
+        $admin = User::factory()->admin()->create(['ldap_import' => false]);
+
+        $this->actingAsForApi($editing_user)
+            ->patch(route('api.users.update', $admin), [
+                'ldap_import' => 1,
+            ])
+            ->assertOk()
+            ->assertJson([
+                'status' => 'error',
+                'messages' => trans('admin/users/message.auth_fields_denied', ['fields' => 'ldap_import']),
+            ]);
+
+        $this->assertFalse((bool) $admin->fresh()->ldap_import);
+    }
+
+    public function test_api_allows_ldap_import_on_same_tier_target(): void
+    {
+        // User-manager workflow: a non-admin with users.edit must still
+        // be able to clear ldap_import on another non-admin so the user
+        // can reset their password. The gate only triggers when the
+        // target is above the actor's tier.
+        $editing_user = User::factory()->editUsers()->create();
+        $target = User::factory()->create(['ldap_import' => true]);
+
+        $this->actingAsForApi($editing_user)
+            ->patch(route('api.users.update', $target), [
+                'ldap_import' => 0,
+            ])
+            ->assertOk()
+            ->assertJson(['status' => 'success']);
+
+        $this->assertFalse((bool) $target->fresh()->ldap_import);
+    }
+
     public function test_api_users_can_be_deactivated_with_number()
     {
         $admin = User::factory()->editUsers()->create();
@@ -710,6 +751,63 @@ class UpdateUserTest extends TestCase
             'first_name' => 'Test',
             'company_id' => $companyB->id,
         ])->assertStatusMessageIs('error');
+    }
+
+    public function test_patch_without_company_ids_does_not_require_company_when_floater_mode_disabled()
+    {
+        $this->settings->enableMultipleFullCompanySupport();
+        $this->settings->disableFloaterMode();
+
+        $company = Company::factory()->create();
+        $admin = User::factory()->forCompany($company)->admin()->create();
+        $user = User::factory()->forCompany($company)->create();
+
+        $this->actingAsForApi($admin)
+            ->patchJson(route('api.users.update', $user), [
+                'first_name' => 'Mabel',
+            ])
+            ->assertOk()
+            ->assertStatusMessageIs('success');
+
+        $this->assertEquals('Mabel', $user->refresh()->first_name);
+        $this->assertTrue($user->companies->contains($company));
+    }
+
+    public function test_patch_without_company_ids_does_not_require_company_when_floater_mode_enabled()
+    {
+        $this->settings->enableFloaterMode();
+
+        $company = Company::factory()->create();
+        $admin = User::factory()->forCompany($company)->admin()->create();
+        $user = User::factory()->forCompany($company)->create();
+
+        $this->actingAsForApi($admin)
+            ->patchJson(route('api.users.update', $user), [
+                'first_name' => 'Mabel',
+            ])
+            ->assertOk()
+            ->assertStatusMessageIs('success');
+
+        $this->assertEquals('Mabel', $user->refresh()->first_name);
+        $this->assertTrue($user->companies->contains($company));
+    }
+
+    public function test_patch_with_empty_company_ids_still_requires_company_when_floater_mode_disabled()
+    {
+        $this->settings->enableMultipleFullCompanySupport();
+        $this->settings->disableFloaterMode();
+
+        $company = Company::factory()->create();
+        $admin = User::factory()->forCompany($company)->admin()->create();
+        $user = User::factory()->forCompany($company)->create();
+
+        $this->actingAsForApi($admin)
+            ->patchJson(route('api.users.update', $user), [
+                'company_ids' => [],
+            ])
+            ->assertStatusMessageIs('error');
+
+        $this->assertTrue($user->refresh()->companies->contains($company));
     }
 
     public function test_edit_users_permission_cannot_escalate_empty_permissions_user_to_admin_or_superuser_via_api()

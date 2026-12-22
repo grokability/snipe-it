@@ -86,17 +86,17 @@ class MosyleBusinessAdapter extends PushableSyncAdapter
         return [
             ...$this->appleDbExtraFieldsDeclaration(),
             // Hardware / inventory
-            'mosyle_battery' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_battery'],
+            'mosyle_battery' => ['label_key' => 'admin/settings/sync_adapters.extra_battery'],
             'mosyle_total_disk' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_total_disk'],
             'mosyle_available_disk' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_available_disk'],
-            'mosyle_bluetooth_mac' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_bluetooth_mac'],
-            'mosyle_ethernet_mac' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_ethernet_mac'],
-            'mosyle_device_type' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_device_type'],
+            'mosyle_bluetooth_mac' => ['label_key' => 'admin/settings/sync_adapters.extra_bluetooth_mac'],
+            'mosyle_ethernet_mac' => ['label_key' => 'admin/settings/sync_adapters.extra_ethernet_mac'],
+            'mosyle_device_type' => ['label_key' => 'admin/settings/sync_adapters.extra_device_type'],
             'mosyle_build_version' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_build_version'],
             // Cellular
             'mosyle_carrier' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_carrier'],
-            'mosyle_imei' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_imei'],
-            'mosyle_meid' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_meid'],
+            'mosyle_imei' => ['label_key' => 'admin/settings/sync_adapters.extra_imei'],
+            'mosyle_meid' => ['label_key' => 'admin/settings/sync_adapters.extra_meid'],
             // Security / posture
             'mosyle_activation_lock_enabled' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_activation_lock_enabled', 'type' => 'boolean'],
             'mosyle_device_locator_enabled' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_device_locator_enabled', 'type' => 'boolean'],
@@ -106,17 +106,17 @@ class MosyleBusinessAdapter extends PushableSyncAdapter
             'mosyle_device_attestation_status' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_device_attestation_status'],
             // MDM / lifecycle
             'mosyle_enrollment_type' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_enrollment_type'],
-            'mosyle_status' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_status'],
+            'mosyle_status' => ['label_key' => 'admin/settings/sync_adapters.extra_status'],
             'mosyle_management_status' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_management_status'],
             'mosyle_os_update_status' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_os_update_status'],
             'mosyle_date_last_beat' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_date_last_beat', 'type' => 'date'],
             'mosyle_date_last_push' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_date_last_push', 'type' => 'date'],
-            'mosyle_user_id' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_user_id'],
-            'mosyle_supervised' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_supervised', 'type' => 'boolean'],
+            'mosyle_user_id' => ['label_key' => 'admin/settings/sync_adapters.extra_user_id'],
+            'mosyle_supervised' => ['label_key' => 'admin/settings/sync_adapters.extra_supervised', 'type' => 'boolean'],
             // User / scoping
             'mosyle_user_type' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_user_type'],
             'mosyle_location' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_location'],
-            'mosyle_tags' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_tags'],
+            'mosyle_tags' => ['label_key' => 'admin/settings/sync_adapters.extra_tags'],
             // Network
             'mosyle_last_ssid' => ['label_key' => 'admin/settings/sync_adapters.mosyle_extra_last_ssid'],
             // Lost-mode fields (only populated when device is in lost mode)

@@ -2,10 +2,15 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Depreciations\DestroyDepreciationAction;
+use App\Exceptions\ItemStillHasAssetModels;
+use App\Exceptions\ItemStillHasAssets;
+use App\Exceptions\ItemStillHasLicenses;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FilterRequest;
 use App\Http\Transformers\DepreciationsTransformer;
+use App\Models\CompanyableScope;
 use App\Models\Depreciation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,7 +43,16 @@ class DepreciationsController extends Controller
             ->with('adminuser')
             ->withCount('assets as assets_count')
             ->withCount('models as models_count')
-            ->withCount('licenses as licenses_count');
+            ->withCount('licenses as licenses_count')
+            // Preload scope-stripped exists flags for Depreciation::isDeletable
+            // so the datatable disabled-state matches the destroy Action's
+            // cross-tenant count. `models` is not Companyable so no
+            // scope-strip is needed on that one.
+            ->withExists([
+                'assets as has_any_assets' => fn ($q) => $q->withoutGlobalScope(CompanyableScope::class),
+                'licenses as has_any_licenses' => fn ($q) => $q->withoutGlobalScope(CompanyableScope::class),
+                'models as has_any_models',
+            ]);
 
         // This invokes the Searchable model trait scopeTextSearch and will handle input by search or by advanced search filter
         if ($request->filled('filter') || $request->filled('search')) {
@@ -144,14 +158,14 @@ class DepreciationsController extends Controller
     public function destroy($id): JsonResponse
     {
         $this->authorize('delete', Depreciation::class);
-        $depreciation = Depreciation::withCount('models as models_count')->findOrFail($id);
+        $depreciation = Depreciation::findOrFail($id);
         $this->authorize('delete', $depreciation);
 
-        if ($depreciation->models_count > 0) {
-            return response()->json(Helper::formatStandardApiResponse('error', trans('admin/depreciations/message.assoc_users')));
+        try {
+            DestroyDepreciationAction::run($depreciation);
+        } catch (ItemStillHasAssets|ItemStillHasAssetModels|ItemStillHasLicenses $e) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/depreciations/message.assoc_users')));
         }
-
-        $depreciation->delete();
 
         return response()->json(Helper::formatStandardApiResponse('success', null, trans('admin/depreciations/message.delete.success')));
     }

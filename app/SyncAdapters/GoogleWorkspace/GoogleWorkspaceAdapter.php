@@ -104,8 +104,8 @@ class GoogleWorkspaceAdapter extends PushableSyncAdapter
             'google_workspace_dev_mode' => ['label_key' => 'admin/settings/sync_adapters.google_workspace_extra_dev_mode'],
             'google_workspace_platform_version' => ['label_key' => 'admin/settings/sync_adapters.google_workspace_extra_platform_version'],
             'google_workspace_firmware_version' => ['label_key' => 'admin/settings/sync_adapters.google_workspace_extra_firmware_version'],
-            'google_workspace_ethernet_mac' => ['label_key' => 'admin/settings/sync_adapters.google_workspace_extra_ethernet_mac'],
-            'google_workspace_wifi_mac' => ['label_key' => 'admin/settings/sync_adapters.google_workspace_extra_wifi_mac'],
+            'google_workspace_ethernet_mac' => ['label_key' => 'admin/settings/sync_adapters.extra_ethernet_mac'],
+            'google_workspace_wifi_mac' => ['label_key' => 'admin/settings/sync_adapters.extra_wifi_mac'],
             'google_workspace_enrollment_time' => ['label_key' => 'admin/settings/sync_adapters.google_workspace_extra_enrollment_time', 'type' => 'date'],
             'google_workspace_org_unit_path' => ['label_key' => 'admin/settings/sync_adapters.google_workspace_extra_org_unit_path'],
         ];

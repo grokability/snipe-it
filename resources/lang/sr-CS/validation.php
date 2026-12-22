@@ -188,6 +188,7 @@ return [
     'eloquent_model_class' => 'The :attribute field must be the fully-qualified class name of an Eloquent model.',
     'fmcs_company' => ':attribute polje je obavezno jer je omogućena puna podrška za višestruko kompanija i šetajući nisu dozvoljeni.',
     'fmcs_location' => 'Lokacija ":location" pripada :location_company, koja se ne poklapa sa izabranom kompanijom.',
+    'fmcs_target_compat' => 'The :attribute does not belong to a company this user can report to.',
     'is_unique_across_company_and_location' => ':attribute mora biti jedinstven u okviru izabrane kompanije i lokacije.',
 
     /*
@@ -205,6 +206,7 @@ return [
     'checkboxes' => ':attribute sadrži neispravne opcije.',
     'radio_buttons' => ':attribute je neispravan.',
     'image_file_too_large' => 'The :attribute may not be larger than :max.',
+    'image_svg_sanitize_failed' => 'The uploaded SVG could not be safely sanitized. Please re-export it or upload a different image.',
 
     'custom' => [
         'alpha_space' => ':attribute polje sadrži znak koji nije dozvoljen.',

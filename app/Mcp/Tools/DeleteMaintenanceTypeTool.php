@@ -15,17 +15,19 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('delete_maintenance_type')]
 #[Title('Delete Maintenance Type')]
 #[Description('Soft-delete a maintenance type by ID or name. The type must have no maintenances assigned.')]
+#[IsDestructive]
 class DeleteMaintenanceTypeTool extends Tool
 {
     use SnipeMcpTool;
 
     public function handle(Request $request): ResponseFactory
     {
-        if ($denied = $this->scopeDenied(McpScope::Write)) {
+        if ($denied = $this->scopeDenied(McpScope::Delete)) {
             return $denied;
         }
 

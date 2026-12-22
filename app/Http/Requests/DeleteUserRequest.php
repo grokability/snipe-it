@@ -26,7 +26,10 @@ class DeleteUserRequest extends FormRequest
 
         if ($user_to_delete) {
             $this->merge([
-                'user' => request()->route('user'),
+                // Use the resolved model's canonical integer PK rather than
+                // the raw route segment so non-canonical numeric strings like
+                // "05" cannot bypass Rule::notIn([auth()->id()]) string checks.
+                'user' => $user_to_delete->id,
                 'admin_id' => auth()->id(),
                 'managed_users' => $user_to_delete->managesUsers()->count(),
                 'managed_locations' => $user_to_delete->managedLocations()->count(),

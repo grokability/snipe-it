@@ -3,7 +3,6 @@
 namespace Tests\Feature\Scim;
 
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
@@ -21,7 +20,7 @@ class UserEmailsShapeTest extends TestCase
 {
     public function test_emails_is_returned_as_a_json_array_on_get(): void
     {
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
         $target = User::factory()->create(['email' => 'audit@example.com']);
 
         $response = $this->getJson('/scim/v2/Users/'.$target->id);
@@ -44,7 +43,7 @@ class UserEmailsShapeTest extends TestCase
         // would also be spec-compliant, but the library's Complex::read
         // treats an empty result as "omit the attribute", which is
         // what we want here.
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
         $target = User::factory()->create(['email' => null]);
 
         $response = $this->getJson('/scim/v2/Users/'.$target->id);
@@ -60,7 +59,7 @@ class UserEmailsShapeTest extends TestCase
         // array. Regression guard against a future one-off doRead
         // returning a bare object when a caller passes an unusual
         // attribute filter.
-        Passport::actingAs(User::factory()->superuser()->create());
+        $this->actingAsForApi(User::factory()->superuser()->create());
         User::factory()->count(3)->create();
 
         $response = $this->getJson('/scim/v2/Users?count=10');

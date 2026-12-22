@@ -5,6 +5,7 @@ namespace Tests\Feature\Consumables\Api;
 use App\Enums\ActionType;
 use App\Models\Actionlog;
 use App\Models\Category;
+use App\Models\Company;
 use App\Models\Consumable;
 use App\Models\Supplier;
 use App\Models\User;
@@ -83,5 +84,22 @@ class ConsumableUpdateTest extends TestCase
             ->assertOk();
 
         $this->assertSame($newSupplier->id, (int) $consumable->fresh()->default_supplier_id);
+    }
+
+    public function test_partial_patch_without_company_id_preserves_existing_company_id(): void
+    {
+        $company = Company::factory()->create();
+        $consumable = Consumable::factory()->for($company)->create(['name' => 'Original Consumable']);
+
+        $this->actingAsForApi(User::factory()->superuser()->withoutCompany()->create())
+            ->patchJson(route('api.consumables.update', $consumable), [
+                'name' => 'Renamed Consumable',
+            ])
+            ->assertOk()
+            ->assertStatusMessageIs('success');
+
+        $consumable->refresh();
+        $this->assertSame('Renamed Consumable', $consumable->name);
+        $this->assertSame($company->id, $consumable->company_id);
     }
 }
