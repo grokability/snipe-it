@@ -908,8 +908,10 @@ class AssetPresenter extends Presenter
     /**
      * Build an action URL from a custom field template.
      */
-    public function customFieldActionUrl(string $template, mixed $value): ?string
-    {
+    public function customFieldActionUrl(
+        string $template,
+        mixed $value
+    ): ?string {
         if (!is_scalar($value) || trim((string) $value) === '') {
             return null;
         }
@@ -927,6 +929,11 @@ class AssetPresenter extends Presenter
             rawurlencode((string) $value),
             $url
         );
+
+        // Prevent executable URL schemes.
+        if (preg_match('/^\s*(javascript|data|vbscript):/i', $url)) {
+            return null;
+        }
 
         return $url;
     }

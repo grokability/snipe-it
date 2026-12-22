@@ -80,3 +80,62 @@ it('requires asset view permission to see the action', function () {
         ->get(route('hardware.show', $asset))
         ->assertForbidden();
 });
+
+it('renders two actions from different custom fields on the same asset', function () {
+    $first = CustomField::factory()->create([
+        'name' => 'Remote ID',
+        'action_enabled' => true,
+        'action_label' => 'Connect remotely',
+        'action_url_template' => 'anydesk:{VALUE}',
+    ]);
+    $second = CustomField::factory()->create([
+        'name' => 'Ticket reference',
+        'action_enabled' => true,
+        'action_label' => 'Open ticket',
+        'action_url_template' => 'https://example.test/tickets/{VALUE}',
+    ]);
+
+    $asset = Asset::factory()->hasMultipleCustomFields([$first, $second])->create();
+    $asset->custom_fill([
+        $first->db_column => '1185447308',
+        $second->db_column => 'INC-123',
+    ]);
+    $asset->save();
+
+    $this->actingAs(User::factory()->viewAssets()->create())
+        ->get(route('hardware.show', $asset))
+        ->assertOk()
+        ->assertSee('Connect remotely')
+        ->assertSee('Open ticket')
+        ->assertSee('href="anydesk:1185447308"', false)
+        ->assertSee('href="https://example.test/tickets/INC-123"', false);
+});
+
+it('does not render custom field actions on the asset index', function () {
+    [$asset] = makeActionAsset();
+
+    $this->actingAs(User::factory()->viewAssets()->create())
+        ->get(route('hardware.index'))
+        ->assertOk()
+        ->assertDontSee('Connect to device')
+        ->assertDontSee('href="anydesk:1185447308"', false);
+});
+
+it('escapes untrusted custom field values in action URLs', function () {
+    [$asset] = makeActionAsset(value: '123" onclick="alert(1)');
+
+    $this->actingAs(User::factory()->viewAssets()->create())
+        ->get(route('hardware.show', $asset))
+        ->assertOk()
+        ->assertSee('href="anydesk:123%22%20onclick%3D%22alert%281%29"', false)
+        ->assertDontSee('onclick="alert(1)"', false);
+});
+
+it('does not render executable javascript action URLs', function () {
+    [$asset] = makeActionAsset(['action_url_template' => 'javascript:alert(1)']);
+
+    $this->actingAs(User::factory()->viewAssets()->create())
+        ->get(route('hardware.show', $asset))
+        ->assertOk()
+        ->assertDontSee('href="javascript:alert(1)"', false);
+});
