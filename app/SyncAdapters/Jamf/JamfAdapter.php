@@ -118,7 +118,7 @@ class JamfAdapter extends PushableSyncAdapter
         );
 
         return array_map(
-            fn (array $site) => [
+            fn (array $site): array => [
                 'id' => (string) ($site['id'] ?? ''),
                 'label' => (string) ($site['name'] ?? $site['id'] ?? '?'),
             ],
@@ -201,7 +201,7 @@ class JamfAdapter extends PushableSyncAdapter
         $this->collectMembersForFilter(
             $entries,
             $client->computerGroups(),
-            fn (int $id) => $client->computerGroupMembers($id),
+            fn (int $id): array => $client->computerGroupMembers($id),
             $computerIds,
             'computer',
         );
@@ -210,7 +210,7 @@ class JamfAdapter extends PushableSyncAdapter
             $this->collectMembersForFilter(
                 $entries,
                 $client->mobileDeviceGroups(),
-                fn (int $id) => $client->mobileDeviceGroupMembers($id),
+                fn (int $id): array => $client->mobileDeviceGroupMembers($id),
                 $mobileIds,
                 'mobile',
             );

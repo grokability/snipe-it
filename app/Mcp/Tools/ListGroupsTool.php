@@ -53,7 +53,7 @@ class ListGroupsTool extends Tool
 
         $results = $groups->skip($offset)->take($limit)->get();
 
-        $groupsData = $results->map(fn (Group $group) => [
+        $groupsData = $results->map(fn (Group $group): array => [
             'id' => $group->id,
             'name' => $group->name,
             'notes' => $group->notes,

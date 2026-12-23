@@ -42,7 +42,7 @@ class ReportsController extends Controller
         $checkin_alert_count = Asset::DueOrOverdueForCheckin($settings)->count();
         $licenses_low_count = License::withCount(['freeSeats as free_seats_count'])
             ->get()
-            ->filter(fn ($l) => $l->free_seats_count <= 0)
+            ->filter(fn ($l): bool => $l->free_seats_count <= 0)
             ->count();
 
         return view('reports/index', compact(
@@ -258,7 +258,7 @@ class ReportsController extends Controller
         // Dropdown filter lists for the activity report toolbar. Both
         // are sourced from enums (ActivityItemType, ActionType) so a
         // future case addition shows up in the UI automatically.
-        $typeFilters = array_map(fn (\App\Enums\ActivityItemType $case) => [
+        $typeFilters = array_map(fn (\App\Enums\ActivityItemType $case): array => [
             'value' => $case->value,
             'label' => $case->label(),
             'icon' => $case->icon(),

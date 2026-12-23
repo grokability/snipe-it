@@ -131,7 +131,7 @@ class Purge extends Command
         // Dedupe by table, keeping the base-most class in each group so
         // filters on the parent class apply. Sort by inheritance depth
         // ascending, then walk and keep the first per table.
-        usort($candidates, fn ($a, $b) => count(class_parents($a)) <=> count(class_parents($b)));
+        usort($candidates, fn ($a, $b): int => count(class_parents($a)) <=> count(class_parents($b)));
 
         $seen = [];
         $result = [];

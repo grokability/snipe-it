@@ -121,7 +121,7 @@ class DeleteUserTool extends Tool
 
         // Self-delete guard: never let the signed-in admin land in a
         // bulk batch, same reason the single-identifier path blocks it.
-        $targets = $targets->reject(fn (User $u) => $u->id === auth()->id())->values();
+        $targets = $targets->reject(fn (User $u): bool => $u->id === auth()->id())->values();
 
         $dryRun = $request->boolean('dry_run', true);
 
@@ -141,7 +141,7 @@ class DeleteUserTool extends Tool
             }
         }
 
-        [$deletable, $undeletable] = $targets->partition(fn (User $u) => $this->canDeleteTarget($u));
+        [$deletable, $undeletable] = $targets->partition(fn (User $u): bool => $this->canDeleteTarget($u));
 
         if ($undeletable->isNotEmpty() && ! $request->boolean('skip_undeletable', false)) {
             return Response::make(Response::error(trans('mcp.bulk_batch_has_undeletable', [
@@ -318,14 +318,14 @@ class DeleteUserTool extends Tool
 
     private function buildPreview(Collection $targets): ResponseFactory
     {
-        [$deletable, $undeletable] = $targets->partition(fn (User $u) => $this->canDeleteTarget($u));
+        [$deletable, $undeletable] = $targets->partition(fn (User $u): bool => $this->canDeleteTarget($u));
 
-        $sampleRows = $targets->take(10)->map(fn (User $u) => [
+        $sampleRows = $targets->take(10)->map(fn (User $u): array => [
             'id' => $u->id,
             'display_name' => $u->username,
         ])->values()->all();
 
-        $undeletableMatches = $undeletable->take(10)->map(fn (User $u) => [
+        $undeletableMatches = $undeletable->take(10)->map(fn (User $u): array => [
             'id' => $u->id,
             'display_name' => $u->username,
             'reason' => trans('mcp.user_has_items'),

@@ -90,7 +90,7 @@ class GetActivityLogTool extends Tool
 
         $results = $logs->skip($offset)->take($limit)->get();
 
-        $activityData = $results->map(fn (Actionlog $log) => [
+        $activityData = $results->map(fn (Actionlog $log): array => [
             'id' => $log->id,
             'action_type' => $log->action_type,
             'item_type' => $log->item_type,

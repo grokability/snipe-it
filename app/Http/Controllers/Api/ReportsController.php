@@ -322,7 +322,7 @@ class ReportsController extends Controller
                 ->toArray();
         };
 
-        $fill = fn (array $raw, array $dates) => array_map(fn ($d) => (int) ($raw[$d] ?? 0), $dates);
+        $fill = fn (array $raw, array $dates): array => array_map(fn ($d): int => (int) ($raw[$d] ?? 0), $dates);
 
         $datasets = [];
         foreach ([

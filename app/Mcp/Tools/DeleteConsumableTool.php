@@ -269,12 +269,12 @@ class DeleteConsumableTool extends Tool
     {
         [$deletable, $undeletable] = $targets->partition(fn (Consumable $c) => $c->isDeletable());
 
-        $sampleRows = $targets->take(10)->map(fn (Consumable $c) => [
+        $sampleRows = $targets->take(10)->map(fn (Consumable $c): array => [
             'id' => $c->id,
             'display_name' => $c->name,
         ])->values()->all();
 
-        $undeletableMatches = $undeletable->take(10)->map(fn (Consumable $c) => [
+        $undeletableMatches = $undeletable->take(10)->map(fn (Consumable $c): array => [
             'id' => $c->id,
             'display_name' => $c->name,
             'reason' => trans('mcp.consumable_has_checkouts'),

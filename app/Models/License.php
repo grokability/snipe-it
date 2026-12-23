@@ -1080,7 +1080,7 @@ class License extends Depreciable implements Checkoutable, Importable
 
         $this->searchableAttributes = array_values(array_filter(
             $original,
-            fn ($attribute) => $attribute !== 'serial'
+            fn ($attribute): bool => $attribute !== 'serial'
         ));
 
         try {

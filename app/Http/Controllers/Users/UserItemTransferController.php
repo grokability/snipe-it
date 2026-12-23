@@ -69,7 +69,7 @@ class UserItemTransferController extends Controller
         $target = User::findOrFail($validated['target_user_id']);
         $note = $validated['note'];
 
-        $result = DB::transaction(fn () => [
+        $result = DB::transaction(fn (): array => [
             'assets' => $this->transferAssets($validated['asset_ids'] ?? [], $user, $target, $note),
             'accessories' => $this->transferAccessories($validated['accessory_checkout_ids'] ?? [], $user, $target, $note),
             'licenses' => $this->transferLicenseSeats($validated['license_seat_ids'] ?? [], $user, $target, $note),
@@ -123,7 +123,7 @@ class UserItemTransferController extends Controller
                 continue;
             }
 
-            $seatsMovable = $asset->licenseseats->every(fn (LicenseSeat $seat) => ! $seat->unreassignable_seat
+            $seatsMovable = $asset->licenseseats->every(fn (LicenseSeat $seat): bool => ! $seat->unreassignable_seat
                 && $seat->license?->reassignable
                 && $seat->license->canCheckoutTo($target));
             if (! $seatsMovable) {

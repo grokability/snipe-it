@@ -38,7 +38,7 @@ class RemoveInvalidUploadDeleteActionLogItems extends Command
             return 0;
         }
 
-        $this->table(['ID', 'Action Type', 'Item Type', 'Item ID', 'Created At', 'Deleted At'], $invalidLogs->map(fn ($log) => [
+        $this->table(['ID', 'Action Type', 'Item Type', 'Item ID', 'Created At', 'Deleted At'], $invalidLogs->map(fn ($log): array => [
             $log->id,
             $log->action_type,
             $log->item_type,

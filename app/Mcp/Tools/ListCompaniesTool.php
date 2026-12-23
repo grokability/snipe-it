@@ -56,7 +56,7 @@ class ListCompaniesTool extends Tool
 
         $results = $companies->skip($offset)->take($limit)->get();
 
-        $companiesData = $results->map(fn (Company $company) => [
+        $companiesData = $results->map(fn (Company $company): array => [
             'id' => $company->id,
             'name' => $company->name,
             'phone' => $company->phone,

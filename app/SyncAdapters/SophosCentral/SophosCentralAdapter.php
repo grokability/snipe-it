@@ -292,7 +292,7 @@ class SophosCentralAdapter extends SyncAdapter
 
         $numbers = array_filter(
             [Arr::get($endpoint, 'os.majorVersion'), Arr::get($endpoint, 'os.minorVersion'), Arr::get($endpoint, 'os.build')],
-            fn ($part) => $part !== null && $part !== '',
+            fn ($part): bool => $part !== null && $part !== '',
         );
         $numericVersion = $numbers === [] ? null : implode('.', $numbers);
 
@@ -314,7 +314,7 @@ class SophosCentralAdapter extends SyncAdapter
     private static function installedProducts(array $endpoint): ?string
     {
         $codes = collect((array) Arr::get($endpoint, 'assignedProducts', []))
-            ->filter(fn ($product) => is_array($product) && ($product['status'] ?? null) === 'installed')
+            ->filter(fn ($product): bool => is_array($product) && ($product['status'] ?? null) === 'installed')
             ->pluck('code')
             ->filter()
             ->sort()

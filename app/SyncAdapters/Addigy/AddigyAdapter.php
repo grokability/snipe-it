@@ -154,7 +154,7 @@ class AddigyAdapter extends PushableSyncAdapter
         $client = $this->makeClient();
 
         return array_map(
-            fn (array $policy) => [
+            fn (array $policy): array => [
                 'id' => (string) ($policy['policyId'] ?? $policy['id'] ?? ''),
                 'label' => (string) ($policy['name'] ?? $policy['policyId'] ?? '?'),
             ],

@@ -212,14 +212,14 @@ class UsersController extends Controller
         if (is_array($input)) {
             return array_values(array_filter(
                 array_map('intval', $input),
-                fn (int $id) => $id > 0,
+                fn (int $id): bool => $id > 0,
             ));
         }
 
         if (is_string($input) && $input !== '') {
             return array_values(array_filter(
                 array_map('intval', explode(',', $input)),
-                fn (int $id) => $id > 0,
+                fn (int $id): bool => $id > 0,
             ));
         }
 

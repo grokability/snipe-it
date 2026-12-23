@@ -118,7 +118,7 @@ class ReconcileCalendarEvents extends Command
                     ->pluck('id')
                     ->all();
 
-                $orphanEvents = $events->filter(fn ($e) => ! in_array($e->source_id, $existingIds, true));
+                $orphanEvents = $events->filter(fn ($e): bool => ! in_array($e->source_id, $existingIds, true));
                 $orphans += $orphanEvents->count();
 
                 if (! $dryRun && $orphanEvents->isNotEmpty()) {

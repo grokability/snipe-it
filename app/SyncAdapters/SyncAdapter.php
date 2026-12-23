@@ -824,7 +824,7 @@ abstract class SyncAdapter
             // values with commas / special chars round-trip cleanly.
             if ($type === 'multiselect') {
                 $values = (array) $request->input($fieldName, []);
-                $values = array_values(array_filter($values, fn ($v) => $v !== null && $v !== ''));
+                $values = array_values(array_filter($values, fn ($v): bool => $v !== null && $v !== ''));
                 SyncAdapterConfig::put(
                     $this->instance->id,
                     $field['key'],
@@ -861,7 +861,7 @@ abstract class SyncAdapter
                 }
                 $values = array_filter(
                     $values,
-                    fn ($v, $k) => is_string($k) && $k !== '' && is_string($v) && trim($v) !== '',
+                    fn ($v, $k): bool => is_string($k) && $k !== '' && is_string($v) && trim($v) !== '',
                     ARRAY_FILTER_USE_BOTH,
                 );
                 SyncAdapterConfig::put(

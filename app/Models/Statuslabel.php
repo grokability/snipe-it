@@ -60,7 +60,7 @@ class Statuslabel extends SnipeModel
     protected function color(): Attribute
     {
         return Attribute::make(
-            get: fn (?string $value) => CssColor::sanitize($value, ''),
+            get: fn (?string $value): string => CssColor::sanitize($value, ''),
         );
     }
 

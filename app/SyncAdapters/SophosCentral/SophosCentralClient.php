@@ -102,7 +102,7 @@ class SophosCentralClient
             ->withHeaders(['X-Tenant-ID' => $this->tenantId])
             ->acceptJson()
             ->timeout(60)
-            ->retry(3, 500, fn (\Exception $e) => $e instanceof ConnectionException
+            ->retry(3, 500, fn (\Exception $e): bool => $e instanceof ConnectionException
                 || ($e instanceof RequestException && $e->response->status() === 429));
     }
 

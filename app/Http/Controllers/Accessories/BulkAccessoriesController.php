@@ -97,7 +97,7 @@ class BulkAccessoriesController extends Controller
         $this->authorize('checkout', Accessory::class);
 
         [$selectable, $excluded] = $accessories->partition(
-            fn (Accessory $accessory) => ! $accessory->archived && $accessory->numRemaining() > 0
+            fn (Accessory $accessory): bool => ! $accessory->archived && $accessory->numRemaining() > 0
         );
 
         if ($selectable->isEmpty()) {

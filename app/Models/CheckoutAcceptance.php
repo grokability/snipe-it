@@ -232,7 +232,7 @@ class CheckoutAcceptance extends Model
     protected function displayCheckoutableType(): Attribute
     {
         return Attribute::make(
-            get: fn (mixed $value) => strtolower(str_replace('App\Models\\', '', $this->checkoutable_type)),
+            get: fn (mixed $value): string => strtolower(str_replace('App\Models\\', '', $this->checkoutable_type)),
         );
     }
 

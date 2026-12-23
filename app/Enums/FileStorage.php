@@ -287,7 +287,7 @@ enum FileStorage: string
     {
         return array_values(array_filter(
             self::publicDirs(),
-            fn (string $dir) => ! in_array(basename($dir), self::SKIP_IN_RESTORE_PRUNE, true),
+            fn (string $dir): bool => ! in_array(basename($dir), self::SKIP_IN_RESTORE_PRUNE, true),
         ));
     }
 
@@ -303,7 +303,7 @@ enum FileStorage: string
     {
         return array_filter(
             self::privateDirs(),
-            fn (string $dir, int|string $key) => ! in_array(
+            fn (string $dir, int|string $key): bool => ! in_array(
                 basename(is_string($key) ? $key : $dir),
                 self::SKIP_IN_RESTORE_PRUNE,
                 true,

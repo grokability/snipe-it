@@ -80,10 +80,10 @@ class BulkDelete extends Command
                             ->orWhereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", ["%{$value}%"]);
                     })
                     ->get()
-                    ->mapWithKeys(fn (User $u) => [$u->id => "{$u->first_name} {$u->last_name} ({$u->username})"])
+                    ->mapWithKeys(fn (User $u): array => [$u->id => "{$u->first_name} {$u->last_name} ({$u->username})"])
                     ->toArray();
             },
-            validate: fn (mixed $value) => ! $value ? 'A valid active user is required.' : null,
+            validate: fn (mixed $value): ?string => ! $value ? 'A valid active user is required.' : null,
         );
 
         /** @var User $admin */
@@ -132,7 +132,7 @@ class BulkDelete extends Command
         // let it win by resetting the key list.
         if (in_array('__all__', $selectedCompanyKeys, true)) {
             $selectedCompanyKeys = array_merge(
-                Company::orderBy('name')->pluck('id')->map(fn ($id) => (int) $id)->all(),
+                Company::orderBy('name')->pluck('id')->map(fn ($id): int => (int) $id)->all(),
                 ['__null__'],
             );
         }
@@ -140,7 +140,7 @@ class BulkDelete extends Command
         $includeNullCompany = in_array('__null__', $selectedCompanyKeys);
         $selectedCompanyIds = array_values(array_filter(
             $selectedCompanyKeys,
-            fn ($k) => $k !== '__null__'
+            fn ($k): bool => $k !== '__null__'
         ));
 
         $companyNamesById = Company::whereIn('id', $selectedCompanyIds)->pluck('name', 'id')->toArray();

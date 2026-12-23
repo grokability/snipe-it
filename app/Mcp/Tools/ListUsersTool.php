@@ -133,7 +133,7 @@ class ListUsersTool extends Tool
 
         $results = $users->skip($offset)->take($limit)->get();
 
-        $usersData = $results->map(fn (User $user) => [
+        $usersData = $results->map(fn (User $user): array => [
             'id' => $user->id,
             'first_name' => $user->first_name,
             'last_name' => $user->last_name,
@@ -146,7 +146,7 @@ class ListUsersTool extends Tool
             // The pivot is the only authoritative source. Return the
             // full list of ids plus name-and-id pairs for display.
             'company_ids' => $user->companies->pluck('id')->all(),
-            'companies' => $user->companies->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values()->all(),
+            'companies' => $user->companies->map(fn ($c): array => ['id' => $c->id, 'name' => $c->name])->values()->all(),
             'department' => $user->department?->name,
             'department_id' => $user->department_id,
             'location' => $user->userloc?->name,

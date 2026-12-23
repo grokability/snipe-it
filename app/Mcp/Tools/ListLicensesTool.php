@@ -139,7 +139,7 @@ class ListLicensesTool extends Tool
 
         $results = $licenses->skip($offset)->take($limit)->get();
 
-        $licensesData = $results->map(fn (License $license) => [
+        $licensesData = $results->map(fn (License $license): array => [
             'id' => $license->id,
             'name' => $license->name,
             'serial' => $license->serial,

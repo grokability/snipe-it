@@ -126,7 +126,7 @@ class ConsumableFactory extends Factory
 
     public function archived(): self
     {
-        return $this->state(fn () => ['archived' => true]);
+        return $this->state(fn (): array => ['archived' => true]);
     }
 
     public function checkedOutToUser(?User $user = null)

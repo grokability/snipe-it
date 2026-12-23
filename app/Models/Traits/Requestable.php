@@ -41,7 +41,7 @@ trait Requestable
         static::updated(function (self $model): void {
             // Archive-time request cleanup.
             if ($model->wasChanged('archived') && $model->getAttribute('archived')) {
-                $model->openRequests()->get()->each(fn(CheckoutRequest $request) => $request->cancelAndSync());
+                $model->openRequests()->get()->each(fn(CheckoutRequest $request): bool => $request->cancelAndSync());
             }
         });
 
@@ -58,7 +58,7 @@ trait Requestable
          * @return void
          */
         static::deleting(function (self $model): void {
-            $model->openRequests()->get()->each(fn (CheckoutRequest $request) => $request->cancelAndSync());
+            $model->openRequests()->get()->each(fn (CheckoutRequest $request): bool => $request->cancelAndSync());
         });
 
         static::restoring(function (self $model): void {

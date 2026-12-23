@@ -155,8 +155,8 @@ class OauthClients extends Component
                 ->orderByDesc('created_at')
                 ->get()
                 ->unique('client_id')
-                ->filter(fn ($token) => $token->client !== null)
-                ->map(fn ($token) => (object) [
+                ->filter(fn ($token): bool => $token->client !== null)
+                ->map(fn ($token): object => (object) [
                     'client_id' => $token->getAttribute('client_id'),
                     'client_name' => $token->client->name,
                     'client_owner_id' => $token->client->user_id,

@@ -79,7 +79,7 @@ class MerakiClient
 
         return array_values(array_filter(
             is_array($networks) ? $networks : [],
-            fn (array $n) => in_array('systemsManager', $n['productTypes'] ?? [], true),
+            fn (array $n): bool => in_array('systemsManager', $n['productTypes'] ?? [], true),
         ));
     }
 

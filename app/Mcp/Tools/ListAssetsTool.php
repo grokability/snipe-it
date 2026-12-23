@@ -165,7 +165,7 @@ class ListAssetsTool extends Tool
 
         $results = $assets->skip($offset)->take($limit)->get();
 
-        $assetsData = $results->map(fn (Asset $asset) => [
+        $assetsData = $results->map(fn (Asset $asset): array => [
             'id' => $asset->id,
             'asset_tag' => $asset->asset_tag,
             'name' => $asset->name,

@@ -84,7 +84,7 @@ class KandjiAdapter extends PushableSyncAdapter
         $client = new KandjiClient(baseUrl: $this->url(), token: $this->credential('token'));
 
         return array_map(
-            fn (array $bp) => [
+            fn (array $bp): array => [
                 'id' => (string) ($bp['id'] ?? ''),
                 'label' => (string) ($bp['name'] ?? $bp['id'] ?? '?'),
             ],

@@ -71,7 +71,7 @@ class ShowUserTool extends Tool
                 'jobtitle' => $user->jobtitle,
                 'phone' => $user->phone,
                 'mobile' => $user->mobile,
-                'companies' => $user->companies->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values()->all(),
+                'companies' => $user->companies->map(fn ($c): array => ['id' => $c->id, 'name' => $c->name])->values()->all(),
                 'department' => $user->department?->name,
                 'department_id' => $user->department_id,
                 'location' => $user->userloc?->name,

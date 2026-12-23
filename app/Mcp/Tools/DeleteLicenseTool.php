@@ -295,12 +295,12 @@ class DeleteLicenseTool extends Tool
     {
         [$deletable, $undeletable] = $targets->partition(fn (License $l) => $l->isDeletable());
 
-        $sampleRows = $targets->take(10)->map(fn (License $l) => [
+        $sampleRows = $targets->take(10)->map(fn (License $l): array => [
             'id' => $l->id,
             'display_name' => $l->name,
         ])->values()->all();
 
-        $undeletableMatches = $undeletable->take(10)->map(fn (License $l) => [
+        $undeletableMatches = $undeletable->take(10)->map(fn (License $l): array => [
             'id' => $l->id,
             'display_name' => $l->name,
             'reason' => trans('admin/licenses/message.delete.bulk_checkout_warning', ['license_name' => $l->name]),

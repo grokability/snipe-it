@@ -578,7 +578,7 @@ class IntuneAdapter extends PushableSyncAdapter
         }
 
         $parts = array_values(array_filter(array_map(
-            fn ($v) => is_scalar($v) ? (string) $v : null,
+            fn ($v): ?string => is_scalar($v) ? (string) $v : null,
             $value,
         )));
 

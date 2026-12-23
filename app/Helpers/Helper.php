@@ -2231,7 +2231,7 @@ class Helper
                 ->whereIn('user_id', $userIds)
                 ->get()
                 ->groupBy('user_id')
-                ->map(fn ($rows) => $rows->pluck('company_id')->map(fn ($id) => (int) $id)->all());
+                ->map(fn ($rows) => $rows->pluck('company_id')->map(fn ($id): int => (int) $id)->all());
 
         // Preload the (child_id -> parent_id) map once so the parent-company
         // branch of canReceiveFromCompany doesn't fire a per-user query. The
@@ -2239,7 +2239,7 @@ class Helper
         $parentByChild = DB::table('companies')
             ->whereNotNull('parent_id')
             ->pluck('parent_id', 'id')
-            ->map(fn ($p) => (int) $p);
+            ->map(fn ($p): int => (int) $p);
 
         // In-memory equivalent of User::canReceiveFromCompany that uses the
         // preloaded pivot and parent maps. Kept as a closure so a future

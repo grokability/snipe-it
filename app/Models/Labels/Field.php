@@ -17,7 +17,7 @@ class Field
     public function setOptions($options)
     {
         $tempCollect = collect($options);
-        if (! $tempCollect->contains(fn ($o) => ! is_subclass_of($o, FieldOption::class))) {
+        if (! $tempCollect->contains(fn ($o): bool => ! is_subclass_of($o, FieldOption::class))) {
             $this->options = $options;
         }
     }
@@ -35,7 +35,7 @@ class Field
             // filter out any FieldOptions that are accidentally null
             ->filter()
             ->map(fn ($option) => $option->toArray($asset))
-            ->filter(fn ($result) => $result['value'] != null);
+            ->filter(fn ($result): bool => $result['value'] != null);
     }
 
     public static function makeString(Field $option)
@@ -47,7 +47,7 @@ class Field
     {
         $field = new Field;
         $field->options = collect(explode('|', $theString))
-            ->filter(fn ($optionString) => ! empty($optionString))
+            ->filter(fn ($optionString): bool => ! empty($optionString))
             ->map(fn ($optionString) => FieldOption::fromString($optionString));
 
         return $field;

@@ -83,7 +83,7 @@ class ListUploadsTool extends Tool
         $total = (clone $query)->count();
         $uploads = $query->skip($offset)->take($limit)->orderBy('created_at', 'desc')->get();
 
-        $files = $uploads->map(fn ($file) => [
+        $files = $uploads->map(fn ($file): array => [
             'id' => $file->id,
             'filename' => $file->filename,
             'url' => $file->uploads_file_url(),

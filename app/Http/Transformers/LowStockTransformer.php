@@ -146,7 +146,7 @@ class LowStockTransformer
 
         return array_values(array_filter(
             $rows,
-            fn ($row) => ! isset($map[$row['type']]) || $viewer->can('view', $map[$row['type']]),
+            fn ($row): bool => ! isset($map[$row['type']]) || $viewer->can('view', $map[$row['type']]),
         ));
     }
 }

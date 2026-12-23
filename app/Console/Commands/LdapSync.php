@@ -89,7 +89,7 @@ class LdapSync extends Command
             // and the observer-driven writes User saves trigger) as `ldap`
             // so the activity report distinguishes LDAP-created entries
             // from gui / api / sync-adapter origins.
-            return Actionlog::withActionSource(ActionSource::Ldap, fn () => $this->runSync());
+            return Actionlog::withActionSource(ActionSource::Ldap, fn (): int => $this->runSync());
         } finally {
             $this->releaseOperationLock(self::LDAP_SYNC_LOCK);
         }
@@ -519,7 +519,7 @@ class LdapSync extends Command
         }
 
         if ($this->option('summary')) {
-            $rows = array_map(fn ($row) => [
+            $rows = array_map(fn ($row): array => [
                 $row['username'] ?? '',
                 trim(($row['first_name'] ?? '').' '.($row['last_name'] ?? '')),
                 strtoupper($row['createorupdate'] ?? ''),
@@ -537,7 +537,7 @@ class LdapSync extends Command
         }
 
         $elapsed = number_format(microtime(true) - $startedAt, 3);
-        $successCount = count(array_filter($summary, fn ($row) => ($row['status'] ?? '') === 'success'));
+        $successCount = count(array_filter($summary, fn ($row): bool => ($row['status'] ?? '') === 'success'));
         Log::channel('ldap')->info(
             'LDAP sync completed in '.$elapsed.'s. '
             .count($summary).' users processed ('.$successCount.' success).',

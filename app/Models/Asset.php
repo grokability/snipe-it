@@ -183,8 +183,8 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
     protected function locationId(): Attribute
     {
         return Attribute::make(
-            get: fn ($value) => ($value === null || (int) $value === 0) ? null : (int) $value,
-            set: fn ($value) => ($value === '' || $value === null || (int) $value === 0) ? null : (int) $value,
+            get: fn ($value): ?int => ($value === null || (int) $value === 0) ? null : (int) $value,
+            set: fn ($value): ?int => ($value === '' || $value === null || (int) $value === 0) ? null : (int) $value,
         );
     }
 
@@ -194,8 +194,8 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
     protected function companyId(): Attribute
     {
         return Attribute::make(
-            get: fn ($value) => ($value === null || (int) $value === 0) ? null : (int) $value,
-            set: fn ($value) => ($value === '' || $value === null || (int) $value === 0) ? null : (int) $value,
+            get: fn ($value): ?int => ($value === null || (int) $value === 0) ? null : (int) $value,
+            set: fn ($value): ?int => ($value === '' || $value === null || (int) $value === 0) ? null : (int) $value,
         );
     }
 
@@ -966,7 +966,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
         $validator->sometimes(
             'serial',
             'required',
-            fn () => (string) $this->model?->require_serial === '1',
+            fn (): bool => (string) $this->model?->require_serial === '1',
         );
     }
 
@@ -1012,7 +1012,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
     protected function warrantyExpiresDiff(): Attribute
     {
         return Attribute::make(
-            get: fn (mixed $value, array $attributes) => $this->warrantyExpires ? round((Carbon::now()->diffInDays($this->warrantyExpires))) : null,
+            get: fn (mixed $value, array $attributes): ?float => $this->warrantyExpires ? round((Carbon::now()->diffInDays($this->warrantyExpires))) : null,
         );
 
     }
@@ -1045,7 +1045,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
     protected function lastAuditDiff(): Attribute
     {
         return Attribute::make(
-            get: fn (mixed $value, array $attributes) => $this->warrantyExpires ? round((Carbon::now()->diffInDays($this->warrantyExpires))) : null,
+            get: fn (mixed $value, array $attributes): ?float => $this->warrantyExpires ? round((Carbon::now()->diffInDays($this->warrantyExpires))) : null,
         );
 
     }
@@ -1129,7 +1129,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
     protected function eolDiffInDays(): Attribute
     {
         return Attribute::make(
-            get: fn (mixed $value, array $attributes) => $this->eolDate ? round((Carbon::now()->diffInDays(Carbon::parse($this->eolDate), false, 1))) : null,
+            get: fn (mixed $value, array $attributes): ?float => $this->eolDate ? round((Carbon::now()->diffInDays(Carbon::parse($this->eolDate), false, 1))) : null,
         );
 
     }
@@ -2151,7 +2151,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
         // encapsulates that fallback ladder.
         return (float) $this->accessories()
             ->get()
-            ->sum(fn ($accessory) => (float) ($accessory->lastOrderDefaults()['unit_cost'] ?? 0));
+            ->sum(fn ($accessory): float => (float) ($accessory->lastOrderDefaults()['unit_cost'] ?? 0));
     }
 
     /**
@@ -2233,8 +2233,8 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
     protected function requestable(): Attribute
     {
         return Attribute::make(
-            get: fn ($value) => (int) filter_var($value, FILTER_VALIDATE_BOOLEAN),
-            set: fn ($value) => (int) filter_var($value, FILTER_VALIDATE_BOOLEAN),
+            get: fn ($value): int => (int) filter_var($value, FILTER_VALIDATE_BOOLEAN),
+            set: fn ($value): int => (int) filter_var($value, FILTER_VALIDATE_BOOLEAN),
         );
     }
 

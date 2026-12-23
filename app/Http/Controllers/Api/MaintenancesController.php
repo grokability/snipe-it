@@ -453,7 +453,7 @@ class MaintenancesController extends Controller
             ->orderBy('created_at', 'desc')
             ->get(['id', 'created_at', 'note', 'created_by', 'item_id', 'item_type', 'action_type']);
 
-        $notesArray = $notes->map(fn ($note) => [
+        $notesArray = $notes->map(fn ($note): array => [
             'id' => $note->id,
             'created_at' => $note->created_at,
             'note' => $note->note,

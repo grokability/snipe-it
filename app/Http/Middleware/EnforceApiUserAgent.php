@@ -79,7 +79,7 @@ class EnforceApiUserAgent
         return array_values(array_filter(array_map(
             'trim',
             preg_split('/\r\n|\r|\n/', $raw) ?: [],
-        ), fn (string $line) => $line !== ''));
+        ), fn (string $line): bool => $line !== ''));
     }
 
     /**

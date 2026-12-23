@@ -303,7 +303,7 @@ class ConsumablePresenter extends Presenter
         if ($hide_fields !== []) {
             $layout = array_values(array_filter(
                 $layout,
-                fn (array $col) => ! in_array($col['field'], $hide_fields, true),
+                fn (array $col): bool => ! in_array($col['field'], $hide_fields, true),
             ));
         }
 

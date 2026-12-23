@@ -113,7 +113,7 @@ class PurgeEulaPDFs extends Command
                     trans('general.filename'),
 
                 ],
-                $acceptances->map(fn ($acceptance) => [
+                $acceptances->map(fn ($acceptance): array => [
                     trans('general.user') => $acceptance->assignedTo->display_name,
                     trans('general.type') => $acceptance->display_checkoutable_type,
                     trans('general.item') => $acceptance->checkoutable_type::find($acceptance->checkoutable_id)->display_name,

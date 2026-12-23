@@ -58,7 +58,7 @@ class ListAssetNotesTool extends Tool
         $records = $query->skip($offset)->take($limit)
             ->get(['id', 'created_at', 'note', 'created_by', 'item_id', 'action_type']);
 
-        $notes = $records->map(fn ($n) => [
+        $notes = $records->map(fn ($n): array => [
             'id' => $n->id,
             'created_at' => $n->created_at?->toISOString(),
             'note' => $n->note,

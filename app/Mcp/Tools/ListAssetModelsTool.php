@@ -82,7 +82,7 @@ class ListAssetModelsTool extends Tool
 
         $results = $models->skip($offset)->take($limit)->get();
 
-        $modelsData = $results->map(fn (AssetModel $model) => [
+        $modelsData = $results->map(fn (AssetModel $model): array => [
             'id' => $model->id,
             'name' => $model->name,
             'model_number' => $model->model_number,

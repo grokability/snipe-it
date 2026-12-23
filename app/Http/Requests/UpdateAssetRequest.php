@@ -61,7 +61,7 @@ class UpdateAssetRequest extends ImageUploadRequest
         if (isset($assetRules['company_id']) && is_array($assetRules['company_id'])) {
             $assetRules['company_id'] = array_values(array_filter(
                 $assetRules['company_id'],
-                fn ($rule) => $rule !== 'fmcs_company',
+                fn ($rule): bool => $rule !== 'fmcs_company',
             ));
         }
 

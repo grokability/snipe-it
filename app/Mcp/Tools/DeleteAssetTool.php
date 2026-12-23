@@ -308,12 +308,12 @@ class DeleteAssetTool extends Tool
     {
         [$deletable, $undeletable] = $targets->partition(fn (Asset $a) => $a->isDeletable());
 
-        $sampleRows = $targets->take(10)->map(fn (Asset $a) => [
+        $sampleRows = $targets->take(10)->map(fn (Asset $a): array => [
             'id' => $a->id,
             'display_name' => $a->asset_tag,
         ])->values()->all();
 
-        $undeletableMatches = $undeletable->take(10)->map(fn (Asset $a) => [
+        $undeletableMatches = $undeletable->take(10)->map(fn (Asset $a): array => [
             'id' => $a->id,
             'display_name' => $a->asset_tag,
             'reason' => trans('admin/hardware/message.assoc_users'),

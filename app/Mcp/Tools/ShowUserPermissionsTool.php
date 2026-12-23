@@ -77,7 +77,7 @@ class ShowUserPermissionsTool extends Tool
                 'id' => $user->id,
                 'username' => $user->username,
                 'is_superuser' => $user->isSuperUser(),
-                'groups' => $user->groups->map(fn ($group) => [
+                'groups' => $user->groups->map(fn ($group): array => [
                     'id' => $group->id,
                     'name' => $group->name,
                 ])->values()->all(),

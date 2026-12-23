@@ -69,7 +69,7 @@ class UserSeeder extends Seeder
         // Superusers, one company each.
         User::factory()->count(3)->superuser()
             ->withoutCompany()
-            ->state(new Sequence(fn () => [
+            ->state(new Sequence(fn (): array => [
                 'department_id' => $departmentIds->random(),
             ]))
             ->create()
@@ -81,7 +81,7 @@ class UserSeeder extends Seeder
         // Admins, one company each.
         User::factory()->count(3)->admin()
             ->withoutCompany()
-            ->state(new Sequence(fn () => [
+            ->state(new Sequence(fn (): array => [
                 'department_id' => $departmentIds->random(),
             ]))
             ->create()
@@ -101,7 +101,7 @@ class UserSeeder extends Seeder
         // pressure that was pushing seeding into swap.
         $chunk = 200;
 
-        $departmentState = fn () => new Sequence(fn () => [
+        $departmentState = fn (): Sequence => new Sequence(fn (): array => [
             'department_id' => $departmentIds->random(),
         ]);
 

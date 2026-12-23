@@ -118,12 +118,12 @@ class CheckoutRequestsTransformer
     private static function pendingRequestersMap(Collection $requests): array
     {
         $keys = $requests
-            ->map(fn (CheckoutRequest $r) => [
+            ->map(fn (CheckoutRequest $r): array => [
                 'type' => $r->requestable_type,
                 'id' => $r->requestable_id,
             ])
-            ->filter(fn (array $pair) => $pair['type'] && $pair['id'])
-            ->unique(fn (array $pair) => $pair['type'].':'.$pair['id'])
+            ->filter(fn (array $pair): bool => $pair['type'] && $pair['id'])
+            ->unique(fn (array $pair): string => $pair['type'].':'.$pair['id'])
             ->values();
 
         if ($keys->isEmpty()) {
@@ -189,7 +189,7 @@ class CheckoutRequestsTransformer
                 ->orderBy('created_at')
                 ->orderBy('id')
                 ->get()
-                ->mapWithKeys(fn (CheckoutRequest $r) => [$r->id => $r->user?->display_name])
+                ->mapWithKeys(fn (CheckoutRequest $r): array => [$r->id => $r->user?->display_name])
                 ->filter()
                 ->all();
 

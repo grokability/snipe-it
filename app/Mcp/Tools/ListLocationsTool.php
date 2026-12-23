@@ -78,7 +78,7 @@ class ListLocationsTool extends Tool
 
         $results = $locations->skip($offset)->take($limit)->get();
 
-        $locationsData = $results->map(fn (Location $location) => [
+        $locationsData = $results->map(fn (Location $location): array => [
             'id' => $location->id,
             'name' => $location->name,
             'address' => $location->address,

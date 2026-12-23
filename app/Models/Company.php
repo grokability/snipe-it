@@ -370,7 +370,7 @@ final class Company extends SnipeModel
         $childIds = DB::table('companies')
             ->where('parent_id', $companyId)
             ->pluck('id')
-            ->map(fn ($v) => (int) $v)
+            ->map(fn ($v): int => (int) $v)
             ->all();
 
         return array_values(array_unique(array_merge($ids, $childIds)));

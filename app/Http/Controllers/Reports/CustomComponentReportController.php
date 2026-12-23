@@ -126,31 +126,31 @@ class CustomComponentReportController extends Controller
         return [
             'id' => [
                 'headers' => [trans('general.id')],
-                'values' => fn ($component, $i) => [$component->id],
+                'values' => fn ($component, $i): array => [$component->id],
             ],
             'company' => [
                 'headers' => [trans('general.company')],
-                'values' => fn ($component, $i) => [$component->company->name ?? ''],
+                'values' => fn ($component, $i): array => [$component->company->name ?? ''],
             ],
             'category' => [
                 'headers' => [trans('general.category')],
-                'values' => fn ($component, $i) => [$component->category->name ?? ''],
+                'values' => fn ($component, $i): array => [$component->category->name ?? ''],
             ],
             'component_name' => [
                 'headers' => [trans('admin/components/general.component_name')],
-                'values' => fn ($component, $i) => [$component->name],
+                'values' => fn ($component, $i): array => [$component->name],
             ],
             'manufacturer' => [
                 'headers' => [trans('general.manufacturer')],
-                'values' => fn ($component, $i) => [$component->manufacturer->name ?? ''],
+                'values' => fn ($component, $i): array => [$component->manufacturer->name ?? ''],
             ],
             'model' => [
                 'headers' => [trans('general.model_no')],
-                'values' => fn ($component, $i) => [$component->model_number],
+                'values' => fn ($component, $i): array => [$component->model_number],
             ],
             'serial' => [
                 'headers' => [trans('general.serial_number')],
-                'values' => fn ($component, $i) => [$component->serial],
+                'values' => fn ($component, $i): array => [$component->serial],
             ],
             'include_assignments' => [
                 'headers' => [
@@ -165,7 +165,7 @@ class CustomComponentReportController extends Controller
                     trans('admin/hardware/form.checkout_date'),
                     trans('general.assigned_quantity'),
                 ],
-                'values' => fn ($component, $i) => isset($component->assets[$i]) ? [
+                'values' => fn ($component, $i): array => isset($component->assets[$i]) ? [
                     $component->assets[$i]->name ?? '',
                     $component->assets[$i]->asset_tag ?? '',
                     $component->assets[$i]->company->name ?? '',
@@ -176,21 +176,21 @@ class CustomComponentReportController extends Controller
             ],
             'purchase_date' => [
                 'headers' => [trans('general.purchase_date')],
-                'values' => fn ($component, $i) => [
+                'values' => fn ($component, $i): array => [
                     ($d = $component->lastOrderDefaults()['purchase_date'] ?? null) ? Carbon::make($d)->format('Y-m-d') : '',
                 ],
             ],
             'quantity' => [
                 'headers' => [trans('general.quantity')],
-                'values' => fn ($component, $i) => [$component->qty],
+                'values' => fn ($component, $i): array => [$component->qty],
             ],
             'min_amount' => [
                 'headers' => [trans('general.min_amt')],
-                'values' => fn ($component, $i) => [$component->min_amt],
+                'values' => fn ($component, $i): array => [$component->min_amt],
             ],
             'unit_cost' => [
                 'headers' => [trans('general.unit_cost')],
-                'values' => fn ($component, $i) => [$component->lastOrderDefaults()['unit_cost'] ?? ''],
+                'values' => fn ($component, $i): array => [$component->lastOrderDefaults()['unit_cost'] ?? ''],
             ],
             'order' => [
                 'headers' => [trans('admin/hardware/form.order')],
@@ -201,7 +201,7 @@ class CustomComponentReportController extends Controller
                 // single-column CSV cell stays readable while still
                 // surfacing every historical order the report caller
                 // might be looking for.
-                'values' => fn ($component, $i) => [
+                'values' => fn ($component, $i): array => [
                     $component->orders
                         ->pluck('order_number')
                         ->filter()
@@ -211,11 +211,11 @@ class CustomComponentReportController extends Controller
             ],
             'supplier' => [
                 'headers' => [trans('general.supplier')],
-                'values' => fn ($component, $i) => [$component->lastAcquisitionSupplier()?->name],
+                'values' => fn ($component, $i): array => [$component->lastAcquisitionSupplier()?->name],
             ],
             'location' => [
                 'headers' => [trans('general.location')],
-                'values' => fn ($component, $i) => [$component->location->name ?? ''],
+                'values' => fn ($component, $i): array => [$component->location->name ?? ''],
             ],
             'location_address' => [
                 'headers' => [
@@ -226,7 +226,7 @@ class CustomComponentReportController extends Controller
                     trans('general.country'),
                     trans('general.zip'),
                 ],
-                'values' => fn ($component, $i) => [
+                'values' => fn ($component, $i): array => [
                     $component->location->address ?? '',
                     $component->location->address2 ?? '',
                     $component->location->city ?? '',
@@ -237,23 +237,23 @@ class CustomComponentReportController extends Controller
             ],
             'created_at' => [
                 'headers' => [trans('general.created_at')],
-                'values' => fn ($component, $i) => [$component->created_at],
+                'values' => fn ($component, $i): array => [$component->created_at],
             ],
             'updated_at' => [
                 'headers' => [trans('general.updated_at')],
-                'values' => fn ($component, $i) => [$component->updated_at],
+                'values' => fn ($component, $i): array => [$component->updated_at],
             ],
             'deleted_at' => [
                 'headers' => [trans('general.deleted')],
-                'values' => fn ($component, $i) => [$component->deleted_at ?? ''],
+                'values' => fn ($component, $i): array => [$component->deleted_at ?? ''],
             ],
             'archived' => [
                 'headers' => [trans('general.archived')],
-                'values' => fn ($component, $i) => [$component->archived ? trans('general.yes') : trans('general.no')],
+                'values' => fn ($component, $i): array => [$component->archived ? trans('general.yes') : trans('general.no')],
             ],
             'notes' => [
                 'headers' => [trans('general.notes')],
-                'values' => fn ($component, $i) => [$component->notes],
+                'values' => fn ($component, $i): array => [$component->notes],
             ],
         ];
     }

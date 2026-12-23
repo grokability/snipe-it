@@ -513,7 +513,7 @@ abstract class CustomTapeLabel extends Label
         $labels = collect($fields)
             ->pluck('label')
             ->filter()
-            ->map(fn($label) => rtrim((string)$label, ':') . ':');
+            ->map(fn($label): string => rtrim((string)$label, ':') . ':');
 
         if ($labels->isEmpty()) {
             return 0;

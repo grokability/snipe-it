@@ -62,7 +62,7 @@ class SettingsController extends Controller
                     // consistent as attributeMap() grows.
                     $labels = Ldap::attributeLabels();
                     $fields = collect(array_keys(Ldap::parseAndMapLdapAttributes([])))
-                        ->mapWithKeys(fn($key) => [$key => $labels[$key] ?? $key])
+                        ->mapWithKeys(fn($key): array => [$key => $labels[$key] ?? $key])
                         ->all();
                     $message['user_sync'] = [
                         'fields' => $fields,

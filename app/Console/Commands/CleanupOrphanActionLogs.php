@@ -82,7 +82,7 @@ class CleanupOrphanActionLogs extends Command
         $unresolvable = [];
         foreach (self::POLYMORPHIC_PAIRS as $pair) {
             $types = spin(
-                fn () => $this->distinctTypes($pair['type']),
+                fn (): Collection => $this->distinctTypes($pair['type']),
                 "Reading distinct {$pair['type']} values..."
             );
 

@@ -727,7 +727,7 @@ class LdapSettings extends Component
         // component separators). Used by the base-DN-equals-bind-DN closure
         // so `cn=admin, dc=example, dc=com` and `CN=Admin,dc=example,dc=com`
         // both match when they should.
-        $normalizeDn = fn ($dn) => strtolower(preg_replace('/\s*,\s*/', ',', trim((string) $dn)));
+        $normalizeDn = fn ($dn): string => strtolower(preg_replace('/\s*,\s*/', ',', trim((string) $dn)));
         $bindDn = $normalizeDn($this->ldap_uname);
 
         // Auto-detected SASL EXTERNAL (client cert + key populated,
@@ -1035,7 +1035,7 @@ class LdapSettings extends Component
         // Fetch only the attributes we're mapping. Avoids pulling the
         // whole entry when we only care about a handful.
         $requestedAttrs = array_values(array_filter(array_map(
-            fn ($attr) => trim(strtolower((string) $attr)),
+            fn ($attr): string => trim(strtolower((string) $attr)),
             Ldap::attributeMap($this),
         )));
 

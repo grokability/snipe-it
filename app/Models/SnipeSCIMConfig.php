@@ -346,7 +346,7 @@ class SnipeMutableCollection extends MutableCollection
 
         return $object->{$this->attribute}()
             ->pluck('users.id')
-            ->map(fn ($id) => ['value' => (string) $id, '$ref' => $ref_prefix.$id, 'display' => null])
+            ->map(fn ($id): array => ['value' => (string) $id, '$ref' => $ref_prefix.$id, 'display' => null])
             ->all();
     }
 
@@ -547,7 +547,7 @@ class SnipeMutableCollection extends MutableCollection
         return $object->users()
             ->whereIn('users.id', $requestedUserIds)
             ->pluck('users.id')
-            ->map(fn ($id) => (int) $id)
+            ->map(fn ($id): int => (int) $id)
             ->all();
     }
 

@@ -58,8 +58,8 @@ class SendExpirationAlerts extends Command
 
             // Send a rollup to the admin, if settings dictate
             $recipients = collect(explode(',', $settings->alert_email))
-                ->map(fn ($item) => trim($item)) // Trim each email
-                ->filter(fn ($item) => ! empty($item))
+                ->map(fn ($item): string => trim($item)) // Trim each email
+                ->filter(fn ($item): bool => ! empty($item))
                 ->all();
             // Expiring Assets
             $assets = Asset::getExpiringWarrantyOrEol($alert_interval);
@@ -87,7 +87,7 @@ class SendExpirationAlerts extends Command
                         trans('admin/hardware/form.eol_date'),
                         trans('admin/hardware/form.warranty_expires'),
                     ],
-                    $assets->map(fn ($item) => [
+                    $assets->map(fn ($item): array => [
                         trans('general.id') => $item->id,
                         trans('admin/hardware/form.tag') => $item->asset_tag,
                         trans('admin/hardware/form.model') => $item->model->name,
@@ -124,7 +124,7 @@ class SendExpirationAlerts extends Command
                         trans('mail.expires'),
                         trans('admin/licenses/form.termination_date'),
                         trans('mail.terminates')],
-                    $licenses->map(fn ($item) => [
+                    $licenses->map(fn ($item): array => [
                         trans('general.id') => $item->id,
                         trans('general.name') => $item->name,
                         trans('general.purchase_date') => $item->purchase_date_formatted,

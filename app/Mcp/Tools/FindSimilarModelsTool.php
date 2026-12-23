@@ -134,7 +134,7 @@ class FindSimilarModelsTool extends Tool
                 'reasons' => $reasons,
             ];
         })
-            ->filter(fn (array $c) => $c['score'] > 0)
+            ->filter(fn (array $c): bool => $c['score'] > 0)
             ->sortByDesc('score')
             ->values();
 
@@ -173,7 +173,7 @@ class FindSimilarModelsTool extends Tool
         }
         $normalized = strtolower(preg_replace('/[^a-z0-9]+/i', ' ', $name));
 
-        return array_values(array_filter(array_unique(preg_split('/\s+/', $normalized)), fn ($t) => $t !== '' && mb_strlen($t) > 1));
+        return array_values(array_filter(array_unique(preg_split('/\s+/', $normalized)), fn ($t): bool => $t !== '' && mb_strlen($t) > 1));
     }
 
     /**

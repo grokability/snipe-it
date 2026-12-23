@@ -121,7 +121,7 @@ class UsersTransformer
                 'name' => e($user->companies->first()->name),
                 'tag_color' => ($user->companies->first()->tag_color) ? e($user->companies->first()->tag_color) : null,
             ] : null,
-            'companies' => $user->companies->map(fn ($c) => [
+            'companies' => $user->companies->map(fn ($c): array => [
                 'id' => (int) $c->id,
                 'name' => e($c->name),
                 'tag_color' => $c->tag_color ? e($c->tag_color) : null,
@@ -214,7 +214,7 @@ class UsersTransformer
             'last_name' => e($user->last_name),
             'username' => e($user->username),
             'display_name' => e($user->display_name),
-            'companies' => $user->companies->map(fn ($c) => [
+            'companies' => $user->companies->map(fn ($c): array => [
                 'id' => (int) $c->id,
                 'name' => e($c->name),
                 'tag_color' => $c->tag_color ? e($c->tag_color) : null,

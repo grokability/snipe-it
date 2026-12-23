@@ -77,8 +77,8 @@ class RegenerateAcceptances extends Command
     private function splitIds(array $values): array
     {
         return collect($values)
-            ->flatMap(fn (string $value) => explode(',', $value))
-            ->map(fn (string $id) => trim($id))
+            ->flatMap(fn (string $value): array => explode(',', $value))
+            ->map(fn (string $id): string => trim($id))
             ->filter()
             ->values()
             ->all();
@@ -126,7 +126,7 @@ class RegenerateAcceptances extends Command
             $this->error('These categories do not require acceptance, so nothing in them can be re-requested:');
             $this->table(
                 ['ID', 'Category'],
-                $withoutAcceptance->map(fn (Category $category) => [$category->id, $category->name])->all(),
+                $withoutAcceptance->map(fn (Category $category): array => [$category->id, $category->name])->all(),
             );
             $this->line('Turn on Require Acceptance on them, or drop them from --category.');
         }

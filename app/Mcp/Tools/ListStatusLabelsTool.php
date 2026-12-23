@@ -66,7 +66,7 @@ class ListStatusLabelsTool extends Tool
 
         $results = $labels->skip($offset)->take($limit)->get();
 
-        $labelsData = $results->map(fn (Statuslabel $label) => [
+        $labelsData = $results->map(fn (Statuslabel $label): array => [
             'id' => $label->id,
             'name' => $label->name,
             'type' => $label->getStatuslabelType(),

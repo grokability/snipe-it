@@ -79,15 +79,15 @@ class SettingsServiceProvider extends ServiceProvider
             'suppliers_upload_url' => FileStorage::Suppliers,
         ];
         foreach ($publicUrlMap as $key => $case) {
-            app()->singleton($key, fn () => $case->value.'/');
+            app()->singleton($key, fn (): string => $case->value.'/');
         }
 
         // Users URL is the one historical outlier - it's the URL
         // segment `users/`, not the storage path `avatars/`.
-        app()->singleton('users_upload_url', fn () => 'users/');
+        app()->singleton('users_upload_url', fn (): string => 'users/');
 
         // Legacy standalone singletons that don't fit the resource map.
-        app()->singleton('eula_pdf_path', fn () => 'eula_pdf_path/');
+        app()->singleton('eula_pdf_path', fn (): string => 'eula_pdf_path/');
 
         // Legacy short-form alias. `resources/views/maintenances/edit.blade.php`
         // resolves this instead of the `maintenances_upload_path` long form.

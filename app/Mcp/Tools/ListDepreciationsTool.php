@@ -54,7 +54,7 @@ class ListDepreciationsTool extends Tool
 
         $results = $depreciations->skip($offset)->take($limit)->get();
 
-        $depreciationsData = $results->map(fn (Depreciation $dep) => [
+        $depreciationsData = $results->map(fn (Depreciation $dep): array => [
             'id' => $dep->id,
             'name' => $dep->name,
             'months' => $dep->months,

@@ -39,8 +39,8 @@ class ValidateAssets extends Command
         }
 
         $rows = $assets
-            ->filter(fn (Asset $asset) => $showAll || ! $asset->isValid())
-            ->map(fn (Asset $asset) => [
+            ->filter(fn (Asset $asset): bool => $showAll || ! $asset->isValid())
+            ->map(fn (Asset $asset): array => [
                 trans('general.id') => $asset->id,
                 trans('admin/hardware/form.tag') => $asset->asset_tag,
                 trans('admin/hardware/form.serial') => $asset->serial ?? '',
@@ -69,9 +69,9 @@ class ValidateAssets extends Command
     private function formatValidationErrors(Asset $asset): string
     {
         $prefixedMessages = collect($asset->getErrors()->all())
-            ->map(fn ($message) => trim((string) $message))
+            ->map(fn ($message): string => trim((string) $message))
             ->filter()
-            ->map(fn (string $message) => str_starts_with($message, '✘') ? $message : '✘ '.$message)
+            ->map(fn (string $message): string => str_starts_with($message, '✘') ? $message : '✘ '.$message)
             ->values()
             ->all();
 

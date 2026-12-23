@@ -150,7 +150,7 @@ class AuditFileStorage extends Command
      */
     private function deleteOrphansIfConfirmed(array $rows, bool $json): int
     {
-        $orphans = array_values(array_filter($rows, fn (array $row) => $row['direction'] === 'orphan'));
+        $orphans = array_values(array_filter($rows, fn (array $row): bool => $row['direction'] === 'orphan'));
 
         if ($orphans === []) {
             if (! $json) {
@@ -234,7 +234,7 @@ class AuditFileStorage extends Command
             $rows = array_merge($rows, $this->scanAcceptanceFiles($chunk));
         }
 
-        return array_map(fn (array $row) => ['direction' => 'missing'] + $row, $rows);
+        return array_map(fn (array $row): array => ['direction' => 'missing'] + $row, $rows);
     }
 
     /**
@@ -271,7 +271,7 @@ class AuditFileStorage extends Command
         // local), so disk-enumeration there would false-positive on
         // files written by non-Snipe-IT processes or future features.
 
-        return array_map(fn (array $row) => ['direction' => 'orphan'] + $row, $rows);
+        return array_map(fn (array $row): array => ['direction' => 'orphan'] + $row, $rows);
     }
 
     /**
@@ -330,8 +330,8 @@ class AuditFileStorage extends Command
                     ->whereNotNull($column)
                     ->where($column, '!=', '')
                     ->pluck($column)
-                    ->map(fn ($v) => (string) $v)
-                    ->filter(fn (string $v) => ! str_starts_with($v, 'http://') && ! str_starts_with($v, 'https://') && ! str_starts_with($v, '//'))
+                    ->map(fn ($v): string => (string) $v)
+                    ->filter(fn (string $v): bool => ! str_starts_with($v, 'http://') && ! str_starts_with($v, 'https://') && ! str_starts_with($v, '//'))
                     ->all()
             );
 
@@ -1063,7 +1063,7 @@ class AuditFileStorage extends Command
         // Orphan rows carry id '-' because there's no DB row behind
         // them, so a group of all-dashes conveys nothing. Suppress to
         // keep the summary readable.
-        $meaningful = array_values(array_filter($ids, fn ($id) => $id !== '-'));
+        $meaningful = array_values(array_filter($ids, fn ($id): bool => $id !== '-'));
         if ($meaningful === []) {
             return '';
         }

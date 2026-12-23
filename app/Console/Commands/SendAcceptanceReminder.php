@@ -31,7 +31,7 @@ class SendAcceptanceReminder extends Command
 
         if (! empty($result['no_email'])) {
             $this->info('The following users do not have an email address:');
-            $this->table(['ID', 'Name'], array_map(fn ($u) => [$u['id'], $u['name']], $result['no_email']));
+            $this->table(['ID', 'Name'], array_map(fn ($u): array => [$u['id'], $u['name']], $result['no_email']));
         }
 
         return 0;
@@ -70,7 +70,7 @@ class SendAcceptanceReminder extends Command
             ->get();
 
         $byAssignee = $pending
-            ->map(fn ($acceptance) => ['assetItem' => $acceptance->checkoutable, 'acceptance' => $acceptance])
+            ->map(fn ($acceptance): array => ['assetItem' => $acceptance->checkoutable, 'acceptance' => $acceptance])
             ->groupBy(fn ($item) => $item['acceptance']->assignedTo ? $item['acceptance']->assignedTo->id : '');
 
         $sent = 0;

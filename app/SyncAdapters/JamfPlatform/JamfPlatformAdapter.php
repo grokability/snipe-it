@@ -97,7 +97,7 @@ class JamfPlatformAdapter extends SyncAdapter
         $client = $this->buildClient();
 
         return array_map(
-            fn (array $blueprint) => [
+            fn (array $blueprint): array => [
                 'id' => (string) ($blueprint['id'] ?? ''),
                 'label' => (string) ($blueprint['name'] ?? $blueprint['id'] ?? '?'),
             ],

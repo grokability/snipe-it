@@ -234,7 +234,7 @@ class Importer extends Component
             // as falsy and silently loses the user selection, forcing
             // them to re-set "Do not import" every time the template
             // is reloaded (see the wizard-side companion fix for #19450).
-            $tmp = array_filter($tmp, fn ($v) => $v !== null);
+            $tmp = array_filter($tmp, fn ($v): bool => $v !== null);
         }
 
         return json_encode($tmp);
@@ -1592,9 +1592,9 @@ class Importer extends Component
         }
 
         $this->selectedIds = collect($this->files->items())
-            ->filter(fn (Import $import) => $this->canDeleteFile($import))
+            ->filter(fn (Import $import): bool => $this->canDeleteFile($import))
             ->pluck('id')
-            ->map(fn ($id) => (string) $id)
+            ->map(fn ($id): string => (string) $id)
             ->all();
     }
 

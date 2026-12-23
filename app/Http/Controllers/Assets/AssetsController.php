@@ -405,7 +405,7 @@ class AssetsController extends Controller
         if ($asset->custom_fieldset) {
             $audit_custom_field_columns = $asset->custom_fieldset->fields
                 ->where('display_audit', '1')
-                ->map(fn ($field) => [
+                ->map(fn ($field): array => [
                     'field' => $field->db_column,
                     'searchable' => false,
                     'sortable' => false,

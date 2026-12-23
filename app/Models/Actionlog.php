@@ -402,7 +402,7 @@ class Actionlog extends SnipeModel
     public static function filterableFields(): array
     {
         $typeOptions = array_map(
-            fn (\App\Enums\ActivityItemType $case) => [
+            fn (\App\Enums\ActivityItemType $case): array => [
                 'value' => $case->value,
                 'label' => $case->label(),
             ],
@@ -410,7 +410,7 @@ class Actionlog extends SnipeModel
         );
 
         $actionTypeOptions = array_map(
-            fn (\App\Enums\ActionType $case) => [
+            fn (\App\Enums\ActionType $case): array => [
                 'value' => $case->value,
                 'label' => ucwords($case->value),
             ],

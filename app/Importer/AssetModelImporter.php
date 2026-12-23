@@ -44,8 +44,8 @@ class AssetModelImporter extends ItemImporter
         foreach ([
             ['category_id', 'category', fn ($v) => $this->createOrFetchCategory($v)],
             ['manufacturer_id', 'manufacturer', fn ($v) => $this->createOrFetchManufacturer($v)],
-            ['depreciation_id', 'depreciation', fn ($v) => $this->fetchDepreciation($v)],
-            ['fieldset_id', 'fieldset', fn ($v) => $this->createOrFetchCustomFieldset($v)],
+            ['depreciation_id', 'depreciation', fn ($v): ?int => $this->fetchDepreciation($v)],
+            ['fieldset_id', 'fieldset', fn ($v): ?int => $this->createOrFetchCustomFieldset($v)],
         ] as [$itemKey, $csvKey, $resolver]) {
             if ($this->csvRowHas($row, $csvKey)) {
                 $value = $this->findCsvMatch($row, $csvKey);

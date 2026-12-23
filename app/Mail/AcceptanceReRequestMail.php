@@ -64,7 +64,7 @@ class AcceptanceReRequestMail extends BaseMailable
     {
         return collect($this->items)
             ->take(self::ITEM_LIST_LIMIT)
-            ->map(fn (array $item) => [
+            ->map(fn (array $item): array => [
                 'name' => $item['name'],
                 'type' => $this->typeLabel($item['type']),
                 'qty' => $item['qty'],

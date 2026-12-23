@@ -277,12 +277,12 @@ class DeleteComponentTool extends Tool
     {
         [$deletable, $undeletable] = $targets->partition(fn (Component $c) => $c->isDeletable());
 
-        $sampleRows = $targets->take(10)->map(fn (Component $c) => [
+        $sampleRows = $targets->take(10)->map(fn (Component $c): array => [
             'id' => $c->id,
             'display_name' => $c->name,
         ])->values()->all();
 
-        $undeletableMatches = $undeletable->take(10)->map(fn (Component $c) => [
+        $undeletableMatches = $undeletable->take(10)->map(fn (Component $c): array => [
             'id' => $c->id,
             'display_name' => $c->name,
             'reason' => trans('mcp.component_has_checkouts'),

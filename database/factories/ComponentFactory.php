@@ -49,7 +49,7 @@ class ComponentFactory extends Factory
 
     public function archived(): self
     {
-        return $this->state(fn () => ['archived' => true]);
+        return $this->state(fn (): array => ['archived' => true]);
     }
 
     public function ramCrucial4()

@@ -194,12 +194,12 @@ class FieldsetFieldPicker extends Component
         $this->authorize('update', $fieldset);
 
         $attached = $fieldset->fields;
-        $attachedIds = $attached->pluck('id')->map(fn ($x) => (int) $x)->all();
+        $attachedIds = $attached->pluck('id')->map(fn ($x): int => (int) $x)->all();
         if (in_array($fieldId, $attachedIds, true)) {
             return;
         }
 
-        $nextOrder = ((int) $attached->max(fn ($f) => (int) ($f->pivot->order ?? 0))) + 1;
+        $nextOrder = ((int) $attached->max(fn ($f): int => (int) ($f->pivot->order ?? 0))) + 1;
         $fieldset->fields()->attach($fieldId, ['order' => $nextOrder, 'required' => false]);
         $this->invalidateFieldsRelation();
     }
@@ -258,7 +258,7 @@ class FieldsetFieldPicker extends Component
         }
 
         $attached = $fieldset->fields;
-        $attachedIds = $attached->pluck('id')->map(fn ($x) => (int) $x)->all();
+        $attachedIds = $attached->pluck('id')->map(fn ($x): int => (int) $x)->all();
 
         $toAttach = array_values(array_diff(
             array_map('intval', $this->selectedAvailableIds),
@@ -271,7 +271,7 @@ class FieldsetFieldPicker extends Component
             return;
         }
 
-        $nextOrder = ((int) $attached->max(fn ($f) => (int) ($f->pivot->order ?? 0))) + 1;
+        $nextOrder = ((int) $attached->max(fn ($f): int => (int) ($f->pivot->order ?? 0))) + 1;
         $pivot = [];
         foreach ($toAttach as $id) {
             $pivot[$id] = ['order' => $nextOrder, 'required' => false];
@@ -298,7 +298,7 @@ class FieldsetFieldPicker extends Component
 
         $this->selectedFieldIds = $this->fieldset()->fields
             ->pluck('id')
-            ->map(fn ($x) => (int) $x)
+            ->map(fn ($x): int => (int) $x)
             ->all();
     }
 
@@ -418,7 +418,7 @@ class FieldsetFieldPicker extends Component
         // directly rewrites the SELECT without the aliases, and the
         // trailing `ORDER BY pivot_order` then blows up on MySQL.
         $attachedFields = $fieldset->fields;
-        $attachedIds = $attachedFields->pluck('id')->map(fn ($x) => (int) $x)->all();
+        $attachedIds = $attachedFields->pluck('id')->map(fn ($x): int => (int) $x)->all();
 
         $available = CustomField::query()
             ->whereNotIn('id', $attachedIds)

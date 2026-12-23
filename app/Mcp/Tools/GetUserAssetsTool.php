@@ -54,7 +54,7 @@ class GetUserAssetsTool extends Tool
             ->with('model', 'status', 'location')
             ->get();
 
-        $data = $assets->map(fn ($asset) => [
+        $data = $assets->map(fn ($asset): array => [
             'id' => $asset->id,
             'asset_tag' => $asset->asset_tag,
             'name' => $asset->name,

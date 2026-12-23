@@ -59,7 +59,7 @@ class ListMaintenanceTypesTool extends Tool
 
         $results = $types->skip($offset)->take($limit)->get();
 
-        $typesData = $results->map(fn (MaintenanceType $type) => [
+        $typesData = $results->map(fn (MaintenanceType $type): array => [
             'id' => $type->id,
             'name' => $type->name,
             'tag_color' => $type->tag_color,

@@ -126,7 +126,7 @@ class Label implements View
 
         // Get fields from settings
         $fieldDefinitions = collect(explode(';', $settings->label2_fields))
-            ->filter(fn ($fieldString) => ! empty($fieldString))
+            ->filter(fn ($fieldString): bool => ! empty($fieldString))
             ->map(fn ($fieldString) => Field::fromString($fieldString));
 
         // Prepare data
@@ -224,11 +224,11 @@ class Label implements View
 
                 $fields = $fieldDefinitions
                     ->map(fn ($field) => $field->toArray($asset))
-                    ->filter(fn ($field) => $field != null)
+                    ->filter(fn ($field): bool => $field != null)
                     ->reduce(function ($myFields, $field) {
                         // Remove Duplicates
                         $toAdd = $field
-                            ->filter(fn ($o) => ! $myFields->contains('dataSource', $o['dataSource']))
+                            ->filter(fn ($o): bool => ! $myFields->contains('dataSource', $o['dataSource']))
                             // For fields that have multiple options, we need to combine them
                             // into a single field so all values are displayed.
                             ->reduce(function ($previous, $current) {

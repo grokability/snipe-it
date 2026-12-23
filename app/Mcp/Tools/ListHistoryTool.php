@@ -100,7 +100,7 @@ class ListHistoryTool extends Tool
         $total = (clone $history)->count();
         $records = $history->skip($offset)->take($limit)->forApiHistory()->get();
 
-        $entries = $records->map(fn ($log) => [
+        $entries = $records->map(fn ($log): array => [
             'id' => $log->id,
             'action_type' => $log->action_type,
             'created_at' => $log->created_at?->toISOString(),

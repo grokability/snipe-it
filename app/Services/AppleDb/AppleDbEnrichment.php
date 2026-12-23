@@ -168,13 +168,13 @@ class AppleDbEnrichment
     {
         if (is_array($value)) {
             $dates = array_filter(array_map(
-                fn ($item) => self::parseDate($item, $latest),
+                fn ($item): ?CarbonImmutable => self::parseDate($item, $latest),
                 array_values($value),
             ));
             if ($dates === []) {
                 return null;
             }
-            usort($dates, fn (CarbonImmutable $a, CarbonImmutable $b) => $a <=> $b);
+            usort($dates, fn (CarbonImmutable $a, CarbonImmutable $b): int => $a <=> $b);
 
             return $latest ? end($dates) : reset($dates);
         }

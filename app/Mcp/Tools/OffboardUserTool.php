@@ -98,7 +98,7 @@ class OffboardUserTool extends Tool
                     'success' => false,
                     'error' => 'ambiguous_user',
                     'message' => trans('mcp.offboard_ambiguous_user'),
-                    'matches' => $matches->map(fn (User $u) => [
+                    'matches' => $matches->map(fn (User $u): array => [
                         'id' => $u->id,
                         'username' => $u->username,
                         'full_name' => $u->full_name,
@@ -179,26 +179,26 @@ class OffboardUserTool extends Tool
                 'username' => $user->username,
                 'full_name' => $user->full_name,
             ],
-            'assets_to_checkin' => $assets->map(fn (Asset $a) => [
+            'assets_to_checkin' => $assets->map(fn (Asset $a): array => [
                 'id' => $a->id,
                 'asset_tag' => $a->asset_tag,
                 'name' => $a->name,
             ])->all(),
-            'accessory_checkouts_to_return' => $accessoryCheckouts->map(fn (AccessoryCheckout $c) => [
+            'accessory_checkouts_to_return' => $accessoryCheckouts->map(fn (AccessoryCheckout $c): array => [
                 'checkout_id' => $c->id,
                 'accessory_id' => $c->accessory_id,
                 'accessory_name' => $c->accessory?->name,
             ])->all(),
-            'license_seats_to_release' => $licenseSeats->map(fn (LicenseSeat $s) => [
+            'license_seats_to_release' => $licenseSeats->map(fn (LicenseSeat $s): array => [
                 'seat_id' => $s->id,
                 'license_id' => $s->license_id,
                 'license_name' => $s->license?->name,
             ])->all(),
-            'managed_users_to_unparent' => $managedUsers->map(fn (User $u) => [
+            'managed_users_to_unparent' => $managedUsers->map(fn (User $u): array => [
                 'id' => $u->id,
                 'username' => $u->username,
             ])->all(),
-            'managed_locations_to_unparent' => $managedLocations->map(fn (Location $l) => [
+            'managed_locations_to_unparent' => $managedLocations->map(fn (Location $l): array => [
                 'id' => $l->id,
                 'name' => $l->name,
             ])->all(),

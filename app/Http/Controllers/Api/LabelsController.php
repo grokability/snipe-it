@@ -25,8 +25,8 @@ class LabelsController extends Controller
         $this->authorize('view', Label::class);
 
         $baseLabels = Label::find()
-            ->reject(fn(Label $label) => $label instanceof PreviewSheetLabel)
-            ->reject(fn(Label $label) => $label instanceof PreviewTapeLabel)
+            ->reject(fn(Label $label): bool => $label instanceof PreviewSheetLabel)
+            ->reject(fn(Label $label): bool => $label instanceof PreviewTapeLabel)
             ->map(function (Label $label) {
                 return [
                     'source' => 'base',

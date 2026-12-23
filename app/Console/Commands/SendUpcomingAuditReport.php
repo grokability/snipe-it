@@ -64,8 +64,8 @@ class SendUpcomingAuditReport extends Command
             if ($settings->alert_email != '') {
 
                 $recipients = collect(explode(',', $settings->alert_email))
-                    ->map(fn ($item) => trim($item))
-                    ->filter(fn ($item) => ! empty($item))
+                    ->map(fn ($item): string => trim($item))
+                    ->filter(fn ($item): bool => ! empty($item))
                     ->all();
 
                 try {
@@ -97,7 +97,7 @@ class SendUpcomingAuditReport extends Command
                         trans('mail.assigned_to'),
 
                     ],
-                    $assets_for_output->map(fn ($item) => [
+                    $assets_for_output->map(fn ($item): array => [
                         trans('general.id') => $item->id,
                         trans('general.name') => $item->display_name,
                         trans('general.last_audit') => $item->last_audit_formatted_date,

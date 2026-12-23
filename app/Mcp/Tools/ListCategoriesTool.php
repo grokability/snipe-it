@@ -65,7 +65,7 @@ class ListCategoriesTool extends Tool
 
         $results = $categories->skip($offset)->take($limit)->get();
 
-        $categoriesData = $results->map(fn (Category $category) => [
+        $categoriesData = $results->map(fn (Category $category): array => [
             'id' => $category->id,
             'name' => $category->name,
             'category_type' => $category->category_type,

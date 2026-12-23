@@ -189,7 +189,7 @@ class DedupeAssets extends Command
             return ['status' => 'skipped', 'reason' => 'spans multiple companies'];
         }
 
-        $withData = $cluster->filter(fn (Asset $asset) => $this->hasRealData($asset));
+        $withData = $cluster->filter(fn (Asset $asset): bool => $this->hasRealData($asset));
 
         if ($withData->count() > 1) {
             return ['status' => 'skipped', 'reason' => 'multiple have data'];
@@ -199,7 +199,7 @@ class DedupeAssets extends Command
             ? $withData->first()
             : $cluster->sortByDesc('id')->first();
 
-        $losers = $cluster->reject(fn (Asset $asset) => $asset->id === $winner->id)->values();
+        $losers = $cluster->reject(fn (Asset $asset): bool => $asset->id === $winner->id)->values();
 
         return [
             'status' => 'merge',

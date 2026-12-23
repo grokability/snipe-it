@@ -1350,7 +1350,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
 
         $oldSnapshot = array_values(array_filter(
             $newSnapshot,
-            fn ($entry) => $entry['id'] !== $groupId,
+            fn ($entry): bool => $entry['id'] !== $groupId,
         ));
 
         $this->recordGroupsChange($oldSnapshot, $newSnapshot);
@@ -1380,7 +1380,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
         $detached = Group::find($groupId);
         $oldSnapshot = $newSnapshot;
         $oldSnapshot[] = ['id' => $groupId, 'name' => $detached ? $detached->name : '#'.$groupId];
-        usort($oldSnapshot, fn ($a, $b) => $a['id'] <=> $b['id']);
+        usort($oldSnapshot, fn ($a, $b): int => $a['id'] <=> $b['id']);
 
         $this->recordGroupsChange($oldSnapshot, $newSnapshot);
     }
@@ -1398,7 +1398,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
         return $this->groups()
             ->orderBy('permission_groups.id')
             ->get(['permission_groups.id', 'permission_groups.name'])
-            ->map(fn ($group) => ['id' => (int) $group->id, 'name' => (string) $group->name])
+            ->map(fn ($group): array => ['id' => (int) $group->id, 'name' => (string) $group->name])
             ->all();
     }
 
@@ -1481,7 +1481,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
         $editorDirect = DB::table('company_user')
             ->where('user_id', $editor->id)
             ->pluck('company_id')
-            ->map(fn ($id) => (int) $id)
+            ->map(fn ($id): int => (int) $id)
             ->all();
 
         // The editor's reach must match what every gate upstream of this
@@ -1496,7 +1496,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
         $editorChildren = empty($editorDirect) ? [] : DB::table('companies')
             ->whereIn('parent_id', $editorDirect)
             ->pluck('id')
-            ->map(fn ($id) => (int) $id)
+            ->map(fn ($id): int => (int) $id)
             ->all();
         $editorVisible = array_values(array_unique(array_merge($editorDirect, $editorChildren)));
 
@@ -1506,7 +1506,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
             ->where('user_id', $this->id)
             ->whereNotIn('company_id', $editorVisible)
             ->pluck('company_id')
-            ->map(fn ($id) => (int) $id)
+            ->map(fn ($id): int => (int) $id)
             ->all();
 
         $finalSet = array_values(array_unique(array_merge($submittedVisible, $invisiblePreserved)));
@@ -1932,7 +1932,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
             ->get()
             ->map(fn (CheckoutAcceptance $acceptance) => $acceptance->checkoutable)
             ->filter()
-            ->unique(fn ($item) => $item::class.':'.$item->getKey())
+            ->unique(fn ($item): string => $item::class.':'.$item->getKey())
             ->values();
     }
 

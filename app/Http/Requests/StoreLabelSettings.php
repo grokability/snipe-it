@@ -59,7 +59,7 @@ class StoreLabelSettings extends FormRequest
 
         $customNames = CustomUserLabel::query()
             ->pluck('id')
-            ->map(fn ($id) => 'custom:'.$id)
+            ->map(fn ($id): string => 'custom:'.$id)
             ->values()
             ->toArray();
 

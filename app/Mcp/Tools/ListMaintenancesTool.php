@@ -134,7 +134,7 @@ class ListMaintenancesTool extends Tool
 
         $results = $maintenances->skip($offset)->take($limit)->get();
 
-        $maintenancesData = $results->map(fn (Maintenance $maintenance) => [
+        $maintenancesData = $results->map(fn (Maintenance $maintenance): array => [
             'id' => $maintenance->id,
             'name' => $maintenance->name,
             'item_type' => $maintenance->item_type ? class_basename($maintenance->item_type) : null,

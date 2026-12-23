@@ -57,7 +57,7 @@ class ListSuppliersTool extends Tool
 
         $results = $suppliers->skip($offset)->take($limit)->get();
 
-        $suppliersData = $results->map(fn (Supplier $supplier) => [
+        $suppliersData = $results->map(fn (Supplier $supplier): array => [
             'id' => $supplier->id,
             'name' => $supplier->name,
             'address' => $supplier->address,

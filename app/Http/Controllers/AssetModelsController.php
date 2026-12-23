@@ -515,7 +515,7 @@ class AssetModelsController extends Controller
             ->orderBy('created_at')
             ->orderBy('id')
             ->get()
-            ->filter(fn (CheckoutRequest $r) => $r->user !== null)
+            ->filter(fn (CheckoutRequest $r): bool => $r->user !== null)
             ->values();
 
         if ($pendingRequests->isEmpty()) {
@@ -599,7 +599,7 @@ class AssetModelsController extends Controller
         // Checkboxes post as enabled_requests[<request_id>]="1",
         // keyed by request id (unchecked boxes don't post at all).
         $enabledIds = collect(array_keys((array) $request->input('enabled_requests', [])))
-            ->map(fn ($id) => (int) $id)
+            ->map(fn ($id): int => (int) $id)
             ->filter()
             ->unique()
             ->values();

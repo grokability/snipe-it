@@ -103,7 +103,7 @@ class LevelioAdapter extends PushableSyncAdapter
         $client = $this->client();
 
         return array_map(
-            fn (array $group) => [
+            fn (array $group): array => [
                 'id' => (string) ($group['id'] ?? ''),
                 'label' => (string) ($group['name'] ?? $group['id'] ?? '?'),
             ],

@@ -198,7 +198,7 @@ class JamfClient
         $computers = (array) ($response['computer_group']['computers'] ?? []);
 
         return array_values(array_filter(array_map(
-            fn (array $computer) => isset($computer['id']) ? (int) $computer['id'] : null,
+            fn (array $computer): ?int => isset($computer['id']) ? (int) $computer['id'] : null,
             $computers,
         )));
     }
@@ -238,7 +238,7 @@ class JamfClient
         $devices = (array) ($response['mobile_device_group']['mobile_devices'] ?? []);
 
         return array_values(array_filter(array_map(
-            fn (array $device) => isset($device['id']) ? (int) $device['id'] : null,
+            fn (array $device): ?int => isset($device['id']) ? (int) $device['id'] : null,
             $devices,
         )));
     }

@@ -506,7 +506,7 @@ class CheckoutRequest extends Model
             ->orderBy('created_at')
             ->orderBy('id')
             ->get()
-            ->filter(fn (self $r) => $r->user !== null)
+            ->filter(fn (self $r): bool => $r->user !== null)
             ->values();
 
         return [

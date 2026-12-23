@@ -124,28 +124,28 @@ class TransferAssetsTool extends Tool
         // response). Put them in a dedicated skipped list so the caller
         // sees the seats that will NOT move, rather than silently dropping
         // them from the preview.
-        $licenseSeats = $allLicenseSeats->filter(fn (LicenseSeat $s) => (bool) $s->license?->reassignable)->values();
-        $skippedLicenseSeats = $allLicenseSeats->reject(fn (LicenseSeat $s) => (bool) $s->license?->reassignable)->values();
+        $licenseSeats = $allLicenseSeats->filter(fn (LicenseSeat $s): bool => (bool) $s->license?->reassignable)->values();
+        $skippedLicenseSeats = $allLicenseSeats->reject(fn (LicenseSeat $s): bool => (bool) $s->license?->reassignable)->values();
 
         $preview = [
             'from' => $this->userSummary($from),
             'to' => $this->userSummary($to),
-            'assets_to_transfer' => $assets->map(fn (Asset $a) => [
+            'assets_to_transfer' => $assets->map(fn (Asset $a): array => [
                 'id' => $a->id,
                 'asset_tag' => $a->asset_tag,
                 'name' => $a->name,
             ])->all(),
-            'accessory_checkouts_to_transfer' => $accessoryCheckouts->map(fn (AccessoryCheckout $c) => [
+            'accessory_checkouts_to_transfer' => $accessoryCheckouts->map(fn (AccessoryCheckout $c): array => [
                 'checkout_id' => $c->id,
                 'accessory_id' => $c->accessory_id,
                 'accessory_name' => $c->accessory?->name,
             ])->all(),
-            'license_seats_to_transfer' => $licenseSeats->map(fn (LicenseSeat $s) => [
+            'license_seats_to_transfer' => $licenseSeats->map(fn (LicenseSeat $s): array => [
                 'seat_id' => $s->id,
                 'license_id' => $s->license_id,
                 'license_name' => $s->license?->name,
             ])->all(),
-            'license_seats_skipped' => $skippedLicenseSeats->map(fn (LicenseSeat $s) => [
+            'license_seats_skipped' => $skippedLicenseSeats->map(fn (LicenseSeat $s): array => [
                 'seat_id' => $s->id,
                 'license_id' => $s->license_id,
                 'license_name' => $s->license?->name,
@@ -485,7 +485,7 @@ class TransferAssetsTool extends Tool
                 'error' => 'ambiguous_user',
                 'side' => $side,
                 'message' => trans('mcp.transfer_ambiguous_user', ['side' => $side]),
-                'matches' => $matches->map(fn (User $u) => [
+                'matches' => $matches->map(fn (User $u): array => [
                     'id' => $u->id,
                     'username' => $u->username,
                     'full_name' => $u->full_name,

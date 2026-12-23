@@ -592,12 +592,12 @@ trait SyncsHostFromRecord
         if (is_array($value)) {
             $allScalar = array_reduce(
                 $value,
-                fn ($carry, $v) => $carry && is_scalar($v),
+                fn ($carry, $v): bool => $carry && is_scalar($v),
                 true,
             );
 
             return $allScalar
-                ? implode(', ', array_map(fn ($v) => (string) $v, $value))
+                ? implode(', ', array_map(fn ($v): string => (string) $v, $value))
                 : json_encode($value);
         }
 
@@ -1397,7 +1397,7 @@ trait SyncsHostFromRecord
 
         return array_values(array_filter(
             $attempts,
-            fn (array $a) => is_string($a[1]) && $a[1] !== '',
+            fn (array $a): bool => is_string($a[1]) && $a[1] !== '',
         ));
     }
 
@@ -1431,7 +1431,7 @@ trait SyncsHostFromRecord
         }
 
         $tried = implode(', ', array_map(
-            fn (array $a) => sprintf('%s=%s', $a[0], $a[1]),
+            fn (array $a): string => sprintf('%s=%s', $a[0], $a[1]),
             $attempts,
         ));
         Log::channel('sync-adapters')->warning(sprintf(

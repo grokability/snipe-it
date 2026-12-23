@@ -281,12 +281,12 @@ class DeleteAccessoryTool extends Tool
     {
         [$deletable, $undeletable] = $targets->partition(fn (Accessory $a) => $a->isDeletable());
 
-        $sampleRows = $targets->take(10)->map(fn (Accessory $a) => [
+        $sampleRows = $targets->take(10)->map(fn (Accessory $a): array => [
             'id' => $a->id,
             'display_name' => $a->name,
         ])->values()->all();
 
-        $undeletableMatches = $undeletable->take(10)->map(fn (Accessory $a) => [
+        $undeletableMatches = $undeletable->take(10)->map(fn (Accessory $a): array => [
             'id' => $a->id,
             'display_name' => $a->name,
             'reason' => trans('admin/accessories/message.assoc_users', [

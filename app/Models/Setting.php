@@ -252,7 +252,7 @@ class Setting extends Model
     protected function headerColor(): Attribute
     {
         return Attribute::make(
-            get: fn (?string $value) => CssColor::sanitize($value, '#3c8dbc'),
+            get: fn (?string $value): string => CssColor::sanitize($value, '#3c8dbc'),
         );
     }
 
@@ -262,7 +262,7 @@ class Setting extends Model
     protected function linkLightColor(): Attribute
     {
         return Attribute::make(
-            get: fn (?string $value) => CssColor::sanitize($value, '#296282'),
+            get: fn (?string $value): string => CssColor::sanitize($value, '#296282'),
         );
     }
 
@@ -272,7 +272,7 @@ class Setting extends Model
     protected function linkDarkColor(): Attribute
     {
         return Attribute::make(
-            get: fn (?string $value) => CssColor::sanitize($value, '#5fa4cc'),
+            get: fn (?string $value): string => CssColor::sanitize($value, '#5fa4cc'),
         );
     }
 
@@ -282,7 +282,7 @@ class Setting extends Model
     protected function navLinkColor(): Attribute
     {
         return Attribute::make(
-            get: fn (?string $value) => CssColor::sanitize($value, '#ffffff'),
+            get: fn (?string $value): string => CssColor::sanitize($value, '#ffffff'),
         );
     }
 

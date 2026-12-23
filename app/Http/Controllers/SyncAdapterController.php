@@ -73,7 +73,7 @@ class SyncAdapterController extends Controller
             $default = collect($adapters)->first(fn ($a) => $a->isEnabled()) ?? ($adapters[0] ?? null);
             $selectedSlug = $default?->name();
         }
-        $selected = collect($adapters)->first(fn ($a) => $a->name() === $selectedSlug);
+        $selected = collect($adapters)->first(fn ($a): bool => $a->name() === $selectedSlug);
 
         // Explicit ?adapter=slug pointing at a non-existent instance
         // (deleted, typo, stale bookmark). Redirect to the default

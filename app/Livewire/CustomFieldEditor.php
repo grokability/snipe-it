@@ -91,7 +91,7 @@ class CustomFieldEditor extends Component
             $this->display_audit = (bool) $field->display_audit;
             $this->auto_add_to_fieldsets = (bool) $field->auto_add_to_fieldsets;
             $this->associate_fieldsets = $field->fieldset->pluck('id')->mapWithKeys(
-                fn ($id) => [$id => $id]
+                fn ($id): array => [$id => $id]
             )->toArray();
         } else {
             $this->authorize('create', CustomField::class);

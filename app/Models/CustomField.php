@@ -397,7 +397,7 @@ class CustomField extends Model
                 if ($custom_field->isDirty('format')) {
                     $original = $custom_field->getOriginal('format');
                     $originalFriendly = collect(self::PREDEFINED_FORMATS)
-                        ->search(fn ($pattern) => $pattern === $original) ?: $original;
+                        ->search(fn ($pattern): bool => $pattern === $original) ?: $original;
                     $lockedFormats = ['DATE', 'DATETIME'];
                     $isOrWasLocked = in_array($originalFriendly, $lockedFormats, true)
                         || in_array($custom_field->format, $lockedFormats, true);
@@ -542,7 +542,7 @@ class CustomField extends Model
                 'type' => 'enum',
                 'label' => trans('admin/custom_fields/general.field_element'),
                 'options' => collect(self::ELEMENT_KEYS)
-                    ->map(fn($k) => ['value' => $k, 'label' => trans('admin/custom_fields/general.types.' . $k)])
+                    ->map(fn($k): array => ['value' => $k, 'label' => trans('admin/custom_fields/general.types.' . $k)])
                     ->toArray(),
             ],
             [

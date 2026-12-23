@@ -137,27 +137,27 @@ class CustomConsumableReportController extends Controller
         return [
             'id' => [
                 'headers' => [trans('general.id')],
-                'values' => fn ($consumable, $i) => [$consumable->id],
+                'values' => fn ($consumable, $i): array => [$consumable->id],
             ],
             'company' => [
                 'headers' => [trans('general.company')],
-                'values' => fn ($consumable, $i) => [$consumable->company->name ?? ''],
+                'values' => fn ($consumable, $i): array => [$consumable->company->name ?? ''],
             ],
             'category' => [
                 'headers' => [trans('general.category')],
-                'values' => fn ($consumable, $i) => [$consumable->category->name ?? ''],
+                'values' => fn ($consumable, $i): array => [$consumable->category->name ?? ''],
             ],
             'consumable_name' => [
                 'headers' => [trans('admin/consumables/general.consumable_name')],
-                'values' => fn ($consumable, $i) => [$consumable->name],
+                'values' => fn ($consumable, $i): array => [$consumable->name],
             ],
             'manufacturer' => [
                 'headers' => [trans('general.manufacturer')],
-                'values' => fn ($consumable, $i) => [$consumable->manufacturer->name ?? ''],
+                'values' => fn ($consumable, $i): array => [$consumable->manufacturer->name ?? ''],
             ],
             'model' => [
                 'headers' => [trans('general.model_no')],
-                'values' => fn ($consumable, $i) => [$consumable->model_number],
+                'values' => fn ($consumable, $i): array => [$consumable->model_number],
             ],
             'include_assignments' => [
                 'headers' => [
@@ -192,27 +192,27 @@ class CustomConsumableReportController extends Controller
             ],
             'purchase_date' => [
                 'headers' => [trans('general.purchase_date')],
-                'values' => fn ($consumable, $i) => [
+                'values' => fn ($consumable, $i): array => [
                     ($d = $consumable->lastOrderDefaults()['purchase_date'] ?? null) ? Carbon::make($d)->format('Y-m-d') : '',
                 ],
             ],
             'quantity' => [
                 'headers' => [trans('general.quantity')],
-                'values' => fn ($consumable, $i) => [$consumable->qty],
+                'values' => fn ($consumable, $i): array => [$consumable->qty],
             ],
             'min_amount' => [
                 'headers' => [trans('general.min_amt')],
-                'values' => fn ($consumable, $i) => [$consumable->min_amt],
+                'values' => fn ($consumable, $i): array => [$consumable->min_amt],
             ],
             'unit_cost' => [
                 'headers' => [trans('general.unit_cost')],
-                'values' => fn ($consumable, $i) => [$consumable->lastOrderDefaults()['unit_cost'] ?? ''],
+                'values' => fn ($consumable, $i): array => [$consumable->lastOrderDefaults()['unit_cost'] ?? ''],
             ],
             'order' => [
                 'headers' => [trans('admin/hardware/form.order')],
                 // See CustomComponentReportController's order mapping for
                 // the "multi-order comma list" rationale.
-                'values' => fn ($consumable, $i) => [
+                'values' => fn ($consumable, $i): array => [
                     $consumable->orders
                         ->pluck('order_number')
                         ->filter()
@@ -222,11 +222,11 @@ class CustomConsumableReportController extends Controller
             ],
             'supplier' => [
                 'headers' => [trans('general.supplier')],
-                'values' => fn ($consumable, $i) => [$consumable->lastAcquisitionSupplier()?->name],
+                'values' => fn ($consumable, $i): array => [$consumable->lastAcquisitionSupplier()?->name],
             ],
             'location' => [
                 'headers' => [trans('general.location')],
-                'values' => fn ($consumable, $i) => [$consumable->location->name ?? ''],
+                'values' => fn ($consumable, $i): array => [$consumable->location->name ?? ''],
             ],
             'location_address' => [
                 'headers' => [
@@ -237,7 +237,7 @@ class CustomConsumableReportController extends Controller
                     trans('general.country'),
                     trans('general.zip'),
                 ],
-                'values' => fn ($consumable, $i) => [
+                'values' => fn ($consumable, $i): array => [
                     $consumable->location->address ?? '',
                     $consumable->location->address2 ?? '',
                     $consumable->location->city ?? '',
@@ -248,19 +248,19 @@ class CustomConsumableReportController extends Controller
             ],
             'created_at' => [
                 'headers' => [trans('general.created_at')],
-                'values' => fn ($consumable, $i) => [$consumable->created_at],
+                'values' => fn ($consumable, $i): array => [$consumable->created_at],
             ],
             'updated_at' => [
                 'headers' => [trans('general.updated_at')],
-                'values' => fn ($consumable, $i) => [$consumable->updated_at],
+                'values' => fn ($consumable, $i): array => [$consumable->updated_at],
             ],
             'deleted_at' => [
                 'headers' => [trans('general.deleted')],
-                'values' => fn ($consumable, $i) => [$consumable->deleted_at ?? ''],
+                'values' => fn ($consumable, $i): array => [$consumable->deleted_at ?? ''],
             ],
             'notes' => [
                 'headers' => [trans('general.notes')],
-                'values' => fn ($consumable, $i) => [$consumable->notes],
+                'values' => fn ($consumable, $i): array => [$consumable->notes],
             ],
         ];
     }

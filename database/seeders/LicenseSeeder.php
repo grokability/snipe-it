@@ -45,8 +45,8 @@ class LicenseSeeder extends Seeder
 
         $categories = Category::where('category_type', 'license')->get();
 
-        $graphicsSoftwareCategory = $categories->first(fn ($category) => $category->name === 'Graphics Software');
-        $officeSoftwareCategory = $categories->first(fn ($category) => $category->name === 'Office Software');
+        $graphicsSoftwareCategory = $categories->first(fn ($category): bool => $category->name === 'Graphics Software');
+        $officeSoftwareCategory = $categories->first(fn ($category): bool => $category->name === 'Office Software');
 
         if (! $graphicsSoftwareCategory) {
             Log::info('Graphics Software category not created. Using random category for seeding.');

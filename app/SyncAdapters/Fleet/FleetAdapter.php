@@ -144,7 +144,7 @@ class FleetAdapter extends SyncAdapter
         $client = new FleetClient(baseUrl: $this->url(), token: $this->credential('token'));
 
         return array_map(
-            fn (array $team) => [
+            fn (array $team): array => [
                 'id' => (string) ($team['id'] ?? ''),
                 'label' => (string) ($team['name'] ?? $team['id'] ?? '?'),
             ],

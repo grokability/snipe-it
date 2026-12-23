@@ -1018,7 +1018,7 @@ class BulkAssetsController extends Controller
         $companyIds = Asset::whereIn('id', $selected)
             ->distinct()
             ->pluck('company_id')
-            ->filter(fn ($id) => $id !== null)
+            ->filter(fn ($id): bool => $id !== null)
             ->unique();
 
         if ($companyIds->count() === 1) {

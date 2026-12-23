@@ -61,7 +61,7 @@ class LowStockController extends Controller
 
         $search = trim((string) $request->input('search', ''));
         if ($search !== '') {
-            $rows = array_values(array_filter($rows, fn ($r) => str_contains(strtolower($r['name']), strtolower($search))));
+            $rows = array_values(array_filter($rows, fn ($r): bool => str_contains(strtolower($r['name']), strtolower($search))));
         }
 
         $sort = in_array($request->input('sort'), self::SORTABLE_COLUMNS, true) ? $request->input('sort') : 'remaining';

@@ -89,7 +89,7 @@ class RegenerateAcceptancesAction
     private static function findAssetCandidates(RegenerateAcceptancesResult $result): void
     {
         Asset::query()
-            ->whereHas('model.category', fn (Builder $q) => self::scopeToRequestedCategories($q, $result))
+            ->whereHas('model.category', fn (Builder $q): Builder => self::scopeToRequestedCategories($q, $result))
             ->when($result->companyIds, fn (Builder $q) => $q->whereIn('assets.company_id', $result->companyIds))
             ->whereIn('assets.assigned_type', [User::class, Asset::class])
             ->with('assignedTo')
@@ -119,7 +119,7 @@ class RegenerateAcceptancesAction
     private static function findLicenseSeatCandidates(RegenerateAcceptancesResult $result): void
     {
         LicenseSeat::query()
-            ->whereHas('license.category', fn (Builder $q) => self::scopeToRequestedCategories($q, $result))
+            ->whereHas('license.category', fn (Builder $q): Builder => self::scopeToRequestedCategories($q, $result))
             ->when($result->companyIds, fn (Builder $q) => $q->whereHas('license',
                 fn (Builder $license) => $license->whereIn('licenses.company_id', $result->companyIds)
             ))
@@ -149,7 +149,7 @@ class RegenerateAcceptancesAction
     private static function findAccessoryCandidates(RegenerateAcceptancesResult $result): void
     {
         Accessory::query()
-            ->whereHas('category', fn (Builder $q) => self::scopeToRequestedCategories($q, $result))
+            ->whereHas('category', fn (Builder $q): Builder => self::scopeToRequestedCategories($q, $result))
             ->when($result->companyIds, fn (Builder $q) => $q->whereIn('accessories.company_id', $result->companyIds))
             ->whereHas('checkouts', fn (Builder $q) => $q->whereIn('assigned_type', [User::class, Asset::class]))
             ->with(['checkouts' => fn ($q) => $q->whereIn('assigned_type', [User::class, Asset::class])])
@@ -185,7 +185,7 @@ class RegenerateAcceptancesAction
     private static function findConsumableCandidates(RegenerateAcceptancesResult $result): void
     {
         Consumable::query()
-            ->whereHas('category', fn (Builder $q) => self::scopeToRequestedCategories($q, $result))
+            ->whereHas('category', fn (Builder $q): Builder => self::scopeToRequestedCategories($q, $result))
             ->when($result->companyIds, fn (Builder $q) => $q->whereIn('consumables.company_id', $result->companyIds))
             ->has('users')
             ->with('users')
@@ -218,7 +218,7 @@ class RegenerateAcceptancesAction
     private static function findComponentCandidates(RegenerateAcceptancesResult $result): void
     {
         Component::query()
-            ->whereHas('category', fn (Builder $q) => self::scopeToRequestedCategories($q, $result))
+            ->whereHas('category', fn (Builder $q): Builder => self::scopeToRequestedCategories($q, $result))
             ->when($result->companyIds, fn (Builder $q) => $q->whereIn('components.company_id', $result->companyIds))
             ->has('assets')
             ->with('assets.assignedTo')
@@ -523,7 +523,7 @@ class RegenerateAcceptancesAction
             ->whereIn('checkoutable_id', array_unique($itemIds))
             ->whereIn('assigned_to_id', array_unique($userIds))
             ->get()
-            ->groupBy(fn (CheckoutAcceptance $acceptance) => self::pairKey(
+            ->groupBy(fn (CheckoutAcceptance $acceptance): string => self::pairKey(
                 $acceptance->checkoutable_id,
                 $acceptance->assigned_to_id,
             ))

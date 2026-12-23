@@ -144,7 +144,7 @@ class ItemImportRequest extends FormRequest
             // ConvertEmptyStringsToNull middleware rewrites the
             // empty-string that the import wizard posts. Drop those
             // entries from the map so the array_flip doesn't choke on them.
-            $import->field_map = array_filter($import->field_map, fn ($v) => $v !== null);
+            $import->field_map = array_filter($import->field_map, fn ($v): bool => $v !== null);
             // We submit as csv field: column, but the importer is happier if we flip it here.
             $fieldMappings = array_change_key_case(array_flip($import->field_map), CASE_LOWER);
         }

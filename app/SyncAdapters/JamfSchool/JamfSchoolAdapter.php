@@ -87,7 +87,7 @@ class JamfSchoolAdapter extends SyncAdapter
         );
 
         return array_map(
-            fn (array $location) => [
+            fn (array $location): array => [
                 'id' => (string) ($location['id'] ?? ''),
                 'label' => (string) ($location['name'] ?? $location['id'] ?? '?'),
             ],

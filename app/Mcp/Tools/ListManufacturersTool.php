@@ -59,7 +59,7 @@ class ListManufacturersTool extends Tool
 
         $results = $manufacturers->skip($offset)->take($limit)->get();
 
-        $manufacturersData = $results->map(fn (Manufacturer $manufacturer) => [
+        $manufacturersData = $results->map(fn (Manufacturer $manufacturer): array => [
             'id' => $manufacturer->id,
             'name' => $manufacturer->name,
             'url' => $manufacturer->url,

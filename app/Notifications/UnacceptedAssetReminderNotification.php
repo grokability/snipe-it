@@ -64,7 +64,7 @@ class UnacceptedAssetReminderNotification extends Notification
             ->whereIn('id', $acceptanceIds)
             ->with(['assignedTo' => fn ($q) => $q->withTrashed()])
             ->get()
-            ->filter(fn (CheckoutAcceptance $a) => $a->assignedTo && $a->isAccessibleToCurrentUser())
+            ->filter(fn (CheckoutAcceptance $a): bool => $a->assignedTo && $a->isAccessibleToCurrentUser())
             ->groupBy(fn (CheckoutAcceptance $a) => $a->assignedTo->id);
 
         $sent = 0;

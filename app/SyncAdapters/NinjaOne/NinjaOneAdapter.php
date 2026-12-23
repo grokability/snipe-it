@@ -113,7 +113,7 @@ class NinjaOneAdapter extends PushableSyncAdapter
         );
 
         return array_map(
-            fn(array $org) => [
+            fn(array $org): array => [
                 'id' => (string) ($org['id'] ?? ''),
                 'label' => (string) ($org['name'] ?? $org['id'] ?? '?'),
             ],

@@ -61,7 +61,7 @@ class AppServiceProvider extends ServiceProvider
         // authorization request actually targets an MCP scope.
         Passport::authorizationView(function (array $parameters) {
             $requestsMcpScope = collect($parameters['scopes'] ?? [])
-                ->contains(fn ($scope) => str_starts_with($scope->id, 'mcp:'));
+                ->contains(fn ($scope): bool => str_starts_with($scope->id, 'mcp:'));
 
             return view($requestsMcpScope ? 'mcp.authorize' : 'passport.authorize', $parameters);
         });

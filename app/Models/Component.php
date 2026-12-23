@@ -405,7 +405,7 @@ class Component extends SnipeModel implements Checkoutable, Importable
                 return;
             }
 
-            $component->openRequests()->get()->each(fn (CheckoutRequest $request) => $request->cancelAndSync());
+            $component->openRequests()->get()->each(fn (CheckoutRequest $request): bool => $request->cancelAndSync());
         });
 
         // On hard-delete, wipe the image file and Files-tab attachments.

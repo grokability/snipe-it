@@ -64,7 +64,7 @@ trait Searchable
         if (is_array($search) && count(array_filter(array_keys($search), 'is_string')) > 0) {
             $filters = array_filter(
                 $search,
-                fn ($v, $k) => is_string($k) && is_scalar($v) && trim((string) $v) !== '',
+                fn ($v, $k): bool => is_string($k) && is_scalar($v) && trim((string) $v) !== '',
                 ARRAY_FILTER_USE_BOTH
             );
 
@@ -511,7 +511,7 @@ trait Searchable
 
         if (array_key_exists($filterKey, $virtualColumns)) {
             $qualifiedColumns = array_map(
-                fn ($col) => $table.'.'.$col,
+                fn ($col): string => $table.'.'.$col,
                 $virtualColumns[$filterKey]
             );
 
@@ -960,7 +960,7 @@ trait Searchable
 
         if (array_key_exists($filterKey, $virtualColumns)) {
             $qualifiedColumns = array_map(
-                fn ($col) => $table.'.'.$col,
+                fn ($col): string => $table.'.'.$col,
                 $virtualColumns[$filterKey]
             );
 
@@ -1345,7 +1345,7 @@ trait Searchable
 
         return array_values(array_filter(
             $cache[$cls],
-            fn ($entry) => ($entry['type'] ?? null) === $type
+            fn ($entry): bool => ($entry['type'] ?? null) === $type
         ));
     }
 
@@ -1623,7 +1623,7 @@ trait Searchable
             return null;
         }
 
-        $values = array_values(array_filter(array_map('trim', explode(',', $trimmed)), fn ($v) => $v !== ''));
+        $values = array_values(array_filter(array_map('trim', explode(',', $trimmed)), fn ($v): bool => $v !== ''));
         if (empty($values)) {
             return null;
         }
@@ -2027,7 +2027,7 @@ trait Searchable
         // This method deliberately returns only an SQL fragment ending with "LIKE ?"
         // so callers can reuse it and swap operators (NOT LIKE / =) without duplicating
         // driver-specific CONCAT syntax.
-        $mappedColumns = collect($columns)->map(fn ($column) => DB::getTablePrefix().$column)->toArray();
+        $mappedColumns = collect($columns)->map(fn ($column): string => DB::getTablePrefix().$column)->toArray();
 
         $driver = config('database.connections.'.config('database.default').'.driver');
 

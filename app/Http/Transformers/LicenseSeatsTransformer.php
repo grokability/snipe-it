@@ -100,7 +100,7 @@ class LicenseSeatsTransformer
                 'name' => e($seat->user->department->name),
                 'tag_color' => $seat->user->department->tag_color ? e($seat->user->department->tag_color) : null,
             ] : null,
-            'companies' => $seat->user->companies->map(fn ($c) => [
+            'companies' => $seat->user->companies->map(fn ($c): array => [
                 'id' => (int) $c->id,
                 'name' => e($c->name),
                 'tag_color' => $c->tag_color ? e($c->tag_color) : null,

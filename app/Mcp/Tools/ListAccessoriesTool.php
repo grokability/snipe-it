@@ -143,7 +143,7 @@ class ListAccessoriesTool extends Tool
 
         $results = $accessories->skip($offset)->take($limit)->get();
 
-        $accessoriesData = $results->map(fn (Accessory $accessory) => [
+        $accessoriesData = $results->map(fn (Accessory $accessory): array => [
             'id' => $accessory->id,
             'name' => $accessory->name,
             'model_number' => $accessory->model_number,

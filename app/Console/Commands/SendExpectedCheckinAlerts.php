@@ -87,7 +87,7 @@ class SendExpectedCheckinAlerts extends Command
                         trans('general.purchase_date'),
                         trans('admin/hardware/form.expected_checkin'),
                     ],
-                    $assets->map(fn ($assets) => [
+                    $assets->map(fn ($assets): array => [
                         trans('general.id') => $assets->id,
                         trans('admin/hardware/form.tag') => $assets->asset_tag,
                         trans('admin/hardware/form.model') => $assets->model->name,

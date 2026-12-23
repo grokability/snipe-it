@@ -138,7 +138,7 @@ class ListConsumablesTool extends Tool
 
         $results = $consumables->orderBy('consumables.created_at', 'desc')->skip($offset)->take($limit)->get();
 
-        $consumablesData = $results->map(fn (Consumable $consumable) => [
+        $consumablesData = $results->map(fn (Consumable $consumable): array => [
             'id' => $consumable->id,
             'name' => $consumable->name,
             'model_number' => $consumable->model_number,
