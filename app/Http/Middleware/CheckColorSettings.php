@@ -18,8 +18,6 @@ class CheckColorSettings
 
     /**
      * Create a new filter instance.
-     *
-     * @return void
      */
     public function __construct(Guard $auth)
     {

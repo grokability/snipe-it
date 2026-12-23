@@ -40,8 +40,6 @@ class AcceptanceItemAcceptedToUserNotification extends Notification implements S
 
     /**
      * Create a new notification instance.
-     *
-     * @return void
      */
     public function __construct($params)
     {

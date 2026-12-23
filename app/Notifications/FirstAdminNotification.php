@@ -16,8 +16,6 @@ class FirstAdminNotification extends Notification implements ShouldQueue
 
     /**
      * Create a new notification instance.
-     *
-     * @return void
      */
     public function __construct(array $content)
     {

@@ -22,8 +22,6 @@ class CheckoutableCheckedIn
 
     /**
      * Create a new event instance.
-     *
-     * @return void
      */
     public function __construct($checkoutable, $checkedOutTo, User $checkedInBy, $note, $action_date = null)
     {

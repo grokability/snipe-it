@@ -27,8 +27,6 @@ class AcceptanceItemDeclinedNotification extends Notification implements ShouldQ
 
     /**
      * Create a new notification instance.
-     *
-     * @return void
      */
     public function __construct($params)
     {
