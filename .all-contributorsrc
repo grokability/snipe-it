@@ -6531,6 +6531,15 @@
       "contributions": [
         "security"
       ]
+    },
+    {
+      "login": "Cignify-sa",
+      "name": "Cignify Cybersecurity",
+      "avatar_url": "https://avatars.githubusercontent.com/u/372756595?v=4",
+      "profile": "https://cignify.sa/",
+      "contributions": [
+        "security"
+      ]
     }
   ]
 }
