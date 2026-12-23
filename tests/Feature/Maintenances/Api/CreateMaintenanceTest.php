@@ -31,7 +31,7 @@ class CreateMaintenanceTest extends TestCase
         $supplier = Supplier::factory()->create();
         $type = MaintenanceType::factory()->create();
 
-        $response = $this->actingAsForApi($actor)
+        $this->actingAsForApi($actor)
             ->postJson(route('api.maintenances.store'), [
                 'name' => 'Test Maintenance',
                 'asset_id' => $asset->id,
@@ -108,7 +108,7 @@ class CreateMaintenanceTest extends TestCase
         $assets = Asset::factory()->count(3)->create();
         $type = MaintenanceType::factory()->create();
 
-        $response = $this->actingAsForApi($actor)
+        $this->actingAsForApi($actor)
             ->postJson(route('api.maintenances.store'), [
                 'name' => 'Bulk Test',
                 'asset_ids' => $assets->pluck('id')->toArray(),

@@ -41,7 +41,7 @@ class OffboardUserToolTest extends TestCase
 
     public function test_dry_run_is_default_when_not_specified()
     {
-        $user = User::factory()->create(['username' => 'leaver']);
+        User::factory()->create(['username' => 'leaver']);
 
         $content = $this->handle(['username' => 'leaver'])->getStructuredContent();
 

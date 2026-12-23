@@ -151,8 +151,8 @@ class FmcsNewToolsScopingTest extends TestCase
     public function test_strict_transfer_blocks_cross_company_source()
     {
         $this->settings->enableMultipleFullCompanySupport();
-        $sourceInB = $this->companyB->users()->save(User::factory()->make(['username' => 'source']));
-        $targetInA = $this->companyA->users()->save(User::factory()->make(['username' => 'target']));
+        $this->companyB->users()->save(User::factory()->make(['username' => 'source']));
+        $this->companyA->users()->save(User::factory()->make(['username' => 'target']));
 
         $this->actingAs($this->userInA);
         $response = (new TransferAssetsTool)->handle(new Request([
@@ -166,8 +166,8 @@ class FmcsNewToolsScopingTest extends TestCase
     public function test_floater_transfer_blocks_cross_company_source()
     {
         $this->settings->enableFloaterMode();
-        $sourceInB = $this->companyB->users()->save(User::factory()->make(['username' => 'source']));
-        $targetInA = $this->companyA->users()->save(User::factory()->make(['username' => 'target']));
+        $this->companyB->users()->save(User::factory()->make(['username' => 'source']));
+        $this->companyA->users()->save(User::factory()->make(['username' => 'target']));
 
         $this->actingAs($this->userInA);
         $response = (new TransferAssetsTool)->handle(new Request([
@@ -181,8 +181,8 @@ class FmcsNewToolsScopingTest extends TestCase
     public function test_scoped_locations_transfer_blocks_cross_company_target()
     {
         $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
-        $sourceInA = $this->companyA->users()->save(User::factory()->make(['username' => 'source']));
-        $targetInB = $this->companyB->users()->save(User::factory()->make(['username' => 'target']));
+        $this->companyA->users()->save(User::factory()->make(['username' => 'source']));
+        $this->companyB->users()->save(User::factory()->make(['username' => 'target']));
 
         $this->actingAs($this->userInA);
         $response = (new TransferAssetsTool)->handle(new Request([
@@ -249,8 +249,8 @@ class FmcsNewToolsScopingTest extends TestCase
     public function test_strict_list_accessories_excludes_other_company()
     {
         $this->settings->enableMultipleFullCompanySupport();
-        $mine = Accessory::factory()->for($this->companyA)->create(['name' => 'OursA']);
-        $theirs = Accessory::factory()->for($this->companyB)->create(['name' => 'TheirsB']);
+        Accessory::factory()->for($this->companyA)->create(['name' => 'OursA']);
+        Accessory::factory()->for($this->companyB)->create(['name' => 'TheirsB']);
 
         $this->actingAs($this->userInA);
         $content = (new ListAccessoriesTool)->handle(new Request(['limit' => 500]))->getStructuredContent();
@@ -263,9 +263,9 @@ class FmcsNewToolsScopingTest extends TestCase
     public function test_floater_list_accessories_includes_null_company_accessory()
     {
         $this->settings->enableFloaterMode();
-        $mine = Accessory::factory()->for($this->companyA)->create(['name' => 'OursA']);
-        $floater = Accessory::factory()->create(['name' => 'Floater', 'company_id' => null]);
-        $theirs = Accessory::factory()->for($this->companyB)->create(['name' => 'TheirsB']);
+        Accessory::factory()->for($this->companyA)->create(['name' => 'OursA']);
+        Accessory::factory()->create(['name' => 'Floater', 'company_id' => null]);
+        Accessory::factory()->for($this->companyB)->create(['name' => 'TheirsB']);
 
         $this->actingAs($this->userInA);
         $content = (new ListAccessoriesTool)->handle(new Request(['limit' => 500]))->getStructuredContent();

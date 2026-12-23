@@ -87,7 +87,7 @@ class LocationFileTest extends TestCase
         // List all files on a model
 
         // Create an model to work with
-        $location = Location::factory()->create();
+        Location::factory()->create();
 
         // Create a superuser to run this as
         $user = User::factory()->superuser()->create();

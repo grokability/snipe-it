@@ -619,8 +619,8 @@ class UpdateUserToolTest extends TestCase
 
         [$companyA, $companyB] = Company::factory()->count(2)->create();
         $actor = User::factory()->editUsers()->forCompany($companyA->id)->create();
-        $victima = User::factory()->forCompany($companyA->id)->create(['username' => 'victima']);
-        $victimb = User::factory()->forCompany($companyB->id)->create(['username' => 'victimb']);
+        User::factory()->forCompany($companyA->id)->create(['username' => 'victima']);
+        User::factory()->forCompany($companyB->id)->create(['username' => 'victimb']);
         $this->actingAs($actor);
 
         // Pre-condition: actor's User::query() with CompanyableScope only

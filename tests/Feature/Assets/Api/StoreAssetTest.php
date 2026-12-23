@@ -249,7 +249,7 @@ class StoreAssetTest extends TestCase
 
     public function test_save_with_pending_status_without_user_is_successful()
     {
-        $response = $this->actingAsForApi(User::factory()->superuser()->create())
+        $this->actingAsForApi(User::factory()->superuser()->create())
             ->postJson(route('api.assets.store'), [
                 'asset_tag' => '1234',
                 'model_id' => AssetModel::factory()->create()->id,
@@ -904,7 +904,7 @@ class StoreAssetTest extends TestCase
         $superuser = User::factory()->superuser()->create();
         $assetData = Asset::factory()->hasMultipleCustomFields($fields)->make();
 
-        $response = $this->actingAsForApi($superuser)
+        $this->actingAsForApi($superuser)
             ->postJson(route('api.assets.store'), [
                 $alphaField->db_column_name() => 'Thisisencryptedfield123',
                 'model_id' => $assetData->model->id,

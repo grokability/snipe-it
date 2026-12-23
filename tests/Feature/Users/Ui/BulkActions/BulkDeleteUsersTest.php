@@ -139,7 +139,7 @@ class BulkDeleteUsersTest extends TestCase
         [$userA, $userB, $userC] = User::factory()->count(3)->create();
 
         $assetForUserA = $this->assignAssetToUser($userA);
-        $lonelyAsset = $this->assignAssetToUser($userB);
+        $this->assignAssetToUser($userB);
         $assetForUserC = $this->assignAssetToUser($userC);
 
         $this->actingAs(User::factory()->editUsers()->checkinAssets()->create())
@@ -194,7 +194,7 @@ class BulkDeleteUsersTest extends TestCase
         [$userA, $userB, $userC] = User::factory()->count(3)->create();
 
         $licenseSeatForUserA = LicenseSeat::factory()->assignedToUser($userA)->create();
-        $lonelyLicenseSeat = LicenseSeat::factory()->assignedToUser($userB)->create();
+        LicenseSeat::factory()->assignedToUser($userB)->create();
         $licenseSeatForUserC = LicenseSeat::factory()->assignedToUser($userC)->create();
 
         $this->actingAs(User::factory()->editUsers()->checkinLicenses()->create())

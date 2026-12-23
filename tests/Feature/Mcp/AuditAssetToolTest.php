@@ -43,7 +43,7 @@ class AuditAssetToolTest extends TestCase
 
     public function test_records_audit_by_serial()
     {
-        $asset = Asset::factory()->create(['serial' => 'SN-AUDIT-001']);
+        Asset::factory()->create(['serial' => 'SN-AUDIT-001']);
 
         $content = $this->handle(['serial' => 'SN-AUDIT-001'])->getStructuredContent();
 

@@ -122,7 +122,7 @@ class LicenseKeyMaskingSweepTest extends TestCase
 
     public function test_reports_export_licenses_csv_masks_serial_for_viewer_without_viewkeys(): void
     {
-        $license = License::factory()->create([
+        License::factory()->create([
             'name' => 'ReportLic-'.now()->timestamp,
             'serial' => 'REPORTS-LICENSES-SECRET-888',
         ]);

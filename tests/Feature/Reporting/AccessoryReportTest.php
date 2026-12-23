@@ -25,7 +25,7 @@ class AccessoryReportTest extends TestCase
 
     public function test_export_contains_accessory_data()
     {
-        $accessory = Accessory::factory()->create(['name' => 'Test Widget', 'qty' => 10]);
+        Accessory::factory()->create(['name' => 'Test Widget', 'qty' => 10]);
 
         $this->actingAs(User::factory()->canViewReports()->create())
             ->get(route('reports/export/accessories'))
@@ -58,7 +58,7 @@ class AccessoryReportTest extends TestCase
 
     public function test_export_reflects_qty_and_remaining()
     {
-        $accessory = Accessory::factory()->create(['name' => 'Qty Check', 'qty' => 8]);
+        Accessory::factory()->create(['name' => 'Qty Check', 'qty' => 8]);
 
         $response = $this->actingAs(User::factory()->canViewReports()->create())
             ->get(route('reports/export/accessories'));

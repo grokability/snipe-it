@@ -36,7 +36,7 @@ class CreateAssetModelsTest extends TestCase
 
     public function test_cannot_create_asset_model_without_category()
     {
-        $response = $this->actingAsForApi(User::factory()->superuser()->create())
+        $this->actingAsForApi(User::factory()->superuser()->create())
             ->postJson(route('api.models.store'), [
                 'name' => 'Test AssetModel',
             ])

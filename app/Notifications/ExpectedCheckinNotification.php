@@ -31,7 +31,6 @@ class ExpectedCheckinNotification extends Notification implements ShouldQueue
     public function via()
     {
         $notifyBy = [];
-        $item = $this->params['item'];
 
         $notifyBy[] = 'mail';
 

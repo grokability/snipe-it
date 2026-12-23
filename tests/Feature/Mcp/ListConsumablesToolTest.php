@@ -84,8 +84,8 @@ class ListConsumablesToolTest extends TestCase
 
     public function test_low_stock_only_returns_only_rows_at_or_below_min_amt()
     {
-        $healthy = Consumable::factory()->create(['name' => 'Plenty', 'qty' => 100, 'min_amt' => 10]);
-        $low = Consumable::factory()->create(['name' => 'Low', 'qty' => 2, 'min_amt' => 5]);
+        Consumable::factory()->create(['name' => 'Plenty', 'qty' => 100, 'min_amt' => 10]);
+        Consumable::factory()->create(['name' => 'Low', 'qty' => 2, 'min_amt' => 5]);
 
         $content = $this->handle(['low_stock_only' => true])->getStructuredContent();
         $names = array_column($content['consumables'], 'name');
@@ -96,7 +96,7 @@ class ListConsumablesToolTest extends TestCase
 
     public function test_filter_payload_forwards_to_text_search()
     {
-        $match = Consumable::factory()->create(['name' => 'Toner Cartridge Cyan']);
+        Consumable::factory()->create(['name' => 'Toner Cartridge Cyan']);
         Consumable::factory()->create(['name' => 'Unrelated Item']);
 
         $content = $this->handle(['filter' => ['name' => 'Toner']])->getStructuredContent();

@@ -144,9 +144,9 @@ class BulkEditAssetsTest extends TestCase
         $model1 = AssetModel::factory()->create();
         $model2 = AssetModel::factory()->create();
         $supplier1 = Supplier::factory()->create();
-        $supplier2 = Supplier::factory()->create();
+        Supplier::factory()->create();
         $company1 = Company::factory()->create();
-        $company2 = Company::factory()->create();
+        Company::factory()->create();
         $assets = Asset::factory()->count(10)->create([
             'name' => 'Old Asset Name',
             'purchase_date' => '2023-01-01',

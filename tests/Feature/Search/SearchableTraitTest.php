@@ -111,7 +111,7 @@ class SearchableTraitTest extends TestCase
         $location = Location::factory()->create(['name' => 'Building A']);
         $manufacturer = Manufacturer::factory()->apple()->create();
         $model = AssetModel::factory()->create(['manufacturer_id' => $manufacturer->id]);
-        $category = Category::factory()->assetLaptopCategory()->create();
+        Category::factory()->assetLaptopCategory()->create();
 
         Asset::factory()->create([
             'name' => 'Asset 1',

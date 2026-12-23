@@ -37,16 +37,14 @@ class AssignedComponentsTest extends TestCase
 
     public function test_can_get_components_assigned_to_specific_asset()
     {
-        $unassociatedComponent = Component::factory()->create();
+        Component::factory()->create();
 
         $asset = Asset::factory()->hasComponents(2)->create();
-
-        $componentsAssignedToAsset = $asset->components;
 
         // Needs viewComponents too - the transformer now omits components
         // the caller can't view, so a viewAssets-only actor would see an
         // empty list under the fix.
-        $response = $this->actingAsForApi(User::factory()->viewAssets()->viewComponents()->create())
+        $this->actingAsForApi(User::factory()->viewAssets()->viewComponents()->create())
             ->getJson(route('api.assets.assigned_components', $asset))
             ->assertOk()
             // ->assertResponseContainsInRows($componentsAssignedToAsset)

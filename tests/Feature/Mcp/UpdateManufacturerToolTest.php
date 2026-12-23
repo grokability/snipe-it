@@ -37,7 +37,7 @@ class UpdateManufacturerToolTest extends TestCase
 
     public function test_renames_via_new_name()
     {
-        $manufacturer = Manufacturer::factory()->create(['name' => 'Old Manufacturer Name']);
+        Manufacturer::factory()->create(['name' => 'Old Manufacturer Name']);
 
         $content = $this->handle([
             'name' => 'Old Manufacturer Name',

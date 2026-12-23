@@ -12,7 +12,7 @@ class Alpha042Release extends Migration
      */
     public function up()
     {
-        $prefix = DB::getTablePrefix();
+        DB::getTablePrefix();
         Schema::table('assets', function (Blueprint $table) {
             //
         });

@@ -47,7 +47,7 @@ class CheckoutLicenseToolTest extends TestCase
 
     public function test_checks_out_license_to_user_by_name()
     {
-        $license = License::factory()->create(['name' => 'Named Checkout License', 'seats' => 3, 'reassignable' => true]);
+        License::factory()->create(['name' => 'Named Checkout License', 'seats' => 3, 'reassignable' => true]);
         $user = User::factory()->create();
 
         $content = $this->handle([

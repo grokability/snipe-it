@@ -138,7 +138,6 @@ class CheckoutComponentNotification extends Notification implements ShouldQueue
     {
         $target = $this->target;
         $item = $this->item;
-        $note = $this->note;
 
         return GoogleChatMessage::create()
             ->to($this->webhookSource->webhook_endpoint)

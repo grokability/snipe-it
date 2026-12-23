@@ -15,7 +15,7 @@ class SendExpectedCheckinAlertsTest extends TestCase
     public function test_command_survives_transport_exception_and_logs_warning(): void
     {
         $user = User::factory()->create(['email' => 'test@example.org']);
-        $asset = Asset::factory()->assignedToUser($user)->create([
+        Asset::factory()->assignedToUser($user)->create([
             'expected_checkin' => Carbon::now()->subDay(),
         ]);
 

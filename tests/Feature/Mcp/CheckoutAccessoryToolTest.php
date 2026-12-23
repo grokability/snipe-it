@@ -47,7 +47,7 @@ class CheckoutAccessoryToolTest extends TestCase
 
     public function test_checks_out_accessory_to_user_by_name()
     {
-        $accessory = Accessory::factory()->create(['name' => 'Named Checkout Accessory', 'qty' => 5]);
+        Accessory::factory()->create(['name' => 'Named Checkout Accessory', 'qty' => 5]);
         $user = User::factory()->create();
 
         $content = $this->handle([

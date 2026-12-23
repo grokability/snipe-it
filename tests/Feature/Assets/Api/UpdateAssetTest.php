@@ -441,7 +441,7 @@ class UpdateAssetTest extends TestCase
         $user = User::factory()->editAssets()->checkoutAssets()->create();
         $assigned_user = User::factory()->create();
 
-        $response = $this->actingAsForApi($user)
+        $this->actingAsForApi($user)
             ->patchJson(route('api.assets.update', $asset->id), [
                 'assigned_user' => $assigned_user->id,
             ])

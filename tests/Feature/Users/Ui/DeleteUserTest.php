@@ -48,7 +48,7 @@ class DeleteUserTest extends TestCase
     public function test_can_view_soft_deleted_user()
     {
         $user = User::factory()->deletedUser()->viewUsers()->create();
-        $response = $this->actingAs(User::factory()->deleteUsers()->viewUsers()->create())
+        $this->actingAs(User::factory()->deleteUsers()->viewUsers()->create())
             ->get(route('users.show', $user->id))
             ->assertStatus(200);
     }

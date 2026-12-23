@@ -455,7 +455,6 @@ class ItemImporter extends Importer
      */
     public function createOrFetchAssetModel(array $row)
     {
-        $condition = [];
         $asset_model_name = $this->findCsvMatch($row, 'asset_model');
         $asset_model_category = $this->findCsvMatch($row, 'category');
         $asset_modelNumber = $this->findCsvMatch($row, 'model_number');

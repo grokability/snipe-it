@@ -53,7 +53,7 @@ class TransferAssetsToolSectionGatingTest extends TestCase
     public function test_caller_without_any_resource_authority_sees_every_section_empty(): void
     {
         $from = User::factory()->create(['username' => 'leaver']);
-        $to = User::factory()->create(['username' => 'receiver']);
+        User::factory()->create(['username' => 'receiver']);
         $this->seedFromUserWithEveryResource($from);
 
         $actor = User::factory()->viewUsers()->create();
@@ -73,7 +73,7 @@ class TransferAssetsToolSectionGatingTest extends TestCase
     public function test_accessory_section_omitted_when_caller_lacks_accessory_view(): void
     {
         $from = User::factory()->create(['username' => 'leaver']);
-        $to = User::factory()->create(['username' => 'receiver']);
+        User::factory()->create(['username' => 'receiver']);
         $this->seedFromUserWithEveryResource($from);
 
         $actor = User::factory()
@@ -96,7 +96,7 @@ class TransferAssetsToolSectionGatingTest extends TestCase
     public function test_license_section_omitted_when_caller_lacks_license_view(): void
     {
         $from = User::factory()->create(['username' => 'leaver']);
-        $to = User::factory()->create(['username' => 'receiver']);
+        User::factory()->create(['username' => 'receiver']);
         $this->seedFromUserWithEveryResource($from);
 
         $actor = User::factory()

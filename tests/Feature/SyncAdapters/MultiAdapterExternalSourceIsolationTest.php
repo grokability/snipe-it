@@ -30,7 +30,7 @@ class MultiAdapterExternalSourceIsolationTest extends TestCase
 
     public function test_second_adapter_writes_to_its_own_row_not_the_first_adapters()
     {
-        $fleet = $this->configuredAdapter('fleet');
+        $this->configuredAdapter('fleet');
         $sophos = $this->configuredAdapter('sophos_central');
 
         // Adapter 1 creates the asset and seeds its own aes row.

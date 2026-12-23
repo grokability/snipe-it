@@ -14,7 +14,7 @@ class UserCompanyMembershipTest extends TestCase
 
         $actor = User::factory()->superuser()->create();
 
-        $response = $this->actingAsForApi($actor)
+        $this->actingAsForApi($actor)
             ->postJson(route('api.users.store'), [
                 'first_name' => 'Jane',
                 'last_name' => 'Doe',

@@ -346,7 +346,7 @@ class CustomAssetReportTest extends TestCase
         // had a checkout action within the range.
         $insideRange = Asset::factory()->create(['name' => 'Asset Checked Out In Range']);
         $outsideRange = Asset::factory()->create(['name' => 'Asset Checked Out Elsewhere']);
-        $neverCheckedOut = Asset::factory()->create(['name' => 'Asset Never Checked Out']);
+        Asset::factory()->create(['name' => 'Asset Never Checked Out']);
 
         $reporter = User::factory()->canViewReports()->create();
 
@@ -476,7 +476,7 @@ class CustomAssetReportTest extends TestCase
         // columns either. Otherwise the user ticks a checkbox and gets an
         // always-empty column back, which is confusing.
         $attached = CustomField::factory()->create(['name' => 'Priority']);
-        $orphan = CustomField::factory()->create(['name' => 'Retired Field']);
+        CustomField::factory()->create(['name' => 'Retired Field']);
 
         $fieldset = CustomFieldset::factory()->create();
         $fieldset->fields()->attach($attached, ['order' => 1, 'required' => false]);

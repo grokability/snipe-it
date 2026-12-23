@@ -90,7 +90,7 @@ class FmcsStrictBulkAssetEditTest extends TestCase
             'notes' => 'before',
         ]);
 
-        $response = $this->actingAs($actor)
+        $this->actingAs($actor)
             ->post(route('hardware/bulksave'), [
                 'ids' => [$target->id],
                 'notes' => 'after',

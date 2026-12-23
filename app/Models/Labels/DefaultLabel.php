@@ -259,8 +259,8 @@ class DefaultLabel extends RectangleSheet
     public function write($pdf, $record)
     {
 
-        $asset = $record->get('asset');
-        $settings = Setting::getSettings();
+        $record->get('asset');
+        Setting::getSettings();
 
         $textY = 0;
         $textX1 = 0;

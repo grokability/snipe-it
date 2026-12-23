@@ -83,7 +83,7 @@ class ConsumableFileTest extends TestCase
         // List all files on a model
 
         // Create an model to work with
-        $consumable = Consumable::factory()->create();
+        Consumable::factory()->create();
 
         // Create a superuser to run this as
         $user = User::factory()->superuser()->create();

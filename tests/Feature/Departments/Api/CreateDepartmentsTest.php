@@ -57,7 +57,7 @@ class CreateDepartmentsTest extends TestCase
 
     public function test_name_required_for_department()
     {
-        $response = $this->actingAsForApi(User::factory()->superuser()->create())
+        $this->actingAsForApi(User::factory()->superuser()->create())
             ->postJson(route('api.departments.store'), [
                 'company_id' => Company::factory()->create()->id,
             ])
@@ -67,7 +67,7 @@ class CreateDepartmentsTest extends TestCase
 
     public function test_only_name_required_for_department()
     {
-        $response = $this->actingAsForApi(User::factory()->superuser()->create())
+        $this->actingAsForApi(User::factory()->superuser()->create())
             ->postJson(route('api.departments.store'), [
                 'name' => 'Test Department',
             ])
@@ -77,7 +77,7 @@ class CreateDepartmentsTest extends TestCase
 
     public function test_arrays_not_allowed_for_numeric_fields()
     {
-        $response = $this->actingAsForApi(User::factory()->superuser()->create())
+        $this->actingAsForApi(User::factory()->superuser()->create())
             ->postJson(route('api.departments.store'), [
                 'name' => 'Test Department',
                 'company_id' => [1, 2],
@@ -88,7 +88,7 @@ class CreateDepartmentsTest extends TestCase
 
     public function test_arrays_of_strings_are_not_allowed_for_numeric_fields()
     {
-        $response = $this->actingAsForApi(User::factory()->superuser()->create())
+        $this->actingAsForApi(User::factory()->superuser()->create())
             ->postJson(route('api.departments.store'), [
                 'name' => 'Test Department',
                 'company_id' => ['1', '2'],

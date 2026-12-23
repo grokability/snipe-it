@@ -69,7 +69,7 @@ class UsersForSelectListTest extends TestCase
             ['first_name' => 'Anakin', 'last_name' => 'Skywalker', 'username' => 'askywalker'],
         ))->create();
 
-        $sith = Company::factory()
+        Company::factory()
             ->has(User::factory()->state(['first_name' => 'Darth', 'last_name' => 'Vader', 'username' => 'dvader']))
             ->create();
 

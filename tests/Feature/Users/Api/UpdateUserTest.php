@@ -111,7 +111,7 @@ class UpdateUserTest extends TestCase
             'vip' => false,
         ]);
 
-        $response = $this->actingAsForApi($admin)
+        $this->actingAsForApi($admin)
             ->putJson(route('api.users.update', $user), [
                 'first_name' => 'Mabel',
                 'last_name' => 'Mora',

@@ -67,12 +67,12 @@ class ListAccessoriesToolTest extends TestCase
 
     public function test_low_stock_only_returns_only_rows_at_or_below_min_amt()
     {
-        $healthy = Accessory::factory()->create([
+        Accessory::factory()->create([
             'name' => 'Plenty In Stock',
             'qty' => 100,
             'min_amt' => 10,
         ]);
-        $low = Accessory::factory()->create([
+        Accessory::factory()->create([
             'name' => 'Low Stock',
             'qty' => 3,
             'min_amt' => 5,

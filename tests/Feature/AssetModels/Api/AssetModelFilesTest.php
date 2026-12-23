@@ -89,7 +89,7 @@ class AssetModelFilesTest extends TestCase
         // List all files on a model
 
         // Create an model to work with
-        $model = AssetModel::factory()->create();
+        AssetModel::factory()->create();
 
         // Create a superuser to run this as
         $user = User::factory()->superuser()->create();

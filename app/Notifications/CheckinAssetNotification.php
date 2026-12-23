@@ -138,9 +138,7 @@ class CheckinAssetNotification extends Notification implements ShouldQueue
 
     public function toGoogleChat()
     {
-        $target = $this->target;
         $item = $this->item;
-        $note = $this->note;
 
         //
         return GoogleChatMessage::create()

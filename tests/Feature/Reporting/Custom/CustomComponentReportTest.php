@@ -476,7 +476,7 @@ class CustomComponentReportTest extends TestCase
 
     public function test_limiting_by_checkout_date_range()
     {
-        $user = User::factory()->create();
+        User::factory()->create();
         [$assetA, $assetB] = Asset::factory()->count(2)->create()->all();
 
         $componentA = Component::factory()->checkedOutToAsset($assetA)->create(['name' => 'Component A']);

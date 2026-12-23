@@ -157,7 +157,6 @@ class L7162_A extends L7162
         $pa = $this->getLabelPrintableArea();
 
         $usableWidth = $pa->w;
-        $usableHeight = $pa->h;
         $currentX = $pa->x1;
         $currentY = $pa->y1;
         $titleShiftX = 0;

@@ -90,7 +90,7 @@ class DeleteAssetToolTest extends TestCase
 
     public function test_response_includes_asset_tag()
     {
-        $asset = Asset::factory()->create(['asset_tag' => 'TAG-DEL-001']);
+        Asset::factory()->create(['asset_tag' => 'TAG-DEL-001']);
 
         $content = $this->handle(['asset_tag' => 'TAG-DEL-001'])->getStructuredContent();
 

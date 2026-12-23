@@ -40,7 +40,7 @@ class ListMaintenancesToolTest extends TestCase
         $asset1 = Asset::factory()->laptopZenbook()->create();
         $asset2 = Asset::factory()->laptopZenbook()->create();
 
-        $maintenance1 = Maintenance::factory()->create(['asset_id' => $asset1->id]);
+        Maintenance::factory()->create(['asset_id' => $asset1->id]);
         Maintenance::factory()->create(['asset_id' => $asset2->id]);
 
         $content = $this->handle(['asset_id' => $asset1->id])->getStructuredContent();

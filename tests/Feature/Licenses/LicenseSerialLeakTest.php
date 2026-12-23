@@ -188,7 +188,7 @@ class LicenseSerialLeakTest extends TestCase
 
     public function test_legacy_license_report_csv_masks_serial_for_users_without_view_keys(): void
     {
-        $license = License::factory()->create([
+        License::factory()->create([
             'name' => 'Definitely a real license',
             'serial' => self::SENTINEL,
         ]);
@@ -203,7 +203,7 @@ class LicenseSerialLeakTest extends TestCase
 
     public function test_legacy_license_report_csv_emits_real_serial_for_users_with_view_keys(): void
     {
-        $license = License::factory()->create([
+        License::factory()->create([
             'name' => 'Definitely a real license',
             'serial' => self::SENTINEL,
         ]);

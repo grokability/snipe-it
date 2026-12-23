@@ -43,7 +43,7 @@ class CheckoutComponentToolTest extends TestCase
 
     public function test_checks_out_component_to_asset_by_name()
     {
-        $component = Component::factory()->create(['name' => 'Named Checkout Component', 'qty' => 10]);
+        Component::factory()->create(['name' => 'Named Checkout Component', 'qty' => 10]);
         $asset = Asset::factory()->create();
 
         $content = $this->handle([

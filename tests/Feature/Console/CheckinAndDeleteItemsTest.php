@@ -76,7 +76,7 @@ class CheckinAndDeleteItemsTest extends TestCase
         Event::fake([CheckoutableCheckedIn::class]);
 
         $admin = User::factory()->superuser()->create();
-        $asset = Asset::factory()->assignedToUser()->create();
+        Asset::factory()->assignedToUser()->create();
 
         $this->artisan('snipeit:checkin-delete-all', ['--type' => 'assets', '--force' => true, '--admin-id' => $admin->id])
             ->assertExitCode(0);
@@ -96,7 +96,7 @@ class CheckinAndDeleteItemsTest extends TestCase
     {
         Event::fake([CheckoutableCheckedIn::class]);
 
-        $asset = Asset::factory()->assignedToUser()->create();
+        Asset::factory()->assignedToUser()->create();
 
         $this->artisan('snipeit:checkin-delete-all', ['--type' => 'assets', '--force' => true, '--no-notifications' => true])
             ->assertExitCode(0);
@@ -317,7 +317,7 @@ class CheckinAndDeleteItemsTest extends TestCase
 
     public function test_dry_run_outputs_would_be_messaging()
     {
-        $asset = Asset::factory()->assignedToUser()->create();
+        Asset::factory()->assignedToUser()->create();
 
         $this->artisan('snipeit:checkin-delete-all', ['--type' => 'assets', '--dry-run' => true])
             ->expectsOutputToContain('DRY RUN')

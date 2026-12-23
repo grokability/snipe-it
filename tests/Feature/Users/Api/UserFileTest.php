@@ -85,7 +85,7 @@ class UserFileTest extends TestCase
         // List all files on a model
 
         // Create an model to work with
-        $user = User::factory()->create();
+        User::factory()->create();
 
         // Create a superuser to run this as
         $admin = User::factory()->superuser()->create();

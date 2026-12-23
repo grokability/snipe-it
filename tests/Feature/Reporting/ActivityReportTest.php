@@ -147,7 +147,7 @@ class ActivityReportTest extends TestCase
         $companyA = Company::factory()->create();
         $companyB = Company::factory()->create();
 
-        $superUser = User::factory()->superuser()->make();
+        User::factory()->superuser()->make();
 
         $userInCompanyA = User::factory()
             ->viewUsers()

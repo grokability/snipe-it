@@ -10,7 +10,7 @@ class AssetBySerialTest extends TestCase
 {
     public function test_returns_asset_by_serial()
     {
-        $asset = Asset::factory()->create(['serial' => 'TEST-API-SERIAL-123']);
+        Asset::factory()->create(['serial' => 'TEST-API-SERIAL-123']);
 
         $this->actingAsForApi(User::factory()->superuser()->create())
             ->getJson(route('api.assets.show.byserial', ['any' => 'TEST-API-SERIAL-123']))
@@ -71,7 +71,7 @@ class AssetBySerialTest extends TestCase
 
     public function test_serial_with_slashes_works_in_path()
     {
-        $asset = Asset::factory()->create(['serial' => 'SN/WITH/SLASHES']);
+        Asset::factory()->create(['serial' => 'SN/WITH/SLASHES']);
 
         $this->actingAsForApi(User::factory()->superuser()->create())
             ->getJson(route('api.assets.show.byserial', ['any' => 'SN/WITH/SLASHES']))

@@ -73,7 +73,7 @@ class AuditFileStorageTest extends TestCase
     {
         Statuslabel::factory()->rtd()->create();
         $missing = Asset::factory()->create(['image' => 'ghost.png']);
-        $present = Asset::factory()->create(['image' => 'real.png']);
+        Asset::factory()->create(['image' => 'real.png']);
         Storage::disk('public')->put(FileStorage::Assets->publicPath().'real.png', 'bytes');
 
         $this->runAudit([
@@ -113,7 +113,7 @@ class AuditFileStorageTest extends TestCase
     public function test_both_direction_combines_passes_with_direction_tags(): void
     {
         Statuslabel::factory()->rtd()->create();
-        $missing = Asset::factory()->create(['image' => 'ghost.png']);
+        Asset::factory()->create(['image' => 'ghost.png']);
         Storage::disk('public')->put(FileStorage::Assets->publicPath().'leftover.png', 'bytes');
 
         $this->runAudit([

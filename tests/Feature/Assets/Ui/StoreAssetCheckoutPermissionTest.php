@@ -45,7 +45,7 @@ class StoreAssetCheckoutPermissionTest extends TestCase
         $status = Statuslabel::factory()->readyToDeploy()->create();
 
         $tag = 'CREATE-ONLY-UI-'.uniqid();
-        $response = $this->actingAs($creator)
+        $this->actingAs($creator)
             ->post(route('hardware.store'), [
                 'model_id' => $model->id,
                 'status_id' => $status->id,

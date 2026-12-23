@@ -19,7 +19,7 @@ class StoreAssetCheckoutPermissionTest extends TestCase
         $status = Statuslabel::factory()->readyToDeploy()->create();
 
         $tag = 'CHECKOUT-GATE-U-'.uniqid();
-        $response = $this->actingAsForApi($creator)
+        $this->actingAsForApi($creator)
             ->postJson(route('api.assets.store'), [
                 'model_id' => $model->id,
                 'status_id' => $status->id,

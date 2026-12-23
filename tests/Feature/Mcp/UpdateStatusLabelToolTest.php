@@ -37,7 +37,7 @@ class UpdateStatusLabelToolTest extends TestCase
 
     public function test_renames_via_new_name()
     {
-        $label = Statuslabel::factory()->create(['name' => 'Old Status Label Name']);
+        Statuslabel::factory()->create(['name' => 'Old Status Label Name']);
 
         $content = $this->handle([
             'name' => 'Old Status Label Name',

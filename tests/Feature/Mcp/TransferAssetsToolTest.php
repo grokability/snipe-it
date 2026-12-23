@@ -30,7 +30,7 @@ class TransferAssetsToolTest extends TestCase
     public function test_dry_run_returns_preview_without_moving_anything()
     {
         $from = User::factory()->create(['username' => 'leaver']);
-        $to = User::factory()->create(['username' => 'receiver']);
+        User::factory()->create(['username' => 'receiver']);
         $asset = Asset::factory()->assignedToUser($from)->create();
 
         $content = $this->handle(['from_username' => 'leaver', 'to_username' => 'receiver'])
@@ -81,7 +81,7 @@ class TransferAssetsToolTest extends TestCase
     public function test_execute_skips_asset_with_non_reassignable_license_seat()
     {
         $from = User::factory()->create(['username' => 'leaver']);
-        $to = User::factory()->create(['username' => 'receiver']);
+        User::factory()->create(['username' => 'receiver']);
         $asset = Asset::factory()->assignedToUser($from)->create();
         $license = License::factory()->create(['reassignable' => false]);
         $seat = LicenseSeat::factory()->assignedToAsset($asset)->assignedToUser($from)->create([
@@ -103,7 +103,7 @@ class TransferAssetsToolTest extends TestCase
         [$companyA, $companyB] = Company::factory()->count(2)->create();
 
         $from = User::factory()->forCompany($companyA->id)->create(['username' => 'leaver']);
-        $to = User::factory()->forCompany($companyA->id)->create(['username' => 'receiver']);
+        User::factory()->forCompany($companyA->id)->create(['username' => 'receiver']);
         // Asset stays global so asset->canCheckoutTo($to) passes and the
         // seat-level canCheckoutTo guard is the one we're pinning.
         $asset = Asset::factory()->assignedToUser($from)->create();
@@ -320,8 +320,8 @@ class TransferAssetsToolTest extends TestCase
         $this->settings->enableMultipleFullCompanySupport();
 
         [$companyA, $companyB] = Company::factory()->count(2)->create();
-        $from = User::factory()->forCompany($companyA)->create(['username' => 'leaver']);
-        $to = User::factory()->forCompany($companyB)->create(['username' => 'receiver']);
+        User::factory()->forCompany($companyA)->create(['username' => 'leaver']);
+        User::factory()->forCompany($companyB)->create(['username' => 'receiver']);
         $actor = User::factory()
             ->forCompany($companyB)
             ->viewUsers()
@@ -346,7 +346,7 @@ class TransferAssetsToolTest extends TestCase
         // write. This test pins the MCP tool to the checkin + checkout
         // requirement.
         $from = User::factory()->create(['username' => 'leaver']);
-        $to = User::factory()->create(['username' => 'receiver']);
+        User::factory()->create(['username' => 'receiver']);
         $accessory = Accessory::factory()->create();
         $checkout = AccessoryCheckout::factory()->create([
             'accessory_id' => $accessory->id,
@@ -376,7 +376,7 @@ class TransferAssetsToolTest extends TestCase
     {
         // Same shape as the accessory test for license seats.
         $from = User::factory()->create(['username' => 'leaver']);
-        $to = User::factory()->create(['username' => 'receiver']);
+        User::factory()->create(['username' => 'receiver']);
         $license = License::factory()->create(['reassignable' => true]);
         $seat = LicenseSeat::factory()->create([
             'license_id' => $license->id,
@@ -482,7 +482,7 @@ class TransferAssetsToolTest extends TestCase
         // response so the caller can decide check-in vs leave-with-source.
         // No DB writes happen until the caller makes a choice.
         $from = User::factory()->create(['username' => 'leaver']);
-        $to = User::factory()->create(['username' => 'receiver']);
+        User::factory()->create(['username' => 'receiver']);
         $nonReassignable = License::factory()->create(['reassignable' => false]);
         $frozen = LicenseSeat::factory()->create([
             'license_id' => $nonReassignable->id,

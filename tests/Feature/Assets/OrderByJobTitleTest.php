@@ -17,7 +17,7 @@ class OrderByJobTitleTest extends TestCase
         // leaves it as NULL and sorts it to the end on DESC.
         $sharedId = $this->firstFreeIdSharedBy(User::class, Location::class);
 
-        $decoyUser = User::factory()->create([
+        User::factory()->create([
             'id' => $sharedId,
             'jobtitle' => 'ZZZ Should Not Leak',
         ]);
@@ -76,7 +76,7 @@ class OrderByJobTitleTest extends TestCase
         // on DESC (NULL last), not interleave them with real users.
         $sharedId = $this->firstFreeIdSharedBy(User::class, Location::class);
 
-        $decoyUser = User::factory()->create([
+        User::factory()->create([
             'id' => $sharedId,
             'first_name' => 'ZZZ',
             'last_name' => 'Decoy',

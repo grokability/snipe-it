@@ -147,7 +147,7 @@ class GoogleWorkspacePushTest extends TestCase
         // direction=push. buildPushPayload maps that extras key to
         // Google's annotatedUser field on the Chrome device resource
         // and reads the value from asset->assignedTo->email.
-        $adapter = $this->configuredAdapter();
+        $this->configuredAdapter();
         $instance = SyncAdapterInstance::where('slug', 'google_workspace')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'direction.google_workspace_annotated_user', 'push');
 
@@ -185,7 +185,7 @@ class GoogleWorkspacePushTest extends TestCase
 
     public function test_annotated_user_push_falls_back_to_display_name_when_email_is_blank(): void
     {
-        $adapter = $this->configuredAdapter();
+        $this->configuredAdapter();
         $instance = SyncAdapterInstance::where('slug', 'google_workspace')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'direction.google_workspace_annotated_user', 'push');
 
@@ -227,7 +227,7 @@ class GoogleWorkspacePushTest extends TestCase
         // annotatedUser so both systems reflect that nobody currently
         // owns the device. Google's PATCH semantics treat a null value
         // as a clear, so we let it through unmodified.
-        $adapter = $this->configuredAdapter();
+        $this->configuredAdapter();
         $instance = SyncAdapterInstance::where('slug', 'google_workspace')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'direction.google_workspace_annotated_user', 'push');
 
@@ -262,7 +262,7 @@ class GoogleWorkspacePushTest extends TestCase
         // so the push skips the field. Key IS still present in the
         // PATCH so Google's side stays in sync with "no user owns
         // this right now".
-        $adapter = $this->configuredAdapter();
+        $this->configuredAdapter();
         $instance = SyncAdapterInstance::where('slug', 'google_workspace')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'direction.google_workspace_annotated_user', 'push');
 

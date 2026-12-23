@@ -128,7 +128,7 @@ class MaintenanceCompletedByMassAssignmentTest extends TestCase
         $otherAdmin = User::factory()->superuser()->create();
         $asset = Asset::factory()->create();
 
-        $response = $this->actingAsForApi($editor)
+        $this->actingAsForApi($editor)
             ->postJson(route('api.maintenances.store'), [
                 'asset_id' => $asset->id,
                 'name' => 'Forged completion attempt',

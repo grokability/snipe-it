@@ -166,7 +166,7 @@ class LocationParentCompanyTest extends TestCase
         $secret->setValidating(false);
         $secret->save();
 
-        $response = $this->actingAs($actor)->post(
+        $this->actingAs($actor)->post(
             route('locations.store'),
             [
                 'name' => 'probe',
@@ -189,7 +189,7 @@ class LocationParentCompanyTest extends TestCase
             'company_id' => $companyB->id,
         ]);
 
-        $response = $this->actingAs(User::factory()->superuser()->create())->post(
+        $this->actingAs(User::factory()->superuser()->create())->post(
             route('locations.store'),
             [
                 'name' => 'probe',

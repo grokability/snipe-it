@@ -37,7 +37,7 @@ class UpdateSupplierToolTest extends TestCase
 
     public function test_renames_via_new_name()
     {
-        $supplier = Supplier::factory()->create(['name' => 'Old Supplier Name']);
+        Supplier::factory()->create(['name' => 'Old Supplier Name']);
 
         $content = $this->handle([
             'name' => 'Old Supplier Name',

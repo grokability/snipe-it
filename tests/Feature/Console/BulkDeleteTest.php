@@ -535,7 +535,7 @@ class BulkDeleteTest extends TestCase
 
         $admin = User::factory()->superuser()->create();
         $company = Company::factory()->create();
-        $user = User::factory()->forCompany($company->id)->create([
+        User::factory()->forCompany($company->id)->create([
             'activated' => 1,
             'avatar' => 'https://x/../../../barcodes/target.png',
         ]);
@@ -560,7 +560,7 @@ class BulkDeleteTest extends TestCase
 
         $admin = User::factory()->superuser()->create();
         $company = Company::factory()->create();
-        $user = User::factory()->forCompany($company->id)->create([
+        User::factory()->forCompany($company->id)->create([
             'activated' => 1,
             'avatar' => 'https://lh3.googleusercontent.com/a/some-path/photo.jpg',
         ]);
@@ -583,7 +583,7 @@ class BulkDeleteTest extends TestCase
 
         $admin = User::factory()->superuser()->create();
         $company = Company::factory()->create();
-        $user = User::factory()->forCompany($company->id)->create([
+        User::factory()->forCompany($company->id)->create([
             'activated' => 1,
             'avatar' => 'user-42.png',
         ]);

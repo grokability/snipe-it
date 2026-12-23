@@ -78,7 +78,7 @@ class AssetFilesTest extends TestCase
             ->assertOk();
 
         // List the files to get the file ID
-        $result = $this->actingAsForApi($user)
+        $this->actingAsForApi($user)
             ->getJson(route('api.files.index', ['object_type' => 'assets', 'id' => $asset->id]))
             ->assertOk();
     }
@@ -103,7 +103,7 @@ class AssetFilesTest extends TestCase
             ->assertOk();
 
         // List the files to get the file ID
-        $result = $this->actingAsForApi($user)
+        $this->actingAsForApi($user)
             ->getJson(
                 route('api.files.index', ['object_type' => 'assets', 'id' => $asset->id])
             )

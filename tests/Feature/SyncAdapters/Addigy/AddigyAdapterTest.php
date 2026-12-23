@@ -289,7 +289,7 @@ class AddigyAdapterTest extends TestCase
     public function test_push_skips_hostname_when_direction_is_not_push()
     {
         $adapter = $this->configuredAddigyAdapter();
-        $instance = $adapter->instance();
+        $adapter->instance();
 
         // No direction stored: default is 'pull' for standard fields.
         $asset = \App\Models\Asset::factory()->create(['name' => 'quiet-host']);

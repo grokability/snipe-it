@@ -44,7 +44,7 @@ class CreateCategoriesTest extends TestCase
 
     public function test_cannot_create_category_without_category_type()
     {
-        $response = $this->actingAsForApi(User::factory()->superuser()->create())
+        $this->actingAsForApi(User::factory()->superuser()->create())
             ->postJson(route('api.categories.store'), [
                 'name' => 'Test Category',
             ])

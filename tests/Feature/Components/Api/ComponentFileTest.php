@@ -86,7 +86,7 @@ class ComponentFileTest extends TestCase
         // List all files on a model
 
         // Create an model to work with
-        $component = Component::factory()->create();
+        Component::factory()->create();
 
         // Create a superuser to run this as
         $user = User::factory()->superuser()->create();
