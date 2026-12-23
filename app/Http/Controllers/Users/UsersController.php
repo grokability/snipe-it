@@ -897,7 +897,7 @@ class UsersController extends Controller
 
                 return redirect()->back()->with('success', trans('admin/users/message.password_reset_sent', ['email' => $user->email]));
 
-            } catch (\Exception $e) {
+            } catch (\Exception) {
                 return redirect()->back()->with('error', trans('general.error_sending_email'));
             }
         }

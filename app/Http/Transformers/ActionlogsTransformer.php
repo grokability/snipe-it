@@ -114,7 +114,7 @@ class ActionlogsTransformer
                                     if ($this->clean_field($fieldata->old != '')) {
                                         try {
                                             $enc_old = Crypt::decryptString($this->clean_field($fieldata->old));
-                                        } catch (\Exception $e) {
+                                        } catch (\Exception) {
                                             Log::debug('Could not decrypt old field value - maybe the key changed?');
                                         }
                                     }
@@ -122,7 +122,7 @@ class ActionlogsTransformer
                                     if ($this->clean_field($fieldata->new != '')) {
                                         try {
                                             $enc_new = Crypt::decryptString($this->clean_field($fieldata->new));
-                                        } catch (\Exception $e) {
+                                        } catch (\Exception) {
                                             Log::debug('Could not decrypt new field value - maybe the key changed?');
                                         }
                                     }
@@ -247,7 +247,7 @@ class ActionlogsTransformer
                     if (Gate::allows('assets.view.encrypted_custom_fields')) {
                         try {
                             $array[$fieldname] = e(Crypt::decryptString($value));
-                        } catch (\Exception $e) {
+                        } catch (\Exception) {
                             $array[$fieldname] = '************';
                         }
                     } else {

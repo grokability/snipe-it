@@ -32,7 +32,7 @@ class TrustProxies extends TrustedProxyMiddleware
 
             try {
                 $header_bitmask |= constant(Request::class . "::$header"); // once we get to PHP 8.3, this can become Request::{$header}
-            } catch (\Throwable $e) {
+            } catch (\Throwable) {
                 \Log::error("Error parsing APP_TRUSTED_HEADERS: " . $header . " is not a valid setting, ignoring");
             }
         }

@@ -139,7 +139,7 @@ class Setting extends Model
             // Need for setup as no tables exist
             try {
                 self::$_cache = self::first();
-            } catch (\Throwable $th) {
+            } catch (\Throwable) {
                 return null;
             }
         }
@@ -540,7 +540,7 @@ class Setting extends Model
 
         try {
             return Label::find($value)?->getName() ?? $value;
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
             return $value;
         }
     }

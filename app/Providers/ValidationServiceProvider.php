@@ -409,7 +409,7 @@ class ValidationServiceProvider extends ServiceProvider
                     preg_match($test_pattern, $test_string);
 
                     return true;
-                } catch (\Exception $e) {
+                } catch (\Exception) {
                     return false;
                 }
             }

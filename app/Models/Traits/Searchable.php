@@ -2132,7 +2132,7 @@ trait Searchable
                     // Exact db_column key (e.g. "_snipeit_cpu_4")
                     $map[$dbColumn] = $dbColumn;
                 });
-        } catch (\Exception $e) {
+        } catch (\Exception) {
             // Guard against missing table or schema issues during migrations / tests
         }
 

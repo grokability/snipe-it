@@ -711,7 +711,7 @@ class AssetsController extends Controller
                     try {
                         $barcode_obj = $barcode->getBarcodeObj($settings->label2_1d_type, $asset->asset_tag, ($barcode_width < 300 ? $barcode_width : 300), 50);
                         Storage::disk('public')->put($barcode_key, $barcode_obj->getPngData());
-                    } catch (\Exception|TypeError $e) {
+                    } catch (\Exception|TypeError) {
                         Log::debug('The barcode format is invalid.');
 
                         return response(Storage::disk('public')->get(FileStorage::Barcodes->publicPath().'invalid_barcode.gif'))->header('Content-type', 'image/gif');

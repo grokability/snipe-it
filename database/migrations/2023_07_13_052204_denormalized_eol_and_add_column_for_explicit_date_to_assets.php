@@ -37,7 +37,7 @@ class DenormalizedEolAndAddColumnForExplicitDateToAssets extends Migration
                 if ($asset->asset_eol_date && $asset->purchase_date) {
                     try {
                         $months = CarbonImmutable::parse($asset->asset_eol_date)->diffInMonths($asset->purchase_date);
-                    } catch (Exception $e) {
+                    } catch (Exception) {
                         Log::info('asset_eol_date invalid for asset '.$asset->id);
                     }
                     if ($asset->model->eol) {

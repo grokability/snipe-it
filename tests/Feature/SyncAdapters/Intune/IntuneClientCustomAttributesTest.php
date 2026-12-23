@@ -157,7 +157,7 @@ class IntuneClientCustomAttributesTest extends TestCase
 
         try {
             $this->client()->customAttributeScripts();
-        } catch (\RuntimeException $exception) {
+        } catch (\RuntimeException) {
             // The client may reject or safely rebase the cursor.
         }
 

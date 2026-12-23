@@ -237,7 +237,7 @@ class Ldap extends Model
             // replicate the old bad-decryption-key detection behavior here
             try {
                 Crypt::decrypt(Setting::getSettings()->ldap_pword);
-            } catch (Exception $e) {
+            } catch (Exception) {
                 throw new Exception('Your app key has changed! Could not decrypt LDAP password using your current app key, so LDAP authentication has been disabled. Login with a local account, update the LDAP password and re-enable it in Admin > Settings.');
             }
 
@@ -337,7 +337,7 @@ class Ldap extends Model
             // Lets return some nicer messages for users who donked their app key, and disable LDAP
             try {
                 $ldap_pass = Crypt::decrypt($settings->ldap_pword);
-            } catch (Exception $e) {
+            } catch (Exception) {
                 throw new Exception('Your app key has changed! Could not decrypt LDAP password using your current app key, so LDAP authentication has been disabled. Login with a local account, update the LDAP password and re-enable it in Admin > Settings.');
             }
 

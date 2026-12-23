@@ -132,7 +132,7 @@ class ImportController extends Controller
                             } elseif (function_exists('mb_convert_encoding')) {
                                 $transliterated = mb_convert_encoding($file_contents, 'UTF-8', $encoding);
                             }
-                        } catch (\Exception $e) {
+                        } catch (\Exception) {
                             $transliterated = false; // blank out the partially-decoded string
 
                             return response()->json(
@@ -198,7 +198,7 @@ class ImportController extends Controller
 
                 try {
                     $import->header_row = $reader->nth(0);
-                } catch (JsonEncodingException $e) {
+                } catch (JsonEncodingException) {
                     return response()->json(
                         Helper::formatStandardApiResponse(
                             'error',
@@ -232,7 +232,7 @@ class ImportController extends Controller
                 try {
                     // Grab the first row to display via ajax as the user picks fields
                     $import->first_row = $reader->nth(1);
-                } catch (JsonEncodingException $e) {
+                } catch (JsonEncodingException) {
                     return response()->json(
                         Helper::formatStandardApiResponse(
                             'error',
@@ -512,7 +512,7 @@ class ImportController extends Controller
                 $import->delete();
 
                 return response()->json(Helper::formatStandardApiResponse('success', null, trans('admin/hardware/message.import.file_delete_success')));
-            } catch (\Exception $e) {
+            } catch (\Exception) {
                 // If the file delete didn't work, remove it from the database anyway and return a warning
                 $import->delete();
 

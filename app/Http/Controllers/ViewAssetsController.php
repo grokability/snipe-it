@@ -342,11 +342,11 @@ class ViewAssetsController extends Controller
                 $endDate,
                 $notes,
             );
-        } catch (\App\Exceptions\ItemNotRequestable $e) {
+        } catch (\App\Exceptions\ItemNotRequestable) {
             return redirect()->back()->with('error', trans('admin/hardware/message.requests.error'));
-        } catch (AuthorizationException $e) {
+        } catch (AuthorizationException) {
             return redirect()->back()->with('error', trans('general.insufficient_permissions'));
-        } catch (\App\Exceptions\DuplicateCheckoutRequest $e) {
+        } catch (\App\Exceptions\DuplicateCheckoutRequest) {
             return redirect()->back()->with('error', trans('admin/hardware/message.requests.duplicate'));
         }
 

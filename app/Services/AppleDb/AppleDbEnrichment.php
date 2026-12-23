@@ -185,7 +185,7 @@ class AppleDbEnrichment
 
         try {
             return CarbonImmutable::parse($value);
-        } catch (\Exception $e) {
+        } catch (\Exception) {
             return null;
         }
     }

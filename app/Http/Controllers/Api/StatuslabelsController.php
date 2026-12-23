@@ -220,7 +220,7 @@ class StatuslabelsController extends Controller
 
         try {
             DestroyStatuslabelAction::run($statuslabel);
-        } catch (ItemStillHasAssets $e) {
+        } catch (ItemStillHasAssets) {
             return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/statuslabels/message.assoc_assets')));
         }
 

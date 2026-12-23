@@ -1206,7 +1206,7 @@ class Importer extends Component
             }
 
             return $rows;
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
             return [];
         } finally {
             if (is_resource($stream)) {
@@ -1247,7 +1247,7 @@ class Importer extends Component
             }
 
             return $count;
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
             return 0;
         } finally {
             if (is_resource($stream)) {

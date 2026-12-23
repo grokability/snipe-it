@@ -981,7 +981,7 @@ abstract class Importer
                 $value = CarbonImmutable::parse($this->item[$field])->format($date_format);
 
                 return $value;
-            } catch (\Exception $e) {
+            } catch (\Exception) {
                 $this->log('Unable to parse date: '.$this->item[$field]);
 
                 return null;

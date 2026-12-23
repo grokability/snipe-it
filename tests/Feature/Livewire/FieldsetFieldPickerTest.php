@@ -38,7 +38,7 @@ class FieldsetFieldPickerTest extends TestCase
             Livewire::actingAs($noEdit)
                 ->test(FieldsetFieldPicker::class, ['fieldset' => $fieldset])
                 ->call('detach', $field->id);
-        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+        } catch (\Illuminate\Auth\Access\AuthorizationException) {
             // expected
         }
 
@@ -80,7 +80,7 @@ class FieldsetFieldPickerTest extends TestCase
             Livewire::actingAs($viewer)
                 ->test(FieldsetFieldPicker::class, ['fieldset' => $fieldset])
                 ->call('attach', $wouldBeAttached->id);
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
             // expected
         }
 

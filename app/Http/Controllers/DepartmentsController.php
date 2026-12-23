@@ -109,7 +109,7 @@ class DepartmentsController extends Controller
 
         try {
             DestroyDepartmentAction::run($department);
-        } catch (ItemStillHasUsers $e) {
+        } catch (ItemStillHasUsers) {
             return redirect()->to(route('departments.index'))->with('error', trans('admin/departments/message.assoc_users'));
         }
 

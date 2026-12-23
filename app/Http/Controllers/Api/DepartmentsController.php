@@ -199,7 +199,7 @@ class DepartmentsController extends Controller
 
         try {
             DestroyDepartmentAction::run($department);
-        } catch (ItemStillHasUsers $e) {
+        } catch (ItemStillHasUsers) {
             return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/departments/message.assoc_users')));
         }
 

@@ -202,7 +202,7 @@ class DepreciationsController extends Controller
 
         try {
             DestroyDepreciationAction::run($depreciation);
-        } catch (ItemStillHasAssets|ItemStillHasAssetModels|ItemStillHasLicenses $e) {
+        } catch (ItemStillHasAssets|ItemStillHasAssetModels|ItemStillHasLicenses) {
             return redirect()->route('depreciations.index')->with('error', trans('admin/depreciations/message.assoc_users'));
         }
 

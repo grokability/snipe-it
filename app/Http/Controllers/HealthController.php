@@ -30,7 +30,7 @@ class HealthController extends BaseController
                 $db_status = 'Could not connect to database';
             }
 
-        } catch (\Exception $e) {
+        } catch (\Exception) {
             $db_status = 'Could not connect to database';
 
         }

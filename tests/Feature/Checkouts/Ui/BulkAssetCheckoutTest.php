@@ -101,7 +101,7 @@ class BulkAssetCheckoutTest extends TestCase
 
         try {
             Mail::assertNotSent(CheckoutAssetMail::class);
-        } catch (ExpectationFailedException $e) {
+        } catch (ExpectationFailedException) {
             $this->fail('Asset checkout email was sent when the entire checkout failed.');
         }
     }

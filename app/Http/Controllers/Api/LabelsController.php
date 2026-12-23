@@ -98,7 +98,7 @@ class LabelsController extends Controller
         $labelName = str_replace('/', '\\', $labelName);
         try {
             $label = Label::find($labelName);
-        } catch (ItemNotFoundException $e) {
+        } catch (ItemNotFoundException) {
             return response()
                 ->json(
                     Helper::formatStandardApiResponse('error', null, trans('admin/labels/message.does_not_exist')),

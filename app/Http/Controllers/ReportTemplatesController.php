@@ -42,7 +42,7 @@ class ReportTemplatesController extends Controller
 
         try {
             $view = $reportTemplate->getViewPath();
-        } catch (UnhandledMatchError $e) {
+        } catch (UnhandledMatchError) {
             return redirect()
                 ->route('reports.index')
                 ->with('error', 'Saved template type is not valid.');

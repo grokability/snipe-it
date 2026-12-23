@@ -131,7 +131,7 @@ class Handler extends ExceptionHandler
         if ($e instanceof SCIMException) {
             try {
                 $e->report(); // logs as 'debug', so shouldn't get too noisy
-            } catch (\Exception $reportException) {
+            } catch (\Exception) {
                 // do nothing
             }
 

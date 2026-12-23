@@ -240,7 +240,7 @@ class ActionlogFmcsTenantScopedItemTest extends TestCase
             }
             try {
                 $item = $modelClass::factory()->create(['company_id' => $companyA->id]);
-            } catch (\Throwable $e) {
+            } catch (\Throwable) {
                 continue;
             }
             if (! $item || $item->getKey() === null) {

@@ -162,7 +162,7 @@ class UploadFileRequest extends Request
                         $attributes['file.'.$i] = $this->file[$i]->getClientOriginalName();
                     }
 
-                } catch (\Exception $e) {
+                } catch (\Exception) {
                     $attributes['file.'.$i] = 'Invalid file';
                 }
 

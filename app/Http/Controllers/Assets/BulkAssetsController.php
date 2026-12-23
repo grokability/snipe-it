@@ -449,7 +449,7 @@ class BulkAssetsController extends Controller
                 if ($request->filled('status_id')) {
                     try {
                         $updated_status = Statuslabel::findOrFail($request->input('status_id'));
-                    } catch (ModelNotFoundException $e) {
+                    } catch (ModelNotFoundException) {
                         return redirect($bulk_back_url)->with('error', trans('admin/statuslabels/message.does_not_exist'));
                     }
 
@@ -810,7 +810,7 @@ class BulkAssetsController extends Controller
 
             // Redirect to the asset management page with error
             return redirect()->route('hardware.bulkcheckout.show')->withInput()->with('error', trans_choice('admin/hardware/message.multi-checkout.error', $asset_ids))->withErrors($errors);
-        } catch (ModelNotFoundException $e) {
+        } catch (ModelNotFoundException) {
             return redirect()->route('hardware.bulkcheckout.show')->withInput()->with('error', trans_choice('admin/hardware/message.multi-checkout.error', $request->input('selected_assets')));
         }
 

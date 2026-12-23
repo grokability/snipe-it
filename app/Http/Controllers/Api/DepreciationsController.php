@@ -163,7 +163,7 @@ class DepreciationsController extends Controller
 
         try {
             DestroyDepreciationAction::run($depreciation);
-        } catch (ItemStillHasAssets|ItemStillHasAssetModels|ItemStillHasLicenses $e) {
+        } catch (ItemStillHasAssets|ItemStillHasAssetModels|ItemStillHasLicenses) {
             return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/depreciations/message.assoc_users')));
         }
 

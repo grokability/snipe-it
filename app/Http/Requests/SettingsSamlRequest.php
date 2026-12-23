@@ -50,7 +50,7 @@ class SettingsSamlRequest extends FormRequest
                         } else {
                             $metadataInfo = OneLogin_Saml2_IdPMetadataParser::parseXML($idpMetadata);
                         }
-                    } catch (\Exception $e) {
+                    } catch (\Exception) {
                         $validator->errors()->add('saml_idp_metadata', trans('validation.url', ['attribute' => 'Metadata']));
                     }
                 }

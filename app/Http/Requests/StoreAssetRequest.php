@@ -73,7 +73,7 @@ class StoreAssetRequest extends ImageUploadRequest
                 $this->merge([
                     'last_audit_date' => $lastAuditDate->startOfDay()->format('Y-m-d H:i:s'),
                 ]);
-            } catch (InvalidFormatException $e) {
+            } catch (InvalidFormatException) {
                 // we don't need to do anything here...
                 // we'll keep the provided date in an
                 // invalid format so validation picks it up later

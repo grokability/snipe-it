@@ -821,7 +821,7 @@ class LdapSettings extends Component
             if ($pword === '' && $uname === trim((string) $settings->ldap_uname) && $settings->ldap_pword) {
                 try {
                     $pword = Crypt::decrypt($settings->ldap_pword);
-                } catch (\Exception $e) {
+                } catch (\Exception) {
                     @ldap_unbind($conn);
                     $this->recordTestResult(
                         'error',
@@ -1390,7 +1390,7 @@ class LdapSettings extends Component
         $uname = (string) $settings->ldap_uname;
         try {
             $pword = $settings->ldap_pword ? Crypt::decrypt($settings->ldap_pword) : '';
-        } catch (\Exception $e) {
+        } catch (\Exception) {
             @ldap_unbind($conn);
             $this->recordTestResult(
                 'error',

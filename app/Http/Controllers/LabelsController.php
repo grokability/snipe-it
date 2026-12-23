@@ -134,7 +134,7 @@ class LabelsController extends Controller
             $config = $configValidator->validate(
                 json_encode($config)
             );
-        } catch (ValidationException $e) {
+        } catch (ValidationException) {
             return redirect()
                 ->route('settings.labels.index')
                 ->with(
@@ -571,7 +571,7 @@ class LabelsController extends Controller
                 $selectedLabel !== null => Label::find($selectedLabel),
                 default => new DefaultLabel,
             };
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
             $template = null;
         }
 

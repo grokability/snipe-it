@@ -146,7 +146,7 @@ class StatuslabelsController extends Controller
 
         try {
             DestroyStatuslabelAction::run($statuslabel);
-        } catch (ItemStillHasAssets $e) {
+        } catch (ItemStillHasAssets) {
             return redirect()->route('statuslabels.index')->with('error', trans('admin/statuslabels/message.assoc_assets'));
         }
 

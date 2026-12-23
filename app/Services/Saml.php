@@ -211,7 +211,7 @@ class Saml
                     }
 
                     $settings = OneLogin_Saml2_IdPMetadataParser::injectIntoSettings($settings, $metadataInfo);
-                } catch (Exception $e) {
+                } catch (Exception) {
                 }
             }
 
@@ -425,7 +425,7 @@ class Saml
             $metadata = $settings->getSPMetadata($alwaysPublishEncryptionCert, $validUntil, $cacheDuration);
 
             return $metadata;
-        } catch (Exception $e) {
+        } catch (Exception) {
             return '';
         }
     }

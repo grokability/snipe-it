@@ -17,7 +17,7 @@ class DropForeignKeys extends Migration
             Schema::table('accessories', function (Blueprint $table) {
                 $table->dropForeign(['company_id']);
             });
-        } catch (Exception $e) {
+        } catch (Exception) {
             // echo $e;
         }
 
@@ -25,7 +25,7 @@ class DropForeignKeys extends Migration
             Schema::table('users', function (Blueprint $table) {
                 $table->dropForeign(['company_id']);
             });
-        } catch (Exception $e) {
+        } catch (Exception) {
             // echo $e;
         }
 
@@ -33,7 +33,7 @@ class DropForeignKeys extends Migration
             Schema::table('assets', function (Blueprint $table) {
                 $table->dropForeign(['company_id']);
             });
-        } catch (Exception $e) {
+        } catch (Exception) {
             // echo $e;
         }
 
@@ -41,7 +41,7 @@ class DropForeignKeys extends Migration
             Schema::table('components', function (Blueprint $table) {
                 $table->dropForeign(['company_id']);
             });
-        } catch (Exception $e) {
+        } catch (Exception) {
             // echo $e;
         }
 
@@ -49,7 +49,7 @@ class DropForeignKeys extends Migration
             Schema::table('consumables', function (Blueprint $table) {
                 $table->dropForeign(['company_id']);
             });
-        } catch (Exception $e) {
+        } catch (Exception) {
             // echo $e;
         }
 
@@ -57,7 +57,7 @@ class DropForeignKeys extends Migration
             Schema::table('licenses', function (Blueprint $table) {
                 $table->dropForeign(['company_id']);
             });
-        } catch (Exception $e) {
+        } catch (Exception) {
             // echo $e;
         }
     }

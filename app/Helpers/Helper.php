@@ -1471,7 +1471,7 @@ class Helper
                 $value = $field->format === 'DATETIME'
                     ? Carbon::parse($value)->format('Y-m-d H:i:s')
                     : Carbon::parse($value)->format('Y-m-d');
-            } catch (\Exception $e) {
+            } catch (\Exception) {
                 // Unparseable value stays as-is.
             }
         }
@@ -1727,7 +1727,7 @@ class Helper
                 $constraint->aspectRatio();
                 $constraint->upsize();
             })->save($path);
-        } catch (\Exception $e) {
+        } catch (\Exception) {
             return false;
         }
 
