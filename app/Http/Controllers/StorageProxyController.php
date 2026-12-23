@@ -30,27 +30,22 @@ class StorageProxyController extends Controller
             abort(404);
         }
 
-        // Defense in depth for admins who point the public disk and
-        // the private disk at the same S3 bucket with null bucket
-        // roots on both (shared-namespace single-bucket mode). In
-        // that layout a request for private_uploads/* or backups/*
-        // on the public disk resolves to real private content. Snipe-IT
-        // writes private content to `private_uploads/` and Spatie
-        // writes backups to `backups/`, so an explicit denylist on
-        // those prefixes closes the exposure without affecting any
-        // documented public asset path.
-        if ($this->hasPrivatePrefix($path)) {
-            abort(404);
-        }
-
         $disk = Storage::disk('public');
 
         // The S3 adapter includes the disk's root prefix in generated URLs,
         // but Flysystem also prepends it internally on every operation.
-        // Strip it here to avoid double-prefixing.
+        // Strip here to avoid double-prefixing, and run the private-
+        // prefix denylist on the stripped path so an attacker cannot
+        // bypass it by placing the public disk root in the request.
         $root = trim(config('filesystems.disks.public.root', ''), '/');
         if ($root !== '' && str_starts_with($path, $root.'/')) {
             $path = substr($path, strlen($root) + 1);
+        }
+
+        // Defense for admins who point the public disk and
+        // the private disk at the same S3 bucket.
+        if ($this->hasPrivatePrefix($path)) {
+            abort(404);
         }
 
         if (! $disk->fileExists($path)) {
@@ -138,10 +133,32 @@ class StorageProxyController extends Controller
     private function hasPrivatePrefix(string $path): bool
     {
         $lower = strtolower(str_replace('\\', '/', $path));
+        $prefixes = ['private_uploads/', 'backups/'];
 
-        foreach (['private_uploads/', 'backups/'] as $prefix) {
+        // Straight denylist on the (post-root-strip) disk-relative
+        // path. Closes the common same-root shared-bucket layout.
+        foreach ($prefixes as $prefix) {
             if (str_starts_with($lower, $prefix)) {
                 return true;
+            }
+        }
+
+        // Cross-root denylist (GHSA-3h5m-g8fc-j2f2): when the default
+        // disk's bucket root is non-empty and the public disk root is
+        // empty (or different), a request shaped as
+        // `<private-root>/private_uploads/<key>` or
+        // `<private-root>/backups/<key>` hits the same shared-bucket
+        // key as a direct read on the private disk. Reject that shape
+        // too. `filesystems.default` is the disk Spatie / private
+        // uploads actually resolve against, so reading its configured
+        // root is what the attacker is trying to reach.
+        $defaultDisk = (string) config('filesystems.default', '');
+        $privateRoot = trim(strtolower((string) config("filesystems.disks.{$defaultDisk}.root", '')), '/');
+        if ($privateRoot !== '') {
+            foreach ($prefixes as $prefix) {
+                if (str_starts_with($lower, $privateRoot . '/' . $prefix)) {
+                    return true;
+                }
             }
         }
 
