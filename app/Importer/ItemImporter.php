@@ -124,7 +124,7 @@ class ItemImporter extends Importer
         // NO need to call this method if we're running the user import.
         // TODO: Merge these methods.
         $this->item['checkout_class'] = $this->findCsvMatch($row, 'checkout_class');
-        if ($this::class !== UserImporter::class) {
+        if (static::class !== UserImporter::class) {
             // $this->item["user"] = $this->createOrFetchUser($row);
             $this->item['checkout_target'] = $this->determineCheckout($row);
         }
@@ -139,7 +139,7 @@ class ItemImporter extends Importer
     protected function determineCheckout($row)
     {
         // Locations don't get checked out to anyone/anything
-        if (($this::class == LocationImporter::class) || ($this::class == AssetModelImporter::class) || ($this::class == SupplierImporter::class) || ($this::class == ManufacturerImporter::class) || ($this::class == CategoryImporter::class)) {
+        if ((static::class == LocationImporter::class) || (static::class == AssetModelImporter::class) || (static::class == SupplierImporter::class) || (static::class == ManufacturerImporter::class) || (static::class == CategoryImporter::class)) {
             return;
         }
 
@@ -547,7 +547,7 @@ class ItemImporter extends Importer
     public function createOrFetchCategory($asset_category)
     {
         // Magic to transform "AssetImporter" to "asset" or similar.
-        $classname = class_basename($this::class);
+        $classname = class_basename(static::class);
         $item_type = strtolower(substr($classname, 0, strpos($classname, 'Importer')));
 
         // If we're importing asset models only (without attached assets), override the category type to asset

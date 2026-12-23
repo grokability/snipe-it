@@ -165,7 +165,7 @@ abstract class Label
     {
         $refClass = new \ReflectionClass(Label::class);
 
-        return str_replace($refClass->getNamespaceName().'\\', '', $this::class);
+        return str_replace($refClass->getNamespaceName().'\\', '', static::class);
     }
 
     /**
