@@ -252,7 +252,7 @@ class SettingsController extends Controller
             for ($f = 0; $f < count($backup_files); $f++) {
 
                 // Skip dotfiles like .gitignore and .DS_STORE
-                if ((substr(basename($backup_files[$f]), 0, 1) != '.')) {
+                if ((!str_starts_with(basename($backup_files[$f]), '.'))) {
                     $file_timestamp = Storage::lastModified($backup_files[$f]);
 
                     $files_raw[] = [

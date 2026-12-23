@@ -279,7 +279,7 @@ class BulkAssetsController extends Controller
         // find custom field input attributes that start with 'null_'
         $null_custom_fields_inputs = array_filter($request->all(), function ($key) {
             // filter out all keys that start with 'null_'
-            return strpos($key, 'null_') === 0;
+            return str_starts_with($key, 'null_');
         }, ARRAY_FILTER_USE_KEY);
         // remove 'null' from the keys
         $custom_fields_to_null = [];

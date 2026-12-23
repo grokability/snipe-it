@@ -28,7 +28,7 @@ class AssetObserver
             $number = substr($tag, strlen($prefix));
             // IF - auto_increment_assets is on, AND (there is no prefix OR the prefix matches the start of the tag)
             //      AND the rest of the string after the prefix is all digits, THEN...
-            $computedTag = ($settings->auto_increment_assets && ($prefix == '' || strpos($tag, $prefix) === 0) && preg_match('/\d+/', $number) === 1)
+            $computedTag = ($settings->auto_increment_assets && ($prefix == '' || str_starts_with($tag, $prefix)) && preg_match('/\d+/', $number) === 1)
                 ? intval($number, 10) + 1
                 : null;
 

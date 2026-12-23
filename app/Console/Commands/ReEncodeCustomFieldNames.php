@@ -60,7 +60,7 @@ class ReEncodeCustomFieldNames extends Command
             foreach ($asset_columns as $asset_column) {
 
                 /** Add ones that start with _snipeit_ to an array for handling */
-                if (strpos($asset_column, '_snipeit_') === 0) {
+                if (str_starts_with($asset_column, '_snipeit_')) {
 
                     /**
                      * Get the ID of the custom field based on the fieldname.

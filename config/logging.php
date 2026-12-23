@@ -156,7 +156,7 @@ if ((env('APP_ENV') == 'production') && (env('ROLLBAR_TOKEN'))) {
             return true; // "TRUE - you should ignore it!"
         }
         $needle = 'ArieTimmerman\\Laravel\\SCIMServer\\Exceptions\\SCIMException';
-        if (App::environment('production') && is_string($args) && strncmp($args, $needle, strlen($needle)) === 0) {
+        if (App::environment('production') && is_string($args) && str_starts_with($args, $needle)) {
             Log::info("String: '$args' looks like a SCIM Exception; ignoring error");
 
             return true; // yes, *do* ignore it

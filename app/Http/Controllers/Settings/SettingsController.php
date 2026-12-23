@@ -928,7 +928,7 @@ class SettingsController extends Controller
 
         foreach ($disk->files($backupName) as $file) {
             // Skip dotfiles like .gitignore and .DS_STORE
-            if (substr(basename($file), 0, 1) === '.') {
+            if (str_starts_with(basename($file), '.')) {
                 continue;
             }
             $file_timestamp = $disk->lastModified($file);

@@ -635,7 +635,7 @@ class Ldap extends Model
         // Perform the search
         do {
 
-            if ($filter != '' && substr($filter, 0, 1) != '(') { // wrap parens around NON-EMPTY filters that DON'T have them, for back-compatibility with AdLdap2-based filters
+            if ($filter != '' && !str_starts_with($filter, '(')) { // wrap parens around NON-EMPTY filters that DON'T have them, for back-compatibility with AdLdap2-based filters
                 $filter = "($filter)";
             } elseif ($filter == '') {
                 $filter = '(cn=*)';

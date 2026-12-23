@@ -36,7 +36,7 @@ function ip_in_range($ip, $range)
  */
 function parenthesized_filter($filter)
 {
-    if (substr($filter, 0, 1) == '(') {
+    if (str_starts_with($filter, '(')) {
         return $filter;
     } else {
         return '('.$filter.')';
