@@ -422,9 +422,8 @@ class Saml
     {
         try {
             $settings = new OneLogin_Saml2_Settings($this->_settings, true);
-            $metadata = $settings->getSPMetadata($alwaysPublishEncryptionCert, $validUntil, $cacheDuration);
 
-            return $metadata;
+            return $settings->getSPMetadata($alwaysPublishEncryptionCert, $validUntil, $cacheDuration);
         } catch (Exception $e) {
             return '';
         }

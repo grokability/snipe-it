@@ -19,7 +19,7 @@ class LoginAttemptsTransformer
     public function transformLoginAttempt($login_attempt)
     {
         if ($login_attempt) {
-            $array = [
+            return [
                 'id' => (int) $login_attempt->id,
                 'username' => e($login_attempt->username),
                 'user_agent' => e($login_attempt->user_agent),
@@ -27,8 +27,6 @@ class LoginAttemptsTransformer
                 'successful' => e($login_attempt->successful),
                 'created_at' => Helper::getFormattedDateObject($login_attempt->created_at, 'datetime'),
             ];
-
-            return $array;
         }
     }
 }

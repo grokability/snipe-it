@@ -693,7 +693,7 @@ class Helper
      */
     public static function chartBackgroundColors()
     {
-        $colors = [
+        return [
             '#f56954',
             '#00a65a',
             '#f39c12',
@@ -705,8 +705,6 @@ class Helper
             '#3c8dbc',
 
         ];
-
-        return $colors;
     }
 
     /**
@@ -783,10 +781,8 @@ class Helper
      */
     public static function statusLabelList()
     {
-        $statuslabel_list = ['' => trans('general.select_statuslabel')] + Statuslabel::orderBy('default_label', 'desc')->orderBy('name', 'asc')->orderBy('deployable', 'desc')
+        return ['' => trans('general.select_statuslabel')] + Statuslabel::orderBy('default_label', 'desc')->orderBy('name', 'asc')->orderBy('deployable', 'desc')
             ->pluck('name', 'id')->toArray();
-
-        return $statuslabel_list;
     }
 
     /**
@@ -804,12 +800,10 @@ class Helper
      */
     public static function deployableStatusLabelList()
     {
-        $statuslabel_list = Statuslabel::where('deployable', '=', '1')->orderBy('default_label', 'desc')
+        return Statuslabel::where('deployable', '=', '1')->orderBy('default_label', 'desc')
             ->orderBy('name', 'asc')
             ->orderBy('deployable', 'desc')
             ->pluck('name', 'id')->toArray();
-
-        return $statuslabel_list;
     }
 
     /**
@@ -851,10 +845,8 @@ class Helper
      */
     public static function depreciationList()
     {
-        $depreciation_list = ['' => trans('admin/licenses/form.no_depreciation')] + Depreciation::orderBy('name', 'asc')
+        return ['' => trans('admin/licenses/form.no_depreciation')] + Depreciation::orderBy('name', 'asc')
             ->pluck('name', 'id')->toArray();
-
-        return $depreciation_list;
     }
 
     /**
@@ -895,9 +887,7 @@ class Helper
      */
     public static function customFieldsetList()
     {
-        $customfields = ['' => trans('admin/models/general.no_custom_field')] + CustomFieldset::pluck('name', 'id')->toArray();
-
-        return $customfields;
+        return ['' => trans('admin/models/general.no_custom_field')] + CustomFieldset::pluck('name', 'id')->toArray();
     }
 
     /**
@@ -1773,7 +1763,7 @@ class Helper
      */
     public static function SettingUrls()
     {
-        $settings = [
+        return [
             '#',
             'fields*',
             'statuslabels*',
@@ -1786,8 +1776,6 @@ class Helper
             'companies*',
             'depreciations*',
         ];
-
-        return $settings;
     }
 
     /*

@@ -40,7 +40,7 @@ class ExpiringLicenseNotification extends Notification implements ShouldQueue
      */
     public function toMail()
     {
-        $message = (new MailMessage)->markdown('notifications.markdown.report-expiring-licenses',
+        return (new MailMessage)->markdown('notifications.markdown.report-expiring-licenses',
             [
                 'licenses' => $this->licenses,
                 'threshold' => $this->threshold,
@@ -51,7 +51,5 @@ class ExpiringLicenseNotification extends Notification implements ShouldQueue
                     'X-System-Sender', 'Snipe-IT'
                 );
             });
-
-        return $message;
     }
 }

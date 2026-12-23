@@ -79,7 +79,7 @@ class DepreciationReportTransformer
 
         }
 
-        $array = [
+        return [
 
             'company' => ($asset->company) ? e($asset->company->name) : null,
             'name' => e($asset->name),
@@ -108,8 +108,6 @@ class DepreciationReportTransformer
             'depreciation' => (($asset->model) && ($asset->model->depreciation)) ? e($asset->model->depreciation->name) : null,
 
         ];
-
-        return $array;
     }
 
     public function transformAssetsDatatable($assets)

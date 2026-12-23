@@ -155,7 +155,7 @@ class LocationsTransformer
     {
         if ($location) {
 
-            $array = [
+            return [
                 'id' => (int) $location->id,
                 'image' => ($location->image) ? Storage::disk('public')->url(FileStorage::Locations->publicPath().e($location->image)) : null,
                 'type' => 'location',
@@ -166,8 +166,6 @@ class LocationsTransformer
                 ] : null,
                 'created_at' => Helper::getFormattedDateObject($location->created_at, 'datetime'),
             ];
-
-            return $array;
         }
     }
 

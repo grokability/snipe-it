@@ -295,13 +295,10 @@ class Depreciable extends SnipeModel
     {
         if ($this->get_depreciation()->depreciation_type === 'percent') {
             $depreciation_percent = $this->get_depreciation()->depreciation_min / 100;
-            $depreciation_min = $this->purchase_cost * $depreciation_percent;
 
-            return $depreciation_min;
+            return $this->purchase_cost * $depreciation_percent;
         }
 
-        $depreciation_min = $this->get_depreciation()->depreciation_min;
-
-        return $depreciation_min;
+        return $this->get_depreciation()->depreciation_min;
     }
 }

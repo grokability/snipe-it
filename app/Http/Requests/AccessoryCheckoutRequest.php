@@ -82,13 +82,11 @@ class AccessoryCheckoutRequest extends ImageUploadRequest
 
     public function messages(): array
     {
-        $messages = [
+        return [
             'checkout_qty.lte' => trans_choice('admin/accessories/message.checkout.checkout_qty.lte', $this->number_currently_remaining, [
                 'number_currently_remaining' => $this->number_currently_remaining,
                 'checkout_qty' => $this->checkout_qty,
             ]),
         ];
-
-        return $messages;
     }
 }

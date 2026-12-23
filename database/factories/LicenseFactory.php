@@ -55,7 +55,7 @@ class LicenseFactory extends Factory
     public function photoshop()
     {
         return $this->state(function () {
-            $data = [
+            return [
                 'name' => 'Photoshop',
                 'manufacturer_id' => function () {
                     return Manufacturer::where('name', 'Adobe')->first() ?? Manufacturer::factory()->adobe();
@@ -68,15 +68,13 @@ class LicenseFactory extends Factory
                     return Category::where('name', 'Graphics Software')->first() ?? Category::factory()->licenseGraphicsCategory();
                 },
             ];
-
-            return $data;
         });
     }
 
     public function acrobat()
     {
         return $this->state(function () {
-            $data = [
+            return [
                 'name' => 'Acrobat',
                 'manufacturer_id' => function () {
                     return Manufacturer::where('name', 'Adobe')->first() ?? Manufacturer::factory()->adobe();
@@ -87,15 +85,13 @@ class LicenseFactory extends Factory
                     return Category::where('name', 'Graphics Software')->first() ?? Category::factory()->licenseGraphicsCategory();
                 },
             ];
-
-            return $data;
         });
     }
 
     public function indesign()
     {
         return $this->state(function () {
-            $data = [
+            return [
                 'name' => 'InDesign',
                 'manufacturer_id' => function () {
                     return Manufacturer::where('name', 'Adobe')->first() ?? Manufacturer::factory()->adobe();
@@ -106,15 +102,13 @@ class LicenseFactory extends Factory
                     return Category::where('name', 'Graphics Software')->first() ?? Category::factory()->licenseGraphicsCategory();
                 },
             ];
-
-            return $data;
         });
     }
 
     public function office()
     {
         return $this->state(function () {
-            $data = [
+            return [
                 'name' => 'Office',
                 'manufacturer_id' => function () {
                     return Manufacturer::where('name', 'Microsoft')->first() ?? Manufacturer::factory()->microsoft();
@@ -125,8 +119,6 @@ class LicenseFactory extends Factory
                     return Category::where('name', 'Office Software')->first() ?? Category::factory()->licenseOfficeCategory();
                 },
             ];
-
-            return $data;
         });
     }
 }

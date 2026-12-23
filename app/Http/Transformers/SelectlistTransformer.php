@@ -59,7 +59,7 @@ class SelectlistTransformer
             ]);
         }
 
-        $results = [
+        return [
             'results' => $items_array,
             'pagination' => [
                 'more' => ($select_items->currentPage() >= $select_items->lastPage()) ? false : true,
@@ -69,7 +69,5 @@ class SelectlistTransformer
             'page' => $select_items->currentPage(),
             'page_count' => $select_items->lastPage(),
         ];
-
-        return $results;
     }
 }

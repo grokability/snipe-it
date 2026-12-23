@@ -511,13 +511,12 @@ class AuditFileStorage extends Command
             'signature_filename',
             $signatureRefs,
         ));
-        $rows = array_merge($rows, $this->diffAcceptanceDir(
+
+        return array_merge($rows, $this->diffAcceptanceDir(
             FileStorage::EulaPdfs->privateStorageKey(),
             'stored_eula_file',
             $eulaRefs,
         ));
-
-        return $rows;
     }
 
     /**

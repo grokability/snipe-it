@@ -33,9 +33,8 @@ class AcceptanceSignatureImageValidationTest extends TestCase
         $canvas = imagecreatetruecolor($width, $height);
         ob_start();
         imagepng($canvas);
-        $bytes = (string) ob_get_clean();
 
-        return $bytes;
+        return (string) ob_get_clean();
     }
 
     /**

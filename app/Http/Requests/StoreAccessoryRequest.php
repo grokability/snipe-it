@@ -67,9 +67,7 @@ class StoreAccessoryRequest extends ImageUploadRequest
 
     public function messages(): array
     {
-        $messages = ['category_type.in' => trans('admin/accessories/message.invalid_category_type')];
-
-        return $messages;
+        return ['category_type.in' => trans('admin/accessories/message.invalid_category_type')];
     }
 
     public function response(array $errors)

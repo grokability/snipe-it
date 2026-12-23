@@ -19,7 +19,7 @@ class ImportsTransformer
 
     public function transformImport(Import $import)
     {
-        $array = [
+        return [
             'id' => (int) $import->id,
             'file_path' => e($import->file_path),
             'filesize' => Setting::fileSizeConvert($import->filesize),
@@ -30,8 +30,6 @@ class ImportsTransformer
             'first_row' => $import->first_row,
             'field_map' => $import->field_map,
         ];
-
-        return $array;
     }
 
     public function transformImportsDatatable($imports)

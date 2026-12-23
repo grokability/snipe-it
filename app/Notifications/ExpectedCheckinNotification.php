@@ -52,7 +52,7 @@ class ExpectedCheckinNotification extends Notification implements ShouldQueue
             ? trans('mail.Expected_Checkin_Notification_Pastdue', ['name' => $this->params->display_name])
             : trans('mail.Expected_Checkin_Notification', ['name' => $this->params->display_name]);
 
-        $message = (new MailMessage)->markdown('notifications.markdown.expected-checkin',
+        return (new MailMessage)->markdown('notifications.markdown.expected-checkin',
             [
                 'expected_checkin_date' => $this->params->expected_checkin,
                 'date' => Helper::getFormattedDateObject($this->params->expected_checkin, 'datetime', false),
@@ -66,7 +66,5 @@ class ExpectedCheckinNotification extends Notification implements ShouldQueue
                     'X-System-Sender', 'Snipe-IT'
                 );
             });
-
-        return $message;
     }
 }

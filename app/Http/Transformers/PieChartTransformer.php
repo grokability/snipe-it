@@ -43,7 +43,7 @@ class PieChartTransformer
             }
         }
 
-        $results = [
+        return [
             'labels' => $labels,
             'datasets' => [[
                 'data' => $counts,
@@ -51,7 +51,5 @@ class PieChartTransformer
                 'hoverBackgroundColor' => $colors_array,
             ]],
         ];
-
-        return $results;
     }
 }

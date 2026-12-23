@@ -41,7 +41,7 @@ class SendUpcomingAuditNotification extends Notification implements ShouldQueue
      */
     public function toMail()
     {
-        $message = (new MailMessage)->markdown('notifications.markdown.upcoming-audits',
+        return (new MailMessage)->markdown('notifications.markdown.upcoming-audits',
             [
                 'assets' => $this->assets,
                 'threshold' => $this->threshold,
@@ -52,7 +52,5 @@ class SendUpcomingAuditNotification extends Notification implements ShouldQueue
                     'X-System-Sender', 'Snipe-IT'
                 );
             });
-
-        return $message;
     }
 }

@@ -41,7 +41,7 @@ class ExpectedCheckinAdminNotification extends Notification implements ShouldQue
      */
     public function toMail()
     {
-        $message = (new MailMessage)->markdown('notifications.markdown.report-expected-checkins',
+        return (new MailMessage)->markdown('notifications.markdown.report-expected-checkins',
             [
                 'assets' => $this->assets,
             ])
@@ -51,7 +51,5 @@ class ExpectedCheckinAdminNotification extends Notification implements ShouldQue
                     'X-System-Sender', 'Snipe-IT'
                 );
             });
-
-        return $message;
     }
 }

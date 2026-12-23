@@ -62,9 +62,7 @@ class StoreAssetModelRequest extends ImageUploadRequest
 
     public function messages(): array
     {
-        $messages = ['category_type.in' => trans('admin/models/message.invalid_category_type')];
-
-        return $messages;
+        return ['category_type.in' => trans('admin/models/message.invalid_category_type')];
     }
 
     public function response(array $errors)

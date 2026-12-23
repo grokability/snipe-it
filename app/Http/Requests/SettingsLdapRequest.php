@@ -25,7 +25,7 @@ class SettingsLdapRequest extends Request
      */
     public function rules()
     {
-        $rules = [
+        return [
             'ldap_server' => 'sometimes|required_if:ldap_enabled,1|url|nullable',
             'ldap_uname' => 'sometimes|required_if:ldap_enabled,1|nullable',
             'ldap_basedn' => 'sometimes|required_if:ldap_enabled,1|nullable',
@@ -37,8 +37,6 @@ class SettingsLdapRequest extends Request
             'ldap_version' => 'sometimes|required_if:ldap_enabled,1|nullable',
             'ad_domain' => 'sometimes|required_if:is_ad,1|nullable',
         ];
-
-        return $rules;
     }
 
     public function response(array $errors)

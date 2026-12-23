@@ -931,7 +931,7 @@ final class Company extends SnipeModel
                 static::scopeCompanyablesDirectly($q);
             };
 
-            $q = $query->where(
+            return $query->where(
                 function ($q) use ($companyable_names, $f) {
                     $q2 = $q->whereHas($companyable_names[0], $f);
 
@@ -940,8 +940,6 @@ final class Company extends SnipeModel
                     }
                 }
             );
-
-            return $q;
         }
     }
 

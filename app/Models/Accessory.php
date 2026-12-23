@@ -813,9 +813,8 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
     {
         $checkedout = $this->numCheckedOut();
         $total = $this->qty;
-        $remaining = $total - $checkedout;
 
-        return $remaining;
+        return $total - $checkedout;
     }
 
     /**

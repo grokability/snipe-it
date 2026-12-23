@@ -866,9 +866,7 @@ class SettingsController extends Controller
      */
     public static function getPDFBranding(): Setting
     {
-        $pdf_branding = Setting::getSettings();
-
-        return $pdf_branding;
+        return Setting::getSettings();
     }
 
     /**

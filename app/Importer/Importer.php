@@ -978,9 +978,7 @@ abstract class Importer
         if (array_key_exists($field, $this->item) && $this->item[$field] != '') {
 
             try {
-                $value = CarbonImmutable::parse($this->item[$field])->format($date_format);
-
-                return $value;
+                return CarbonImmutable::parse($this->item[$field])->format($date_format);
             } catch (\Exception $e) {
                 $this->log('Unable to parse date: '.$this->item[$field]);
 

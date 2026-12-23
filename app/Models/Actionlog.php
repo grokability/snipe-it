@@ -928,9 +928,7 @@ class Actionlog extends SnipeModel
     public function get_src($type = 'assets', $fieldname = 'filename')
     {
         if ($this->filename != '') {
-            $file = config('app.private_uploads').'/'.$type.'/'.$this->{$fieldname};
-
-            return $file;
+            return config('app.private_uploads').'/'.$type.'/'.$this->{$fieldname};
         }
 
         return false;

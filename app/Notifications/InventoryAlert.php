@@ -41,7 +41,7 @@ class InventoryAlert extends Notification implements ShouldQueue
      */
     public function toMail()
     {
-        $message = (new MailMessage)->markdown(
+        return (new MailMessage)->markdown(
             'notifications.markdown.report-low-inventory',
             [
                 'items' => $this->items,
@@ -54,7 +54,5 @@ class InventoryAlert extends Notification implements ShouldQueue
                     'X-System-Sender', 'Snipe-IT'
                 );
             });
-
-        return $message;
     }
 }

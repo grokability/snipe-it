@@ -53,9 +53,7 @@ class AcceptanceItemDeclinedNotification extends Notification implements ShouldQ
      */
     public function via($notifiable)
     {
-        $notifyBy = ['mail'];
-
-        return $notifyBy;
+        return ['mail'];
 
     }
 
@@ -74,7 +72,7 @@ class AcceptanceItemDeclinedNotification extends Notification implements ShouldQ
      */
     public function toMail($notifiable)
     {
-        $message = (new MailMessage)->markdown('notifications.markdown.asset-acceptance',
+        return (new MailMessage)->markdown('notifications.markdown.asset-acceptance',
             [
                 'item_tag' => $this->item_tag,
                 'item_name' => $this->item_name,
@@ -96,7 +94,5 @@ class AcceptanceItemDeclinedNotification extends Notification implements ShouldQ
                     'X-System-Sender', 'Snipe-IT'
                 );
             });
-
-        return $message;
     }
 }

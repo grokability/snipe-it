@@ -138,7 +138,7 @@ class RequestAssetNotification extends Notification implements ShouldQueue
             $fields = $this->item->custom_fieldset->fields;
         }
 
-        $message = (new MailMessage)->markdown('notifications.markdown.asset-requested',
+        return (new MailMessage)->markdown('notifications.markdown.asset-requested',
             [
                 'item' => $this->item,
                 'note' => $this->note,
@@ -158,7 +158,5 @@ class RequestAssetNotification extends Notification implements ShouldQueue
                     'X-System-Sender', 'Snipe-IT'
                 );
             });
-
-        return $message;
     }
 }

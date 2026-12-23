@@ -592,18 +592,14 @@ class License extends Depreciable implements Checkoutable, Importable
     {
         $day = now()->startOfDay();
 
-        $expired = $this->expiration_date && $this->asDateTime($this->expiration_date)->startofDay()->lessThanOrEqualTo($day);
-
-        return $expired;
+        return $this->expiration_date && $this->asDateTime($this->expiration_date)->startofDay()->lessThanOrEqualTo($day);
     }
 
     public function isTerminated(): bool
     {
         $day = now()->startOfDay();
 
-        $terminated = $this->termination_date && $this->asDateTime($this->termination_date)->startofDay()->lessThanOrEqualTo($day);
-
-        return $terminated;
+        return $this->termination_date && $this->asDateTime($this->termination_date)->startofDay()->lessThanOrEqualTo($day);
     }
 
     /**
@@ -990,9 +986,8 @@ class License extends Depreciable implements Checkoutable, Importable
     {
         $avail = $this->availSeatsCount;
         $taken = $this->assignedcount();
-        $diff = ($avail + $taken);
 
-        return $diff;
+        return ($avail + $taken);
     }
 
     /**

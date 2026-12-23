@@ -70,9 +70,7 @@ class AcceptanceItemAcceptedToUserNotification extends Notification implements S
     public function via()
     {
 
-        $notifyBy = ['mail'];
-
-        return $notifyBy;
+        return ['mail'];
 
     }
 
@@ -84,7 +82,8 @@ class AcceptanceItemAcceptedToUserNotification extends Notification implements S
     public function toMail()
     {
         $pdf_path = storage_path(FileStorage::EulaPdfs->privateStorageKey().$this->file);
-        $message = (new MailMessage)->markdown('notifications.markdown.asset-acceptance',
+
+        return (new MailMessage)->markdown('notifications.markdown.asset-acceptance',
             [
                 'item_tag' => $this->item_tag,
                 'item_name' => $this->item_name,
@@ -106,7 +105,5 @@ class AcceptanceItemAcceptedToUserNotification extends Notification implements S
                     'X-System-Sender', 'Snipe-IT'
                 );
             });
-
-        return $message;
     }
 }

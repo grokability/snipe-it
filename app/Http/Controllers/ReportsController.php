@@ -80,7 +80,7 @@ class ReportsController extends Controller
     {
         $this->authorize('reports.view');
 
-        $response = new StreamedResponse(function () {
+        return new StreamedResponse(function () {
             $handle = fopen('php://output', 'w');
 
             $header = [
@@ -116,8 +116,6 @@ class ReportsController extends Controller
             'Content-Type' => 'text/csv',
             'Content-Disposition' => 'attachment; filename="accessories-report-'.date('Y-m-d-his').'.csv"',
         ]);
-
-        return $response;
     }
 
     /**
@@ -148,7 +146,7 @@ class ReportsController extends Controller
     {
         $this->authorize('reports.view');
 
-        $response = new StreamedResponse(function () {
+        return new StreamedResponse(function () {
             $handle = fopen('php://output', 'w');
             $formatter = new EscapeFormula('`');
 
@@ -216,8 +214,6 @@ class ReportsController extends Controller
             'Content-Type' => 'text/csv',
             'Content-Disposition' => 'attachment; filename="depreciation-report-'.date('Y-m-d-his').'.csv"',
         ]);
-
-        return $response;
     }
 
     /**

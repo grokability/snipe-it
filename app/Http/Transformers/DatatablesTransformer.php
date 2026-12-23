@@ -36,11 +36,9 @@ class DatatablesTransformer
      **/
     public function transformBulkResponseWithStatusAndObjects($objects, $total)
     {
-        $objects_array = [
+        return [
             'total' => $total ?? count($objects),
             'rows' => $objects,
         ];
-
-        return $objects_array;
     }
 }

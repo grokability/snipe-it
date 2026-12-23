@@ -205,7 +205,7 @@ class UsersTransformer
             ];
         }
 
-        $array = [
+        return [
             'id' => (int) $user->id,
             'image' => e($user->present()->gravatar) ?? null,
             'type' => 'user',
@@ -226,8 +226,6 @@ class UsersTransformer
             'created_at' => Helper::getFormattedDateObject($user->created_at, 'datetime'),
             'deleted_at' => ($user->deleted_at) ? Helper::getFormattedDateObject($user->deleted_at, 'datetime') : null,
         ];
-
-        return $array;
     }
 
     public function transformUsersDatatable($users)

@@ -22,7 +22,7 @@ class ProfileTransformer
 
     public function transformFile(Actionlog $file)
     {
-        $array = [
+        return [
             'id' => (int) $file->id,
             'icon' => Helper::filetype_icon($file->filename),
             'item' => ($file->item) ? [
@@ -36,8 +36,6 @@ class ProfileTransformer
             'file' => route('profile.storedeula.download', ['filename' => $file->filename]),
             'created_at' => Helper::getFormattedDateObject($file->created_at, 'datetime'),
         ];
-
-        return $array;
     }
 
     public function transformAssets(Collection $assets, int $total): array

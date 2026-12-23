@@ -112,16 +112,14 @@ abstract class Presenter
         if ($this->model instanceof Asset) {
             $url = (str_replace('{SERIAL}', urlencode($this->model->serial), $url));
             $url = (str_replace('{MODEL_NAME}', urlencode($this->model->model->name), $url));
-            $url = (str_replace('{MODEL_NUMBER}', urlencode($this->model->model->model_number), $url));
 
-            return $url;
+            return (str_replace('{MODEL_NUMBER}', urlencode($this->model->model->model_number), $url));
         }
 
         $url = (str_replace('{SERIAL}', urlencode($this->serial), $url));
         $url = (str_replace('{MODEL_NAME}', urlencode($this->model_name), $url));
-        $url = (str_replace('{MODEL_NUMBER}', urlencode($this->model_number), $url));
 
-        return $url;
+        return (str_replace('{MODEL_NUMBER}', urlencode($this->model_number), $url));
 
     }
 
