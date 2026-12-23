@@ -183,13 +183,13 @@ class AssetsTransformer
         $array['custom_fields'] = (new CustomFieldValuesTransformer)->transform($asset) ?: new \stdClass; // HACK to force generation of empty object instead of empty list
 
         $permissions_array['available_actions'] = [
-            'checkout' => ($asset->deleted_at == '' && Gate::allows('checkout', $asset)) ? true : false,
-            'checkin' => ($asset->deleted_at == '' && Gate::allows('checkin', $asset)) ? true : false,
+            'checkout' => ($asset->deleted_at == '' && Gate::allows('checkout', $asset)),
+            'checkin' => ($asset->deleted_at == '' && Gate::allows('checkin', $asset)),
             'clone' => Gate::allows('clone', $asset) ? true : false,
-            'restore' => ($asset->deleted_at != '' && Gate::allows('create', Asset::class)) ? true : false,
-            'update' => ($asset->deleted_at == '' && Gate::allows('update', $asset)) ? true : false,
+            'restore' => ($asset->deleted_at != '' && Gate::allows('create', Asset::class)),
+            'update' => ($asset->deleted_at == '' && Gate::allows('update', $asset)),
             'audit' => Gate::allows('audit', $asset) ? true : false,
-            'delete' => ($asset->deleted_at == '' && $asset->assigned_to == '' && Gate::allows('delete', $asset) && ($asset->deleted_at == '')) ? true : false,
+            'delete' => ($asset->deleted_at == '' && $asset->assigned_to == '' && Gate::allows('delete', $asset) && ($asset->deleted_at == '')),
             'bulk_selectable' => [
                 'edit' => ($asset->deleted_at == '' && Gate::allows('update', $asset)),
                 'maintenance' => ($asset->deleted_at == '' && Gate::allows('update', $asset)),

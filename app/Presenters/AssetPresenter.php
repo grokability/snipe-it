@@ -467,7 +467,7 @@ class AssetPresenter extends Presenter
                 'cellStyle' => 'customFieldsCellStyle',
                 'escape' => true,
                 'class' => ($field->field_encrypted == '1') ? 'css-padlock' : '',
-                'visible' => ($field->show_in_listview == '1') ? true : false,
+                'visible' => ($field->show_in_listview == '1'),
             ];
         }
 

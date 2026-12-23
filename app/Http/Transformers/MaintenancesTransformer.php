@@ -125,7 +125,7 @@ class MaintenancesTransformer
         ];
 
         $permissions_array['available_actions'] = [
-            'update' => (Gate::allows('update', $assetmaintenance->asset) && ((($assetmaintenance->asset) && $assetmaintenance->asset->deleted_at == ''))) ? true : false,
+            'update' => (Gate::allows('update', $assetmaintenance->asset) && ((($assetmaintenance->asset) && $assetmaintenance->asset->deleted_at == ''))),
             'delete' => Gate::allows('delete', $assetmaintenance->asset),
             'complete' => Gate::allows('update', $assetmaintenance->asset) && ! $assetmaintenance->completed_at,
         ];

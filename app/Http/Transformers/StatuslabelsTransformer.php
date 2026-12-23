@@ -26,8 +26,8 @@ class StatuslabelsTransformer
             'name' => e($statuslabel->name),
             'type' => $statuslabel->getStatuslabelType(),
             'color' => ($statuslabel->color) ? e($statuslabel->color) : null,
-            'show_in_nav' => ($statuslabel->show_in_nav == '1') ? true : false,
-            'default_label' => ($statuslabel->default_label == '1') ? true : false,
+            'show_in_nav' => ($statuslabel->show_in_nav == '1'),
+            'default_label' => ($statuslabel->default_label == '1'),
             'assets_count' => (int) $statuslabel->assets_count,
             'notes' => e($statuslabel->notes),
             'created_by' => ($statuslabel->adminuser) ? [
@@ -40,7 +40,7 @@ class StatuslabelsTransformer
 
         $permissions_array['available_actions'] = [
             'update' => Gate::allows('update', $statuslabel) ? true : false,
-            'delete' => (Gate::allows('delete', $statuslabel) && ($statuslabel->isDeletable())) ? true : false,
+            'delete' => (Gate::allows('delete', $statuslabel) && ($statuslabel->isDeletable())),
             'bulk_selectable' => [
                 'delete' => $statuslabel->isDeletable(),
             ],

@@ -40,7 +40,7 @@ class AssetModelsTransformer
                     'db_column_name' => e($field->db_column_name()),
                     'default_value' => $defaultValue !== null ? e($defaultValue) : null,
                     'format' => e($field->format),
-                    'required' => ($field->pivot->required == '1') ? true : false,
+                    'required' => ($field->pivot->required == '1'),
                 ];
             }
         }
@@ -83,8 +83,8 @@ class AssetModelsTransformer
             ] : null,
             'default_fieldset_values' => $default_field_values,
             'eol' => ($assetmodel->eol > 0) ? $assetmodel->eol.' months' : 'None',
-            'requestable' => ($assetmodel->requestable == '1') ? true : false,
-            'require_serial' => ($assetmodel->require_serial == '1') ? true : false,
+            'requestable' => ($assetmodel->requestable == '1'),
+            'require_serial' => ($assetmodel->require_serial == '1'),
             'notes' => Helper::parseEscapedMarkedownInline($assetmodel->notes),
             'created_by' => ($assetmodel->adminuser) ? [
                 'id' => (int) $assetmodel->adminuser->id,

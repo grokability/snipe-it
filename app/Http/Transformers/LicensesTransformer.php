@@ -50,8 +50,8 @@ class LicensesTransformer
             'min_amt' => ($license->min_amt) ? (int) ($license->min_amt) : null,
             'license_name' => ($license->license_name) ? e($license->license_name) : null,
             'license_email' => ($license->license_email) ? e($license->license_email) : null,
-            'reassignable' => ($license->reassignable == 1) ? true : false,
-            'maintained' => ($license->maintained == 1) ? true : false,
+            'reassignable' => ($license->reassignable == 1),
+            'maintained' => ($license->maintained == 1),
             'requestable' => (bool) $license->requestable,
             'supplier' => ($license->supplier) ? [
                 'id' => (int) $license->supplier->id,
