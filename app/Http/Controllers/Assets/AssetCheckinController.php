@@ -80,7 +80,6 @@ class AssetCheckinController extends Controller
      * @author [A. Gianotto] [<snipe@snipe.net>]
      *
      * @param  int  $assetId
-     * @param  null  $backto
      *
      * @since [v1.0]
      */

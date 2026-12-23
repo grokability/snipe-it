@@ -162,9 +162,6 @@ abstract class Importer
      */
     protected $progressCallback;
 
-    /**
-     * @var null
-     */
     protected $usernameFormat;
 
     /**

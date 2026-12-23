@@ -767,8 +767,6 @@ class AssetPresenter extends Presenter
 
     /**
      * How many months until this asset hits EOL.
-     *
-     * @return null
      */
     public function months_until_eol()
     {

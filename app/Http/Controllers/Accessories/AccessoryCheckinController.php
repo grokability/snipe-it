@@ -57,7 +57,6 @@ class AccessoryCheckinController extends Controller
      *
      * @author [A. Gianotto] [<snipe@snipe.net>]
      *
-     * @param  null  $accessoryCheckoutId
      * @param  string  $backto
      */
     public function store(Request $request, $accessoryCheckoutId = null, $backto = null): RedirectResponse
