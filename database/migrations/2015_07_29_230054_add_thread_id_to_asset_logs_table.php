@@ -49,13 +49,6 @@ class AddThreadIdToAssetLogsTable extends Migration
     protected $threadFinalActionTypes = ['checkin from'];
 
     /**
-     * actionlog
-     *
-     * @var \Actionlog
-     */
-    private $actionlog;
-
-    /**
      * Run the migrations.
      *
      * @return void

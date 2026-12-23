@@ -10,8 +10,6 @@ abstract class Continuous_Landscape_0_59in extends GenericTape
     // Using a larger TAPE_WIDTH value to increase font sizes
     protected const TAPE_WIDTH = 0.59;
 
-    private float $tapeHeight;
-
     protected float $minHeight = 1;
 
     /**
@@ -24,7 +22,6 @@ abstract class Continuous_Landscape_0_59in extends GenericTape
         // Swap width and height for landscape orientation
         // The height becomes the width, and the length becomes the height
         parent::__construct($length, self::TAPE_WIDTH, $continuous, $spacing);
-        $this->tapeHeight = $length;
 
         $this->marginTop = 0.1;
         $this->marginBottom = 0.1;

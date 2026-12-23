@@ -9,8 +9,6 @@ abstract class Continuous_53mm extends GenericTape
     // Minimum height for the label
     protected float $minHeight = 30.0;
 
-    private float $tapeHeight;
-
     /**
      * Constructor for 53mm tape
      *
@@ -24,7 +22,6 @@ abstract class Continuous_53mm extends GenericTape
     public function __construct($height = 60.0, $continuous = true, $spacing = 0.0)
     {
         parent::__construct(self::TAPE_WIDTH, $height, $continuous, $spacing);
-        $this->tapeHeight = $height;
     }
 
     public function getBarcodeRatio()
