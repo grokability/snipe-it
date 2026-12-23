@@ -47,12 +47,12 @@ class AccessoryCheckinTest extends TestCase
         $user = User::factory()->create();
         $accessory = Accessory::factory()->checkedOutToUser($user)->create();
 
-        $this->assertTrue($accessory->checkouts()->where('assigned_type', User::class)->where('assigned_to', $user->id)->count() > 0);
+        $this->assertGreaterThan(0, $accessory->checkouts()->where('assigned_type', User::class)->where('assigned_to', $user->id)->count());
 
         $this->actingAs(User::factory()->checkinAccessories()->create())
             ->post(route('accessories.checkin.store', $accessory->checkouts->first()->id));
 
-        $this->assertFalse($accessory->fresh()->checkouts()->where('assigned_type', User::class)->where('assigned_to', $user->id)->count() > 0);
+        $this->assertLessThanOrEqual(0, $accessory->fresh()->checkouts()->where('assigned_type', User::class)->where('assigned_to', $user->id)->count());
 
         Event::assertDispatched(CheckoutableCheckedIn::class, 1);
     }

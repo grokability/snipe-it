@@ -73,7 +73,7 @@ class AccessoryCheckoutTest extends TestCase
                 'note' => 'oh hi there',
             ]);
 
-        $this->assertTrue($accessory->checkouts()->where('assigned_type', User::class)->where('assigned_to', $user->id)->count() > 0);
+        $this->assertGreaterThan(0, $accessory->checkouts()->where('assigned_type', User::class)->where('assigned_to', $user->id)->count());
 
         $this->assertDatabaseHas('action_logs', [
             'action_type' => 'checkout',
@@ -101,7 +101,7 @@ class AccessoryCheckoutTest extends TestCase
                 'note' => 'oh hi there',
             ]);
 
-        $this->assertTrue($accessory->checkouts()->where('assigned_type', User::class)->where('assigned_to', $user->id)->count() > 0);
+        $this->assertGreaterThan(0, $accessory->checkouts()->where('assigned_type', User::class)->where('assigned_to', $user->id)->count());
 
         $this->assertDatabaseHas('action_logs', [
             'action_type' => 'checkout',
@@ -129,7 +129,7 @@ class AccessoryCheckoutTest extends TestCase
                 'note' => 'oh hi there',
             ]);
 
-        $this->assertTrue($accessory->checkouts()->where('assigned_type', Location::class)->where('assigned_to', $location->id)->count() > 0);
+        $this->assertGreaterThan(0, $accessory->checkouts()->where('assigned_type', Location::class)->where('assigned_to', $location->id)->count());
 
         $this->assertDatabaseHas('action_logs', [
             'action_type' => 'checkout',
@@ -157,7 +157,7 @@ class AccessoryCheckoutTest extends TestCase
                 'note' => 'oh hi there',
             ]);
 
-        $this->assertTrue($accessory->checkouts()->where('assigned_type', Asset::class)->where('assigned_to', $asset->id)->count() > 0);
+        $this->assertGreaterThan(0, $accessory->checkouts()->where('assigned_type', Asset::class)->where('assigned_to', $asset->id)->count());
 
         $this->assertDatabaseHas('action_logs', [
             'action_type' => 'checkout',

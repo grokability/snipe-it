@@ -80,7 +80,7 @@ class AccessoryCheckoutTest extends TestCase implements TestsPermissionsRequirem
             ->assertJson(['messages' => trans('admin/accessories/message.checkout.success')])
             ->json();
 
-        $this->assertTrue($accessory->checkouts()->where('assigned_type', User::class)->where('assigned_to', $user->id)->count() > 0);
+        $this->assertGreaterThan(0, $accessory->checkouts()->where('assigned_type', User::class)->where('assigned_to', $user->id)->count());
 
         $this->assertEquals(
             1,
@@ -114,7 +114,7 @@ class AccessoryCheckoutTest extends TestCase implements TestsPermissionsRequirem
             ->assertJson(['messages' => trans('admin/accessories/message.checkout.success')])
             ->json();
 
-        $this->assertTrue($accessory->checkouts()->where('assigned_type', User::class)->where('assigned_to', $user->id)->count() > 0);
+        $this->assertGreaterThan(0, $accessory->checkouts()->where('assigned_type', User::class)->where('assigned_to', $user->id)->count());
 
         $this->assertDatabaseHas('action_logs', [
             'action_type' => 'checkout',
@@ -226,7 +226,7 @@ class AccessoryCheckoutTest extends TestCase implements TestsPermissionsRequirem
             ->assertStatus(200)
             ->json();
 
-        $this->assertFalse($accessory->checkouts()->where('assigned_type', User::class)->where('assigned_to', $user->id)->count() > 0);
+        $this->assertLessThanOrEqual(0, $accessory->checkouts()->where('assigned_type', User::class)->where('assigned_to', $user->id)->count());
     }
 
     public function test_user_sent_notification_upon_checkout()

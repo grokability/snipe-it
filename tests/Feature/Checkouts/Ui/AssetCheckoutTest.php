@@ -370,7 +370,7 @@ class AssetCheckoutTest extends TestCase
 
         $asset->refresh();
 
-        $this->assertTrue((int) Carbon::parse($asset->last_checkout)->diffInSeconds(now(), true) < 2);
+        $this->assertLessThan(2, (int) Carbon::parse($asset->last_checkout)->diffInSeconds(now(), true));
     }
 
     public function test_asset_checkout_page_is_redirected_if_model_is_invalid()

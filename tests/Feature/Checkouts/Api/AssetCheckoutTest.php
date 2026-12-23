@@ -452,7 +452,7 @@ class AssetCheckoutTest extends TestCase
 
         $asset->refresh();
 
-        $this->assertTrue((int) Carbon::parse($asset->last_checkout)->diffInSeconds(now(), true) < 2);
+        $this->assertLessThan(2, (int) Carbon::parse($asset->last_checkout)->diffInSeconds(now(), true));
     }
 
     public function test_api_checkout_can_update_requestable_when_field_is_passed()
