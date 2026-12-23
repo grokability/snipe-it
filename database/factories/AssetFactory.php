@@ -69,8 +69,8 @@ class AssetFactory extends Factory
             // calculates the EOL date most of the time, but sometimes sets a random date so we have some explicits
             // the explicit boolean gets set in the saving() method on the observer
             $asset->asset_eol_date = $this->faker->boolean(5)
-                ? CarbonImmutable::parse($asset->purchase_date)->addMonths(rand(0, 20))->format('Y-m-d')
-                : CarbonImmutable::parse($asset->purchase_date)->addMonths($asset->model?->eol ?? rand(12, 60))->format('Y-m-d');
+                ? CarbonImmutable::parse($asset->purchase_date)->addMonths(random_int(0, 20))->format('Y-m-d')
+                : CarbonImmutable::parse($asset->purchase_date)->addMonths($asset->model?->eol ?? random_int(12, 60))->format('Y-m-d');
 
             // Only sprinkle demo-friendly dates on factory instances that
             // didn't get pinned by a state / attribute override. Callers

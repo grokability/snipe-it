@@ -49,7 +49,7 @@ class UserSeeder extends Seeder
             $user = User::factory()->{$state}()->withoutCompany()->create([
                 'department_id' => $departmentIds->random(),
             ]);
-            $ids = $companyIds->random(min(rand(2, 3), $companyIds->count()))->toArray();
+            $ids = $companyIds->random(min(random_int(2, 3), $companyIds->count()))->toArray();
             $user->companies()->sync($ids);
             $user->syncLegacyCompanyIdMirror();
         }
@@ -138,7 +138,7 @@ class UserSeeder extends Seeder
                 ->state($departmentState())
                 ->create()
                 ->each(function (User $user) use ($companyIds) {
-                    $ids = $companyIds->random(min(rand(2, 3), $companyIds->count()))->toArray();
+                    $ids = $companyIds->random(min(random_int(2, 3), $companyIds->count()))->toArray();
                     $user->companies()->sync($ids);
                     $user->syncLegacyCompanyIdMirror();
                 });

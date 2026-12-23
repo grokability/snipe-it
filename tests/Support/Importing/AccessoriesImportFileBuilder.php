@@ -66,8 +66,8 @@ class AccessoriesImportFileBuilder extends FileBuilder
             'notes' => $faker->sentence,
             'orderNumber' => Str::random(),
             'purchaseDate' => $faker->date(),
-            'purchaseCost' => rand(1, 100),
-            'quantity' => rand(1, 100),
+            'purchaseCost' => random_int(1, 100),
+            'quantity' => random_int(1, 100),
             'supplierName' => $faker->company,
         ];
     }

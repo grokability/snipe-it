@@ -112,7 +112,7 @@ class AssetSeeder extends Seeder
             ->pluck('id');
         foreach ($assignedAssetIds as $id) {
             Asset::whereKey($id)->update([
-                'expected_checkin' => Carbon::now()->subDays(rand(3, 30)),
+                'expected_checkin' => Carbon::now()->subDays(random_int(3, 30)),
             ]);
         }
 

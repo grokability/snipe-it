@@ -88,7 +88,7 @@ class AssetsImportFileBuilder extends FileBuilder
             'supplierName' => $faker->company,
             'status' => $faker->randomElement(['Ready to Deploy', 'Archived', 'Pending']),
             'tag' => Str::random(),
-            'warrantyInMonths' => rand(1, 12),
+            'warrantyInMonths' => random_int(1, 12),
         ];
     }
 }

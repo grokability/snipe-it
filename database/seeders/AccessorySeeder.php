@@ -98,7 +98,7 @@ class AccessorySeeder extends Seeder
             ->limit(6)
             ->get();
         foreach (Accessory::all() as $accessory) {
-            foreach ($checkoutTargets->random(min(rand(2, 4), $checkoutTargets->count())) as $user) {
+            foreach ($checkoutTargets->random(min(random_int(2, 4), $checkoutTargets->count())) as $user) {
                 AccessoryCheckout::create([
                     'accessory_id' => $accessory->id,
                     'assigned_to' => $user->id,

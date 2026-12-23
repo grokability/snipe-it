@@ -85,7 +85,7 @@ class LicensesImportFileBuilder extends FileBuilder
             'orderNumber' => "ON:LIC:{$faker->uuid}",
             'purchaseCost' => rand(1, 100_000),
             'purchaseDate' => $faker->date,
-            'seats' => rand(1, 10),
+            'seats' => random_int(1, 10),
             'serialNumber' => 'SN:LIC:'.Str::random(),
             'supplierName' => $faker->company,
             'requestable' => '',

@@ -21,7 +21,7 @@ class LocationFactory extends Factory
             'country' => $this->faker->countryCode(),
             'created_by' => User::factory()->superuser(),
             'currency' => $this->faker->currencyCode(),
-            'image' => rand(1, 9).'.jpg',
+            'image' => random_int(1, 9).'.jpg',
             'name' => $this->faker->unique()->city(),
             'notes' => 'Created by DB seeder',
             'state' => $this->faker->stateAbbr(),

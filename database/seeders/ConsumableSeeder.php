@@ -101,7 +101,7 @@ class ConsumableSeeder extends Seeder
             ->limit(6)
             ->get();
         foreach (Consumable::all() as $consumable) {
-            foreach ($checkoutTargets->random(min(rand(2, 4), $checkoutTargets->count())) as $user) {
+            foreach ($checkoutTargets->random(min(random_int(2, 4), $checkoutTargets->count())) as $user) {
                 $consumable->users()->attach($user->id, [
                     'created_by' => $admin->id,
                 ]);

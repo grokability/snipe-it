@@ -91,10 +91,10 @@ class ComponentSeeder extends Seeder
         $checkoutTargets = Asset::inRandomOrder()->limit(6)->get();
         if ($admin && $checkoutTargets->isNotEmpty()) {
             foreach (Component::all() as $component) {
-                foreach ($checkoutTargets->random(min(rand(2, 3), $checkoutTargets->count())) as $asset) {
+                foreach ($checkoutTargets->random(min(random_int(2, 3), $checkoutTargets->count())) as $asset) {
                     $component->assets()->attach($asset->id, [
                         'created_by' => $admin->id,
-                        'assigned_qty' => rand(1, 2),
+                        'assigned_qty' => random_int(1, 2),
                     ]);
                 }
             }
