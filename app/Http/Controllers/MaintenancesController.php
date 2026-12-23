@@ -53,8 +53,6 @@ class MaintenancesController extends Controller
      * @version v1.0
      *
      * @since [v1.8]
-     *
-     * @return mixed
      */
     public function create(): View
     {
