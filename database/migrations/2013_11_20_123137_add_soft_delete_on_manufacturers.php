@@ -11,7 +11,7 @@ class AddSoftDeleteOnManufacturers extends Migration
      */
     public function up()
     {
-        Schema::table('manufacturers', function ($table) {
+        Schema::table('manufacturers', function ($table): void {
             $table->softDeletes();
         });
     }

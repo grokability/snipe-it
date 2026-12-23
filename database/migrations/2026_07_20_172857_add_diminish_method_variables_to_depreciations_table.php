@@ -10,7 +10,7 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::table('depreciations', function (Blueprint $table) {
+        Schema::table('depreciations', function (Blueprint $table): void {
             $table->string('fiscal_year_start_month')->after('depreciation_min')->nullable();
             $table->float('rate_multiplier')->after('fiscal_year_start_month')->nullable();
         });
@@ -21,7 +21,7 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::table('depreciations', function (Blueprint $table) {
+        Schema::table('depreciations', function (Blueprint $table): void {
             $table->dropColumn('fiscal_year_start_month');
             $table->dropColumn('rate_multiplier');
         });

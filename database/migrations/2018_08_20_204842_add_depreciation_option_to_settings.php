@@ -13,7 +13,7 @@ class AddDepreciationOptionToSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->char('depreciation_method', 10)->nullable()->default('default');
         });
     }
@@ -25,7 +25,7 @@ class AddDepreciationOptionToSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('depreciation_method');
         });
     }

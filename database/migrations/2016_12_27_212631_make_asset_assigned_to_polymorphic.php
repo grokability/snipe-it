@@ -15,7 +15,7 @@ class MakeAssetAssignedToPolymorphic extends Migration
      */
     public function up()
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->string('assigned_type')->nullable();
         });
         if (config('database.default') == 'mysql') {
@@ -30,7 +30,7 @@ class MakeAssetAssignedToPolymorphic extends Migration
      */
     public function down()
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->dropColumn('assigned_type');
         });
     }

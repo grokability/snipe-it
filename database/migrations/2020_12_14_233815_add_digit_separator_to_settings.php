@@ -13,7 +13,7 @@ class AddDigitSeparatorToSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->char('digit_separator')->nullable()->default('1,234.56');
         });
     }
@@ -25,7 +25,7 @@ class AddDigitSeparatorToSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('digit_separator');
         });
     }

@@ -42,7 +42,7 @@ class MailTest extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject('👋 '.trans('mail.test_email'))
             ->markdown('notifications.Test')
-            ->withSymfonyMessage(function (Email $message) {
+            ->withSymfonyMessage(function (Email $message): void {
                 $message->getHeaders()->addTextHeader(
                     'X-System-Sender', 'Snipe-IT'
                 );

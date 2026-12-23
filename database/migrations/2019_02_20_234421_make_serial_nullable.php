@@ -16,7 +16,7 @@ class MakeSerialNullable extends Migration
         // $platform = Schema::getConnection()->getDoctrineSchemaManager()->getDatabasePlatform();
         // $platform->registerDoctrineTypeMapping('enum', 'string');
 
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->string('serial')->nullable()->default(null)->change();
         });
     }

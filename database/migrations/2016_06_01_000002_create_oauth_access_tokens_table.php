@@ -14,7 +14,7 @@ class CreateOauthAccessTokensTable extends Migration
     public function up()
     {
         if (! Schema::hasTable('oauth_access_tokens')) {
-            Schema::create('oauth_access_tokens', function (Blueprint $table) {
+            Schema::create('oauth_access_tokens', function (Blueprint $table): void {
                 $table->string('id', 100)->primary();
                 $table->unsignedBigInteger('user_id')->nullable()->index();
                 $table->unsignedBigInteger('client_id');

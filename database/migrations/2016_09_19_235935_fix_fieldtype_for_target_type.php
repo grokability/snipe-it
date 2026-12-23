@@ -11,7 +11,7 @@ class FixFieldtypeForTargetType extends Migration
      */
     public function up()
     {
-        Schema::table('action_logs', function ($table) {
+        Schema::table('action_logs', function ($table): void {
             $table->string('target_type')->nullable()->default(null)->change();
         });
     }
@@ -23,7 +23,7 @@ class FixFieldtypeForTargetType extends Migration
      */
     public function down()
     {
-        Schema::table('action_logs', function ($table) {
+        Schema::table('action_logs', function ($table): void {
             $table->integer('target_type')->nullable()->default(null)->change();
         });
     }

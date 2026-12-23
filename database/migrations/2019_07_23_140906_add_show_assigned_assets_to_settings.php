@@ -13,7 +13,7 @@ class AddShowAssignedAssetsToSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->boolean('show_assigned_assets')->default(false);
         });
     }
@@ -25,7 +25,7 @@ class AddShowAssignedAssetsToSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('show_assigned_assets');
         });
     }

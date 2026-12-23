@@ -104,7 +104,7 @@ class ReEncodeCustomFieldNames extends Command
                          *  system elsewhere that we use $field->convertUnicodeDbSlug()
                          */
                         $this->info('-- ✓ Updating field from '.$field->db_column.' to '.$field->convertUnicodeDbSlug().' in the assets table');
-                        \Schema::table('assets', function ($table) use ($custom_field_columns, $field) {
+                        \Schema::table('assets', function ($table) use ($custom_field_columns, $field): void {
                             $table->renameColumn($custom_field_columns[$field->id], $field->convertUnicodeDbSlug());
                         });
 

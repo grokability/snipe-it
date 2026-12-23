@@ -13,7 +13,7 @@ class LabelsDisplayCompanyName extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->boolean('labels_display_company_name')->default(0);
         });
     }
@@ -25,7 +25,7 @@ class LabelsDisplayCompanyName extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->dropColumn(
                 'labels_display_company_name'
             );

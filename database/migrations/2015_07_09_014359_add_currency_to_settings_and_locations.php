@@ -12,13 +12,13 @@ class AddCurrencyToSettingsAndLocations extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('default_currency', 10)->nullable()->default(null);
         });
 
         DB::table('settings')->update(['default_currency' => trans('general.currency')]);
 
-        Schema::table('locations', function (Blueprint $table) {
+        Schema::table('locations', function (Blueprint $table): void {
             $table->string('currency', 10)->nullable()->default(null);
         });
 
@@ -33,12 +33,12 @@ class AddCurrencyToSettingsAndLocations extends Migration
     public function down()
     {
         //
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             //
             $table->dropColumn('default_currency');
         });
 
-        Schema::table('locations', function (Blueprint $table) {
+        Schema::table('locations', function (Blueprint $table): void {
             //
             $table->dropColumn('currency');
         });

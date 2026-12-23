@@ -39,8 +39,8 @@ class AssetQueryBuilder extends Builder
 
     public function assetsByLocation(Location $location): self
     {
-        return $this->where(function ($query) use ($location) {
-            $query->whereHas('assignedTo', function ($query) use ($location) {
+        return $this->where(function ($query) use ($location): void {
+            $query->whereHas('assignedTo', function ($query) use ($location): void {
                 $query->where([
                     ['users.location_id', '=', $location->id],
                     ['assets.assigned_type', '=', User::class],
@@ -51,7 +51,7 @@ class AssetQueryBuilder extends Builder
                     ['assets.rtd_location_id', '=', $location->id],
                     ['assets.assigned_type', '=', Asset::class],
                 ]);
-            })->orWhere(function ($query) use ($location) {
+            })->orWhere(function ($query) use ($location): void {
                 $query->where('assets.rtd_location_id', '=', $location->id);
                 $query->whereNull('assets.assigned_to');
             });
@@ -109,9 +109,9 @@ class AssetQueryBuilder extends Builder
 
     public function dueOrOverdueForAudit(Setting $settings): self
     {
-        return $this->where(function ($query) {
+        return $this->where(function ($query): void {
             $query->overdueForAudit();
-        })->orWhere(function ($query) use ($settings) {
+        })->orWhere(function ($query) use ($settings): void {
             $query->dueForAudit($settings);
         });
     }
@@ -150,9 +150,9 @@ class AssetQueryBuilder extends Builder
 
     public function dueOrOverdueForCheckin(Setting $settings): self
     {
-        return $this->where(function ($query) {
+        return $this->where(function ($query): void {
             $query->overdueForCheckin();
-        })->orWhere(function ($query) use ($settings) {
+        })->orWhere(function ($query) use ($settings): void {
             $query->dueForCheckin($settings);
         });
     }
@@ -186,8 +186,8 @@ class AssetQueryBuilder extends Builder
         $table = $this->getModel()->getTable();
 
         return Company::scopeCompanyables($this->where($table.'.requestable', '=', 1))
-            ->whereHas('status', function ($query) {
-                $query->where(function ($query) {
+            ->whereHas('status', function ($query): void {
+                $query->where(function ($query): void {
                     $query->where('deployable', '=', 1)
                         ->where('archived', '=', 0); // you definitely can't request something that's archived
                 })->orWhere('pending', '=', 1); // we've decided that even though an asset may be 'pending', you can still request it
@@ -221,32 +221,32 @@ class AssetQueryBuilder extends Builder
     {
         $search = explode(' OR ', $search);
 
-        return $this->leftJoin('users as assets_users', function ($leftJoin) {
+        return $this->leftJoin('users as assets_users', function ($leftJoin): void {
             $leftJoin->on('assets_users.id', '=', 'assets.assigned_to')
                 ->where('assets.assigned_type', '=', User::class);
-        })->leftJoin('locations as assets_locations', function ($leftJoin) {
+        })->leftJoin('locations as assets_locations', function ($leftJoin): void {
             $leftJoin->on('assets_locations.id', '=', 'assets.assigned_to')
                 ->where('assets.assigned_type', '=', Location::class);
-        })->leftJoin('assets as assigned_assets', function ($leftJoin) {
+        })->leftJoin('assets as assigned_assets', function ($leftJoin): void {
             $leftJoin->on('assigned_assets.id', '=', 'assets.assigned_to')
                 ->where('assets.assigned_type', '=', Asset::class);
-        })->where(function ($query) use ($search) {
+        })->where(function ($query) use ($search): void {
             foreach ($search as $search) {
-                $query->whereHas('model', function ($query) use ($search) {
-                    $query->whereHas('category', function ($query) use ($search) {
-                        $query->where(function ($query) use ($search) {
+                $query->whereHas('model', function ($query) use ($search): void {
+                    $query->whereHas('category', function ($query) use ($search): void {
+                        $query->where(function ($query) use ($search): void {
                             $query->where('categories.name', 'LIKE', '%'.$search.'%')
                                 ->orWhere('models.name', 'LIKE', '%'.$search.'%')
                                 ->orWhere('models.model_number', 'LIKE', '%'.$search.'%');
                         });
                     });
-                })->orWhereHas('model', function ($query) use ($search) {
-                    $query->whereHas('manufacturer', function ($query) use ($search) {
-                        $query->where(function ($query) use ($search) {
+                })->orWhereHas('model', function ($query) use ($search): void {
+                    $query->whereHas('manufacturer', function ($query) use ($search): void {
+                        $query->where(function ($query) use ($search): void {
                             $query->where('manufacturers.name', 'LIKE', '%'.$search.'%');
                         });
                     });
-                })->orWhere(function ($query) use ($search) {
+                })->orWhere(function ($query) use ($search): void {
                     $query->where('assets_users.first_name', 'LIKE', '%'.$search.'%')
                         ->orWhere('assets_users.last_name', 'LIKE', '%'.$search.'%')
                         ->orWhere('assets_users.username', 'LIKE', '%'.$search.'%')
@@ -277,10 +277,10 @@ class AssetQueryBuilder extends Builder
      */
     public function checkedOutToTargetInDepartment(array $search): self
     {
-        return $this->leftJoin('users as assets_dept_users', function ($leftJoin) {
+        return $this->leftJoin('users as assets_dept_users', function ($leftJoin): void {
             $leftJoin->on('assets_dept_users.id', '=', 'assets.assigned_to')
                 ->where('assets.assigned_type', '=', User::class);
-        })->where(function ($query) use ($search) {
+        })->where(function ($query) use ($search): void {
             $query->whereIn('assets_dept_users.department_id', $search);
         })->withTrashed()->whereNull('assets.deleted_at'); // workaround for laravel bug
     }
@@ -315,7 +315,7 @@ class AssetQueryBuilder extends Builder
     public function orderAssigned(string $order): self
     {
         return $this
-            ->leftJoin('users as users_sort', function ($join) {
+            ->leftJoin('users as users_sort', function ($join): void {
                 $join->on('assets.assigned_to', '=', 'users_sort.id')
                     ->where('assets.assigned_type', '=', User::class);
             })
@@ -468,7 +468,7 @@ class AssetQueryBuilder extends Builder
     public function orderByJobTitle(string $order): self
     {
         return $this
-            ->leftJoin('users as users_sort', function ($join) {
+            ->leftJoin('users as users_sort', function ($join): void {
                 $join->on('assets.assigned_to', '=', 'users_sort.id')
                     ->where('assets.assigned_type', '=', User::class);
             })
@@ -478,8 +478,8 @@ class AssetQueryBuilder extends Builder
 
     public function byLocationId(int $search): self
     {
-        return $this->where(function ($query) use ($search) {
-            $query->whereHas('location', function ($query) use ($search) {
+        return $this->where(function ($query) use ($search): void {
+            $query->whereHas('location', function ($query) use ($search): void {
                 $query->where('locations.id', '=', $search);
             });
         });

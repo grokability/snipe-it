@@ -13,7 +13,7 @@ class AutoIncrementBackToString extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('auto_increment_prefix')->nullable()->default(null)->change();
         });
     }

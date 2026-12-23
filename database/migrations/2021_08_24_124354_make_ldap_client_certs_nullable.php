@@ -13,7 +13,7 @@ class MakeLdapClientCertsNullable extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             //
             $table->text('ldap_client_tls_cert')->nullable()->change();
             $table->text('ldap_client_tls_key')->nullable()->change();
@@ -27,7 +27,7 @@ class MakeLdapClientCertsNullable extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             //
         });
     }

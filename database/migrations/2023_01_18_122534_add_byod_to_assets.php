@@ -13,7 +13,7 @@ class AddByodToAssets extends Migration
      */
     public function up()
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->boolean('byod')->nullable()->default(0);
         });
     }
@@ -25,7 +25,7 @@ class AddByodToAssets extends Migration
      */
     public function down()
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             if (Schema::hasColumn('assets', 'byod')) {
                 $table->dropColumn('byod');
             }

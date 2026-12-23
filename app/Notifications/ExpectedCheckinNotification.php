@@ -61,7 +61,7 @@ class ExpectedCheckinNotification extends Notification implements ShouldQueue
                 'asset_tag' => $this->params->asset_tag,
             ])
             ->subject('⏰'.$subjectText)
-            ->withSymfonyMessage(function (Email $message) {
+            ->withSymfonyMessage(function (Email $message): void {
                 $message->getHeaders()->addTextHeader(
                     'X-System-Sender', 'Snipe-IT'
                 );

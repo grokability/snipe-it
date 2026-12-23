@@ -13,7 +13,7 @@ class AddMinQtyToLicenses extends Migration
      */
     public function up()
     {
-        Schema::table('licenses', function (Blueprint $table) {
+        Schema::table('licenses', function (Blueprint $table): void {
             $table->integer('min_amt')->nullable()->default(null);
         });
     }
@@ -25,7 +25,7 @@ class AddMinQtyToLicenses extends Migration
      */
     public function down()
     {
-        Schema::table('licenses', function (Blueprint $table) {
+        Schema::table('licenses', function (Blueprint $table): void {
             if (Schema::hasColumn('licenses', 'min_amt')) {
                 $table->dropColumn('min_amt');
             }

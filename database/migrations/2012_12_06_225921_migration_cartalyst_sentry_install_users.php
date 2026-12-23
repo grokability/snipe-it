@@ -31,7 +31,7 @@ class MigrationCartalystSentryInstallUsers extends Migration
      */
     public function up()
     {
-        Schema::create('users', function ($table) {
+        Schema::create('users', function ($table): void {
             $table->increments('id');
             $table->string('email');
             $table->string('password');

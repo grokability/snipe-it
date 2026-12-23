@@ -28,7 +28,7 @@ class FixupAssignedToWithoutAssignedType extends Command
     public function handle()
     {
         $assets = Asset::whereNull('assigned_type')->whereNotNull('assigned_to')->withTrashed();
-        $this->withProgressBar($assets->get(), function (Asset $asset) {
+        $this->withProgressBar($assets->get(), function (Asset $asset): void {
             // now check each action log, from the most recent backwards, to find the last checkin or checkout
             foreach ($asset->log()->orderBy('id', 'desc')->get() as $action_log) {
                 if ($this->option('debug')) {

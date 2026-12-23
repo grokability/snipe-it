@@ -203,9 +203,9 @@ class Statuslabel extends SnipeModel
         }
 
         $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-        $query->{$outerBoolean}(function ($nested) use ($matched) {
+        $query->{$outerBoolean}(function ($nested) use ($matched): void {
             foreach ($matched as $triple) {
-                $nested->orWhere(function ($row) use ($triple) {
+                $nested->orWhere(function ($row) use ($triple): void {
                     $row->where('deployable', $triple[0])
                         ->where('pending', $triple[1])
                         ->where('archived', $triple[2]);

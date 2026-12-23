@@ -254,11 +254,11 @@ class Actionlog extends SnipeModel
             [$userClass, Company::class],
         );
 
-        return $query->where(function ($q) use ($companyIds, $allTenantScopedTypes) {
+        return $query->where(function ($q) use ($companyIds, $allTenantScopedTypes): void {
             $q->whereIn('action_logs.company_id', $companyIds)
-                ->orWhere(function ($null) use ($allTenantScopedTypes) {
+                ->orWhere(function ($null) use ($allTenantScopedTypes): void {
                     $null->whereNull('action_logs.company_id')
-                        ->where(function ($check) use ($allTenantScopedTypes) {
+                        ->where(function ($check) use ($allTenantScopedTypes): void {
                             // Tenant-scoped items (User + every scalar-company
                             // model): row is visible iff the item is visible
                             // through its OWN scope. Delegating to the model's
@@ -269,7 +269,7 @@ class Actionlog extends SnipeModel
                             // change.
                             foreach ($allTenantScopedTypes as $itemType) {
                                 /** @var class-string<\Illuminate\Database\Eloquent\Model> $itemType */
-                                $check->orWhere(function ($scoped) use ($itemType) {
+                                $check->orWhere(function ($scoped) use ($itemType): void {
                                     $scoped->where('action_logs.item_type', $itemType)
                                         ->whereIn(
                                             'action_logs.item_id',
@@ -281,7 +281,7 @@ class Actionlog extends SnipeModel
                             // Safe global config: item_types that are not
                             // tenant-scoped at all (Category / Manufacturer /
                             // Statuslabel / ... and null item_type).
-                            $check->orWhere(function ($global) use ($allTenantScopedTypes) {
+                            $check->orWhere(function ($global) use ($allTenantScopedTypes): void {
                                 $global->whereNull('action_logs.item_type')
                                     ->orWhereNotIn('action_logs.item_type', $allTenantScopedTypes);
                             });
@@ -858,7 +858,7 @@ class Actionlog extends SnipeModel
         $nested->orWhereHasMorph(
             'target',
             [User::class, Asset::class, Location::class],
-            function (Builder $targetQuery, string $targetType) use ($terms) {
+            function (Builder $targetQuery, string $targetType) use ($terms): void {
                 $columns = match ($targetType) {
                     User::class => ['first_name', 'last_name', 'username', 'email', 'employee_num'],
                     Asset::class => ['asset_tag', 'name', 'serial'],

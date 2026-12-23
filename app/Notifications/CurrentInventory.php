@@ -47,7 +47,7 @@ class CurrentInventory extends Notification implements ShouldQueue
                 'consumables' => $this->user->consumables,
             ])
             ->subject(trans('mail.inventory_report'))
-            ->withSymfonyMessage(function (Email $message) {
+            ->withSymfonyMessage(function (Email $message): void {
                 $message->getHeaders()->addTextHeader(
                     'X-System-Sender', 'Snipe-IT'
                 );

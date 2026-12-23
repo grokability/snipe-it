@@ -12,7 +12,7 @@ class AddDisallowLdapPwSyncToSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->boolean('ldap_pw_sync')->default(1);
         });
     }
@@ -24,7 +24,7 @@ class AddDisallowLdapPwSyncToSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->dropColumn('ldap_pw_sync');
         });
     }

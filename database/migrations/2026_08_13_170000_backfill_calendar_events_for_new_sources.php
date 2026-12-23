@@ -36,7 +36,7 @@ return new class extends Migration
         // events for soft-deleted records that users could neither
         // open nor remove (see issue #19760).
         $sourceClass::query()
-            ->chunkById(500, function ($rows) {
+            ->chunkById(500, function ($rows): void {
                 foreach ($rows as $row) {
                     $row->forceSyncCalendarEvents();
                 }

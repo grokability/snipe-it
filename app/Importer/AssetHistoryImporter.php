@@ -317,7 +317,7 @@ class AssetHistoryImporter extends Importer
         // soft-deleted.
         return User::withoutGlobalScopes()
             ->withTrashed()
-            ->where(function ($q) use ($base, $name) {
+            ->where(function ($q) use ($base, $name): void {
                 $q->where('username', '=', $base['username']);
 
                 if ($this->matchFirstnameLastname) {

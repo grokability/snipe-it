@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             $table->integer('quantity')->default(1)->after('expected_checkin');
         });
     }
@@ -21,7 +21,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             $table->dropColumn('quantity');
         });
     }

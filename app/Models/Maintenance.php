@@ -281,7 +281,7 @@ class Maintenance extends SnipeModel implements CompanyableChild
             [$ids, $includeNull] = $parsed;
 
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-            $query->{$outerBoolean}(function ($nested) use ($ids, $includeNull) {
+            $query->{$outerBoolean}(function ($nested) use ($ids, $includeNull): void {
                 $nested->where('maintenances.item_type', Asset::class);
                 if (! empty($ids)) {
                     $nested->whereIn('maintenances.item_id', $ids);
@@ -309,10 +309,10 @@ class Maintenance extends SnipeModel implements CompanyableChild
             }
 
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-            $query->{$outerBoolean}(function ($nested) use ($ids, $includeNull) {
-                $nested->whereHas('asset', function ($assetQuery) use ($ids, $includeNull) {
+            $query->{$outerBoolean}(function ($nested) use ($ids, $includeNull): void {
+                $nested->whereHas('asset', function ($assetQuery) use ($ids, $includeNull): void {
                     if (! empty($ids) && $includeNull) {
-                        $assetQuery->where(function ($q) use ($ids) {
+                        $assetQuery->where(function ($q) use ($ids): void {
                             $q->whereIn('assets.status_id', $ids)
                                 ->orWhereNull('assets.status_id');
                         });

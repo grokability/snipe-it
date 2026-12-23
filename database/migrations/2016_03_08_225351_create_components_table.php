@@ -12,7 +12,7 @@ class CreateComponentsTable extends Migration
     public function up()
     {
         //
-        Schema::create('components', function ($table) {
+        Schema::create('components', function ($table): void {
             $table->increments('id');
             $table->string('name')->nullable()->default(null);
             $table->integer('category_id')->nullable()->default(null);
@@ -28,11 +28,11 @@ class CreateComponentsTable extends Migration
             $table->engine = 'InnoDB';
         });
 
-        Schema::table('asset_logs', function ($table) {
+        Schema::table('asset_logs', function ($table): void {
             $table->integer('component_id')->nullable()->default(null);
         });
 
-        Schema::create('components_assets', function ($table) {
+        Schema::create('components_assets', function ($table): void {
             $table->increments('id');
             $table->integer('user_id')->nullable()->default(null);
             $table->integer('assigned_qty')->nullable()->default(1);
@@ -53,7 +53,7 @@ class CreateComponentsTable extends Migration
         Schema::dropIfExists('components');
         Schema::dropIfExists('components_assets');
 
-        Schema::table('asset_logs', function ($table) {
+        Schema::table('asset_logs', function ($table): void {
             $table->dropColumn('component_id');
         });
     }

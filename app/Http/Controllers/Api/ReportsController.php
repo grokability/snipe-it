@@ -96,10 +96,10 @@ class ReportsController extends Controller
         }
 
         if ($itemClasses && $request->filled('item_id')) {
-            $actionlogs = $actionlogs->where(function ($query) use ($request, $itemClasses) {
+            $actionlogs = $actionlogs->where(function ($query) use ($request, $itemClasses): void {
                 $query->where('item_id', '=', $request->input('item_id'))
                     ->whereIn('item_type', $itemClasses)
-                    ->orWhere(function ($query) use ($request, $itemClasses) {
+                    ->orWhere(function ($query) use ($request, $itemClasses): void {
                         $query->where('target_id', '=', $request->input('item_id'))
                             ->whereIn('target_type', $itemClasses);
                     });

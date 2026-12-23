@@ -13,7 +13,7 @@ class AddLogoToPrintAssets extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->boolean('logo_print_assets')->default('0');
         });
     }
@@ -25,7 +25,7 @@ class AddLogoToPrintAssets extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('logo_print_assets');
         });
     }

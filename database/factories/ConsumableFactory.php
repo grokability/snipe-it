@@ -98,7 +98,7 @@ class ConsumableFactory extends Factory
             return [
                 'qty' => 1,
             ];
-        })->afterCreating(function (Consumable $consumable) {
+        })->afterCreating(function (Consumable $consumable): void {
             $user = User::factory()->create();
 
             $consumable->users()->attach($consumable->id, [
@@ -112,14 +112,14 @@ class ConsumableFactory extends Factory
 
     public function requiringAcceptance()
     {
-        return $this->afterCreating(function (Consumable $consumable) {
+        return $this->afterCreating(function (Consumable $consumable): void {
             $consumable->category->update(['require_acceptance' => 1]);
         });
     }
 
     public function notRequiringAcceptance()
     {
-        return $this->afterCreating(function (Consumable $consumable) {
+        return $this->afterCreating(function (Consumable $consumable): void {
             $consumable->category->update(['require_acceptance' => 0]);
         });
     }
@@ -131,7 +131,7 @@ class ConsumableFactory extends Factory
 
     public function checkedOutToUser(?User $user = null)
     {
-        return $this->afterCreating(function (Consumable $consumable) use ($user) {
+        return $this->afterCreating(function (Consumable $consumable) use ($user): void {
             $consumable->users()->attach($consumable->id, [
                 'consumable_id' => $consumable->id,
                 'created_at' => Carbon::now(),
@@ -149,7 +149,7 @@ class ConsumableFactory extends Factory
         ?float $unitCost = null,
         ?string $purchaseDate = null,
     ) {
-        return $this->afterCreating(function (Consumable $consumable) use ($supplier, $unitCost, $purchaseDate) {
+        return $this->afterCreating(function (Consumable $consumable) use ($supplier, $unitCost, $purchaseDate): void {
             $line = $consumable->orderItems()->latest('id')->first();
             if (! $line) {
                 return;

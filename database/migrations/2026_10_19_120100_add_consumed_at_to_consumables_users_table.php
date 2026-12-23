@@ -16,14 +16,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('consumables_users', function (Blueprint $table) {
+        Schema::table('consumables_users', function (Blueprint $table): void {
             $table->timestamp('consumed_at')->nullable()->default(null)->after('note')->index();
         });
     }
 
     public function down(): void
     {
-        Schema::table('consumables_users', function (Blueprint $table) {
+        Schema::table('consumables_users', function (Blueprint $table): void {
             $table->dropColumn('consumed_at');
         });
     }

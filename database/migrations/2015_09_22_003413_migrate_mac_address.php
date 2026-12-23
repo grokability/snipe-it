@@ -32,12 +32,12 @@ class MigrateMacAddress extends Migration
         $f2->fields()->attach($macid, ['required' => false, 'order' => 1]);
         AssetModel::where(['show_mac_address' => true])->update(['fieldset_id' => $f2->id]);
 
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->renameColumn('mac_address', '_snipeit_mac_address');
         });
 
 
-        Schema::table('models', function (Blueprint $table) {
+        Schema::table('models', function (Blueprint $table): void {
             $table->renameColumn('show_mac_address', 'deprecated_mac_address');
         });
     }
@@ -56,12 +56,12 @@ class MigrateMacAddress extends Migration
             $f->delete();
         }
 
-        Schema::table('models', function (Blueprint $table) {
+        Schema::table('models', function (Blueprint $table): void {
             $table->renameColumn('deprecated_mac_address', 'show_mac_address');
         });
 
         if (Schema::hasColumn('assets', '_snipeit_mac_address')) {
-            Schema::table('assets', function (Blueprint $table) {
+            Schema::table('assets', function (Blueprint $table): void {
                 $table->renameColumn('_snipeit_mac_address', 'mac_address');
             });
         }

@@ -13,7 +13,7 @@ class AddUserSkinSetting extends Migration
     public function up()
     {
         // Update the users table
-        Schema::table('users', function ($table) {
+        Schema::table('users', function ($table): void {
             $table->string('skin')->nullable();
         });
     }
@@ -26,7 +26,7 @@ class AddUserSkinSetting extends Migration
     public function down()
     {
         // Update the users table
-        Schema::table('users', function ($table) {
+        Schema::table('users', function ($table): void {
             $table->dropColumn('skin');
         });
     }

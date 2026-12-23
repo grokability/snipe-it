@@ -127,7 +127,7 @@ class UserFactory extends Factory
     {
         $companyId = $company instanceof Company ? $company->id : $company;
 
-        $factory = $this->afterCreating(function (User $user) use ($companyId) {
+        $factory = $this->afterCreating(function (User $user) use ($companyId): void {
             $user->companies()->syncWithoutDetaching([$companyId]);
             $user->syncLegacyCompanyIdMirror();
         });

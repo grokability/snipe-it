@@ -27,7 +27,7 @@ function updateLegacyColumnName($customfield)
 
     if (Schema::hasColumn(CustomField::$table_name, $name_to_db_name)) {
         return Schema::table(CustomField::$table_name,
-            function ($table) use ($name_to_db_name, $customfield) {
+            function ($table) use ($name_to_db_name, $customfield): void {
                 $table->renameColumn($name_to_db_name, $customfield->convertUnicodeDbSlug());
             }
         );
@@ -49,7 +49,7 @@ class FixUtf8CustomFieldColumnNames extends Migration
         // $platform->registerDoctrineTypeMapping('enum', 'string');
 
         if (! Schema::hasColumn('custom_fields', 'db_column')) {
-            Schema::table('custom_fields', function ($table) {
+            Schema::table('custom_fields', function ($table): void {
                 $table->string('db_column')->nullable();
                 $table->text('help_text')->nullable();
             });
@@ -84,7 +84,7 @@ class FixUtf8CustomFieldColumnNames extends Migration
             $legacyColumnName = (string) Str::of($currentColumnName)->replaceMatches('/_(\d)+$/', '');
 
             if (Schema::hasColumn(CustomField::$table_name, $currentColumnName)) {
-                Schema::table(CustomField::$table_name, function (Blueprint $table) use ($currentColumnName, $legacyColumnName) {
+                Schema::table(CustomField::$table_name, function (Blueprint $table) use ($currentColumnName, $legacyColumnName): void {
                     $table->renameColumn(
                         $currentColumnName,
                         $legacyColumnName
@@ -93,7 +93,7 @@ class FixUtf8CustomFieldColumnNames extends Migration
             }
         }
 
-        Schema::table('custom_fields', function ($table) {
+        Schema::table('custom_fields', function ($table): void {
             $table->dropColumn('db_column');
             $table->dropColumn('help_text');
         });

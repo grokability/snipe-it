@@ -251,7 +251,7 @@ class AssetsController extends Controller
                 $assets->onlyTrashed();
                 break;
             case 'Pending':
-                $assets->join('status_labels AS status_alias', function ($join) {
+                $assets->join('status_labels AS status_alias', function ($join): void {
                     $join->on('status_alias.id', '=', 'assets.status_id')
                         ->where('status_alias.deployable', '=', 0)
                         ->where('status_alias.pending', '=', 1)
@@ -260,7 +260,7 @@ class AssetsController extends Controller
                 break;
             case 'RTD':
                 $assets->whereNull('assets.assigned_to')
-                    ->join('status_labels AS status_alias', function ($join) {
+                    ->join('status_labels AS status_alias', function ($join): void {
                         $join->on('status_alias.id', '=', 'assets.status_id')
                             ->where('status_alias.deployable', '=', 1)
                             ->where('status_alias.pending', '=', 0)
@@ -271,7 +271,7 @@ class AssetsController extends Controller
                 $assets->Undeployable();
                 break;
             case 'Archived':
-                $assets->join('status_labels AS status_alias', function ($join) {
+                $assets->join('status_labels AS status_alias', function ($join): void {
                     $join->on('status_alias.id', '=', 'assets.status_id')
                         ->where('status_alias.deployable', '=', 0)
                         ->where('status_alias.pending', '=', 0)
@@ -280,7 +280,7 @@ class AssetsController extends Controller
                 break;
             case 'Requestable':
                 $assets->where('assets.requestable', '=', 1)
-                    ->join('status_labels AS status_alias', function ($join) {
+                    ->join('status_labels AS status_alias', function ($join): void {
                         $join->on('status_alias.id', '=', 'assets.status_id')
                             ->where('status_alias.deployable', '=', 1)
                             ->where('status_alias.pending', '=', 0)
@@ -301,14 +301,14 @@ class AssetsController extends Controller
 
                 if ((! $request->filled('status_id')) && ($settings->show_archived_in_list != '1')) {
                     // terrible workaround for complex-query Laravel bug in fulltext
-                    $assets->join('status_labels AS status_alias', function ($join) {
+                    $assets->join('status_labels AS status_alias', function ($join): void {
                         $join->on('status_alias.id', '=', 'assets.status_id')
                             ->where('status_alias.archived', '=', 0);
                     });
 
                     // If there is a status ID, don't take show_archived_in_list into consideration
                 } else {
-                    $assets->join('status_labels AS status_alias', function ($join) {
+                    $assets->join('status_labels AS status_alias', function ($join): void {
                         $join->on('status_alias.id', '=', 'assets.status_id');
                     });
                 }
@@ -571,7 +571,7 @@ class AssetsController extends Controller
          * Include additional associated relationships
          */
         if ($request->input('components')) {
-            $assets->loadMissing(['components' => function ($query) {
+            $assets->loadMissing(['components' => function ($query): void {
                 $query->orderBy('created_at', 'desc');
             }]);
         }
@@ -743,7 +743,7 @@ class AssetsController extends Controller
                     // this the whereIn below hid all floaters from the
                     // checkout dropdown while server-side canCheckoutTo still
                     // permitted the checkout (#19394).
-                    $assets->where(function ($q) use ($companyIds) {
+                    $assets->where(function ($q) use ($companyIds): void {
                         $q->whereIn('assets.company_id', $companyIds)
                             ->orWhereNull('assets.company_id');
                     });
@@ -1984,11 +1984,11 @@ class AssetsController extends Controller
         // GHSA-799x-8mjm-g656: Restrict fields on requestable searches
         if ($request->filled('search')) {
             $search = $request->input('search');
-            $assets->where(function ($q) use ($search, $all_custom_fields) {
+            $assets->where(function ($q) use ($search, $all_custom_fields): void {
                 $q->where('assets.name', 'LIKE', '%'.$search.'%')
                     ->orWhere('assets.asset_tag', 'LIKE', '%'.$search.'%')
                     ->orWhere('assets.serial', 'LIKE', '%'.$search.'%')
-                    ->orWhereHas('model', function ($mq) use ($search) {
+                    ->orWhereHas('model', function ($mq) use ($search): void {
                         $mq->where('models.name', 'LIKE', '%'.$search.'%')
                             ->orWhere('models.model_number', 'LIKE', '%'.$search.'%');
                     });

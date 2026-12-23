@@ -49,7 +49,7 @@ class FirstAdminNotification extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject('👋 '.trans('mail.welcome', ['name' => $this->_data['first_name'].' '.$this->_data['last_name']]))
             ->markdown('notifications.FirstAdmin', $this->_data)
-            ->withSymfonyMessage(function (Email $message) {
+            ->withSymfonyMessage(function (Email $message): void {
                 $message->getHeaders()->addTextHeader(
                     'X-System-Sender', 'Snipe-IT'
                 );

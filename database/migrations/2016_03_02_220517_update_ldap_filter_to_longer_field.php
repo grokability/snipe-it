@@ -12,7 +12,7 @@ class UpdateLdapFilterToLongerField extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->text('ldap_filter')->nullable()->default(null)->change();
         });
     }

@@ -134,7 +134,7 @@ class Manufacturer extends SnipeModel implements Importable
      */
     protected static function booted(): void
     {
-        static::forceDeleted(function (self $manufacturer) {
+        static::forceDeleted(function (self $manufacturer): void {
             if ($manufacturer->image) {
                 try {
                     Storage::disk('public')->delete(FileStorage::Manufacturers->publicPath().ImageUploadService::safeFilename($manufacturer->image));

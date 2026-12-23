@@ -13,7 +13,7 @@ class AddNameOrderingToSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('name_display_format', 10)->after('alert_threshold')->nullable()->default('first_last');
         });
     }
@@ -25,7 +25,7 @@ class AddNameOrderingToSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('name_display_format');
         });
     }

@@ -12,7 +12,7 @@ class RemoveOptionValueFromSettingsTable extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             //
             if (Schema::hasColumn('settings', 'option_value')) {
                 $table->dropColumn('option_value');
@@ -28,7 +28,7 @@ class RemoveOptionValueFromSettingsTable extends Migration
     public function down()
     {
         //
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('option_value')->nullable();
         });
     }

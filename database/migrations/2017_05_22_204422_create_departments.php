@@ -13,11 +13,11 @@ class CreateDepartments extends Migration
      */
     public function up()
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->integer('department_id')->nullable()->default(null);
         });
 
-        Schema::create('departments', function (Blueprint $table) {
+        Schema::create('departments', function (Blueprint $table): void {
             $table->increments('id');
             $table->string('name');
             $table->integer('user_id');
@@ -37,7 +37,7 @@ class CreateDepartments extends Migration
      */
     public function down()
     {
-        Schema::table('users', function ($table) {
+        Schema::table('users', function ($table): void {
             $table->dropColumn('department_id');
         });
 

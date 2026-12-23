@@ -13,7 +13,7 @@ class Alpha042Release extends Migration
     public function up()
     {
         $prefix = DB::getTablePrefix();
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             //
         });
 
@@ -68,7 +68,7 @@ class Alpha042Release extends Migration
      */
     public function down()
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             //
         });
     }

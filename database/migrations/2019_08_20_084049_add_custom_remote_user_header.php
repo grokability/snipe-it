@@ -13,7 +13,7 @@ class AddCustomRemoteUserHeader extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('login_remote_user_header_name')->default('');
         });
     }
@@ -25,7 +25,7 @@ class AddCustomRemoteUserHeader extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('login_remote_user_header_name');
         });
     }

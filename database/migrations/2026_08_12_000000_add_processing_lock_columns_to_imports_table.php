@@ -14,7 +14,7 @@ return new class extends Migration
         // rows. See Api\ImportController::process for the acquire logic.
         // Both columns nullable and index-only (no FK constraint, per
         // project convention).
-        Schema::table('imports', function (Blueprint $table) {
+        Schema::table('imports', function (Blueprint $table): void {
             if (! Schema::hasColumn('imports', 'processing_by')) {
                 $table->unsignedBigInteger('processing_by')->nullable()->after('created_by');
                 $table->index('processing_by');
@@ -27,7 +27,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('imports', function (Blueprint $table) {
+        Schema::table('imports', function (Blueprint $table): void {
             if (Schema::hasColumn('imports', 'processing_started_at')) {
                 $table->dropColumn('processing_started_at');
             }

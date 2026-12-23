@@ -62,7 +62,7 @@ return new class extends Migration
                 continue;
             }
 
-            Schema::table($target['table'], function (Blueprint $t) use ($target) {
+            Schema::table($target['table'], function (Blueprint $t) use ($target): void {
                 $t->index($target['columns'], $target['index']);
             });
         }
@@ -75,7 +75,7 @@ return new class extends Migration
                 continue;
             }
 
-            Schema::table($target['table'], function (Blueprint $t) use ($target) {
+            Schema::table($target['table'], function (Blueprint $t) use ($target): void {
                 $t->dropIndex($target['index']);
             });
         }

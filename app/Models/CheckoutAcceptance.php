@@ -266,9 +266,9 @@ class CheckoutAcceptance extends Model
 
         $like = '%' . $term . '%';
 
-        return $query->where(function (Builder $outer) use ($like) {
-            $outer->whereHas('assignedTo', function (Builder $user) use ($like) {
-                $user->where(function (Builder $u) use ($like) {
+        return $query->where(function (Builder $outer) use ($like): void {
+            $outer->whereHas('assignedTo', function (Builder $user) use ($like): void {
+                $user->where(function (Builder $u) use ($like): void {
                     $u->where('first_name', 'LIKE', $like)
                         ->orWhere('last_name', 'LIKE', $like)
                         ->orWhere('username', 'LIKE', $like)
@@ -278,13 +278,13 @@ class CheckoutAcceptance extends Model
 
             $itemTypes = [Asset::class, Accessory::class, Component::class, Consumable::class, LicenseSeat::class];
 
-            $outer->orWhereHasMorph('checkoutable', $itemTypes, function (Builder $m, string $type) use ($like) {
-                $m->where(function (Builder $w) use ($type, $like) {
+            $outer->orWhereHasMorph('checkoutable', $itemTypes, function (Builder $m, string $type) use ($like): void {
+                $m->where(function (Builder $w) use ($type, $like): void {
                     if ($type === LicenseSeat::class) {
                         // LicenseSeat has no user-facing name / company /
                         // category of its own. Every surface renders the
                         // parent license's, so walk the relation.
-                        $w->whereHas('license', function (Builder $l) use ($like) {
+                        $w->whereHas('license', function (Builder $l) use ($like): void {
                             $l->where('name', 'LIKE', $like)
                                 ->orWhereHas('category', fn(Builder $c) => $c->where('name', 'LIKE', $like))
                                 ->orWhereHas('company', fn(Builder $co) => $co->where('name', 'LIKE', $like));
@@ -301,7 +301,7 @@ class CheckoutAcceptance extends Model
                         // Asset carries its category / model indirectly
                         // via AssetModel. Walk one extra hop for both.
                         $w->orWhere('asset_tag', 'LIKE', $like)
-                            ->orWhereHas('model', function (Builder $mm) use ($like) {
+                            ->orWhereHas('model', function (Builder $mm) use ($like): void {
                                 $mm->where('name', 'LIKE', $like)
                                     ->orWhereHas('category', fn(Builder $c) => $c->where('name', 'LIKE', $like));
                             })

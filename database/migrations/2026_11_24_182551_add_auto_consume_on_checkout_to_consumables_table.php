@@ -32,7 +32,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('consumables', function (Blueprint $table) {
+        Schema::table('consumables', function (Blueprint $table): void {
             $table->boolean('auto_consume_on_checkout')->default(true)->after('min_amt');
         });
 
@@ -41,7 +41,7 @@ return new class extends Migration
         // default true so future checkouts and backfill below leave
         // its outstanding rows untouched.
         DB::table('consumables')
-            ->whereIn('id', function ($query) {
+            ->whereIn('id', function ($query): void {
                 $query->select('consumable_id')
                     ->from('consumables_users')
                     ->whereNotNull('consumed_at')
@@ -53,7 +53,7 @@ return new class extends Migration
         // that stayed true.
         DB::table('consumables_users')
             ->whereNull('consumed_at')
-            ->whereIn('consumable_id', function ($query) {
+            ->whereIn('consumable_id', function ($query): void {
                 $query->select('id')
                     ->from('consumables')
                     ->where('auto_consume_on_checkout', true);
@@ -63,7 +63,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('consumables', function (Blueprint $table) {
+        Schema::table('consumables', function (Blueprint $table): void {
             $table->dropColumn('auto_consume_on_checkout');
         });
     }

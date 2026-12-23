@@ -13,7 +13,7 @@ class AddModellistPreferenc extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->char('modellist_displays')->nullable()->default('image,category,manufacturer,model_number');
         });
     }
@@ -25,7 +25,7 @@ class AddModellistPreferenc extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('modellist_displays');
         });
     }

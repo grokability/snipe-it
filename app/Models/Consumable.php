@@ -325,7 +325,7 @@ class Consumable extends SnipeModel implements Checkoutable, Importable
                 ->select('orders.purchase_date');
 
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-            $query->{$outerBoolean}(function ($nested) use ($lastDateSub, $start, $end) {
+            $query->{$outerBoolean}(function ($nested) use ($lastDateSub, $start, $end): void {
                 if ($start !== null && $end !== null) {
                     $nested->whereBetween($lastDateSub, [$start, $end]);
                 } elseif ($start !== null) {
@@ -354,7 +354,7 @@ class Consumable extends SnipeModel implements Checkoutable, Importable
                 ->selectRaw('COUNT(*)');
 
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-            $query->{$outerBoolean}(function ($nested) use ($checkoutCountSub, $gt, $lt) {
+            $query->{$outerBoolean}(function ($nested) use ($checkoutCountSub, $gt, $lt): void {
                 [$countSql, $countBindings] = [$checkoutCountSub->toSql(), $checkoutCountSub->getBindings()];
                 if ($gt !== null) {
                     $nested->whereRaw(
@@ -388,7 +388,7 @@ class Consumable extends SnipeModel implements Checkoutable, Importable
                 ->select('order_items.price');
 
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-            $query->{$outerBoolean}(function ($nested) use ($lastCostSub, $gt, $lt) {
+            $query->{$outerBoolean}(function ($nested) use ($lastCostSub, $gt, $lt): void {
                 if ($gt !== null) {
                     $nested->where($lastCostSub, '>', $gt);
                 }
@@ -412,7 +412,7 @@ class Consumable extends SnipeModel implements Checkoutable, Importable
      */
     protected static function booted(): void
     {
-        static::forceDeleted(function (self $consumable) {
+        static::forceDeleted(function (self $consumable): void {
             // Pivot rows + uploads + image hold the item's lifecycle
             // state. Keep them intact across soft-delete + restore,
             // and only tear them down when the parent is actually

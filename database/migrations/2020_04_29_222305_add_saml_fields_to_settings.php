@@ -12,7 +12,7 @@ class AddSamlFieldsToSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->boolean('saml_enabled')->default(0);
             $table->text('saml_idp_metadata')->nullable()->default(null);
             $table->string('saml_attr_mapping_username')->nullable()->default(null);
@@ -31,7 +31,7 @@ class AddSamlFieldsToSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('saml_enabled');
             $table->dropColumn('saml_idp_metadata');
             $table->dropColumn('saml_attr_mapping_username');

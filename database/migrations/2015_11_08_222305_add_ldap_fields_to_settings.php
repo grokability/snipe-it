@@ -12,7 +12,7 @@ class AddLdapFieldsToSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('ldap_enabled')->nullable()->default(null);
             $table->string('ldap_server')->nullable()->default(null);
             $table->string('ldap_uname')->nullable()->default(null);
@@ -37,7 +37,7 @@ class AddLdapFieldsToSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('ldap_enabled');
             $table->dropColumn('ldap_server');
             $table->dropColumn('ldap_uname');

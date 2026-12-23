@@ -11,7 +11,7 @@ class DropParentFromCategories extends Migration
      */
     public function up()
     {
-        Schema::table('categories', function ($table) {
+        Schema::table('categories', function ($table): void {
             $table->dropColumn('parent');
         });
     }

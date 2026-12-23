@@ -11,7 +11,7 @@ class CreateAssetsTable extends Migration
      */
     public function up()
     {
-        Schema::create('assets', function ($table) {
+        Schema::create('assets', function ($table): void {
             $table->increments('id');
             $table->string('name')->nullable();
             $table->string('asset_tag')->nullable();

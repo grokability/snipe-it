@@ -36,7 +36,7 @@ Route::middleware([
     EnforceApiUserAgent::class . ':allow_blank_user_agent',
     'api-throttle:api',
     'can:superuser',
-])->group(function () {
+])->group(function (): void {
     SCIMRouteProvider::routes(
         [
             /*

@@ -12,7 +12,7 @@ class CreateLocationsLdapQueryField extends Migration
      */
     public function up()
     {
-        Schema::table('locations', function ($table) {
+        Schema::table('locations', function ($table): void {
             $table->string('ldap_ou')->nullable()->default(null);
         });
     }
@@ -24,7 +24,7 @@ class CreateLocationsLdapQueryField extends Migration
      */
     public function down()
     {
-        Schema::table('locations', function (Blueprint $table) {
+        Schema::table('locations', function (Blueprint $table): void {
             $table->dropColumn('ldap_ou');
         });
     }

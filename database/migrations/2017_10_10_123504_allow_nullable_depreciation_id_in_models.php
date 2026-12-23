@@ -13,10 +13,10 @@ class AllowNullableDepreciationIdInModels extends Migration
      */
     public function up()
     {
-        Schema::table('models', function (Blueprint $table) {
+        Schema::table('models', function (Blueprint $table): void {
             $table->integer('depreciation_id')->nullable()->default(null)->change();
         });
-        Schema::table('licenses', function (Blueprint $table) {
+        Schema::table('licenses', function (Blueprint $table): void {
             $table->integer('depreciation_id')->nullable()->default(null)->change();
         });
     }

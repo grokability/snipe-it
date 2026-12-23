@@ -12,7 +12,7 @@ class AddWarranteeToAssetsTable extends Migration
     public function up()
     {
         //
-        Schema::table('assets', function ($table) {
+        Schema::table('assets', function ($table): void {
             $table->integer('warrantee_months')->nullable();
         });
     }
@@ -25,7 +25,7 @@ class AddWarranteeToAssetsTable extends Migration
     public function down()
     {
         //
-        Schema::table('assets', function ($table) {
+        Schema::table('assets', function ($table): void {
             $table->dropColumn('warrantee_months');
         });
     }

@@ -14,7 +14,7 @@ class CreateOauthClientsTable extends Migration
     public function up()
     {
         if (! Schema::hasTable('oauth_clients')) {
-            Schema::create('oauth_clients', function (Blueprint $table) {
+            Schema::create('oauth_clients', function (Blueprint $table): void {
                 $table->bigIncrements('id');
                 $table->unsignedBigInteger('user_id')->nullable()->index();
                 $table->string('name');

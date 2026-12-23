@@ -11,7 +11,7 @@ class CreateLocationsTable extends Migration
      */
     public function up()
     {
-        Schema::create('locations', function ($table) {
+        Schema::create('locations', function ($table): void {
             $table->increments('id');
             $table->string('name')->nullable();
             $table->string('city')->nullable();

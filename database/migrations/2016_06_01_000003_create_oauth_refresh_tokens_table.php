@@ -14,7 +14,7 @@ class CreateOauthRefreshTokensTable extends Migration
     public function up()
     {
         if (! Schema::hasTable('oauth_refresh_tokens')) {
-            Schema::create('oauth_refresh_tokens', function (Blueprint $table) {
+            Schema::create('oauth_refresh_tokens', function (Blueprint $table): void {
                 $table->string('id', 100)->primary();
                 $table->string('access_token_id', 100);
                 $table->boolean('revoked');

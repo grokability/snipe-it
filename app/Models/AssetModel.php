@@ -250,7 +250,7 @@ class AssetModel extends SnipeModel implements Importable
             ->selectRaw('COUNT(*)');
 
         $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-        $query->{$outerBoolean}(function ($nested) use ($assetsCountSub, $gt, $lt) {
+        $query->{$outerBoolean}(function ($nested) use ($assetsCountSub, $gt, $lt): void {
             if ($gt !== null) {
                 $nested->where($assetsCountSub, '>', $gt);
             }
@@ -277,13 +277,13 @@ class AssetModel extends SnipeModel implements Importable
     protected static function booted(): void
     {
 
-        static::updated(function (AssetModel $assetModel) {
+        static::updated(function (AssetModel $assetModel): void {
             if ($assetModel->wasChanged('fieldset_id')) {
                 app(CustomFieldsetCache::class)->clear();
             }
         });
 
-        static::forceDeleted(function (AssetModel $assetModel) {
+        static::forceDeleted(function (AssetModel $assetModel): void {
             app(CustomFieldsetCache::class)->clear();
             $assetModel->requests()->forceDelete();
 
@@ -312,7 +312,7 @@ class AssetModel extends SnipeModel implements Importable
             }
         });
 
-        static::softDeleted(function (AssetModel $assetModel) {
+        static::softDeleted(function (AssetModel $assetModel): void {
             $assetModel->requests()->delete();
         });
     }

@@ -13,7 +13,7 @@ class AddNotesToAccessories extends Migration
      */
     public function up()
     {
-        Schema::table('accessories', function (Blueprint $table) {
+        Schema::table('accessories', function (Blueprint $table): void {
             $table->text('notes')->nullable()->default(null);
         });
     }
@@ -25,7 +25,7 @@ class AddNotesToAccessories extends Migration
      */
     public function down()
     {
-        Schema::table('accessories', function (Blueprint $table) {
+        Schema::table('accessories', function (Blueprint $table): void {
             if (Schema::hasColumn('accessories', 'notes')) {
                 $table->dropColumn('notes');
             }

@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('licenses', function (Blueprint $table) {
+        Schema::table('licenses', function (Blueprint $table): void {
             if (! Schema::hasColumn('licenses', 'requestable')) {
                 $table->tinyInteger('requestable')->default(0);
             }
@@ -17,7 +17,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('licenses', function (Blueprint $table) {
+        Schema::table('licenses', function (Blueprint $table): void {
             if (Schema::hasColumn('licenses', 'requestable')) {
                 $table->dropColumn('requestable');
             }

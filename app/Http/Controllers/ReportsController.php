@@ -80,7 +80,7 @@ class ReportsController extends Controller
     {
         $this->authorize('reports.view');
 
-        $response = new StreamedResponse(function () {
+        $response = new StreamedResponse(function (): void {
             $handle = fopen('php://output', 'w');
 
             $header = [
@@ -94,7 +94,7 @@ class ReportsController extends Controller
             $formatter = new EscapeFormula('`');
 
             Accessory::with('category')->orderBy('created_at', 'DESC')
-                ->chunk(500, function ($accessories) use ($handle, $formatter) {
+                ->chunk(500, function ($accessories) use ($handle, $formatter): void {
                     foreach ($accessories as $accessory) {
                         $row = [
                             $accessory->name,
@@ -148,7 +148,7 @@ class ReportsController extends Controller
     {
         $this->authorize('reports.view');
 
-        $response = new StreamedResponse(function () {
+        $response = new StreamedResponse(function (): void {
             $handle = fopen('php://output', 'w');
             $formatter = new EscapeFormula('`');
 
@@ -167,7 +167,7 @@ class ReportsController extends Controller
 
             Asset::with('model', 'assignedTo', 'status', 'defaultLoc', 'assetlog')
                 ->orderBy('created_at', 'DESC')
-                ->chunk(500, function ($assets) use ($handle, $formatter) {
+                ->chunk(500, function ($assets) use ($handle, $formatter): void {
                     foreach ($assets as $asset) {
                         $currency = $asset->location
                             ? $asset->location->currency
@@ -314,7 +314,7 @@ class ReportsController extends Controller
 
         $this->disableDebugbar();
 
-        $response = new StreamedResponse(function () use ($viewableTypeFilter) {
+        $response = new StreamedResponse(function () use ($viewableTypeFilter): void {
             Log::debug('Starting streamed response');
             Log::debug('CSV escaping is set to: '.config('app.escape_formulas'));
 
@@ -346,12 +346,12 @@ class ReportsController extends Controller
             Log::debug('Added headers: '.$executionTime);
 
             $actionlogs = Actionlog::with('item', 'user', 'target', 'location', 'adminuser')
-                ->when($viewableTypeFilter !== null, fn ($q) => $q->where(function ($inner) use ($viewableTypeFilter) {
+                ->when($viewableTypeFilter !== null, fn ($q) => $q->where(function ($inner) use ($viewableTypeFilter): void {
                     $inner->whereIn('item_type', $viewableTypeFilter)
                         ->orWhereIn('target_type', $viewableTypeFilter);
                 }))
                 ->orderBy('created_at', 'DESC')
-                ->chunk(500, function ($actionlogs) use ($handle) {
+                ->chunk(500, function ($actionlogs) use ($handle): void {
                     $executionTime = microtime(true) - $_SERVER['REQUEST_TIME_FLOAT'];
                     Log::debug('Walking results: '.$executionTime);
                     $count = 0;
@@ -451,7 +451,7 @@ class ReportsController extends Controller
     {
         $this->authorize('reports.view');
 
-        $response = new StreamedResponse(function () {
+        $response = new StreamedResponse(function (): void {
             $handle = fopen('php://output', 'w');
             $formatter = new EscapeFormula('`');
 
@@ -467,7 +467,7 @@ class ReportsController extends Controller
             ];
             fputcsv($handle, $header, escape: '\\', eol: "\r\n");
 
-            License::orderBy('created_at', 'DESC')->chunk(500, function ($licenses) use ($handle, $formatter) {
+            License::orderBy('created_at', 'DESC')->chunk(500, function ($licenses) use ($handle, $formatter): void {
                 foreach ($licenses as $license) {
                     // Mirror LicensesTransformer / /licenses/export. A
                     // license's serial is the product key, so require the
@@ -552,7 +552,7 @@ class ReportsController extends Controller
         $this->disableDebugbar();
 
         $customfields = CustomField::has('fieldset')->get();
-        $response = new StreamedResponse(function () use ($customfields, $request) {
+        $response = new StreamedResponse(function () use ($customfields, $request): void {
             Log::debug('Starting streamed response');
             Log::debug('CSV escaping is set to: '.config('app.escape_formulas'));
 
@@ -873,7 +873,7 @@ class ReportsController extends Controller
                 // action_logs.item_id, not action_logs.id) and additionally
                 // combines with the InCategory scope's models/categories joins
                 // to produce an ambiguous outer `id` in the generated SQL.
-                $assets->whereIn('assets.id', function ($q) use ($checkout_start, $checkout_end) {
+                $assets->whereIn('assets.id', function ($q) use ($checkout_start, $checkout_end): void {
                     $q->select('item_id')
                         ->from('action_logs')
                         ->where('action_type', '=', 'checkout')
@@ -947,7 +947,7 @@ class ReportsController extends Controller
                 $assets->whereNull('assets.assigned_to');
             }
 
-            $assets->orderBy('assets.id', 'ASC')->chunk(500, function ($assets) use ($handle, $customfields, $request) {
+            $assets->orderBy('assets.id', 'ASC')->chunk(500, function ($assets) use ($handle, $customfields, $request): void {
 
                 $executionTime = microtime(true) - $_SERVER['REQUEST_TIME_FLOAT'];
                 Log::debug('Walking results: '.$executionTime);
@@ -1301,7 +1301,7 @@ class ReportsController extends Controller
     {
         $this->authorize('reports.view');
 
-        $response = new StreamedResponse(function () {
+        $response = new StreamedResponse(function (): void {
             $handle = fopen('php://output', 'w');
             $formatter = new EscapeFormula('`');
 
@@ -1330,7 +1330,7 @@ class ReportsController extends Controller
             // model (would silently write empty cells otherwise).
             Maintenance::with('asset', 'supplier', 'maintenanceType', 'completedByUser')
                 ->orderBy('created_at', 'DESC')
-                ->chunk(500, function ($maintenances) use ($handle, $formatter) {
+                ->chunk(500, function ($maintenances) use ($handle, $formatter): void {
                     foreach ($maintenances as $maintenance) {
                         $improvementTime = is_null($maintenance->asset_maintenance_time)
                             ? (int) Carbon::now()->diffInDays(Carbon::parse($maintenance->start_date), true)

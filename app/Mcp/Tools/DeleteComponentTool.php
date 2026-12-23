@@ -311,7 +311,7 @@ class DeleteComponentTool extends Tool
         $failures = [];
 
         try {
-            DB::transaction(function () use ($deletable, &$deletedCount, &$failures) {
+            DB::transaction(function () use ($deletable, &$deletedCount, &$failures): void {
                 /** @var Component $component */
                 foreach ($deletable as $component) {
                     try {

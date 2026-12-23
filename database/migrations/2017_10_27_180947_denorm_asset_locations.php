@@ -14,7 +14,7 @@ class DenormAssetLocations extends Migration
     public function up()
     {
         // Add a new effective location ID to flatten out the assets queries
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->integer('location_id')->nullable()->default(null);
         });
     }
@@ -26,7 +26,7 @@ class DenormAssetLocations extends Migration
      */
     public function down()
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->dropColumn('location_id');
         });
     }

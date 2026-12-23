@@ -33,14 +33,14 @@ class CheckoutAcceptanceFactory extends Factory
         static::$skipActionLog = true;
 
         // ensure it turns back on AFTER creating
-        return $this->afterCreating(function () {
+        return $this->afterCreating(function (): void {
             static::$skipActionLog = false;
         });
     }
 
     public function configure(): static
     {
-        return $this->afterCreating(function (CheckoutAcceptance $acceptance) {
+        return $this->afterCreating(function (CheckoutAcceptance $acceptance): void {
             if (static::$skipActionLog) {
                 return; // short-circuit
             }

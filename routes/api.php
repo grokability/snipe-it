@@ -19,7 +19,7 @@ use Laravel\Passport\ClientRepository;
 |
 */
 
-Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], function () {
+Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], function (): void {
 
     Route::get('/', function () {
         return response()->json(
@@ -76,7 +76,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Account routes
      */
-    Route::group(['prefix' => 'account'], function () {
+    Route::group(['prefix' => 'account'], function (): void {
 
         Route::get('assets',
             [
@@ -151,7 +151,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
             EncryptApiSessionCookies::class,
             AddQueuedCookiesToResponse::class,
             RecoverLegacyPassportSession::class,
-        ])->group(function () {
+        ])->group(function (): void {
             Route::post('personal-access-tokens',
                 [
                     Api\ProfileController::class,
@@ -179,7 +179,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Accessories routes
      */
-    Route::group(['prefix' => 'accessories'], function () {
+    Route::group(['prefix' => 'accessories'], function (): void {
 
         Route::get('{accessory}/history',
             [
@@ -262,7 +262,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Categories API routes
      */
-    Route::group(['prefix' => 'categories'], function () {
+    Route::group(['prefix' => 'categories'], function (): void {
 
         Route::get('{item_type}/selectlist',
             [
@@ -290,7 +290,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Companies API routes
      */
-    Route::group(['prefix' => 'companies'], function () {
+    Route::group(['prefix' => 'companies'], function (): void {
 
         Route::get('selectlist',
             [
@@ -318,7 +318,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Departments API routes
      */
-    Route::group(['prefix' => 'departments'], function () {
+    Route::group(['prefix' => 'departments'], function (): void {
 
         Route::get('selectlist',
             [
@@ -346,7 +346,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Components API routes
      */
-    Route::group(['prefix' => 'components'], function () {
+    Route::group(['prefix' => 'components'], function (): void {
 
         Route::get('{component}/history',
             [
@@ -421,7 +421,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Consumables API routes
      */
-    Route::group(['prefix' => 'consumables'], function () {
+    Route::group(['prefix' => 'consumables'], function (): void {
 
         Route::get('{consumable}/history',
             [
@@ -530,7 +530,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Fields API routes
      */
-    Route::group(['prefix' => 'fields'], function () {
+    Route::group(['prefix' => 'fields'], function (): void {
 
         Route::post('fieldsets/{id}/order',
             [
@@ -571,7 +571,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Fieldsets API routes
      */
-    Route::group(['prefix' => 'fieldsets'], function () {
+    Route::group(['prefix' => 'fieldsets'], function (): void {
 
         Route::post('{fieldset}/fields',
             [
@@ -606,7 +606,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Groups API routes
      */
-    Route::group(['prefix' => 'groups'], function () {
+    Route::group(['prefix' => 'groups'], function (): void {
 
         Route::get('selectlist',
             [
@@ -634,7 +634,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Assets API routes
      */
-    Route::group(['prefix' => 'hardware'], function () {
+    Route::group(['prefix' => 'hardware'], function (): void {
 
         Route::get('selectlist',
             [
@@ -887,7 +887,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Imports API routes
      */
-    Route::group(['prefix' => 'imports'], function () {
+    Route::group(['prefix' => 'imports'], function (): void {
 
         Route::post('process/{import}',
             [
@@ -915,7 +915,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Labels API routes
      */
-    Route::group(['prefix' => 'labels'], function () {
+    Route::group(['prefix' => 'labels'], function (): void {
         Route::get('{name}', [Api\LabelsController::class, 'show'])
             ->where('name', '.*')
             ->name('api.labels.show');
@@ -926,7 +926,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Licenses API routes
      */
-    Route::group(['prefix' => 'licenses'], function () {
+    Route::group(['prefix' => 'licenses'], function (): void {
 
         Route::get('selectlist',
             [
@@ -987,7 +987,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Locations API routes
      */
-    Route::group(['prefix' => 'locations'], function () {
+    Route::group(['prefix' => 'locations'], function (): void {
 
         Route::get('selectlist',
             [
@@ -1047,7 +1047,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Manufacturers API routes
      */
-    Route::group(['prefix' => 'manufacturers'], function () {
+    Route::group(['prefix' => 'manufacturers'], function (): void {
 
         Route::get('selectlist',
             [
@@ -1082,7 +1082,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Asset models API routes
      */
-    Route::group(['prefix' => 'models'], function () {
+    Route::group(['prefix' => 'models'], function (): void {
 
         Route::get('{model}/history',
             [
@@ -1130,7 +1130,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Asset notes API routes
      */
-    Route::group(['prefix' => 'notes'], function () {
+    Route::group(['prefix' => 'notes'], function (): void {
 
         Route::post(
             '{asset}/store',
@@ -1153,7 +1153,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Settings API routes
      */
-    Route::group(['middleware' => ['auth', 'can:superuser'], 'prefix' => 'settings'], function () {
+    Route::group(['middleware' => ['auth', 'can:superuser'], 'prefix' => 'settings'], function (): void {
 
         Route::get('ldaptest',
             [
@@ -1248,7 +1248,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Status labels API routes
      */
-    Route::group(['prefix' => 'statuslabels'], function () {
+    Route::group(['prefix' => 'statuslabels'], function (): void {
 
         Route::get('selectlist',
             [
@@ -1311,7 +1311,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Suppliers API routes
      */
-    Route::group(['prefix' => 'suppliers'], function () {
+    Route::group(['prefix' => 'suppliers'], function (): void {
 
         Route::get('selectlist',
             [
@@ -1339,7 +1339,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Users API routes
      */
-    Route::group(['prefix' => 'users'], function () {
+    Route::group(['prefix' => 'users'], function (): void {
 
         Route::get('{user}/history',
             [
@@ -1458,7 +1458,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
         ]
     ); // end kits API routes
 
-    Route::group(['prefix' => 'kits/{kit_id}'], function () {
+    Route::group(['prefix' => 'kits/{kit_id}'], function (): void {
 
         // kit licenses
         Route::get('licenses',
@@ -1581,7 +1581,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Reports API routes
      */
-    Route::group(['prefix' => 'reports'], function () {
+    Route::group(['prefix' => 'reports'], function (): void {
 
         Route::get('activity',
             [
@@ -1601,7 +1601,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Dashboard widget API routes.
      */
-    Route::group(['prefix' => 'dashboard'], function () {
+    Route::group(['prefix' => 'dashboard'], function (): void {
 
         Route::get('activity',
             [

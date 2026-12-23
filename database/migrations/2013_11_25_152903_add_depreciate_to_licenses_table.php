@@ -12,7 +12,7 @@ class AddDepreciateToLicensesTable extends Migration
     public function up()
     {
         //
-        Schema::table('licenses', function ($table) {
+        Schema::table('licenses', function ($table): void {
             $table->boolean('depreciate')->nullable();
         });
     }
@@ -24,7 +24,7 @@ class AddDepreciateToLicensesTable extends Migration
      */
     public function down()
     {
-        Schema::table('licenses', function ($table) {
+        Schema::table('licenses', function ($table): void {
             $table->dropColumn('depreciate');
         });
     }

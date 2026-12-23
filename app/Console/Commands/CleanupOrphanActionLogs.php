@@ -292,7 +292,7 @@ class CleanupOrphanActionLogs extends Command
 
             $idButNoType = DB::table('action_logs')
                 ->whereNotNull($pair['id'])
-                ->where(function ($q) use ($pair) {
+                ->where(function ($q) use ($pair): void {
                     $q->whereNull($pair['type'])->orWhere($pair['type'], '');
                 })
                 ->count();

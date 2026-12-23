@@ -12,7 +12,7 @@ class AddCategoryType extends Migration
     public function up()
     {
         //
-        Schema::table('categories', function ($table) {
+        Schema::table('categories', function ($table): void {
             $table->string('category_type')->nullable()->default('asset');
         });
     }
@@ -25,7 +25,7 @@ class AddCategoryType extends Migration
     public function down()
     {
         //
-        Schema::table('categories', function ($table) {
+        Schema::table('categories', function ($table): void {
             $table->dropColumn('category_type');
         });
     }

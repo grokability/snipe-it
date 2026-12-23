@@ -13,7 +13,7 @@ class AddCompanyIdToLocations extends Migration
      */
     public function up()
     {
-        Schema::table('locations', function (Blueprint $table) {
+        Schema::table('locations', function (Blueprint $table): void {
             $table->integer('company_id')->unsigned()->nullable();
             $table->index(['company_id']);
         });
@@ -26,7 +26,7 @@ class AddCompanyIdToLocations extends Migration
      */
     public function down()
     {
-        Schema::table('locations', function (Blueprint $table) {
+        Schema::table('locations', function (Blueprint $table): void {
             $table->dropIndex(['company_id']);
             $table->dropColumn('company_id');
         });

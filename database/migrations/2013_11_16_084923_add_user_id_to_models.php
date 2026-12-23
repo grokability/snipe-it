@@ -11,7 +11,7 @@ class AddUserIdToModels extends Migration
      */
     public function up()
     {
-        Schema::table('models', function ($table) {
+        Schema::table('models', function ($table): void {
             $table->integer('user_id')->nullable();
         });
     }

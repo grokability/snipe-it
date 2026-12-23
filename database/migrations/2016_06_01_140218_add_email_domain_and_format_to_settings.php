@@ -12,7 +12,7 @@ class AddEmailDomainAndFormatToSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('email_domain')->nullable()->default(null);
             $table->string('email_format')->nullable()->default('filastname');
             $table->string('username_format')->nullable()->default('filastname');
@@ -26,7 +26,7 @@ class AddEmailDomainAndFormatToSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->dropColumn(
                 'email_domain',
                 'email_format',

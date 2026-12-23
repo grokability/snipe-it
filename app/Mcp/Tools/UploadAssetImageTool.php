@@ -92,7 +92,7 @@ class UploadAssetImageTool extends Tool
         if ($tempPath === false) {
             return Response::make(Response::error(trans('mcp.upload_image_tempfile_failed')));
         }
-        register_shutdown_function(static function () use ($tempPath) {
+        register_shutdown_function(static function () use ($tempPath): void {
             if (is_file($tempPath)) {
                 @unlink($tempPath);
             }

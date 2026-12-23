@@ -13,7 +13,7 @@ class AddDropUniqueRequests extends Migration
      */
     public function up()
     {
-        Schema::table('checkout_requests', function (Blueprint $table) {
+        Schema::table('checkout_requests', function (Blueprint $table): void {
             $table->dropUnique('checkout_requests_user_id_requestable_id_requestable_type_unique');
         });
     }
@@ -25,7 +25,7 @@ class AddDropUniqueRequests extends Migration
      */
     public function down()
     {
-        Schema::table('checkout_requests', function (Blueprint $table) {
+        Schema::table('checkout_requests', function (Blueprint $table): void {
             $table->index(['user_id', 'requestable_id', 'requestable_type'], 'checkout_requests_user_id_requestable_id_requestable_type_unique')->unique();
         });
     }

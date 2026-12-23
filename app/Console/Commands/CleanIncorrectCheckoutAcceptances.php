@@ -39,7 +39,7 @@ class CleanIncorrectCheckoutAcceptances extends Command
         // Chunk to avoid loading the whole table into memory; eager-load checkoutable
         // to eliminate the N+1 on that relationship.
         CheckoutAcceptance::with('checkoutable')
-            ->chunkById(500, function ($chunk) use (&$deletions, &$skips, $bar) {
+            ->chunkById(500, function ($chunk) use (&$deletions, &$skips, $bar): void {
                 $idsToDelete = [];
 
                 foreach ($chunk as $checkoutAcceptance) {

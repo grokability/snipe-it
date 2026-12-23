@@ -11,7 +11,7 @@ class AddEolOnModelsTable extends Migration
      */
     public function up()
     {
-        Schema::table('models', function ($table) {
+        Schema::table('models', function ($table): void {
             $table->integer('eol')->nullable()->default(null);
         });
     }
@@ -23,7 +23,7 @@ class AddEolOnModelsTable extends Migration
      */
     public function down()
     {
-        Schema::table('models', function ($table) {
+        Schema::table('models', function ($table): void {
             $table->dropColumn('eol');
         });
     }

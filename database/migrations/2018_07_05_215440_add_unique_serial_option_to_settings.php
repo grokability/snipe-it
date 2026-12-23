@@ -13,7 +13,7 @@ class AddUniqueSerialOptionToSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->boolean('unique_serial')->default('0');
         });
     }
@@ -25,7 +25,7 @@ class AddUniqueSerialOptionToSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('unique_serial');
         });
     }

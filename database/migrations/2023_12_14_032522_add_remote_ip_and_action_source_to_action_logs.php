@@ -13,7 +13,7 @@ class AddRemoteIpAndActionSourceToActionLogs extends Migration
      */
     public function up()
     {
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             $table->string('action_source')->nullable()->default(null);
             $table->ipAddress('remote_ip')->nullable()->default(null);
             $table->string('user_agent')->nullable()->default(null);
@@ -27,7 +27,7 @@ class AddRemoteIpAndActionSourceToActionLogs extends Migration
      */
     public function down()
     {
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             if (Schema::hasColumn('action_logs', 'action_source')) {
                 $table->dropColumn('action_source');
             }

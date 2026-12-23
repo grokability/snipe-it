@@ -134,7 +134,7 @@ class UserItemTransferController extends Controller
 
             $this->checkInAsset($asset, $source, $note);
             $asset->checkOut($target, auth()->user(), date('Y-m-d H:i:s'), null, $note, $asset->name);
-            $asset->licenseseats->each(function (LicenseSeat $seat) use ($target) {
+            $asset->licenseseats->each(function (LicenseSeat $seat) use ($target): void {
                 $seat->update(['assigned_to' => $target->id]);
             });
             $count++;
@@ -243,7 +243,7 @@ class UserItemTransferController extends Controller
         $asset->accepted = null;
         $asset->assignedTo()->dissociate();
 
-        $asset->licenseseats->each(function (LicenseSeat $seat) {
+        $asset->licenseseats->each(function (LicenseSeat $seat): void {
             $seat->update(['assigned_to' => null]);
         });
 

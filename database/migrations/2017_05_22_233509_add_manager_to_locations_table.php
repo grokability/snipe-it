@@ -13,7 +13,7 @@ class AddManagerToLocationsTable extends Migration
      */
     public function up()
     {
-        Schema::table('locations', function (Blueprint $table) {
+        Schema::table('locations', function (Blueprint $table): void {
             //
             $table->integer('manager_id')->nullable()->default(null);
         });
@@ -26,7 +26,7 @@ class AddManagerToLocationsTable extends Migration
      */
     public function down()
     {
-        Schema::table('locations', function (Blueprint $table) {
+        Schema::table('locations', function (Blueprint $table): void {
             //
             $table->dropColumn('manager_id');
         });

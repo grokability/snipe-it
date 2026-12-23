@@ -13,7 +13,7 @@ class AddPrefixToSettings extends Migration
     public function up()
     {
         //
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('auto_increment_prefix')->nullable()->default(null);
         });
     }
@@ -26,7 +26,7 @@ class AddPrefixToSettings extends Migration
     public function down()
     {
         //
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('auto_increment_prefix');
         });
     }

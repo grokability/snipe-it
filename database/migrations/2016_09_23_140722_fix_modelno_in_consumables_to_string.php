@@ -11,7 +11,7 @@ class FixModelnoInConsumablesToString extends Migration
      */
     public function up()
     {
-        Schema::table('consumables', function ($table) {
+        Schema::table('consumables', function ($table): void {
             $table->string('model_no')->nullable()->default(null)->change();
         });
     }
@@ -23,7 +23,7 @@ class FixModelnoInConsumablesToString extends Migration
      */
     public function down()
     {
-        Schema::table('consumables', function ($table) {
+        Schema::table('consumables', function ($table): void {
             $table->integer('model_no')->nullable()->default(null)->change();
         });
     }

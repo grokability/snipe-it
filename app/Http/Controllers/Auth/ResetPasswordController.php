@@ -105,7 +105,7 @@ class ResetPasswordController extends Controller
 
                 // set the response
                 $response = $broker->reset(
-                    $this->credentials($request), function ($user, $password) {
+                    $this->credentials($request), function ($user, $password): void {
                         $this->resetPassword($user, $password);
                     });
 

@@ -131,7 +131,7 @@ class CreateUserTool extends Tool
             &$saveFailed,
             &$errorMessage,
             &$groupIds
-        ) {
+        ): void {
             if (! $user->save()) {
                 $saveFailed = true;
                 $errorMessage = $user->getErrors()->first();

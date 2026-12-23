@@ -12,7 +12,7 @@ class CreateCheckoutRequestsTable extends Migration
      */
     public function up()
     {
-        Schema::create('checkout_requests', function (Blueprint $table) {
+        Schema::create('checkout_requests', function (Blueprint $table): void {
             $table->increments('id');
             $table->integer('user_id');
             $table->integer('requestable_id');

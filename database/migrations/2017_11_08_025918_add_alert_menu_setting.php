@@ -13,7 +13,7 @@ class AddAlertMenuSetting extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->boolean('show_alerts_in_menu')->default(1);
         });
     }
@@ -25,7 +25,7 @@ class AddAlertMenuSetting extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('show_alerts_in_menu');
         });
     }

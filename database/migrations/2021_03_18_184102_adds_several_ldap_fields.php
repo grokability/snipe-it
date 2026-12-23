@@ -13,7 +13,7 @@ class AddsSeveralLdapFields extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('ldap_phone_field')->after('ldap_email')->nullable();
             $table->string('ldap_jobtitle')->after('ldap_phone_field')->nullable();
             $table->string('ldap_country')->after('ldap_jobtitle')->nullable();
@@ -27,7 +27,7 @@ class AddsSeveralLdapFields extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('ldap_phone_field');
             $table->dropColumn('ldap_jobtitle');
             $table->dropColumn('ldap_country');

@@ -12,7 +12,7 @@ class RenameModelNoteToNotes extends Migration
      */
     public function up()
     {
-        Schema::table('models', function (Blueprint $table) {
+        Schema::table('models', function (Blueprint $table): void {
             //
             $table->renameColumn('note', 'notes');
         });
@@ -25,7 +25,7 @@ class RenameModelNoteToNotes extends Migration
      */
     public function down()
     {
-        Schema::table('models', function (Blueprint $table) {
+        Schema::table('models', function (Blueprint $table): void {
             //
             $table->renameColumn('notes', 'note');
         });

@@ -11,7 +11,7 @@ class AddSoftDeleteOnLocations extends Migration
      */
     public function up()
     {
-        Schema::table('locations', function ($table) {
+        Schema::table('locations', function ($table): void {
             $table->softDeletes();
         });
     }

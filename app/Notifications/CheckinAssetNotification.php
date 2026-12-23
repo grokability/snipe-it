@@ -98,7 +98,7 @@ class CheckinAssetNotification extends Notification implements ShouldQueue
             ->content(':arrow_down: :computer: '.trans('mail.Asset_Checkin_Notification', ['tag' => '']))
             ->from($botname)
             ->to($channel)
-            ->attachment(function ($attachment) use ($item, $note, $fields) {
+            ->attachment(function ($attachment) use ($item, $note, $fields): void {
                 $attachment->title(htmlspecialchars_decode($item->display_name), $item->present()->viewUrl())
                     ->fields($fields)
                     ->content($note);

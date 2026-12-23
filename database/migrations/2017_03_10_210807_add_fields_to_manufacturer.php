@@ -13,7 +13,7 @@ class AddFieldsToManufacturer extends Migration
      */
     public function up()
     {
-        Schema::table('manufacturers', function (Blueprint $table) {
+        Schema::table('manufacturers', function (Blueprint $table): void {
             $table->string('url')->nullable()->default(null);
             $table->string('support_url')->nullable()->default(null);
             $table->string('support_phone')->nullable()->default(null);
@@ -28,7 +28,7 @@ class AddFieldsToManufacturer extends Migration
      */
     public function down()
     {
-        Schema::table('manufacturers', function ($table) {
+        Schema::table('manufacturers', function ($table): void {
             $table->dropColumn('url');
             $table->dropColumn('support_url');
             $table->dropColumn('support_phone');

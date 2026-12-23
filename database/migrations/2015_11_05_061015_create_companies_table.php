@@ -12,7 +12,7 @@ class CreateCompaniesTable extends Migration
      */
     public function up()
     {
-        Schema::create('companies', function (Blueprint $table) {
+        Schema::create('companies', function (Blueprint $table): void {
             $table->increments('id');
             $table->string('name')->unique();
             $table->timestamps();

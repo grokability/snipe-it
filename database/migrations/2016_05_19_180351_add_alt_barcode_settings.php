@@ -12,7 +12,7 @@ class AddAltBarcodeSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('alt_barcode')->nullable()->default('C128');
             $table->boolean('alt_barcode_enabled')->nullable()->default('1');
         });
@@ -25,7 +25,7 @@ class AddAltBarcodeSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->dropColumn(
                 'alt_barcode',
                 'alt_barcode_enabled'

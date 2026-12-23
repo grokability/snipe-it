@@ -11,7 +11,7 @@ return new class extends Migration
     public function up(): void
     {
         DB::table('settings')
-            ->where(function ($query) {
+            ->where(function ($query): void {
                 $query
                     ->where('labels_per_page', '<=', 0)
                     ->orWhere('labels_width', '<=', 0)

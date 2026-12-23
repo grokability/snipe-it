@@ -219,7 +219,7 @@ class LicenseCheckinController extends Controller
     protected function scopedSeatsForBulkCheckin(array $seatIds)
     {
         return LicenseSeat::whereIn('id', $seatIds)
-            ->where(function ($query) {
+            ->where(function ($query): void {
                 $query->whereNotNull('assigned_to')->orWhereNotNull('asset_id');
             })
             ->with('license', 'user', 'asset')

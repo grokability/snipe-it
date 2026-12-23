@@ -31,7 +31,7 @@ class MigrationCartalystSentryInstallThrottle extends Migration
      */
     public function up()
     {
-        Schema::create('throttle', function ($table) {
+        Schema::create('throttle', function ($table): void {
             $table->increments('id');
             $table->integer('user_id')->unsigned()->nullable();
             $table->string('ip_address')->nullable();

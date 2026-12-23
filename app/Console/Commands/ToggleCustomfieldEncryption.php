@@ -48,7 +48,7 @@ class ToggleCustomfieldEncryption extends Command
 
             // If the field is not encrypted, make it encrypted and encrypt the data in the assets table for the
             // corresponding field.
-            DB::transaction(function () use ($field) {
+            DB::transaction(function () use ($field): void {
 
                 if ($field->field_encrypted == 0) {
                     $assets = Asset::whereNotNull($field->db_column)->get();

@@ -13,7 +13,7 @@ class AddImageAndSupplierToAccessories extends Migration
      */
     public function up()
     {
-        Schema::table('accessories', function (Blueprint $table) {
+        Schema::table('accessories', function (Blueprint $table): void {
             $table->string('image')->nullable()->default(null);
             $table->integer('supplier_id')->nullable()->default(null);
         });
@@ -26,7 +26,7 @@ class AddImageAndSupplierToAccessories extends Migration
      */
     public function down()
     {
-        Schema::table('accessories', function (Blueprint $table) {
+        Schema::table('accessories', function (Blueprint $table): void {
             $table->dropColumn('image');
             $table->dropColumn('supplier_id');
         });

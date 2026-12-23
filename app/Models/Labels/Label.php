@@ -149,7 +149,7 @@ abstract class Label
     public function writeAll(TCPDF $pdf, Collection $data)
     {
         $data->each(
-            function ($record, $index) use ($pdf) {
+            function ($record, $index) use ($pdf): void {
                 $pdf->AddPage();
                 $this->write($pdf, $record);
             }

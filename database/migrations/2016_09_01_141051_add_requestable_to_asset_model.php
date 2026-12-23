@@ -12,7 +12,7 @@ class AddRequestableToAssetModel extends Migration
     public function up()
     {
         //
-        Schema::table('models', function ($table) {
+        Schema::table('models', function ($table): void {
             $table->tinyInteger('requestable')->default(0);
         });
     }
@@ -25,7 +25,7 @@ class AddRequestableToAssetModel extends Migration
     public function down()
     {
         //
-        Schema::table('models', function ($table) {
+        Schema::table('models', function ($table): void {
             $table->dropColumn('requestable');
         });
     }

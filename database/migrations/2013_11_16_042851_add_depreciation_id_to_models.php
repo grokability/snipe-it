@@ -11,7 +11,7 @@ class AddDepreciationIdToModels extends Migration
      */
     public function up()
     {
-        Schema::table('models', function ($table) {
+        Schema::table('models', function ($table): void {
             $table->integer('depreciation_id')->nullable();
         });
     }

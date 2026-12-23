@@ -12,7 +12,7 @@ class AddLogoAndColorsToSettings extends Migration
     public function up()
     {
         //
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->string('logo')->nullable()->default(null);
             $table->string('header_color')->nullable()->default(null);
         });
@@ -26,7 +26,7 @@ class AddLogoAndColorsToSettings extends Migration
     public function down()
     {
         //
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->dropColumn('logo');
             $table->dropColumn('header_color');
         });

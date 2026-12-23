@@ -67,7 +67,7 @@ class AuditNotification extends Notification implements ShouldQueue
             ->content(class_basename(get_class($this->params['item'])).' '.trans('general.audited'))
             ->from((Setting::getSettings()->webhook_botname) ? Setting::getSettings()->webhook_botname : 'Snipe-Bot')
             ->to($channel)
-            ->attachment(function ($attachment) {
+            ->attachment(function ($attachment): void {
                 $item = $this->params['item'] ?? null;
                 $admin_user = $this->params['admin'];
                 $fields = [

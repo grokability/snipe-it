@@ -12,7 +12,7 @@ class AddManufacturerToAccessoriesTable extends Migration
      */
     public function up()
     {
-        Schema::table('accessories', function (Blueprint $table) {
+        Schema::table('accessories', function (Blueprint $table): void {
             //
             $table->integer('manufacturer_id')->nullable();
         });
@@ -25,7 +25,7 @@ class AddManufacturerToAccessoriesTable extends Migration
      */
     public function down()
     {
-        Schema::table('accessories', function (Blueprint $table) {
+        Schema::table('accessories', function (Blueprint $table): void {
             //
             $table->dropColumn('manufacturer_id');
         });

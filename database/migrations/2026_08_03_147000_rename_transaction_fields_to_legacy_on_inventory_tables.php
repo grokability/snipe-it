@@ -48,7 +48,7 @@ return new class extends Migration
         foreach (self::TABLES as $table) {
             foreach (self::FIELDS as $current => $legacy) {
                 if (Schema::hasColumn($table, $current) && ! Schema::hasColumn($table, $legacy)) {
-                    Schema::table($table, function (Blueprint $t) use ($current, $legacy) {
+                    Schema::table($table, function (Blueprint $t) use ($current, $legacy): void {
                         $t->renameColumn($current, $legacy);
                     });
                 }
@@ -61,7 +61,7 @@ return new class extends Migration
         foreach (self::TABLES as $table) {
             foreach (self::FIELDS as $current => $legacy) {
                 if (Schema::hasColumn($table, $legacy) && ! Schema::hasColumn($table, $current)) {
-                    Schema::table($table, function (Blueprint $t) use ($current, $legacy) {
+                    Schema::table($table, function (Blueprint $t) use ($current, $legacy): void {
                         $t->renameColumn($legacy, $current);
                     });
                 }

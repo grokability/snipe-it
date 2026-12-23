@@ -13,7 +13,7 @@ class AddScopeLocationsSetting extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->boolean('scope_locations_fmcs')->default('0')->after('full_multiple_companies_support');
         });
     }
@@ -25,7 +25,7 @@ class AddScopeLocationsSetting extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('scope_locations_fmcs');
         });
     }

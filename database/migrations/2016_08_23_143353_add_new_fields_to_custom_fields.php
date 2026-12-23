@@ -12,7 +12,7 @@ class AddNewFieldsToCustomFields extends Migration
      */
     public function up()
     {
-        Schema::table('custom_fields', function (Blueprint $table) {
+        Schema::table('custom_fields', function (Blueprint $table): void {
             //
             $table->string('field_values')->nullable()->default(null);
             $table->boolean('field_encrypted')->default(0);
@@ -26,7 +26,7 @@ class AddNewFieldsToCustomFields extends Migration
      */
     public function down()
     {
-        Schema::table('custom_fields', function (Blueprint $table) {
+        Schema::table('custom_fields', function (Blueprint $table): void {
             //
             $table->dropColumn('field_values', 'field_encrypted');
         });

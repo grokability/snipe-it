@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             if (! Schema::hasColumn('settings', 'label2_2d_prefix')) {
                 $table->char('label2_2d_prefix', 191)->after('label2_2d_type')->nullable()->default(null);
             }
@@ -23,7 +23,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             if (Schema::hasColumn('settings', 'label2_2d_prefix')) {
                 $table->dropColumn('label2_2d_prefix');
             }

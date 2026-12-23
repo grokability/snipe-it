@@ -122,7 +122,7 @@ class CheckoutAccessoryNotification extends Notification implements ShouldQueue
             ->content(':arrow_up: :keyboard: Accessory Checked Out')
             ->from($botname)
             ->to($channel)
-            ->attachment(function ($attachment) use ($item, $note, $fields) {
+            ->attachment(function ($attachment) use ($item, $note, $fields): void {
                 $attachment->title(htmlspecialchars_decode($this->checkout_qty.' x '.$item->display_name), $item->present()->viewUrl())
                     ->fields($fields)
                     ->content($note);
@@ -219,7 +219,7 @@ class CheckoutAccessoryNotification extends Notification implements ShouldQueue
                 'checkout_qty' => $this->checkout_qty,
             ])
             ->subject(trans('mail.Confirm_accessory_delivery'))
-            ->withSymfonyMessage(function (Email $message) {
+            ->withSymfonyMessage(function (Email $message): void {
                 $message->getHeaders()->addTextHeader(
                     'X-System-Sender', 'Snipe-IT'
                 );

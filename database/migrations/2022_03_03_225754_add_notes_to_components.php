@@ -13,7 +13,7 @@ class AddNotesToComponents extends Migration
      */
     public function up()
     {
-        Schema::table('components', function (Blueprint $table) {
+        Schema::table('components', function (Blueprint $table): void {
             $table->text('notes')->nullable()->default(null);
         });
     }
@@ -25,7 +25,7 @@ class AddNotesToComponents extends Migration
      */
     public function down()
     {
-        Schema::table('components', function (Blueprint $table) {
+        Schema::table('components', function (Blueprint $table): void {
             if (Schema::hasColumn('components', 'notes')) {
                 $table->dropColumn('notes');
             }

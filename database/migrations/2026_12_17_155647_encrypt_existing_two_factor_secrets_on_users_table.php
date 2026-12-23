@@ -19,7 +19,7 @@ return new class extends Migration
         // Widen the column first. Original migration pinned it at
         // VARCHAR(32), which MySQL truncates the encrypted payload
         // into.
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->text('two_factor_secret')->nullable()->change();
         });
 
@@ -27,7 +27,7 @@ return new class extends Migration
             ->whereNotNull('two_factor_secret')
             ->where('two_factor_secret', '!=', '')
             ->orderBy('id')
-            ->chunkById(500, function ($rows) {
+            ->chunkById(500, function ($rows): void {
                 foreach ($rows as $row) {
                     $stored = (string) $row->two_factor_secret;
 

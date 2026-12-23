@@ -29,7 +29,7 @@ return new class extends Migration
     public function up(): void
     {
         if (! Schema::hasColumn('calendar_events', 'company_id')) {
-            Schema::table('calendar_events', function (Blueprint $table) {
+            Schema::table('calendar_events', function (Blueprint $table): void {
                 $table->unsignedBigInteger('company_id')->nullable()->after('end');
                 $table->index('company_id', 'calendar_events_company_id_index');
             });
@@ -79,7 +79,7 @@ return new class extends Migration
     public function down(): void
     {
         if (Schema::hasColumn('calendar_events', 'company_id')) {
-            Schema::table('calendar_events', function (Blueprint $table) {
+            Schema::table('calendar_events', function (Blueprint $table): void {
                 $table->dropIndex('calendar_events_company_id_index');
                 $table->dropColumn('company_id');
             });

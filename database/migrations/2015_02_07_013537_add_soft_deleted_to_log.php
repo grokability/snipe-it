@@ -14,7 +14,7 @@ class AddSoftDeletedToLog extends Migration
         // $platform = Schema::getConnection()->getDoctrineSchemaManager()->getDatabasePlatform();
         // $platform->registerDoctrineTypeMapping('enum', 'string');
 
-        Schema::table('asset_logs', function ($table) {
+        Schema::table('asset_logs', function ($table): void {
             $table->string('asset_type', 100)->nullable()->change();
         });
 

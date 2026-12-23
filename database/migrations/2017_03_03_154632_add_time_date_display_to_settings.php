@@ -13,7 +13,7 @@ class AddTimeDateDisplayToSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             //
             $table->string('date_display_format')->default('Y-m-d');
             $table->string('time_display_format')->default('h:i A');
@@ -27,7 +27,7 @@ class AddTimeDateDisplayToSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->dropColumn('date_display_format');
             $table->dropColumn('time_display_format');
         });

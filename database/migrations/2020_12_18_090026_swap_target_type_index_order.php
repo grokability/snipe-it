@@ -13,11 +13,11 @@ class SwapTargetTypeIndexOrder extends Migration
      */
     public function up()
     {
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             $table->dropIndex(['target_id', 'target_type']);
         });
 
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             $table->index(['target_type', 'target_id']);
         });
     }
@@ -29,11 +29,11 @@ class SwapTargetTypeIndexOrder extends Migration
      */
     public function down()
     {
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             $table->dropIndex(['target_type', 'target_id']);
         });
 
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             $table->index(['target_id', 'target_type']);
         });
     }

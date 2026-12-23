@@ -424,15 +424,15 @@ class Purge extends Command
         foreach ($ids->chunk(1000) as $idChunk) {
             DB::table('action_logs')
                 ->select('id', 'action_type', 'item_type', 'filename', 'accept_signature')
-                ->where(function ($outer) use ($modelClass, $idChunk) {
-                    $outer->where(function ($s) use ($modelClass, $idChunk) {
+                ->where(function ($outer) use ($modelClass, $idChunk): void {
+                    $outer->where(function ($s) use ($modelClass, $idChunk): void {
                         $s->where('item_type', $modelClass)->whereIn('item_id', $idChunk);
-                    })->orWhere(function ($s) use ($modelClass, $idChunk) {
+                    })->orWhere(function ($s) use ($modelClass, $idChunk): void {
                         $s->where('target_type', $modelClass)->whereIn('target_id', $idChunk);
                     });
                 })
                 ->orderBy('id')
-                ->chunkById(1000, function ($logs) use (&$seenPaths, $uploadRoots) {
+                ->chunkById(1000, function ($logs) use (&$seenPaths, $uploadRoots): void {
                     foreach ($logs as $log) {
                         // Map action_type to disk path for the attached file.
                         // Mirrors Actionlog::uploads_file_path() but works

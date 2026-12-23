@@ -345,7 +345,7 @@ class DeleteAssetTool extends Tool
         $failures = [];
 
         try {
-            DB::transaction(function () use ($deletable, $reason, &$deletedCount, &$failures) {
+            DB::transaction(function () use ($deletable, $reason, &$deletedCount, &$failures): void {
                 /** @var Asset $asset */
                 foreach ($deletable as $asset) {
                     try {

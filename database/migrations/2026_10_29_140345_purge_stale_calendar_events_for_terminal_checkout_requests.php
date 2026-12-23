@@ -18,7 +18,7 @@ return new class extends Migration
     public function up(): void
     {
         $terminalIds = CheckoutRequest::query()
-            ->where(function ($q) {
+            ->where(function ($q): void {
                 $q->whereNotNull('canceled_at')
                     ->orWhereNotNull('fulfilled_at');
             })

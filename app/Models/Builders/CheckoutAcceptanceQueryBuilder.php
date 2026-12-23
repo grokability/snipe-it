@@ -69,7 +69,7 @@ class CheckoutAcceptanceQueryBuilder extends Builder
 
         return $this
             ->with([
-                'checkoutable' => function (MorphTo $morphTo) {
+                'checkoutable' => function (MorphTo $morphTo): void {
                     $morphTo->withTrashed()->morphWith([
                         Asset::class => ['model.category', 'assignedTo', 'company'],
                         Accessory::class => ['category', 'checkouts', 'company'],
@@ -143,7 +143,7 @@ class CheckoutAcceptanceQueryBuilder extends Builder
         ];
 
         foreach ($itemTables as $alias => [$type, $table]) {
-            $this->leftJoin($table.' as '.$alias, function ($join) use ($alias, $type) {
+            $this->leftJoin($table.' as '.$alias, function ($join) use ($alias, $type): void {
                 $join->on('checkout_acceptances.checkoutable_id', '=', $alias.'.id')
                     ->where('checkout_acceptances.checkoutable_type', '=', $type);
             });

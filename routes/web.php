@@ -65,7 +65,7 @@ use Tabuna\Breadcrumbs\Trail;
  * PersonalAccessTokenController Passport would have used, so token
  * shape and behavior are unchanged for users who ARE authorized.
  */
-Route::middleware(['web', 'auth', 'can:self.api'])->prefix('oauth')->group(function () {
+Route::middleware(['web', 'auth', 'can:self.api'])->prefix('oauth')->group(function (): void {
     Route::get('personal-access-tokens', [\Laravel\Passport\Http\Controllers\PersonalAccessTokenController::class, 'forUser'])
         ->name('passport.personal.tokens.index');
     Route::post('personal-access-tokens', [\Laravel\Passport\Http\Controllers\PersonalAccessTokenController::class, 'store'])
@@ -92,7 +92,7 @@ Route::middleware(['web', 'auth', 'can:self.api'])->prefix('oauth')->group(funct
  * service provider boots, so these gated registrations win over the
  * package originals.
  */
-Route::middleware(['web', 'auth', 'can:superuser'])->prefix('oauth')->group(function () {
+Route::middleware(['web', 'auth', 'can:superuser'])->prefix('oauth')->group(function (): void {
     Route::get('clients', [\Laravel\Passport\Http\Controllers\ClientController::class, 'forUser'])
         ->name('passport.clients.index');
     Route::post('clients', [\Laravel\Passport\Http\Controllers\ClientController::class, 'store'])
@@ -116,7 +116,7 @@ Route::middleware(['web', 'auth', 'can:superuser'])->prefix('oauth')->group(func
         ->name('settings.oauth.mcp.clients.reject');
 });
 
-Route::group(['middleware' => 'auth'], function () {
+Route::group(['middleware' => 'auth'], function (): void {
     /*
     * Calendar (unified view across every HasCalendarEvents source).
     * Companion API endpoint lives at /api/v1/calendar/events.
@@ -164,7 +164,7 @@ Route::group(['middleware' => 'auth'], function () {
     * Manufacturers
     */
 
-    Route::group(['prefix' => 'manufacturers', 'middleware' => ['auth']], function () {
+    Route::group(['prefix' => 'manufacturers', 'middleware' => ['auth']], function (): void {
         Route::post('{manufacturers_id}/restore', [ManufacturersController::class, 'restore'])->name('restore/manufacturer');
         Route::post('seed', [ManufacturersController::class, 'seed'])->name('manufacturers.seed');
 
@@ -261,7 +261,7 @@ Route::group(['middleware' => 'auth'], function () {
 |
 */
 
-Route::group(['middleware' => 'auth', 'prefix' => 'modals'], function () {
+Route::group(['middleware' => 'auth', 'prefix' => 'modals'], function (): void {
     Route::get('{type}/{itemId?}', [ModalController::class, 'show'])->name('modal.show');
 });
 
@@ -274,7 +274,7 @@ Route::group(['middleware' => 'auth', 'prefix' => 'modals'], function () {
 |
 */
 
-Route::group(['middleware' => 'auth'], function () {
+Route::group(['middleware' => 'auth'], function (): void {
     Route::get(
         'display-sig/{filename}',
         [ActionlogController::class, 'displaySig']
@@ -294,7 +294,7 @@ Route::group(['middleware' => 'auth'], function () {
 |
 */
 
-Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'can:superuser']], function () {
+Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'can:superuser']], function (): void {
 
     Route::get('settings', [SettingsController::class, 'getSettings'])
         ->name('settings.general.index')
@@ -512,7 +512,7 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'can:superuser']], f
         ->name('settings.saml.save');
 
     // Backups
-    Route::group(['prefix' => 'backups', 'middleware' => 'auth'], function () {
+    Route::group(['prefix' => 'backups', 'middleware' => 'auth'], function (): void {
         Route::get('download/{filename}',
             [SettingsController::class, 'downloadFile'])->name('settings.backups.download');
 
@@ -563,7 +563,7 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'can:superuser']], f
 |
 */
 
-Route::group(['prefix' => 'import', 'middleware' => ['auth']], function () {
+Route::group(['prefix' => 'import', 'middleware' => ['auth']], function (): void {
 
     Route::get('download/{import}',
         [
@@ -588,7 +588,7 @@ Route::group(['prefix' => 'import', 'middleware' => ['auth']], function () {
 |
 |
 */
-Route::group(['prefix' => 'account', 'middleware' => ['auth']], function () {
+Route::group(['prefix' => 'account', 'middleware' => ['auth']], function (): void {
 
     // Profile
     Route::get('profile', [ProfileController::class, 'getIndex'])
@@ -711,7 +711,7 @@ Route::group(['prefix' => 'account', 'middleware' => ['auth']], function () {
 
 });
 
-Route::group(['middleware' => ['auth']], function () {
+Route::group(['middleware' => ['auth']], function (): void {
     Route::post('notes', [NotesController::class, 'store'])->name('notes.store');
 });
 
@@ -724,7 +724,7 @@ Route::group(['middleware' => ['auth']], function () {
 // lives on AssetsController for now; move to a dedicated
 // RequestsController when the surrounding request-workflow refactor
 // lands.
-Route::group(['middleware' => ['auth']], function () {
+Route::group(['middleware' => ['auth']], function (): void {
     Route::get('requests', [\App\Http\Controllers\Assets\AssetsController::class, 'getRequestedIndex'])
         ->name('requests.index')
         ->breadcrumbs(fn (Trail $trail) => $trail->parent('home')
@@ -735,7 +735,7 @@ Route::group(['middleware' => ['auth']], function () {
         ->name('requests.bulk-cancel');
 });
 
-Route::group(['prefix' => 'reports', 'middleware' => ['auth']], function () {
+Route::group(['prefix' => 'reports', 'middleware' => ['auth']], function (): void {
 
     Route::get('/', [ReportsController::class, 'index'])
         ->name('reports.index')
@@ -796,7 +796,7 @@ Route::group(['prefix' => 'reports', 'middleware' => ['auth']], function () {
     Route::get('export/accessories', [ReportsController::class, 'exportAccessoryReport'])
         ->name('reports/export/accessories');
 
-    Route::group(['prefix' => 'custom'], function () {
+    Route::group(['prefix' => 'custom'], function (): void {
         Route::get('/', [ReportsController::class, 'getCustomReport'])
             ->name('reports/custom')
             ->breadcrumbs(fn (Trail $trail) => $trail->parent('home')
@@ -826,7 +826,7 @@ Route::group(['prefix' => 'reports', 'middleware' => ['auth']], function () {
     });
 
     Route::prefix('templates')
-        ->group(function () {
+        ->group(function (): void {
 
             Route::post('/', [ReportTemplatesController::class, 'store'])
                 ->name('report-templates.store');
@@ -904,7 +904,7 @@ Route::group(['prefix' => 'reports', 'middleware' => ['auth']], function () {
 
 });
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth'])->group(function (): void {
     Route::get('unaccepted-acceptances', [UnacceptedAcceptancesController::class, 'index'])
         ->name('unaccepted-acceptances.index')
         ->breadcrumbs(fn (Trail $trail) => $trail->parent('home', route('home'))
@@ -935,7 +935,7 @@ Route::get(
 |
 |
 */
-Route::group(['prefix' => 'setup', 'middleware' => 'web'], function () {
+Route::group(['prefix' => 'setup', 'middleware' => 'web'], function (): void {
     Route::get(
         'user',
         [SetupController::class, 'getSetupUser']
@@ -967,7 +967,7 @@ Route::group(['prefix' => 'setup', 'middleware' => 'web'], function () {
     )->name('setup');
 });
 
-Route::group(['middleware' => 'web'], function () {
+Route::group(['middleware' => 'web'], function (): void {
 
     Route::get(
         'login',

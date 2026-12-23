@@ -131,7 +131,7 @@ class NeedsAttention extends Component
             // ?with_assignments=1 filter the tile's link forwards to
             // users.index.
             $this->usersOffboardingSoon = User::whereBetween('end_date', [$todayStart, $offboardingWindow])
-                ->where(function ($query) {
+                ->where(function ($query): void {
                     $query->has('assets')
                         ->orHas('licenses')
                         ->orHas('accessories')

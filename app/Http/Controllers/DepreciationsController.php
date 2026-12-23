@@ -78,7 +78,7 @@ class DepreciationsController extends Controller
                 Rule::requiredIf($isDiminishing),
                 'numeric',
                 'nullable',
-                function ($attribute, $value, $fail) use ($request) {
+                function ($attribute, $value, $fail) use ($request): void {
                     if ($request->input('depreciation_type') == 'percent' && ($value < 0 || $value > 100)) {
                         $fail(trans('validation.percent'));
                     }
@@ -148,7 +148,7 @@ class DepreciationsController extends Controller
                 Rule::requiredIf($isDiminishing),
                 'numeric',
                 'nullable',
-                function ($attribute, $value, $fail) use ($request) {
+                function ($attribute, $value, $fail) use ($request): void {
                     if ($request->input('depreciation_type') == 'percent' && ($value < 0 || $value > 100)) {
                         $fail(trans('validation.percent'));
                     }

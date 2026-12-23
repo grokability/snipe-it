@@ -12,7 +12,7 @@ class AddRtdLocationToAssets extends Migration
     public function up()
     {
         //
-        Schema::table('assets', function ($table) {
+        Schema::table('assets', function ($table): void {
             $table->integer('rtd_location_id')->nullable()->default(null);
         });
     }
@@ -25,7 +25,7 @@ class AddRtdLocationToAssets extends Migration
     public function down()
     {
         //
-        Schema::table('assets', function ($table) {
+        Schema::table('assets', function ($table): void {
             $table->dropColumn('rtd_location_id');
         });
     }

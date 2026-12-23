@@ -12,22 +12,22 @@ class AddEulaFields extends Migration
     public function up()
     {
         //
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->longText('default_eula_text')->nullable()->default(null);
         });
 
-        Schema::table('categories', function ($table) {
+        Schema::table('categories', function ($table): void {
             $table->longText('eula_text')->nullable()->default(null);
             $table->boolean('use_default_eula')->default(0);
             $table->boolean('require_acceptance')->default(0);
         });
 
-        Schema::table('asset_logs', function ($table) {
+        Schema::table('asset_logs', function ($table): void {
             $table->dateTime('requested_at')->nullable()->default(null);
             $table->dateTime('accepted_at')->nullable()->default(null);
         });
 
-        Schema::create('requested_assets', function ($table) {
+        Schema::create('requested_assets', function ($table): void {
             $table->increments('id');
             $table->integer('asset_id')->default(null);
             $table->integer('user_id')->default(null);
@@ -46,17 +46,17 @@ class AddEulaFields extends Migration
     public function down()
     {
         //
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->dropColumn('default_eula_text');
         });
 
-        Schema::table('categories', function ($table) {
+        Schema::table('categories', function ($table): void {
             $table->dropColumn('eula_text');
             $table->dropColumn('use_default_eula');
             $table->dropColumn('require_acceptance');
         });
 
-        Schema::table('asset_logs', function ($table) {
+        Schema::table('asset_logs', function ($table): void {
             $table->dropColumn('requested_at');
             $table->dropColumn('accepted_at');
         });

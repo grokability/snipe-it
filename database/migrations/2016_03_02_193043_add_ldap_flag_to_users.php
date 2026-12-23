@@ -12,7 +12,7 @@ class AddLdapFlagToUsers extends Migration
      */
     public function up()
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->boolean('ldap_import')->default(0);
         });
 
@@ -26,7 +26,7 @@ class AddLdapFlagToUsers extends Migration
      */
     public function down()
     {
-        Schema::table('users', function ($table) {
+        Schema::table('users', function ($table): void {
             $table->dropColumn('ldap_import');
         });
     }

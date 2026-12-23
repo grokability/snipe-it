@@ -12,7 +12,7 @@ class AddQrTextToSettingsTable extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('qr_text', 32)->nullable()->default(null);
         });
     }
@@ -24,7 +24,7 @@ class AddQrTextToSettingsTable extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('qr_text');
         });
     }

@@ -62,14 +62,14 @@ return new class extends Migration
                         ->where('accessory_id', $row->item_id)
                         ->where('assigned_to', $row->target_id)
                         ->where('assigned_type', $row->target_type)
-                        ->where(function ($query) use ($row) {
+                        ->where(function ($query) use ($row): void {
                             if ($row->created_by === null) {
                                 $query->whereNull('created_by');
                             } else {
                                 $query->where('created_by', $row->created_by);
                             }
                         })
-                        ->where(function ($query) use ($row) {
+                        ->where(function ($query) use ($row): void {
                             if ($row->note === null || $row->note === '') {
                                 $query->whereNull('note')->orWhere('note', '');
                             } else {

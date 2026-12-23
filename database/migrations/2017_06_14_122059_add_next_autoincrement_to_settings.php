@@ -20,7 +20,7 @@ class AddNextAutoincrementToSettings extends Migration
             $next = 1;
         }
 
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->bigInteger('next_auto_tag_base')->default('1');
         });
 
@@ -39,7 +39,7 @@ class AddNextAutoincrementToSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->dropColumn('next_auto_tag_base');
         });
     }

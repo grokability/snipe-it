@@ -234,7 +234,7 @@ class ImageUploadService
         try {
             $upload = Image::make($file->getRealPath())
                 ->setFileInfoFromPath($file->getRealPath())
-                ->resize(null, $w, function ($constraint) {
+                ->resize(null, $w, function ($constraint): void {
                     $constraint->aspectRatio();
                     $constraint->upsize();
                 })

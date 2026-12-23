@@ -141,9 +141,9 @@ class CheckoutRequestsTransformer
             // for a stable order.
             ->orderBy('created_at')
             ->orderBy('id');
-        $query->where(function ($outer) use ($keys) {
+        $query->where(function ($outer) use ($keys): void {
             foreach ($keys as $pair) {
-                $outer->orWhere(function ($q) use ($pair) {
+                $outer->orWhere(function ($q) use ($pair): void {
                     $q->where('requestable_type', $pair['type'])
                         ->where('requestable_id', $pair['id']);
                 });

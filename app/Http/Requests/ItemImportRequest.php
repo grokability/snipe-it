@@ -125,7 +125,7 @@ class ItemImportRequest extends FormRequest
         if (is_resource($readStream)) {
             fclose($readStream);
         }
-        register_shutdown_function(static function () use ($filename) {
+        register_shutdown_function(static function () use ($filename): void {
             if (is_file($filename)) {
                 @unlink($filename);
             }

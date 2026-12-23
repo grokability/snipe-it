@@ -109,7 +109,7 @@ class FixBulkAccessoryCheckinActionLogEntries extends Command
             $log->created_at = $log->updated_at;
 
             if (! $this->dryrun) {
-                Model::withoutTimestamps(function () use ($log) {
+                Model::withoutTimestamps(function () use ($log): void {
                     $log->saveQuietly();
                 });
             }

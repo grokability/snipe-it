@@ -12,7 +12,7 @@ class AddImageFieldToModelsTable extends Migration
      */
     public function up()
     {
-        Schema::table('models', function (Blueprint $table) {
+        Schema::table('models', function (Blueprint $table): void {
             $table->string('image')->nullable();
         });
     }
@@ -24,7 +24,7 @@ class AddImageFieldToModelsTable extends Migration
      */
     public function down()
     {
-        Schema::table('models', function (Blueprint $table) {
+        Schema::table('models', function (Blueprint $table): void {
             $table->dropColumn('image');
         });
     }

@@ -104,7 +104,7 @@ class SaveUserRequest extends FormRequest
      */
     public function withValidator(Validator $validator): void
     {
-        $validator->after(function (Validator $validator) {
+        $validator->after(function (Validator $validator): void {
             // Console commands (artisan/seeders/queue workers) need to be able
             // to manage users without going through the HTTP floater gate.
             // We deliberately check runningInConsole() (rather than "no auth

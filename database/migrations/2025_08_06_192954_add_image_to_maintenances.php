@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('asset_maintenances', function (Blueprint $table) {
+        Schema::table('asset_maintenances', function (Blueprint $table): void {
             if (! Schema::hasColumn('asset_maintenances', 'image')) {
                 $table->text('image')->after('notes')->nullable()->default(null);
             }
@@ -23,7 +23,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('asset_maintenances', function (Blueprint $table) {
+        Schema::table('asset_maintenances', function (Blueprint $table): void {
             $table->dropColumn('image');
         });
     }

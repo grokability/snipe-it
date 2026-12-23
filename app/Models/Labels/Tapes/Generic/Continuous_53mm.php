@@ -80,7 +80,7 @@ abstract class Continuous_53mm extends GenericTape
         // Use auto-sizing for continuous tapes, fixed height for die-cut tapes
         if ($this->continuous) {
             $data->each(
-                function ($record, $index) use ($pdf) {
+                function ($record, $index) use ($pdf): void {
                     // Calculate the required height for this record
                     $requiredHeight = $this->calculateRequiredHeight($record);
 

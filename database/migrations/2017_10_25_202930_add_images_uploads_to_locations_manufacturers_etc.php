@@ -13,25 +13,25 @@ class AddImagesUploadsToLocationsManufacturersEtc extends Migration
      */
     public function up()
     {
-        Schema::table('categories', function (Blueprint $table) {
+        Schema::table('categories', function (Blueprint $table): void {
             $table->string('image')->nullable()->default(null);
         });
-        Schema::table('companies', function (Blueprint $table) {
+        Schema::table('companies', function (Blueprint $table): void {
             $table->string('image')->nullable()->default(null);
         });
-        Schema::table('components', function (Blueprint $table) {
+        Schema::table('components', function (Blueprint $table): void {
             $table->string('image')->nullable()->default(null);
         });
-        Schema::table('consumables', function (Blueprint $table) {
+        Schema::table('consumables', function (Blueprint $table): void {
             $table->string('image')->nullable()->default(null);
         });
-        Schema::table('departments', function (Blueprint $table) {
+        Schema::table('departments', function (Blueprint $table): void {
             $table->string('image')->nullable()->default(null);
         });
-        Schema::table('locations', function (Blueprint $table) {
+        Schema::table('locations', function (Blueprint $table): void {
             $table->string('image')->nullable()->default(null);
         });
-        Schema::table('manufacturers', function (Blueprint $table) {
+        Schema::table('manufacturers', function (Blueprint $table): void {
             $table->string('image')->nullable()->default(null);
         });
     }
@@ -43,25 +43,25 @@ class AddImagesUploadsToLocationsManufacturersEtc extends Migration
      */
     public function down()
     {
-        Schema::table('categories', function (Blueprint $table) {
+        Schema::table('categories', function (Blueprint $table): void {
             $table->dropColumn('image');
         });
-        Schema::table('companies', function (Blueprint $table) {
+        Schema::table('companies', function (Blueprint $table): void {
             $table->dropColumn('image');
         });
-        Schema::table('components', function (Blueprint $table) {
+        Schema::table('components', function (Blueprint $table): void {
             $table->dropColumn('image');
         });
-        Schema::table('consumables', function (Blueprint $table) {
+        Schema::table('consumables', function (Blueprint $table): void {
             $table->dropColumn('image');
         });
-        Schema::table('departments', function (Blueprint $table) {
+        Schema::table('departments', function (Blueprint $table): void {
             $table->dropColumn('image');
         });
-        Schema::table('locations', function (Blueprint $table) {
+        Schema::table('locations', function (Blueprint $table): void {
             $table->dropColumn('image');
         });
-        Schema::table('manufacturers', function (Blueprint $table) {
+        Schema::table('manufacturers', function (Blueprint $table): void {
             $table->dropColumn('image');
         });
     }

@@ -354,7 +354,7 @@ class DeleteUserTool extends Tool
         $failures = [];
 
         try {
-            DB::transaction(function () use ($deletable, &$deletedCount, &$failures) {
+            DB::transaction(function () use ($deletable, &$deletedCount, &$failures): void {
                 /** @var User $user */
                 foreach ($deletable as $user) {
                     try {

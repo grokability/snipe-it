@@ -11,7 +11,7 @@ return new class extends Migration
     {
        
         if (!Schema::hasTable('maintenance_types')) {
-            Schema::create('maintenance_types', function (Blueprint $table) {
+            Schema::create('maintenance_types', function (Blueprint $table): void {
                 $table->id();
                 $table->string('name', 100);
                 $table->unsignedBigInteger('created_by')->nullable();
@@ -44,7 +44,7 @@ return new class extends Migration
 
         // Add new tracking columns and the maintenance_type FK to maintenances
         if (!Schema::hasColumn('maintenances', 'maintenance_type_id')) {
-            Schema::table('maintenances', function (Blueprint $table) {
+            Schema::table('maintenances', function (Blueprint $table): void {
                 $table->unsignedBigInteger('maintenance_type_id')->nullable();
                 $table->unsignedBigInteger('checked_out_to_id')->nullable();
                 $table->string('checked_out_to_type')->nullable();
@@ -69,7 +69,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('maintenances', function (Blueprint $table) {
+        Schema::table('maintenances', function (Blueprint $table): void {
             $table->dropColumn([
                 'maintenance_type_id',
                 'checked_out_to_id',

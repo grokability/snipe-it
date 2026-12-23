@@ -464,7 +464,7 @@ class ConsumableCheckoutController extends Controller
 
     private function writeConsumeLog(Consumable $consumable, ConsumableAssignment $assignment): void
     {
-        $consumable->logAndSave(ActionType::Consumed, function ($cons) use ($assignment) {
+        $consumable->logAndSave(ActionType::Consumed, function ($cons) use ($assignment): void {
             $cons->setLogTarget($assignment->user);
         });
     }

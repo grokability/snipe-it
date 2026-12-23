@@ -12,7 +12,7 @@ class ChangeLicenseNotesType extends Migration
     public function up()
     {
         //
-        Schema::table('licenses', function ($table) {
+        Schema::table('licenses', function ($table): void {
             $table->text('notes')->nullable()->change();
         });
     }

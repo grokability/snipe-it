@@ -26,7 +26,7 @@ Route::group(
         'middleware' => ['auth'],
     ],
 
-    function () {
+    function (): void {
 
         Route::get('bulkaudit', [AssetsController::class, 'quickScan'])
             ->name('assets.bulkaudit')
@@ -218,7 +218,7 @@ Route::resource('hardware',
 // trail reads: Maintenance Types → {type name} → {maintenance name}.
 // That matches the sidebar reshuffle that moved MT under Settings and
 // positioned it as the drill-down entry point for related maintenances.
-Route::group(['middleware' => ['auth']], function () {
+Route::group(['middleware' => ['auth']], function (): void {
     Route::get('maintenances', [MaintenancesController::class, 'index'])
         ->name('maintenances.index')
         ->breadcrumbs(fn (Trail $trail) => $trail->parent('home', route('home'))

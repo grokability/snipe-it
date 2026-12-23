@@ -99,22 +99,22 @@ return new class extends Migration
         }
 
         if (! Schema::hasColumn('oauth_clients', 'id_uuid')) {
-            Schema::table('oauth_clients', function (Blueprint $table) {
+            Schema::table('oauth_clients', function (Blueprint $table): void {
                 $table->char('id_uuid', 36)->nullable()->after('id');
             });
         }
         if (! Schema::hasColumn('oauth_access_tokens', 'client_id_uuid')) {
-            Schema::table('oauth_access_tokens', function (Blueprint $table) {
+            Schema::table('oauth_access_tokens', function (Blueprint $table): void {
                 $table->char('client_id_uuid', 36)->nullable()->after('client_id');
             });
         }
         if (! Schema::hasColumn('oauth_auth_codes', 'client_id_uuid')) {
-            Schema::table('oauth_auth_codes', function (Blueprint $table) {
+            Schema::table('oauth_auth_codes', function (Blueprint $table): void {
                 $table->char('client_id_uuid', 36)->nullable()->after('client_id');
             });
         }
         if (! Schema::hasColumn('oauth_personal_access_clients', 'client_id_uuid')) {
-            Schema::table('oauth_personal_access_clients', function (Blueprint $table) {
+            Schema::table('oauth_personal_access_clients', function (Blueprint $table): void {
                 $table->char('client_id_uuid', 36)->nullable()->after('client_id');
             });
         }
@@ -130,32 +130,32 @@ return new class extends Migration
             // MySQL refuses DROP PRIMARY KEY on an AUTO_INCREMENT column,
             // so strip the AUTO_INCREMENT first via MODIFY.
             DB::statement("ALTER TABLE {$prefix}oauth_clients MODIFY id BIGINT UNSIGNED NOT NULL");
-            Schema::table('oauth_clients', function (Blueprint $table) {
+            Schema::table('oauth_clients', function (Blueprint $table): void {
                 $table->dropPrimary('primary');
                 $table->dropColumn('id');
             });
             DB::statement("ALTER TABLE {$prefix}oauth_clients CHANGE id_uuid id CHAR(36) NOT NULL FIRST");
-            Schema::table('oauth_clients', function (Blueprint $table) {
+            Schema::table('oauth_clients', function (Blueprint $table): void {
                 $table->primary('id');
             });
         }
 
         if (Schema::hasColumn('oauth_access_tokens', 'client_id_uuid')) {
-            Schema::table('oauth_access_tokens', function (Blueprint $table) {
+            Schema::table('oauth_access_tokens', function (Blueprint $table): void {
                 $table->dropColumn('client_id');
             });
             DB::statement("ALTER TABLE {$prefix}oauth_access_tokens CHANGE client_id_uuid client_id CHAR(36) NOT NULL");
         }
 
         if (Schema::hasColumn('oauth_auth_codes', 'client_id_uuid')) {
-            Schema::table('oauth_auth_codes', function (Blueprint $table) {
+            Schema::table('oauth_auth_codes', function (Blueprint $table): void {
                 $table->dropColumn('client_id');
             });
             DB::statement("ALTER TABLE {$prefix}oauth_auth_codes CHANGE client_id_uuid client_id CHAR(36) NOT NULL");
         }
 
         if (Schema::hasColumn('oauth_personal_access_clients', 'client_id_uuid')) {
-            Schema::table('oauth_personal_access_clients', function (Blueprint $table) {
+            Schema::table('oauth_personal_access_clients', function (Blueprint $table): void {
                 $table->dropColumn('client_id');
             });
             DB::statement("ALTER TABLE {$prefix}oauth_personal_access_clients CHANGE client_id_uuid client_id CHAR(36) NOT NULL");
@@ -200,13 +200,13 @@ return new class extends Migration
     private function dropStrayUuidShadowColumns(): void
     {
         if (Schema::hasColumn('oauth_clients', 'id_uuid')) {
-            Schema::table('oauth_clients', function (Blueprint $table) {
+            Schema::table('oauth_clients', function (Blueprint $table): void {
                 $table->dropColumn('id_uuid');
             });
         }
         foreach (['oauth_access_tokens', 'oauth_auth_codes', 'oauth_personal_access_clients'] as $table) {
             if (Schema::hasColumn($table, 'client_id_uuid')) {
-                Schema::table($table, function (Blueprint $t) {
+                Schema::table($table, function (Blueprint $t): void {
                     $t->dropColumn('client_id_uuid');
                 });
             }
@@ -275,7 +275,7 @@ return new class extends Migration
         Schema::dropIfExists('oauth_access_tokens');
         Schema::dropIfExists('oauth_clients');
 
-        Schema::create('oauth_clients', function (Blueprint $table) {
+        Schema::create('oauth_clients', function (Blueprint $table): void {
             $table->char('id', 36)->primary();
             $table->unsignedBigInteger('user_id')->nullable()->index();
             $table->string('name');
@@ -288,7 +288,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        Schema::create('oauth_access_tokens', function (Blueprint $table) {
+        Schema::create('oauth_access_tokens', function (Blueprint $table): void {
             $table->string('id', 100)->primary();
             $table->unsignedBigInteger('user_id')->nullable()->index();
             $table->char('client_id', 36);
@@ -299,7 +299,7 @@ return new class extends Migration
             $table->dateTime('expires_at')->nullable();
         });
 
-        Schema::create('oauth_auth_codes', function (Blueprint $table) {
+        Schema::create('oauth_auth_codes', function (Blueprint $table): void {
             $table->string('id', 100)->primary();
             $table->unsignedBigInteger('user_id')->index();
             $table->char('client_id', 36);
@@ -308,7 +308,7 @@ return new class extends Migration
             $table->dateTime('expires_at')->nullable();
         });
 
-        Schema::create('oauth_personal_access_clients', function (Blueprint $table) {
+        Schema::create('oauth_personal_access_clients', function (Blueprint $table): void {
             $table->bigIncrements('id');
             $table->char('client_id', 36);
             $table->timestamps();
@@ -344,7 +344,7 @@ return new class extends Migration
         // bigIncrements (which would clash with the existing UUID PK on
         // the table).
         if (! Schema::hasColumn('oauth_clients', 'id_old')) {
-            Schema::table('oauth_clients', function (Blueprint $table) {
+            Schema::table('oauth_clients', function (Blueprint $table): void {
                 $table->unsignedBigInteger('id_old')->nullable()->after('id');
             });
         }
@@ -358,17 +358,17 @@ return new class extends Migration
         }
 
         if (! Schema::hasColumn('oauth_access_tokens', 'client_id_old')) {
-            Schema::table('oauth_access_tokens', function (Blueprint $table) {
+            Schema::table('oauth_access_tokens', function (Blueprint $table): void {
                 $table->unsignedBigInteger('client_id_old')->nullable()->after('client_id');
             });
         }
         if (! Schema::hasColumn('oauth_auth_codes', 'client_id_old')) {
-            Schema::table('oauth_auth_codes', function (Blueprint $table) {
+            Schema::table('oauth_auth_codes', function (Blueprint $table): void {
                 $table->unsignedBigInteger('client_id_old')->nullable()->after('client_id');
             });
         }
         if (! Schema::hasColumn('oauth_personal_access_clients', 'client_id_old')) {
-            Schema::table('oauth_personal_access_clients', function (Blueprint $table) {
+            Schema::table('oauth_personal_access_clients', function (Blueprint $table): void {
                 $table->unsignedBigInteger('client_id_old')->nullable()->after('client_id');
             });
         }
@@ -392,23 +392,23 @@ return new class extends Migration
             DB::table('oauth_personal_access_clients')->where('client_id', $uuid)->update(['client_id_old' => $newBigint]);
         }
 
-        Schema::table('oauth_clients', function (Blueprint $table) {
+        Schema::table('oauth_clients', function (Blueprint $table): void {
             $table->dropPrimary('primary');
             $table->dropColumn('id');
         });
         DB::statement("ALTER TABLE {$prefix}oauth_clients CHANGE id_old id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT FIRST, ADD PRIMARY KEY (id)");
 
-        Schema::table('oauth_access_tokens', function (Blueprint $table) {
+        Schema::table('oauth_access_tokens', function (Blueprint $table): void {
             $table->dropColumn('client_id');
         });
         DB::statement("ALTER TABLE {$prefix}oauth_access_tokens CHANGE client_id_old client_id BIGINT UNSIGNED NOT NULL");
 
-        Schema::table('oauth_auth_codes', function (Blueprint $table) {
+        Schema::table('oauth_auth_codes', function (Blueprint $table): void {
             $table->dropColumn('client_id');
         });
         DB::statement("ALTER TABLE {$prefix}oauth_auth_codes CHANGE client_id_old client_id BIGINT UNSIGNED NOT NULL");
 
-        Schema::table('oauth_personal_access_clients', function (Blueprint $table) {
+        Schema::table('oauth_personal_access_clients', function (Blueprint $table): void {
             $table->dropColumn('client_id');
         });
         DB::statement("ALTER TABLE {$prefix}oauth_personal_access_clients CHANGE client_id_old client_id BIGINT UNSIGNED NOT NULL");

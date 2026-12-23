@@ -31,7 +31,7 @@ class MigrationCartalystSentryInstallGroups extends Migration
      */
     public function up()
     {
-        Schema::create('permission_groups', function ($table) {
+        Schema::create('permission_groups', function ($table): void {
             $table->increments('id');
             $table->string('name');
             $table->text('permissions')->nullable();

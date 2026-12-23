@@ -11,7 +11,7 @@ class AddNoteToUser extends Migration
      */
     public function up()
     {
-        Schema::table('users', function ($table) {
+        Schema::table('users', function ($table): void {
             $table->text('notes')->nullable();
         });
     }
@@ -23,7 +23,7 @@ class AddNoteToUser extends Migration
      */
     public function down()
     {
-        Schema::table('users', function ($table) {
+        Schema::table('users', function ($table): void {
             $table->dropColumn('notes');
         });
     }

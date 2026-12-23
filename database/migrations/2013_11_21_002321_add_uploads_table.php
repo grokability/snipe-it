@@ -11,7 +11,7 @@ class AddUploadsTable extends Migration
      */
     public function up()
     {
-        Schema::create('asset_uploads', function ($table) {
+        Schema::create('asset_uploads', function ($table): void {
             $table->increments('id');
             $table->integer('user_id')->nullable();
             $table->string('filename');

@@ -12,7 +12,7 @@ class AddAccessoriesUserTable extends Migration
     public function up()
     {
         //
-        Schema::create('accessories_users', function ($table) {
+        Schema::create('accessories_users', function ($table): void {
             $table->increments('id');
             $table->integer('user_id')->nullable()->default(null);
             $table->integer('accessory_id')->nullable()->default(null);
@@ -20,7 +20,7 @@ class AddAccessoriesUserTable extends Migration
             $table->timestamps();
         });
 
-        Schema::table('accessories', function ($table) {
+        Schema::table('accessories', function ($table): void {
             $table->integer('location_id')->nullable()->default(null);
         });
     }
@@ -35,7 +35,7 @@ class AddAccessoriesUserTable extends Migration
         //
         Schema::drop('accessories_users');
 
-        Schema::table('accessories', function ($table) {
+        Schema::table('accessories', function ($table): void {
             $table->dropColumn('location_id');
         });
     }

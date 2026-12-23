@@ -34,7 +34,7 @@ return new class extends Migration
     {
         foreach (self::TABLES as $table) {
             if (! Schema::hasColumn($table, 'legacy_qty')) {
-                Schema::table($table, function (Blueprint $t) {
+                Schema::table($table, function (Blueprint $t): void {
                     $t->integer('legacy_qty')->nullable();
                 });
             }
@@ -49,7 +49,7 @@ return new class extends Migration
     {
         foreach (self::TABLES as $table) {
             if (Schema::hasColumn($table, 'legacy_qty')) {
-                Schema::table($table, function (Blueprint $t) {
+                Schema::table($table, function (Blueprint $t): void {
                     $t->dropColumn('legacy_qty');
                 });
             }

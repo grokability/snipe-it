@@ -13,7 +13,7 @@ class AddStartTerminationDateToUsers extends Migration
      */
     public function up()
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->date('start_date')->nullable()->default(null);
             $table->date('end_date')->nullable()->default(null);
         });
@@ -26,7 +26,7 @@ class AddStartTerminationDateToUsers extends Migration
      */
     public function down()
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->dropColumn('start_date');
             $table->dropColumn('end_date');
         });

@@ -143,7 +143,7 @@ abstract class Continuous_Landscape_0_59in extends GenericTape
         // Use auto-sizing for continuous tapes, fixed height for die-cut tapes
         if ($this->continuous) {
             $data->each(
-                function ($record, $index) use ($pdf) {
+                function ($record, $index) use ($pdf): void {
                     // Calculate the required length by calling write with calculateOnly=true
                     $requiredLength = $this->write($pdf, $record);
 

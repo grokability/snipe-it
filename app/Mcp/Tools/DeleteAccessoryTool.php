@@ -317,7 +317,7 @@ class DeleteAccessoryTool extends Tool
         $failures = [];
 
         try {
-            DB::transaction(function () use ($deletable, &$deletedCount, &$failures) {
+            DB::transaction(function () use ($deletable, &$deletedCount, &$failures): void {
                 /** @var Accessory $accessory */
                 foreach ($deletable as $accessory) {
                     try {

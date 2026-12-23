@@ -186,7 +186,7 @@ class SettingsController extends Controller
 
         $filename = 'location-scoping-mismatches-'.date('Y-m-d').'.csv';
 
-        return response()->streamDownload(function () use ($mismatched) {
+        return response()->streamDownload(function () use ($mismatched): void {
             $out = fopen('php://output', 'w');
             fputcsv($out, [
                 'Type',

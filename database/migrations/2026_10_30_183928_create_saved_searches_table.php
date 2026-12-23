@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('saved_searches', function (Blueprint $table) {
+        Schema::create('saved_searches', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('created_by');
             $table->string('table_name');

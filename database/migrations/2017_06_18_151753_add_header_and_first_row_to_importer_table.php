@@ -13,7 +13,7 @@ class AddHeaderAndFirstRowToImporterTable extends Migration
      */
     public function up()
     {
-        Schema::table('imports', function (Blueprint $table) {
+        Schema::table('imports', function (Blueprint $table): void {
             // Add a json string representing the header row of the csv, and the first row of the csv.
             $table->text('header_row')->nullable()->default(null);
             $table->text('first_row')->nullable()->default(null);
@@ -28,7 +28,7 @@ class AddHeaderAndFirstRowToImporterTable extends Migration
      */
     public function down()
     {
-        Schema::table('imports', function (Blueprint $table) {
+        Schema::table('imports', function (Blueprint $table): void {
             //
             $table->dropColumn('header_row');
             $table->dropColumn('first_row');

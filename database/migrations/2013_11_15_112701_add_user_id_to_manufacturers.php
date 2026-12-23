@@ -11,7 +11,7 @@ class AddUserIdToManufacturers extends Migration
      */
     public function up()
     {
-        Schema::table('manufacturers', function ($table) {
+        Schema::table('manufacturers', function ($table): void {
             $table->integer('user_id')->nullable();
         });
     }

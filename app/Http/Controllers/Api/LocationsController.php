@@ -517,7 +517,7 @@ class LocationsController extends Controller
                 // this the strict equality below hid all floaters from the
                 // checkout dropdown while the server-side canCheckoutTo
                 // still permitted the checkout (#19394).
-                $locations->where(function ($q) use ($companyId) {
+                $locations->where(function ($q) use ($companyId): void {
                     $q->where('locations.company_id', '=', $companyId)
                         ->orWhereNull('locations.company_id');
                 });

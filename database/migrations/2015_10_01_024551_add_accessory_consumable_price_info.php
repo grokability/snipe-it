@@ -11,13 +11,13 @@ class AddAccessoryConsumablePriceInfo extends Migration
      */
     public function up()
     {
-        Schema::table('accessories', function ($table) {
+        Schema::table('accessories', function ($table): void {
             $table->date('purchase_date')->nullable();
             $table->decimal('purchase_cost', 13, 4)->nullable();
             $table->string('order_number')->nullable();
         });
 
-        Schema::table('consumables', function ($table) {
+        Schema::table('consumables', function ($table): void {
             $table->date('purchase_date')->nullable();
             $table->decimal('purchase_cost', 13, 4)->nullable();
             $table->string('order_number')->nullable();
@@ -31,13 +31,13 @@ class AddAccessoryConsumablePriceInfo extends Migration
      */
     public function down()
     {
-        Schema::table('accessories', function ($table) {
+        Schema::table('accessories', function ($table): void {
             $table->dropColumn('purchase_date');
             $table->dropColumn('purchase_cost');
             $table->dropColumn('order_number');
         });
 
-        Schema::table('consumables', function ($table) {
+        Schema::table('consumables', function ($table): void {
             $table->dropColumn('purchase_date');
             $table->dropColumn('purchase_cost');
             $table->dropColumn('order_number');

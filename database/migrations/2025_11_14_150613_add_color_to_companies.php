@@ -11,27 +11,27 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('companies', function (Blueprint $table) {
+        Schema::table('companies', function (Blueprint $table): void {
             $table->string('tag_color')->after('name')->nullable()->default(null);
         });
 
-        Schema::table('categories', function (Blueprint $table) {
+        Schema::table('categories', function (Blueprint $table): void {
             $table->string('tag_color')->after('name')->nullable()->default(null);
         });
 
-        Schema::table('manufacturers', function (Blueprint $table) {
+        Schema::table('manufacturers', function (Blueprint $table): void {
             $table->string('tag_color')->after('name')->nullable()->default(null);
         });
 
-        Schema::table('suppliers', function (Blueprint $table) {
+        Schema::table('suppliers', function (Blueprint $table): void {
             $table->string('tag_color')->after('name')->nullable()->default(null);
         });
 
-        Schema::table('locations', function (Blueprint $table) {
+        Schema::table('locations', function (Blueprint $table): void {
             $table->string('tag_color')->after('name')->nullable()->default(null);
         });
 
-        Schema::table('departments', function (Blueprint $table) {
+        Schema::table('departments', function (Blueprint $table): void {
             $table->string('tag_color')->after('name')->nullable()->default(null);
         });
     }
@@ -41,27 +41,27 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('companies', function ($table) {
+        Schema::table('companies', function ($table): void {
             $table->dropColumn('tag_color');
         });
 
-        Schema::table('categories', function ($table) {
+        Schema::table('categories', function ($table): void {
             $table->dropColumn('tag_color');
         });
 
-        Schema::table('manufacturers', function ($table) {
+        Schema::table('manufacturers', function ($table): void {
             $table->dropColumn('tag_color');
         });
 
-        Schema::table('suppliers', function ($table) {
+        Schema::table('suppliers', function ($table): void {
             $table->dropColumn('tag_color');
         });
 
-        Schema::table('locations', function ($table) {
+        Schema::table('locations', function ($table): void {
             $table->dropColumn('tag_color');
         });
 
-        Schema::table('departments', function ($table) {
+        Schema::table('departments', function ($table): void {
             $table->dropColumn('tag_color');
         });
     }

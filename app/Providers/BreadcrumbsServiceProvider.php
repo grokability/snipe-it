@@ -127,7 +127,7 @@ class BreadcrumbsServiceProvider extends ServiceProvider
             ->push(trans('general.create'), route('accessories.create'))
         );
 
-        Breadcrumbs::for('accessories.show', function (Trail $trail, Accessory $accessory) {
+        Breadcrumbs::for('accessories.show', function (Trail $trail, Accessory $accessory): void {
             $trail->parent('accessories.index', route('accessories.index'));
 
             // Deleted takes precedence over archived - a soft-deleted
@@ -154,7 +154,7 @@ class BreadcrumbsServiceProvider extends ServiceProvider
             ->push(trans('general.checkout'))
         );
 
-        Breadcrumbs::for('accessories.checkin.show', function (Trail $trail, int $accessoryID) {
+        Breadcrumbs::for('accessories.checkin.show', function (Trail $trail, int $accessoryID): void {
             $checkout = AccessoryCheckout::find($accessoryID);
             $accessory = $checkout ? Accessory::find($checkout->accessory_id) : null;
             $trail->parent('accessories.index');
@@ -199,12 +199,12 @@ class BreadcrumbsServiceProvider extends ServiceProvider
             ->push(trans('general.create'), route('companies.create'))
         );
 
-        Breadcrumbs::for('companies.show', function (Trail $trail, Company $company) {
+        Breadcrumbs::for('companies.show', function (Trail $trail, Company $company): void {
             $trail->parent('companies.index', route('companies.index'));
             $this->pushCompanyHierarchy($trail, $company);
         });
 
-        Breadcrumbs::for('companies.edit', function (Trail $trail, Company $company) {
+        Breadcrumbs::for('companies.edit', function (Trail $trail, Company $company): void {
             $trail->parent('companies.index', route('companies.index'));
             $this->pushCompanyHierarchy($trail, $company);
             $trail->push(trans('general.update'));
@@ -229,7 +229,7 @@ class BreadcrumbsServiceProvider extends ServiceProvider
             ->push(trans('general.create'), route('components.create'))
         );
 
-        Breadcrumbs::for('components.show', function (Trail $trail, Component $component) {
+        Breadcrumbs::for('components.show', function (Trail $trail, Component $component): void {
             $trail->parent('components.index', route('components.index'));
 
             // Mirror accessories.show: inject an Archived/Deleted
@@ -254,7 +254,7 @@ class BreadcrumbsServiceProvider extends ServiceProvider
             ->push(trans('general.clone'), route('components.create'))
         );
 
-        Breadcrumbs::for('components.checkout.show', function (Trail $trail, int $componentID) {
+        Breadcrumbs::for('components.checkout.show', function (Trail $trail, int $componentID): void {
             $component = Component::find($componentID);
             $trail->parent('components.index');
             if ($component) {
@@ -263,7 +263,7 @@ class BreadcrumbsServiceProvider extends ServiceProvider
             $trail->push(trans('general.checkout'));
         });
 
-        Breadcrumbs::for('components.checkin.show', function (Trail $trail, int $componentAssetId) {
+        Breadcrumbs::for('components.checkin.show', function (Trail $trail, int $componentAssetId): void {
             $componentAsset = DB::table('components_assets')->find($componentAssetId);
             $component = $componentAsset ? Component::find($componentAsset->component_id) : null;
             $trail->parent('components.index');
@@ -292,7 +292,7 @@ class BreadcrumbsServiceProvider extends ServiceProvider
             ->push(trans('general.create'), route('consumables.create'))
         );
 
-        Breadcrumbs::for('consumables.show', function (Trail $trail, Consumable $consumable) {
+        Breadcrumbs::for('consumables.show', function (Trail $trail, Consumable $consumable): void {
             $trail->parent('consumables.index', route('consumables.index'));
 
             // Deleted takes precedence over archived - a soft-deleted
@@ -312,7 +312,7 @@ class BreadcrumbsServiceProvider extends ServiceProvider
             ->push(trans('general.update'))
         );
 
-        Breadcrumbs::for('consumables.checkout.show', function (Trail $trail, $consumablesID) {
+        Breadcrumbs::for('consumables.checkout.show', function (Trail $trail, $consumablesID): void {
             $consumable = Consumable::find($consumablesID);
             $trail->parent('consumables.index');
             if ($consumable) {
@@ -446,7 +446,7 @@ class BreadcrumbsServiceProvider extends ServiceProvider
             ->push(trans('general.create'), route('licenses.create'))
         );
 
-        Breadcrumbs::for('licenses.show', function (Trail $trail, License $license) {
+        Breadcrumbs::for('licenses.show', function (Trail $trail, License $license): void {
             $trail->parent('licenses.index', route('licenses.index'));
 
             // Licenses don't support archived - soft-delete only - so
@@ -477,12 +477,12 @@ class BreadcrumbsServiceProvider extends ServiceProvider
             ->push(trans('admin/locations/table.clone'), route('locations.create'))
         );
 
-        Breadcrumbs::for('locations.show', function (Trail $trail, Location $location) {
+        Breadcrumbs::for('locations.show', function (Trail $trail, Location $location): void {
             $trail->parent('locations.index', route('locations.index'));
             $this->pushLocationHierarchy($trail, $location);
         });
 
-        Breadcrumbs::for('locations.edit', function (Trail $trail, Location $location) {
+        Breadcrumbs::for('locations.edit', function (Trail $trail, Location $location): void {
             $trail->parent('locations.index', route('locations.index'));
             $this->pushLocationHierarchy($trail, $location);
             $trail->push(trans('general.update'));
@@ -491,7 +491,7 @@ class BreadcrumbsServiceProvider extends ServiceProvider
         /**
          * Maintenances Breadcrumbs
          */
-        Breadcrumbs::for('maintenances.index', function (Trail $trail) {
+        Breadcrumbs::for('maintenances.index', function (Trail $trail): void {
             $trail->parent('hardware.index', route('hardware.index'))
                 ->push(trans('general.maintenances'), route('maintenances.index'));
 

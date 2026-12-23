@@ -13,7 +13,7 @@ class AddIndexesToAssets extends Migration
      */
     public function up()
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->index('created_at');
             $table->index(['deleted_at', 'status_id']);
             $table->index(['deleted_at', 'model_id']);
@@ -33,7 +33,7 @@ class AddIndexesToAssets extends Migration
      */
     public function down()
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->dropIndex(['created_at']);
             $table->dropIndex(['deleted_at', 'status_id']);
             $table->dropIndex(['deleted_at', 'model_id']);

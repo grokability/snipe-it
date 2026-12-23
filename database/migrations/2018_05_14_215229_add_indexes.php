@@ -13,7 +13,7 @@ class AddIndexes extends Migration
      */
     public function up()
     {
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             $table->index(['target_id', 'target_type']);
             $table->index('created_at');
             $table->index(['item_type', 'item_id', 'action_type']);
@@ -28,7 +28,7 @@ class AddIndexes extends Migration
      */
     public function down()
     {
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             $table->dropIndex(['target_id', 'target_type']);
             $table->dropIndex(['created_at']);
             $table->dropIndex(['item_type', 'item_id', 'action_type']);

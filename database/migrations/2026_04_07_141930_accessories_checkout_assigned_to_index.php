@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('accessories_checkout', function (Blueprint $table) {
+        Schema::table('accessories_checkout', function (Blueprint $table): void {
             $table->index(['assigned_to','assigned_type']);
         });
     }
@@ -21,7 +21,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('accessories_checkout', function (Blueprint $table) {
+        Schema::table('accessories_checkout', function (Blueprint $table): void {
             $table->dropIndex(['assigned_to','assigned_type']);
         });
     }

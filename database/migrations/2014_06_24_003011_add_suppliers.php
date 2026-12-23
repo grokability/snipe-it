@@ -11,7 +11,7 @@ class AddSuppliers extends Migration
      */
     public function up()
     {
-        Schema::create('suppliers', function ($table) {
+        Schema::create('suppliers', function ($table): void {
             $table->increments('id');
             $table->string('name');
             $table->string('address', 50)->nullable()->default(null);

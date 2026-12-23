@@ -246,7 +246,7 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
                 ->select('orders.purchase_date');
 
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-            $query->{$outerBoolean}(function ($nested) use ($lastDateSub, $start, $end) {
+            $query->{$outerBoolean}(function ($nested) use ($lastDateSub, $start, $end): void {
                 if ($start !== null && $end !== null) {
                     $nested->whereBetween($lastDateSub, [$start, $end]);
                 } elseif ($start !== null) {
@@ -275,7 +275,7 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
                 ->selectRaw('COUNT(*)');
 
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-            $query->{$outerBoolean}(function ($nested) use ($checkoutCountSub, $gt, $lt) {
+            $query->{$outerBoolean}(function ($nested) use ($checkoutCountSub, $gt, $lt): void {
                 // "qty - (count)" cannot be built from whereColumn
                 // alone, so whereRaw with the subquery SQL spliced
                 // in. Values are bound as parameters, the comparison
@@ -316,7 +316,7 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
                 ->select('order_items.price');
 
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-            $query->{$outerBoolean}(function ($nested) use ($lastCostSub, $gt, $lt) {
+            $query->{$outerBoolean}(function ($nested) use ($lastCostSub, $gt, $lt): void {
                 if ($gt !== null) {
                     $nested->where($lastCostSub, '>', $gt);
                 }
@@ -344,7 +344,7 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
                 ->selectRaw('COUNT(*)');
 
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-            $query->{$outerBoolean}(function ($nested) use ($checkoutCountSub, $gt, $lt) {
+            $query->{$outerBoolean}(function ($nested) use ($checkoutCountSub, $gt, $lt): void {
                 if ($gt !== null) {
                     $nested->where($checkoutCountSub, '>', $gt);
                 }
@@ -496,7 +496,7 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
      */
     protected static function booted(): void
     {
-        static::forceDeleted(function (self $accessory) {
+        static::forceDeleted(function (self $accessory): void {
             if ($accessory->image) {
                 try {
                     Storage::disk('public')->delete(FileStorage::Accessories->publicPath().ImageUploadService::safeFilename($accessory->image));

@@ -36,7 +36,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('orders', function (Blueprint $table) {
+        Schema::create('orders', function (Blueprint $table): void {
             $table->id();
             $table->string('order_number')->nullable();
             $table->unsignedBigInteger('supplier_id')->nullable();
@@ -66,7 +66,7 @@ return new class extends Migration
             $table->index('created_by');
         });
 
-        Schema::create('order_items', function (Blueprint $table) {
+        Schema::create('order_items', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('order_id');
             // Polymorphic pointer at the inventory row this line refers
@@ -112,7 +112,7 @@ return new class extends Migration
         // Plain bigint + index, no DB-level FK constraint per Snipe-IT
         // convention (schema shifts often enough that constraints cause
         // churn).
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             $table->unsignedBigInteger('order_item_id')->nullable()->after('quantity');
             $table->index('order_item_id');
         });
@@ -120,7 +120,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             $table->dropIndex(['order_item_id']);
             $table->dropColumn('order_item_id');
         });

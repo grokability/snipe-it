@@ -112,7 +112,7 @@ class ComponentsController extends Controller
             // Reroute through the HasOrders orders() HasManyThrough since
             // the parent components.order_number column no longer exists.
             $orderNumber = $request->input('order_number');
-            $components->whereHas('orders', function ($query) use ($orderNumber) {
+            $components->whereHas('orders', function ($query) use ($orderNumber): void {
                 $query->where('orders.order_number', '=', $orderNumber);
             });
         }
@@ -615,10 +615,10 @@ class ComponentsController extends Controller
 
         if ($request->filled('search')) {
             $assets = $component->assets()
-                ->where(function ($query) use ($request) {
+                ->where(function ($query) use ($request): void {
                     $search_str = '%'.$request->input('search').'%';
                     $query->where('name', 'like', $search_str)
-                        ->orWhereIn('model_id', function (Builder $query) use ($request) {
+                        ->orWhereIn('model_id', function (Builder $query) use ($request): void {
                             $search_str = '%'.$request->input('search').'%';
                             $query->selectRaw('id')->from('models')->where('name', 'like', $search_str);
                         })
@@ -831,7 +831,7 @@ class ComponentsController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->input('search');
-            $query->where(function ($q) use ($search) {
+            $query->where(function ($q) use ($search): void {
                 $q->where('components.name', 'LIKE', '%'.$search.'%')
                     ->orWhere('components.model_number', 'LIKE', '%'.$search.'%');
             });

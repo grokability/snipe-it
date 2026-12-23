@@ -13,7 +13,7 @@ class AddLdapDept extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('ldap_dept')->after('ldap_active_flag')->nullable();
         });
     }
@@ -25,7 +25,7 @@ class AddLdapDept extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('ldap_dept');
         });
     }

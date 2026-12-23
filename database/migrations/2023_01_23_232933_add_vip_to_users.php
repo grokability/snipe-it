@@ -13,7 +13,7 @@ class AddVipToUsers extends Migration
      */
     public function up()
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->boolean('vip')->nullable()->default(0);
         });
     }
@@ -25,7 +25,7 @@ class AddVipToUsers extends Migration
      */
     public function down()
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             if (Schema::hasColumn('users', 'vip')) {
                 $table->dropColumn('vip');
             }

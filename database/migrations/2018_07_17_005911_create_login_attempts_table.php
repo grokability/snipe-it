@@ -13,7 +13,7 @@ class CreateLoginAttemptsTable extends Migration
      */
     public function up()
     {
-        Schema::create('login_attempts', function (Blueprint $table) {
+        Schema::create('login_attempts', function (Blueprint $table): void {
             $table->increments('id');
             $table->string('username')->nullable()->default(null);
             $table->ipAddress('remote_ip')->nullable()->default(null);

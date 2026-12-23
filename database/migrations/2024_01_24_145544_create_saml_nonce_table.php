@@ -14,7 +14,7 @@ class CreateSamlNonceTable extends Migration
     public function up()
     {
         if (! Schema::hasTable('saml_nonces')) {
-            Schema::create('saml_nonces', function (Blueprint $table) {
+            Schema::create('saml_nonces', function (Blueprint $table): void {
                 $table->id();
                 $table->string('nonce')->index();
                 $table->datetime('not_valid_after')->index();

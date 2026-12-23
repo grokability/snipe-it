@@ -60,9 +60,9 @@ class ReportTemplate extends Model
         // Scope to templates the current user owns OR that are marked
         // shared.
         static::addGlobalScope(
-            'current_user', function (Builder $builder) {
+            'current_user', function (Builder $builder): void {
                 if (auth()->check()) {
-                    $builder->where(function (Builder $inner) {
+                    $builder->where(function (Builder $inner): void {
                         $inner->where('created_by', auth()->id())
                             ->orWhere('is_shared', 1);
                     });

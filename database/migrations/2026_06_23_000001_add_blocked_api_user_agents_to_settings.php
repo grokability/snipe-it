@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->boolean('block_api_user_agents')->default(false)->after('null_company_is_floater');
             $table->text('blocked_api_user_agents')->nullable()->after('block_api_user_agents');
             $table->boolean('block_blank_api_user_agents')->default(false)->after('blocked_api_user_agents');
@@ -26,7 +26,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn(['block_api_user_agents', 'blocked_api_user_agents', 'block_blank_api_user_agents']);
         });
     }

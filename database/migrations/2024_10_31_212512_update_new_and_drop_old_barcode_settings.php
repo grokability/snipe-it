@@ -21,14 +21,14 @@ return new class extends Migration
             'label2_1d_type' => DB::raw('alt_barcode'),
         ]);
 
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn(['barcode_type', 'alt_barcode']);
         });
     }
 
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             // Re-add the columns that were dropped in case of rollback
             $table->string('barcode_type')->nullable();
             $table->string('alt_barcode')->nullable();

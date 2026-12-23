@@ -13,7 +13,7 @@ class AddCustomForgotPasswordUrl extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('custom_forgot_pass_url')->nullable()->default(null);
         });
     }
@@ -25,7 +25,7 @@ class AddCustomForgotPasswordUrl extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('custom_forgot_pass_url');
         });
     }

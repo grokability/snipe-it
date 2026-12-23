@@ -91,7 +91,7 @@ class UsersController extends Controller
             ->with('department')
             ->with('createdBy')
             ->withCount([
-                'assets as assets_count' => function (Builder $query) {
+                'assets as assets_count' => function (Builder $query): void {
                     $query->withoutTrashed();
                 },
                 'licenses as licenses_count',
@@ -302,7 +302,7 @@ class UsersController extends Controller
             // Narrow to users who still hold at least one assigned
             // item. Matches the NeedsAttention widget's offboarding
             // count so the tile's click-through lands on the same set.
-            $users = $users->where(function ($query) {
+            $users = $users->where(function ($query): void {
                 $query->has('assets')
                     ->orHas('licenses')
                     ->orHas('accessories')
@@ -443,7 +443,7 @@ class UsersController extends Controller
         }
 
         if ($request->filled('search')) {
-            $users = $users->where(function ($query) use ($request) {
+            $users = $users->where(function ($query) use ($request): void {
                 $query->SimpleNameSearch($request->input('search'))
                     ->orWhere('username', 'LIKE', '%'.$request->input('search').'%')
                     ->orWhere('display_name', 'LIKE', '%'.$request->input('search').'%')
@@ -513,7 +513,7 @@ class UsersController extends Controller
         if ($request->filled('search')) {
             $search = $request->input('search');
 
-            $users->where(function ($query) use ($search) {
+            $users->where(function ($query) use ($search): void {
                 $query->SimpleNameSearch($search)
                     ->orWhere('username', 'LIKE', '%' . $search . '%')
                     ->orWhere('display_name', 'LIKE', '%' . $search . '%');
@@ -611,7 +611,7 @@ class UsersController extends Controller
         // on the DB with unfiltered attribute state from $request->all().
         $saveFailed = false;
 
-        DB::transaction(function () use ($request, $user, $permittedCompanyIds, &$saveFailed) {
+        DB::transaction(function () use ($request, $user, $permittedCompanyIds, &$saveFailed): void {
             if (! $user->save()) {
                 $saveFailed = true;
 
@@ -966,7 +966,7 @@ class UsersController extends Controller
         $query = $user->consumables();
 
         if ($search = $request->input('search')) {
-            $query->where(function ($q) use ($search) {
+            $query->where(function ($q) use ($search): void {
                 $q->where('consumables.name', 'like', "%{$search}%")
                     ->orWhere('consumables_users.note', 'like', "%{$search}%");
             });
@@ -1011,7 +1011,7 @@ class UsersController extends Controller
         $query = $user->accessories();
 
         if ($search = $request->input('search')) {
-            $query->where(function ($q) use ($search) {
+            $query->where(function ($q) use ($search): void {
                 $q->where('accessories.name', 'like', "%{$search}%")
                     ->orWhere('accessories_checkout.note', 'like', "%{$search}%");
             });
@@ -1062,7 +1062,7 @@ class UsersController extends Controller
 
             if ($search = $request->input('search')) {
                 $canViewKeys = Gate::allows('viewKeys', License::class);
-                $query->where(function ($q) use ($search, $canViewKeys) {
+                $query->where(function ($q) use ($search, $canViewKeys): void {
                     $q->where('licenses.name', 'like', "%{$search}%")
                         ->orWhere('licenses.purchase_order', 'like', "%{$search}%")
                         ->orWhere('licenses.order_number', 'like', "%{$search}%");

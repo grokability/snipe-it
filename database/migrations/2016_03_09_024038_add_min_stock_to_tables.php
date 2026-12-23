@@ -12,13 +12,13 @@ class AddMinStockToTables extends Migration
      */
     public function up()
     {
-        Schema::table('accessories', function (Blueprint $table) {
+        Schema::table('accessories', function (Blueprint $table): void {
             $table->integer('min_amt')->nullable()->default(null);
         });
-        Schema::table('consumables', function (Blueprint $table) {
+        Schema::table('consumables', function (Blueprint $table): void {
             $table->integer('min_amt')->nullable()->default(null);
         });
-        Schema::table('components', function (Blueprint $table) {
+        Schema::table('components', function (Blueprint $table): void {
             $table->integer('min_amt')->nullable()->default(null);
         });
     }
@@ -30,13 +30,13 @@ class AddMinStockToTables extends Migration
      */
     public function down()
     {
-        Schema::table('accessories', function ($table) {
+        Schema::table('accessories', function ($table): void {
             $table->dropColumn('min_amt');
         });
-        Schema::table('components', function ($table) {
+        Schema::table('components', function ($table): void {
             $table->dropColumn('min_amt');
         });
-        Schema::table('consumables', function ($table) {
+        Schema::table('consumables', function ($table): void {
             $table->dropColumn('min_amt');
         });
     }

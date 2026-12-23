@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('custom_fields', function (Blueprint $table) {
+        Schema::table('custom_fields', function (Blueprint $table): void {
             $table->boolean('display_checkin')->default(0);
             $table->boolean('display_checkout')->default(0);
         });
@@ -22,7 +22,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('custom_fields', function (Blueprint $table) {
+        Schema::table('custom_fields', function (Blueprint $table): void {
             $table->dropColumn('display_checkin');
             $table->dropColumn('display_checkout');
         });

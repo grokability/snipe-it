@@ -13,7 +13,7 @@ class AddLoginText extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->text('login_note')->nullable()->default(null);
         });
     }
@@ -25,7 +25,7 @@ class AddLoginText extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('login_note');
         });
     }

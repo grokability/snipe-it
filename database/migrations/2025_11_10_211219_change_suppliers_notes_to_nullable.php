@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('suppliers', function (Blueprint $table) {
+        Schema::table('suppliers', function (Blueprint $table): void {
             $table->text('notes')->nullable()->default(null)->change();
         });
     }

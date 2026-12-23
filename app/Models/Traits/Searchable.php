@@ -104,7 +104,7 @@ trait Searchable
         // carry joins) and $nested for the orWhere clauses that
         // reference the joined columns. The $nested parameter keeps
         // the join-column where clauses inside the scope AND group.
-        return $query->where(function (Builder $nested) use ($query, $terms) {
+        return $query->where(function (Builder $nested) use ($query, $terms): void {
             /**
              * Search the attributes of this model
              */
@@ -234,7 +234,7 @@ trait Searchable
     private function applySearchFilters(Builder $query, array $filters, string $filterOperator = 'and'): Builder
     {
         if ($filterOperator === 'or') {
-            $query->where(function (Builder $filterQuery) use ($filters) {
+            $query->where(function (Builder $filterQuery) use ($filters): void {
                 foreach ($filters as $filterKey => $filterValue) {
                     $this->applySingleSearchFilter($filterQuery, $filterKey, $filterValue, 'or');
                 }
@@ -350,7 +350,7 @@ trait Searchable
             // Wrap in a nested group so the OR between the ids-whereIn
             // and the IS NULL does not leak out and OR against the
             // outer query's AND context.
-            $query->{$outerBoolean}(function ($nested) use ($qualified, $ids, $includeNull) {
+            $query->{$outerBoolean}(function ($nested) use ($qualified, $ids, $includeNull): void {
                 if (! empty($ids)) {
                     $nested->whereIn($qualified, $ids);
                 }
@@ -419,7 +419,7 @@ trait Searchable
             [$numericColumn, $gt, $lt] = $numericMatch;
             $qualified = $this->getTable().'.'.$numericColumn;
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-            $query->{$outerBoolean}(function ($nested) use ($qualified, $gt, $lt) {
+            $query->{$outerBoolean}(function ($nested) use ($qualified, $gt, $lt): void {
                 if ($gt !== null) {
                     $nested->where($qualified, '>', $gt);
                 }
@@ -460,7 +460,7 @@ trait Searchable
             [$setColumn, $setValues] = $setMatch;
             $qualified = $this->getTable().'.'.$setColumn;
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-            $query->{$outerBoolean}(function ($nested) use ($qualified, $setValues) {
+            $query->{$outerBoolean}(function ($nested) use ($qualified, $setValues): void {
                 foreach ($setValues as $i => $value) {
                     $method = $i === 0 ? 'whereRaw' : 'orWhereRaw';
                     $nested->{$method}("CONCAT(', ', {$qualified}, ',') LIKE ?", ['%, '.$value.',%']);
@@ -640,7 +640,7 @@ trait Searchable
 
         $relationMethod = $boolean === 'or' ? 'orWhereHas' : 'whereHas';
 
-        $query->{$relationMethod}($resolvedRelationKey, function (Builder $relationQuery) use ($resolvedRelationKey, $relationColumns, $value, $likeOperator, $operator) {
+        $query->{$relationMethod}($resolvedRelationKey, function (Builder $relationQuery) use ($resolvedRelationKey, $relationColumns, $value, $likeOperator, $operator): void {
             $relationTable = $this->getRelationTable($resolvedRelationKey);
             $firstConditionAdded = false;
 
@@ -768,7 +768,7 @@ trait Searchable
         return $query->{$relationMethod}(
             $relationName,
             [User::class, Asset::class, Location::class],
-            function (Builder $assigneeQuery, string $assigneeType) use ($filterValue, $likeOperator, $negate, $operator, $isExactOperator, $exactComparisonOperator) {
+            function (Builder $assigneeQuery, string $assigneeType) use ($filterValue, $likeOperator, $negate, $operator, $isExactOperator, $exactComparisonOperator): void {
                 $columns = $this->getAssigneeColumnsByType($assigneeType);
 
                 if (empty($columns)) {
@@ -1151,7 +1151,7 @@ trait Searchable
                 : null;
 
             $query = $query->orWhereHas(
-                $relation, function (Builder $relationQuery) use ($relation, $columns, $terms, $isUserRelation, $concatSql) {
+                $relation, function (Builder $relationQuery) use ($relation, $columns, $terms, $isUserRelation, $concatSql): void {
 
                     // $table must be resolved inside the closure for self-referential relations
                     // (e.g. User->manager, User->adminuser). getRelationTable relies on the
@@ -1213,7 +1213,7 @@ trait Searchable
         return $query->orWhereHasMorph(
             $relationName,
             [User::class, Asset::class, Location::class],
-            function (Builder $morphQuery, string $morphType) use ($terms) {
+            function (Builder $morphQuery, string $morphType) use ($terms): void {
                 $columns = $this->getAssigneeColumnsByType($morphType);
 
                 if (empty($columns)) {

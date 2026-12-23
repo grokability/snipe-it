@@ -73,7 +73,7 @@ abstract class Z_Ultimate extends Label
             $this->getHeight() + $this->getLabelGap(),
         ];
 
-        $data->each(function ($record) use ($pdf, $pageSize) {
+        $data->each(function ($record) use ($pdf, $pageSize): void {
             $pdf->AddPage('L', $pageSize);
             $this->write($pdf, $record);
         });

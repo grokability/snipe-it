@@ -13,7 +13,7 @@ class AddAuditingToSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->integer('audit_interval')->nullable()->default(null);
             $table->integer('audit_warning_days')->nullable()->default(null);
         });
@@ -26,7 +26,7 @@ class AddAuditingToSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('audit_interval');
             $table->dropColumn('audit_warning_days');
         });

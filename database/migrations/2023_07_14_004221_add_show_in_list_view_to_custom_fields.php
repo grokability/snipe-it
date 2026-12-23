@@ -13,7 +13,7 @@ class AddShowInListViewToCustomFields extends Migration
      */
     public function up()
     {
-        Schema::table('custom_fields', function (Blueprint $table) {
+        Schema::table('custom_fields', function (Blueprint $table): void {
             $table->boolean('show_in_listview')->nullable()->default(0);
         });
     }
@@ -25,7 +25,7 @@ class AddShowInListViewToCustomFields extends Migration
      */
     public function down()
     {
-        Schema::table('custom_fields', function (Blueprint $table) {
+        Schema::table('custom_fields', function (Blueprint $table): void {
             if (Schema::hasColumn('custom_fields', 'show_in_listview')) {
                 $table->dropColumn('show_in_listview');
             }

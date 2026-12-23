@@ -169,7 +169,7 @@ class PullInventory extends Command
             }
 
             try {
-                Actionlog::withActionSource(ActionSource::syncAdapter($slug), function () use ($adapter, $slug, $dryRun, $limit, &$seen, &$skipped, &$errors, &$seenExternalIds) {
+                Actionlog::withActionSource(ActionSource::syncAdapter($slug), function () use ($adapter, $slug, $dryRun, $limit, &$seen, &$skipped, &$errors, &$seenExternalIds): void {
                     foreach ($adapter->pull() as $record) {
                         if ($limit !== null && ($seen + $skipped + $errors) >= $limit) {
                             Log::channel('sync-adapters')->info("{$slug} sync: --limit {$limit} reached, stopping early");

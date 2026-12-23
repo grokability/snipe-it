@@ -33,7 +33,7 @@ trait MayContainCustomFields
         }
 
         // collect the custom fields in the request
-        $validator->after(function ($validator) use ($asset_model) {
+        $validator->after(function ($validator) use ($asset_model): void {
             $request_fields = $this->collect()->keys()->filter(function ($attributes) {
                 return str_starts_with($attributes, '_snipeit_');
             });
@@ -49,7 +49,7 @@ trait MayContainCustomFields
             // deferred to save-time, where applyAssetUpdate silently
             // ignores fields the asset's own model doesn't carry.
             if ($asset_model === null) {
-                $request_fields->each(function ($request_field_name) use ($validator) {
+                $request_fields->each(function ($request_field_name) use ($validator): void {
                     if (! CustomField::where('db_column', $request_field_name)->exists()) {
                         $validator->errors()->add($request_field_name, trans('validation.custom.custom_field_not_found'));
                     }
@@ -61,7 +61,7 @@ trait MayContainCustomFields
             // Single-target-model path: fields present in the request but
             // not on this asset's fieldset are errors.
             $request_fields->diff(CustomFieldset::find($asset_model->fieldset_id)?->fields->pluck('db_column') ?? collect())
-                ->each(function ($request_field_name) use ($validator) {
+                ->each(function ($request_field_name) use ($validator): void {
                     if (CustomField::where('db_column', $request_field_name)->exists()) {
                         $validator->errors()->add($request_field_name, trans('validation.custom.custom_field_not_found_on_model'));
                     } else {

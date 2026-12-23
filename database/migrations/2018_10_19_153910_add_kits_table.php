@@ -13,7 +13,7 @@ class AddKitsTable extends Migration
     public function up()
     {
         if (! Schema::hasTable('kits')) {
-            Schema::create('kits', function ($table) {
+            Schema::create('kits', function ($table): void {
                 $table->increments('id');
                 $table->string('name')->nullable()->default(null);
                 $table->timestamps();

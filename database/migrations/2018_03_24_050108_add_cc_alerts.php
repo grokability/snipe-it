@@ -13,7 +13,7 @@ class AddCcAlerts extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->char('admin_cc_email')->nullable()->default(null);
         });
     }
@@ -25,7 +25,7 @@ class AddCcAlerts extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('admin_cc_email');
         });
     }

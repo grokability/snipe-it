@@ -35,7 +35,7 @@ return new class extends Migration
                 continue;
             }
 
-            Schema::table($table, function (Blueprint $t) {
+            Schema::table($table, function (Blueprint $t): void {
                 $t->renameColumn('order_number', 'legacy_order_number');
             });
         }
@@ -48,7 +48,7 @@ return new class extends Migration
                 continue;
             }
 
-            Schema::table($table, function (Blueprint $t) {
+            Schema::table($table, function (Blueprint $t): void {
                 $t->renameColumn('legacy_order_number', 'order_number');
             });
         }

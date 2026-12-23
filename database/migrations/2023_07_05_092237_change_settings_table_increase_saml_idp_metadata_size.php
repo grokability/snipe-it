@@ -16,7 +16,7 @@ class ChangeSettingsTableIncreaseSamlIdpMetadataSize extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->mediumText('saml_idp_metadata')->nullable()->default(null)->change();
         });
 
@@ -29,7 +29,7 @@ class ChangeSettingsTableIncreaseSamlIdpMetadataSize extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->text('saml_idp_metadata')->nullable()->default(null)->change();
         });
     }

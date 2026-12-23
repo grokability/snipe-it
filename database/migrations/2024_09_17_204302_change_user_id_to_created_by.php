@@ -13,7 +13,7 @@ return new class extends Migration
     {
         foreach ($this->add_to_table_list() as $add_table) {
             if (! Schema::hasColumn($add_table, 'created_by')) {
-                Schema::table($add_table, function (Blueprint $add_table) {
+                Schema::table($add_table, function (Blueprint $add_table): void {
                     $add_table->unsignedBigInteger('created_by')->nullable()->before('created_at');
                 });
             }
@@ -21,7 +21,7 @@ return new class extends Migration
 
         foreach ($this->existing_table_list() as $table) {
             if (Schema::hasColumn($table, 'user_id')) {
-                Schema::table($table, function (Blueprint $table) {
+                Schema::table($table, function (Blueprint $table): void {
                     $table->renameColumn('user_id', 'created_by');
                 });
             }
@@ -35,7 +35,7 @@ return new class extends Migration
     {
         foreach ($this->add_to_table_list() as $add_table) {
             if (Schema::hasColumn($add_table, 'created_by')) {
-                Schema::table($add_table, function (Blueprint $add_table) {
+                Schema::table($add_table, function (Blueprint $add_table): void {
                     $add_table->dropColumn('created_by');
                 });
             }
@@ -43,7 +43,7 @@ return new class extends Migration
 
         foreach ($this->existing_table_list() as $table) {
             if (Schema::hasColumn($table, 'created_by')) {
-                Schema::table($table, function (Blueprint $table) {
+                Schema::table($table, function (Blueprint $table): void {
                     $table->renameColumn('created_by', 'user_id');
                 });
             }

@@ -73,7 +73,7 @@ class DashboardController extends Controller
         $query = Actionlog::with('item', 'user', 'adminuser', 'target', 'location');
 
         if (! $hasFullActivityView) {
-            $query->where(function ($sub) use ($viewableTypes) {
+            $query->where(function ($sub) use ($viewableTypes): void {
                 $sub->whereIn('item_type', $viewableTypes)
                     ->orWhereIn('target_type', $viewableTypes);
             });

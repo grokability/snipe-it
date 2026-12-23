@@ -129,7 +129,7 @@ class ConsumablesController extends Controller
             // Reroute through the HasOrders orders() HasManyThrough since
             // the parent consumables.order_number column no longer exists.
             $orderNumber = $request->input('order_number');
-            $consumables->whereHas('orders', function ($query) use ($orderNumber) {
+            $consumables->whereHas('orders', function ($query) use ($orderNumber): void {
                 $query->where('orders.order_number', '=', $orderNumber);
             });
         }
@@ -445,7 +445,7 @@ class ConsumablesController extends Controller
         $search = trim((string) $request->input('search', ''));
         if ($search !== '') {
             $like = '%'.$search.'%';
-            $query->where(function ($q) use ($like) {
+            $query->where(function ($q) use ($like): void {
                 $q->where('users.first_name', 'LIKE', $like)
                     ->orWhere('users.last_name', 'LIKE', $like)
                     ->orWhere('users.username', 'LIKE', $like)
@@ -677,7 +677,7 @@ class ConsumablesController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->input('search');
-            $query->where(function ($q) use ($search) {
+            $query->where(function ($q) use ($search): void {
                 $q->where('consumables.name', 'LIKE', '%'.$search.'%')
                     ->orWhere('consumables.model_number', 'LIKE', '%'.$search.'%');
             });
@@ -956,7 +956,7 @@ class ConsumablesController extends Controller
 
     private function writeConsumeLog(Consumable $consumable, ConsumableAssignment $assignment): void
     {
-        $consumable->logAndSave(ActionType::Consumed, function ($cons) use ($assignment) {
+        $consumable->logAndSave(ActionType::Consumed, function ($cons) use ($assignment): void {
             $cons->setLogTarget($assignment->user);
         });
     }

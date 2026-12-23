@@ -12,7 +12,7 @@ class IncreaseSizeOfFieldValuesInCustomFields extends Migration
      */
     public function up()
     {
-        Schema::table('custom_fields', function ($table) {
+        Schema::table('custom_fields', function ($table): void {
             $table->text('field_values')->nullable()->default(null)->change();
         });
     }
@@ -24,7 +24,7 @@ class IncreaseSizeOfFieldValuesInCustomFields extends Migration
      */
     public function down()
     {
-        Schema::table('custom_fields', function ($table) {
+        Schema::table('custom_fields', function ($table): void {
             $table->string('field_values', 255)->nullable()->default(null)->change();
         });
     }

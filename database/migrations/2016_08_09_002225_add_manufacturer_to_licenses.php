@@ -12,7 +12,7 @@ class AddManufacturerToLicenses extends Migration
      */
     public function up()
     {
-        Schema::table('licenses', function (Blueprint $table) {
+        Schema::table('licenses', function (Blueprint $table): void {
             //
             $table->integer('manufacturer_id')->nullable();
         });
@@ -25,7 +25,7 @@ class AddManufacturerToLicenses extends Migration
      */
     public function down()
     {
-        Schema::table('licenses', function (Blueprint $table) {
+        Schema::table('licenses', function (Blueprint $table): void {
             //
         });
     }

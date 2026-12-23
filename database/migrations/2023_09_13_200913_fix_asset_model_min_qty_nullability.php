@@ -13,7 +13,7 @@ class FixAssetModelMinQtyNullability extends Migration
      */
     public function up()
     {
-        Schema::table('models', function (Blueprint $table) {
+        Schema::table('models', function (Blueprint $table): void {
             $table->integer('min_amt')->nullable()->change();
         });
     }
@@ -25,7 +25,7 @@ class FixAssetModelMinQtyNullability extends Migration
      */
     public function down()
     {
-        Schema::table('models', function (Blueprint $table) {
+        Schema::table('models', function (Blueprint $table): void {
             $table->integer('min_amt')->nullable(false)->change();
         });
     }

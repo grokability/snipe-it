@@ -11,14 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('imports', function (Blueprint $table) {
+        Schema::table('imports', function (Blueprint $table): void {
             $table->timestamp('pre_import_backup_at')->nullable()->after('processing_started_at');
         });
     }
 
     public function down(): void
     {
-        Schema::table('imports', function (Blueprint $table) {
+        Schema::table('imports', function (Blueprint $table): void {
             $table->dropColumn('pre_import_backup_at');
         });
     }

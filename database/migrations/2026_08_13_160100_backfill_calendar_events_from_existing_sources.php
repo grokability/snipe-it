@@ -58,7 +58,7 @@ return new class extends Migration
             ->orderByDesc($keyName)
             ->limit(2000)
             ->get()
-            ->each(function ($row) {
+            ->each(function ($row): void {
                 $row->forceSyncCalendarEvents();
             });
     }

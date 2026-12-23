@@ -5,7 +5,7 @@ use App\Http\Controllers\LocationsController;
 use Illuminate\Support\Facades\Route;
 use Tabuna\Breadcrumbs\Trail;
 
-Route::group(['prefix' => 'locations', 'middleware' => ['auth']], function () {
+Route::group(['prefix' => 'locations', 'middleware' => ['auth']], function (): void {
 
     Route::post(
         'bulkdelete',

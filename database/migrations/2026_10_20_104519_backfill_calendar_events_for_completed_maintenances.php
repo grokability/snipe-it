@@ -14,7 +14,7 @@ return new class extends Migration
     {
         Maintenance::query()
             ->whereNotNull('completed_at')
-            ->chunkById(500, function ($rows) {
+            ->chunkById(500, function ($rows): void {
                 foreach ($rows as $row) {
                     $row->forceSyncCalendarEvents();
                 }

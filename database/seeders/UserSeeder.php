@@ -73,7 +73,7 @@ class UserSeeder extends Seeder
                 'department_id' => $departmentIds->random(),
             ]))
             ->create()
-            ->each(function (User $user) use ($companyIds) {
+            ->each(function (User $user) use ($companyIds): void {
                 $user->companies()->sync([$companyIds->random()]);
                 $user->syncLegacyCompanyIdMirror();
             });
@@ -85,7 +85,7 @@ class UserSeeder extends Seeder
                 'department_id' => $departmentIds->random(),
             ]))
             ->create()
-            ->each(function (User $user) use ($companyIds) {
+            ->each(function (User $user) use ($companyIds): void {
                 $user->companies()->sync([$companyIds->random()]);
                 $user->syncLegacyCompanyIdMirror();
             });
@@ -123,7 +123,7 @@ class UserSeeder extends Seeder
                 ->withoutCompany()
                 ->state($departmentState())
                 ->create()
-                ->each(function (User $user) use ($companyIds) {
+                ->each(function (User $user) use ($companyIds): void {
                     $user->companies()->sync([$companyIds->random()]);
                     $user->syncLegacyCompanyIdMirror();
                 });
@@ -137,7 +137,7 @@ class UserSeeder extends Seeder
                 ->withoutCompany()
                 ->state($departmentState())
                 ->create()
-                ->each(function (User $user) use ($companyIds) {
+                ->each(function (User $user) use ($companyIds): void {
                     $ids = $companyIds->random(min(rand(2, 3), $companyIds->count()))->toArray();
                     $user->companies()->sync($ids);
                     $user->syncLegacyCompanyIdMirror();

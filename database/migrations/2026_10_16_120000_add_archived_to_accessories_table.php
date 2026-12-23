@@ -11,14 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('accessories', function (Blueprint $table) {
+        Schema::table('accessories', function (Blueprint $table): void {
             $table->boolean('archived')->default(0)->after('requestable')->index();
         });
     }
 
     public function down(): void
     {
-        Schema::table('accessories', function (Blueprint $table) {
+        Schema::table('accessories', function (Blueprint $table): void {
             $table->dropColumn('archived');
         });
     }

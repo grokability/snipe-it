@@ -439,7 +439,7 @@ class AssetModelsController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->input('search');
-            $query->where(function ($q) use ($search) {
+            $query->where(function ($q) use ($search): void {
                 $q->where('models.name', 'LIKE', '%'.$search.'%')
                     ->orWhere('models.model_number', 'LIKE', '%'.$search.'%');
             });

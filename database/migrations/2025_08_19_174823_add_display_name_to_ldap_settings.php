@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
 
             if (! Schema::hasColumn('settings', 'ldap_display_name')) {
                 $table->string('ldap_display_name', 191)->after('ldap_fname_field')->nullable()->default(null);
@@ -45,33 +45,33 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             if (Schema::hasColumn('settings', 'ldap_display_name')) {
                 $table->dropColumn('ldap_display_name');
             }
         });
 
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             if (Schema::hasColumn('settings', 'ldap_zip')) {
                 $table->dropColumn('ldap_zip');
             }
         });
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             if (Schema::hasColumn('settings', 'ldap_address')) {
                 $table->dropColumn('ldap_address');
             }
         });
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             if (Schema::hasColumn('settings', 'ldap_city')) {
                 $table->dropColumn('ldap_city');
             }
         });
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             if (Schema::hasColumn('settings', 'ldap_state')) {
                 $table->dropColumn('ldap_state');
             }
         });
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             if (Schema::hasColumn('settings', 'ldap_mobile')) {
                 $table->dropColumn('ldap_mobile');
             }

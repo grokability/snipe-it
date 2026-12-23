@@ -31,13 +31,13 @@ return new class extends Migration
         // Splitting rename into its own Schema::table() call avoids
         // MySQL "cannot rename a column that's about to be indexed"
         // combined-DDL edge cases.
-        Schema::table('maintenances', function (Blueprint $table) {
+        Schema::table('maintenances', function (Blueprint $table): void {
             if (Schema::hasColumn('maintenances', 'asset_id') && ! Schema::hasColumn('maintenances', 'item_id')) {
                 $table->renameColumn('asset_id', 'item_id');
             }
         });
 
-        Schema::table('maintenances', function (Blueprint $table) {
+        Schema::table('maintenances', function (Blueprint $table): void {
             if (! Schema::hasColumn('maintenances', 'item_type')) {
                 $table->string('item_type')->after('item_id')->nullable();
             }
@@ -50,24 +50,24 @@ return new class extends Migration
             ->whereNull('item_type')
             ->update(['item_type' => \App\Models\Asset::class]);
 
-        Schema::table('maintenances', function (Blueprint $table) {
+        Schema::table('maintenances', function (Blueprint $table): void {
             $table->index(['item_type', 'item_id'], 'maintenances_item_type_item_id_index');
         });
     }
 
     public function down(): void
     {
-        Schema::table('maintenances', function (Blueprint $table) {
+        Schema::table('maintenances', function (Blueprint $table): void {
             $table->dropIndex('maintenances_item_type_item_id_index');
         });
 
-        Schema::table('maintenances', function (Blueprint $table) {
+        Schema::table('maintenances', function (Blueprint $table): void {
             if (Schema::hasColumn('maintenances', 'item_type')) {
                 $table->dropColumn('item_type');
             }
         });
 
-        Schema::table('maintenances', function (Blueprint $table) {
+        Schema::table('maintenances', function (Blueprint $table): void {
             if (Schema::hasColumn('maintenances', 'item_id') && ! Schema::hasColumn('maintenances', 'asset_id')) {
                 $table->renameColumn('item_id', 'asset_id');
             }

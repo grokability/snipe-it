@@ -11,11 +11,11 @@ class FixOrderNumberToVarchar extends Migration
      */
     public function up()
     {
-        Schema::table('consumables', function ($table) {
+        Schema::table('consumables', function ($table): void {
             $table->string('order_number')->nullable()->default(null)->change();
         });
 
-        Schema::table('components', function ($table) {
+        Schema::table('components', function ($table): void {
             $table->string('order_number')->nullable()->default(null)->change();
         });
     }
@@ -27,11 +27,11 @@ class FixOrderNumberToVarchar extends Migration
      */
     public function down()
     {
-        Schema::table('consumables', function ($table) {
+        Schema::table('consumables', function ($table): void {
             $table->integer('order_number')->nullable()->default(null)->change();
         });
 
-        Schema::table('components', function ($table) {
+        Schema::table('components', function ($table): void {
             $table->integer('order_number')->nullable()->default(null)->change();
         });
     }

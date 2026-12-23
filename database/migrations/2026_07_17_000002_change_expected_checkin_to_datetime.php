@@ -8,11 +8,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->dateTime('expected_checkin')->nullable()->change();
         });
 
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             $table->dateTime('expected_checkin')->nullable()->change();
         });
 
@@ -22,11 +22,11 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->date('expected_checkin')->nullable()->change();
         });
 
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             $table->date('expected_checkin')->nullable()->change();
         });
     }

@@ -12,7 +12,7 @@ class RenameConsumableModelnoToModelNumber extends Migration
      */
     public function up()
     {
-        Schema::table('consumables', function (Blueprint $table) {
+        Schema::table('consumables', function (Blueprint $table): void {
             //
             $table->renameColumn('model_no', 'model_number');
         });
@@ -25,7 +25,7 @@ class RenameConsumableModelnoToModelNumber extends Migration
      */
     public function down()
     {
-        Schema::table('consumables', function (Blueprint $table) {
+        Schema::table('consumables', function (Blueprint $table): void {
             //
             $table->renameColumn('model_number', 'model_no');
         });

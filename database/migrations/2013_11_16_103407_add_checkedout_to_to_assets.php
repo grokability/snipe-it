@@ -11,7 +11,7 @@ class AddCheckedoutToToAssets extends Migration
      */
     public function up()
     {
-        Schema::table('assets', function ($table) {
+        Schema::table('assets', function ($table): void {
             $table->integer('checkedout_to')->nullable();
         });
     }

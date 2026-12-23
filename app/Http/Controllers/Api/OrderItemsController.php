@@ -165,7 +165,7 @@ class OrderItemsController extends Controller
         }
 
         $needle = '%'.$request->input('search').'%';
-        $query->where(function ($q) use ($needle) {
+        $query->where(function ($q) use ($needle): void {
             $q->where('orders.order_number', 'like', $needle)
                 ->orWhere('suppliers.name', 'like', $needle)
                 ->orWhere('orders.notes', 'like', $needle);

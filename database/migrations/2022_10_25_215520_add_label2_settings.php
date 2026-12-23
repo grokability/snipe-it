@@ -13,7 +13,7 @@ class AddLabel2Settings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->boolean('label2_enable')->default(false);
             $table->string('label2_template')->nullable()->default('DefaultLabel');
             $table->string('label2_title')->nullable()->default(null);
@@ -32,7 +32,7 @@ class AddLabel2Settings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             if (Schema::hasColumn('settings', 'label2_enable')) {
                 $table->dropColumn('label2_enable');
             }

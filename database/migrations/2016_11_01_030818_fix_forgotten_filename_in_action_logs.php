@@ -13,7 +13,7 @@ class FixForgottenFilenameInActionLogs extends Migration
      */
     public function up()
     {
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             $logs = DB::table('asset_logs')->where('filename', '!=', null)->get();
             //
             foreach ($logs as $log) {
@@ -44,7 +44,7 @@ class FixForgottenFilenameInActionLogs extends Migration
      */
     public function down()
     {
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             //
         });
     }

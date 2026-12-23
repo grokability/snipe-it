@@ -11,11 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('locations', function (Blueprint $table) {
+        Schema::table('locations', function (Blueprint $table): void {
             $table->dropIndex(['manager_id']);
             $table->index(['manager_id', 'deleted_at']);
         });
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->dropIndex(['manager_id']);
             $table->index(['manager_id', 'deleted_at']);
         });
@@ -27,11 +27,11 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('locations', function (Blueprint $table) {
+        Schema::table('locations', function (Blueprint $table): void {
             $table->dropIndex(['manager_id', 'deleted_at']);
             $table->index(['manager_id']);
         });
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->dropIndex(['manager_id', 'deleted_at']);
             $table->index(['manager_id']);
         });

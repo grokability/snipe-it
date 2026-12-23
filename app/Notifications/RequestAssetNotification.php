@@ -117,7 +117,7 @@ class RequestAssetNotification extends Notification implements ShouldQueue
             ->content(trans('mail.Item_Requested'))
             ->from($botname)
             ->to($channel)
-            ->attachment(function ($attachment) use ($item, $note, $fields) {
+            ->attachment(function ($attachment) use ($item, $note, $fields): void {
                 $attachment->title(htmlspecialchars_decode($item->display_name), $item->present()->viewUrl())
                     ->fields($fields)
                     ->content($note);
@@ -153,7 +153,7 @@ class RequestAssetNotification extends Notification implements ShouldQueue
                 'qty' => $this->item_quantity,
             ])
             ->subject('👀 '.trans('mail.Item_Requested'))
-            ->withSymfonyMessage(function (Email $message) {
+            ->withSymfonyMessage(function (Email $message): void {
                 $message->getHeaders()->addTextHeader(
                     'X-System-Sender', 'Snipe-IT'
                 );

@@ -579,7 +579,7 @@ class UsersController extends Controller
 
         $this->disableDebugbar();
 
-        $response = new StreamedResponse(function () {
+        $response = new StreamedResponse(function (): void {
             // Open output stream
             $handle = fopen('php://output', 'w');
 
@@ -648,7 +648,7 @@ class UsersController extends Controller
                 'createdBy'
             )->withCount(['managesUsers as manages_users_count', 'managedLocations as manages_locations_count'])
                 ->orderBy('created_at', 'DESC')
-                ->chunk(500, function ($users) use ($handle) {
+                ->chunk(500, function ($users) use ($handle): void {
 
                     $formatter = new EscapeFormula('`');
 

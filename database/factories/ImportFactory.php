@@ -265,7 +265,7 @@ class ImportFactory extends Factory
      */
     public function withStubFile(): static
     {
-        return $this->afterCreating(function (Import $import) {
+        return $this->afterCreating(function (Import $import): void {
             // Header-only CSV: zero data rows means no per-row
             // importer validation runs, so the request returns 200
             // regardless of import type. Enough to prove the file is

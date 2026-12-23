@@ -13,7 +13,7 @@ class AddThumbsizeToSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->integer('thumbnail_max_h')->nullable()->default('50');
         });
     }
@@ -25,7 +25,7 @@ class AddThumbsizeToSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('thumbnail_max_h');
         });
     }

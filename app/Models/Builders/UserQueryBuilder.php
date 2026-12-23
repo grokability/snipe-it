@@ -49,7 +49,7 @@ class UserQueryBuilder extends Builder
 
     public function byGroup(int $id): self
     {
-        return $this->whereHas('groups', function ($query) use ($id) {
+        return $this->whereHas('groups', function ($query) use ($id): void {
             $query->where('permission_groups.id', '=', $id);
         });
     }
@@ -58,7 +58,7 @@ class UserQueryBuilder extends Builder
     {
         return $this->where('users.permissions', 'LIKE', '%"superuser":"1"%')
             ->orWhere('users.permissions', 'LIKE', '%"superuser":1%')
-            ->orWhereHas('groups', function ($query) {
+            ->orWhereHas('groups', function ($query): void {
                 $query->where('permission_groups.permissions', 'LIKE', '%"superuser":"1"%')
                     ->orWhere('permission_groups.permissions', 'LIKE', '%"superuser":1%');
             });
@@ -70,7 +70,7 @@ class UserQueryBuilder extends Builder
             ->orWhere('users.permissions', 'LIKE', '%"superuser":1%')
             ->orWhere('users.permissions', 'LIKE', '%"admin":1%')
             ->orWhere('users.permissions', 'LIKE', '%"admin":"1"%')
-            ->orWhereHas('groups', function ($query) {
+            ->orWhereHas('groups', function ($query): void {
                 $query->where('permission_groups.permissions', 'LIKE', '%"superuser":"1"%')
                     ->orWhere('permission_groups.permissions', 'LIKE', '%"superuser":1%')
                     ->orWhere('permission_groups.permissions', 'LIKE', '%"admin":1%')

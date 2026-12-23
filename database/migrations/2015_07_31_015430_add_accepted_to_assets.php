@@ -12,7 +12,7 @@ class AddAcceptedToAssets extends Migration
      */
     public function up()
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->string('accepted')->nullable();
         });
     }
@@ -24,7 +24,7 @@ class AddAcceptedToAssets extends Migration
      */
     public function down()
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->dropColumn('accepted');
         });
     }

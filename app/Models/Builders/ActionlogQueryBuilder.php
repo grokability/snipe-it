@@ -37,12 +37,12 @@ class ActionlogQueryBuilder extends Builder
         return $this->with([
             'adminuser',
             'location',
-            'item' => function (MorphTo $morphTo) {
+            'item' => function (MorphTo $morphTo): void {
                 $morphTo->morphWith([
                     Asset::class => ['model'],
                 ]);
             },
-            'target' => function (MorphTo $morphTo) {
+            'target' => function (MorphTo $morphTo): void {
                 $morphTo->morphWith([
                     Asset::class => ['model'],
                 ]);
@@ -70,7 +70,7 @@ class ActionlogQueryBuilder extends Builder
     public function orderByAssetNextAuditDate(string $order): self
     {
         return $this
-            ->leftJoin('assets as asset_sort', function ($join) {
+            ->leftJoin('assets as asset_sort', function ($join): void {
                 $join->on('action_logs.item_id', '=', 'asset_sort.id')
                     ->where('action_logs.item_type', '=', Asset::class);
             })
@@ -87,7 +87,7 @@ class ActionlogQueryBuilder extends Builder
     public function orderByItemName(string $order): self
     {
         return $this
-            ->leftJoin('assets as asset_item_sort', function ($join) {
+            ->leftJoin('assets as asset_item_sort', function ($join): void {
                 $join->on('action_logs.item_id', '=', 'asset_item_sort.id')
                     ->where('action_logs.item_type', '=', Asset::class);
             })
@@ -208,7 +208,7 @@ class ActionlogQueryBuilder extends Builder
      */
     private static function applyItemNameJoin(self $query, array $spec): self
     {
-        $query->leftJoin($spec['table'].' as '.$spec['alias'], function ($join) use ($spec) {
+        $query->leftJoin($spec['table'].' as '.$spec['alias'], function ($join) use ($spec): void {
             $join->on('action_logs.item_id', '=', $spec['alias'].'.id')
                 ->where('action_logs.item_type', '=', $spec['class']);
         });

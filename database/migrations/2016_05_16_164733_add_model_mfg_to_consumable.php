@@ -12,7 +12,7 @@ class AddModelMfgToConsumable extends Migration
      */
     public function up()
     {
-        Schema::table('consumables', function (Blueprint $table) {
+        Schema::table('consumables', function (Blueprint $table): void {
             $table->integer('model_no')->nullable()->default(null);
             $table->integer('manufacturer_id')->nullable()->default(null);
             $table->string('item_no')->nullable()->default(null);
@@ -26,7 +26,7 @@ class AddModelMfgToConsumable extends Migration
      */
     public function down()
     {
-        Schema::table('consumables', function ($table) {
+        Schema::table('consumables', function ($table): void {
             $table->dropColumn(
                 'model_no',
                 'manufacturer_id',

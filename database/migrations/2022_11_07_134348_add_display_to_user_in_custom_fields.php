@@ -13,7 +13,7 @@ class AddDisplayToUserInCustomFields extends Migration
      */
     public function up()
     {
-        Schema::table('custom_fields', function (Blueprint $table) {
+        Schema::table('custom_fields', function (Blueprint $table): void {
             $table->boolean('display_in_user_view')->nullable()->default(0);
         });
     }
@@ -25,7 +25,7 @@ class AddDisplayToUserInCustomFields extends Migration
      */
     public function down()
     {
-        Schema::table('custom_fields', function (Blueprint $table) {
+        Schema::table('custom_fields', function (Blueprint $table): void {
             $table->dropColumn('display_in_user_view');
         });
     }

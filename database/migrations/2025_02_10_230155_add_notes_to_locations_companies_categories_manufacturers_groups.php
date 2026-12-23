@@ -11,23 +11,23 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('locations', function (Blueprint $table) {
+        Schema::table('locations', function (Blueprint $table): void {
             $table->text('notes')->nullable()->default(null);
         });
 
-        Schema::table('companies', function (Blueprint $table) {
+        Schema::table('companies', function (Blueprint $table): void {
             $table->text('notes')->nullable()->default(null);
         });
 
-        Schema::table('categories', function (Blueprint $table) {
+        Schema::table('categories', function (Blueprint $table): void {
             $table->text('notes')->nullable()->default(null);
         });
 
-        Schema::table('manufacturers', function (Blueprint $table) {
+        Schema::table('manufacturers', function (Blueprint $table): void {
             $table->text('notes')->nullable()->default(null);
         });
 
-        Schema::table('permission_groups', function (Blueprint $table) {
+        Schema::table('permission_groups', function (Blueprint $table): void {
             $table->text('notes')->nullable()->default(null);
         });
     }
@@ -37,23 +37,23 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('locations', function (Blueprint $table) {
+        Schema::table('locations', function (Blueprint $table): void {
             $table->dropColumn('notes');
         });
 
-        Schema::table('companies', function (Blueprint $table) {
+        Schema::table('companies', function (Blueprint $table): void {
             $table->dropColumn('notes');
         });
 
-        Schema::table('categories', function (Blueprint $table) {
+        Schema::table('categories', function (Blueprint $table): void {
             $table->dropColumn('notes');
         });
 
-        Schema::table('manufacturers', function (Blueprint $table) {
+        Schema::table('manufacturers', function (Blueprint $table): void {
             $table->dropColumn('notes');
         });
 
-        Schema::table('permission_groups', function (Blueprint $table) {
+        Schema::table('permission_groups', function (Blueprint $table): void {
             $table->dropColumn('notes');
         });
     }

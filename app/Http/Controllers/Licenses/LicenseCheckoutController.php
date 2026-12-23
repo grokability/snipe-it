@@ -309,7 +309,7 @@ class LicenseCheckoutController extends Controller
             // Filter to users pivoted to the license's company. The scalar
             // users.company_id column is deprecated; membership lives in the
             // company_user pivot only.
-            $usersQuery->whereIn('users.id', function ($sub) use ($license) {
+            $usersQuery->whereIn('users.id', function ($sub) use ($license): void {
                 $sub->select('user_id')
                     ->from('company_user')
                     ->where('company_id', $license->company_id);

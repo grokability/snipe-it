@@ -12,7 +12,7 @@ class AddSlackToSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('slack_endpoint')->nullable()->default(null);
             $table->string('slack_channel')->nullable()->default(null);
             $table->string('slack_botname')->nullable()->default(null);
@@ -26,7 +26,7 @@ class AddSlackToSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             //
             $table->dropColumn('slack_endpoint');
             $table->dropColumn('slack_channel');

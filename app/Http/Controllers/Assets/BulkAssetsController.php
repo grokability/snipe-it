@@ -218,7 +218,7 @@ class BulkAssetsController extends Controller
 
                 case 'delete':
                     $this->authorize('delete', Asset::class);
-                    $assets->each(function ($assets) {
+                    $assets->each(function ($assets): void {
                         $this->authorize('delete', $assets);
                     });
 
@@ -227,7 +227,7 @@ class BulkAssetsController extends Controller
                 case 'restore':
                     $this->authorize('update', Asset::class);
                     $assets = Asset::withTrashed()->find($asset_ids);
-                    $assets->each(function ($asset) {
+                    $assets->each(function ($asset): void {
                         $this->authorize('delete', $asset);
                     });
 
@@ -731,7 +731,7 @@ class BulkAssetsController extends Controller
             }
 
             $errors = [];
-            DB::transaction(function () use ($target, $admin, $checkout_at, $expected_checkin, &$errors, $assets, $request) { // NOTE: $errors is passsed by reference!
+            DB::transaction(function () use ($target, $admin, $checkout_at, $expected_checkin, &$errors, $assets, $request): void { // NOTE: $errors is passsed by reference!
                 foreach ($assets as $asset) {
                     $this->authorize('checkout', $asset);
 
@@ -774,7 +774,7 @@ class BulkAssetsController extends Controller
                     if ($target->location_id != '') {
                         $asset->location_id = $target->location_id;
                         // TODO - I don't know why this is being saved without events
-                        $asset::withoutEvents(function () use ($asset) {
+                        $asset::withoutEvents(function () use ($asset): void {
                             $asset->save();
                         });
                     }
@@ -879,7 +879,7 @@ class BulkAssetsController extends Controller
         $errors = [];
         $admin = auth()->user();
 
-        DB::transaction(function () use ($assets, $admin, $checkin_at, $request, $submittedLocation, &$errors) {
+        DB::transaction(function () use ($assets, $admin, $checkin_at, $request, $submittedLocation, &$errors): void {
             foreach ($assets as $asset) {
                 $this->authorize('checkin', $asset);
 
@@ -915,12 +915,12 @@ class BulkAssetsController extends Controller
                 $asset->last_checkin = $checkin_at;
 
                 if ($request->boolean('checkin_licenses')) {
-                    $asset->licenseseats->each(function (LicenseSeat $seat) {
+                    $asset->licenseseats->each(function (LicenseSeat $seat): void {
                         $seat->update(['assigned_to' => null]);
                     });
                 }
 
-                CheckoutAcceptance::pending()->whereHasMorph('checkoutable', [Asset::class], function (Builder $query) use ($asset) {
+                CheckoutAcceptance::pending()->whereHasMorph('checkoutable', [Asset::class], function (Builder $query) use ($asset): void {
                     $query->where('id', $asset->id);
                 })->get()->each->delete();
 
@@ -1077,7 +1077,7 @@ class BulkAssetsController extends Controller
         $errors = [];
         $succeeded = 0;
 
-        DB::transaction(function () use ($assets, $request, $submittedLocation, &$errors, &$succeeded) {
+        DB::transaction(function () use ($assets, $request, $submittedLocation, &$errors, &$succeeded): void {
             foreach ($assets as $asset) {
                 $lockedAsset = Asset::whereKey($asset->id)->lockForUpdate()->firstOrFail();
                 $rowError = $this->auditSingleAsset($lockedAsset, $request, $submittedLocation);

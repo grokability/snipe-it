@@ -11,7 +11,7 @@ class AddCheckinEmailToCategoryTable extends Migration
      */
     public function up()
     {
-        Schema::table('categories', function ($table) {
+        Schema::table('categories', function ($table): void {
             $table->boolean('checkin_email')->default(0);
         });
     }
@@ -23,7 +23,7 @@ class AddCheckinEmailToCategoryTable extends Migration
      */
     public function down()
     {
-        Schema::table('categories', function ($table) {
+        Schema::table('categories', function ($table): void {
             $table->dropColumn('checkin_email');
         });
     }

@@ -11,7 +11,7 @@ class IncreaseSizeOfStateInSuppliers extends Migration
      */
     public function up()
     {
-        Schema::table('suppliers', function ($table) {
+        Schema::table('suppliers', function ($table): void {
             $table->string('state', 32)->nullable()->default(null)->change();
         });
     }
@@ -23,7 +23,7 @@ class IncreaseSizeOfStateInSuppliers extends Migration
      */
     public function down()
     {
-        Schema::table('suppliers', function ($table) {
+        Schema::table('suppliers', function ($table): void {
             $table->string('state', 2)->nullable()->default(null)->change();
         });
     }

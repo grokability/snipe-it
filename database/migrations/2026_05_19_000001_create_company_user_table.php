@@ -9,7 +9,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('company_user', function (Blueprint $table) {
+        Schema::create('company_user', function (Blueprint $table): void {
             $table->id();
             $table->unsignedInteger('company_id')->index();
             $table->unsignedInteger('user_id')->index();
@@ -21,7 +21,7 @@ return new class extends Migration
         DB::table('users')
             ->whereNotNull('company_id')
             ->orderBy('id')
-            ->each(function ($user) {
+            ->each(function ($user): void {
                 DB::table('company_user')->insertOrIgnore([
                     'company_id' => $user->company_id,
                     'user_id' => $user->id,

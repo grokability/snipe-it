@@ -73,7 +73,7 @@ class BulkDelete extends Command
                 return User::where('activated', 1)
                     ->whereNull('deleted_at')
                     ->onlySuperAdmins()
-                    ->where(function ($query) use ($value) {
+                    ->where(function ($query) use ($value): void {
                         $query->where('username', 'like', "%{$value}%")
                             ->orWhere('first_name', 'like', "%{$value}%")
                             ->orWhere('last_name', 'like', "%{$value}%")
@@ -115,7 +115,7 @@ class BulkDelete extends Command
                     $query->where('name', 'like', "%{$value}%");
                 }
 
-                $query->get()->each(function (Company $c) use (&$results) {
+                $query->get()->each(function (Company $c) use (&$results): void {
                     $results[$c->id] = "{$c->name} (ID: {$c->id})";
                 });
 
@@ -417,7 +417,7 @@ class BulkDelete extends Command
      */
     protected function buildCompanyQuery(Builder $query, array $companyIds, bool $includeNull): Builder
     {
-        return $query->where(function (Builder $q) use ($companyIds, $includeNull) {
+        return $query->where(function (Builder $q) use ($companyIds, $includeNull): void {
             if (! empty($companyIds)) {
                 $q->whereIn('company_id', $companyIds);
             }
@@ -432,7 +432,7 @@ class BulkDelete extends Command
     {
         return User::query()
             ->where('activated', 1)
-            ->where(function (Builder $q) use ($companyIds, $includeNull) {
+            ->where(function (Builder $q) use ($companyIds, $includeNull): void {
                 if (! empty($companyIds)) {
                     $q->whereHas('companies', fn (Builder $sub) => $sub->whereIn('companies.id', $companyIds));
                 }

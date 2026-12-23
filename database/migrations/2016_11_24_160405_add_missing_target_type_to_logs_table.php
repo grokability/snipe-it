@@ -14,7 +14,7 @@ class AddMissingTargetTypeToLogsTable extends Migration
     public function up()
     {
         // Get list of action logs with a target id but not a target type.  This fixes missing target_type in accept_asset
-        DB::table('action_logs')->where('target_type', null)->where(function ($query) {
+        DB::table('action_logs')->where('target_type', null)->where(function ($query): void {
             $query->where('action_type', 'accepted')
                 ->orWhere('action_type', 'declined');
         })->update(['target_type' => User::class]);

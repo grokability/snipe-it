@@ -13,7 +13,7 @@ class AddKitsConsumablesTable extends Migration
     public function up()
     {
         if (! Schema::hasTable('kits_consumables')) {
-            Schema::create('kits_consumables', function ($table) {
+            Schema::create('kits_consumables', function ($table): void {
                 $table->increments('id');
                 $table->integer('kit_id')->nullable()->default(null);
                 $table->integer('consumable_id')->nullable()->default(null);

@@ -93,7 +93,7 @@ class CalendarEventsController extends Controller
         // through this EXISTS filter instead of inflating the
         // "+N more" label the frontend renders from $total.
         $total = (clone $baseQuery)
-            ->where(function ($q) use ($viewableSourceTypes) {
+            ->where(function ($q) use ($viewableSourceTypes): void {
                 foreach ($viewableSourceTypes as $sourceClass) {
                     $table = (new $sourceClass)->getTable();
                     $hasSoftDeletes = in_array(
@@ -101,9 +101,9 @@ class CalendarEventsController extends Controller
                         class_uses_recursive($sourceClass),
                         true,
                     );
-                    $q->orWhere(function ($or) use ($sourceClass, $table, $hasSoftDeletes) {
+                    $q->orWhere(function ($or) use ($sourceClass, $table, $hasSoftDeletes): void {
                         $or->where('source_type', $sourceClass)
-                            ->whereExists(function ($sub) use ($table, $hasSoftDeletes) {
+                            ->whereExists(function ($sub) use ($table, $hasSoftDeletes): void {
                                 $sub->selectRaw('1')
                                     ->from($table)
                                     ->whereColumn($table.'.id', 'calendar_events.source_id');
@@ -208,16 +208,16 @@ class CalendarEventsController extends Controller
     protected function buildBaseQuery(Carbon $rangeStart, Carbon $rangeEnd, array $eventTypes)
     {
         return CalendarEvent::query()
-            ->where(function ($q) use ($rangeStart, $rangeEnd) {
-                $q->where(function ($inner) use ($rangeStart, $rangeEnd) {
+            ->where(function ($q) use ($rangeStart, $rangeEnd): void {
+                $q->where(function ($inner) use ($rangeStart, $rangeEnd): void {
                     $inner->where('start', '>=', $rangeStart)
                         ->where('start', '<', $rangeEnd);
                 })
-                    ->orWhere(function ($inner) use ($rangeStart, $rangeEnd) {
+                    ->orWhere(function ($inner) use ($rangeStart, $rangeEnd): void {
                         $inner->where('end', '>=', $rangeStart)
                             ->where('end', '<', $rangeEnd);
                     })
-                    ->orWhere(function ($inner) use ($rangeStart, $rangeEnd) {
+                    ->orWhere(function ($inner) use ($rangeStart, $rangeEnd): void {
                         $inner->where('start', '<', $rangeStart)
                             ->where('end', '>=', $rangeEnd);
                     });

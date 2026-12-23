@@ -11,7 +11,7 @@ class IncreaseSerialFieldCapacity extends Migration
      */
     public function up()
     {
-        Schema::table('licenses', function ($table) {
+        Schema::table('licenses', function ($table): void {
             $table->string('serial', 2048)->nullable()->default(null)->change();
         });
     }
@@ -23,7 +23,7 @@ class IncreaseSerialFieldCapacity extends Migration
      */
     public function down()
     {
-        Schema::table('licenses', function ($table) {
+        Schema::table('licenses', function ($table): void {
             $table->string('serial', 255)->nullable()->default(null)->change();
         });
     }

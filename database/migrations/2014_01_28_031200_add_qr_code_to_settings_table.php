@@ -11,7 +11,7 @@ class AddQrCodeToSettingsTable extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->integer('qr_code')->nullable()->default(null);
         });
     }
@@ -23,7 +23,7 @@ class AddQrCodeToSettingsTable extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->dropColumn('qr_code');
         });
     }

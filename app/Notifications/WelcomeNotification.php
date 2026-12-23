@@ -63,7 +63,7 @@ class WelcomeNotification extends Notification implements ShouldQueue
                     'expire_date' => $this->expire_date,
                     'token' => $this->token,
                 ])
-            ->withSymfonyMessage(function (Email $message) {
+            ->withSymfonyMessage(function (Email $message): void {
                 $message->getHeaders()->addTextHeader(
                     'X-System-Sender', 'Snipe-IT'
                 );

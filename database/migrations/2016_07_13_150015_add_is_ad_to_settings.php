@@ -12,7 +12,7 @@ class AddIsAdToSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->boolean('is_ad')->default(0);
         });
     }
@@ -24,7 +24,7 @@ class AddIsAdToSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->dropColumn('is_ad');
         });
     }

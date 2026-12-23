@@ -48,8 +48,8 @@ class MigrateLicenseSeatQuantitiesInActionLogs extends Command
         $this->info("{$count} logs to update");
 
         if ($this->option('no-interaction') || $this->confirm('Update quantities in the action log?')) {
-            $query->chunk(50, function ($logs) {
-                $logs->each(function ($log) {
+            $query->chunk(50, function ($logs): void {
+                $logs->each(function ($log): void {
                     $quantityFromNote = Str::between($log->note, 'ed ', ' seats');
 
                     if (! is_numeric($quantityFromNote)) {

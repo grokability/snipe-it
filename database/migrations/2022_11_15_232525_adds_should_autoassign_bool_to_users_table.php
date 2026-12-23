@@ -13,7 +13,7 @@ class AddsShouldAutoassignBoolToUsersTable extends Migration
      */
     public function up()
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->boolean('autoassign_licenses')->nullable(false)->default(1);
         });
     }
@@ -25,7 +25,7 @@ class AddsShouldAutoassignBoolToUsersTable extends Migration
      */
     public function down()
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->dropColumn('autoassign_licenses');
         });
     }

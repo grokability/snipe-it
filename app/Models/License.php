@@ -302,7 +302,7 @@ class License extends Depreciable implements Checkoutable, Importable
             ->selectRaw('COUNT(*)');
 
         $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-        $query->{$outerBoolean}(function ($nested) use ($freeSeatCountSub, $gt, $lt) {
+        $query->{$outerBoolean}(function ($nested) use ($freeSeatCountSub, $gt, $lt): void {
             if ($gt !== null) {
                 $nested->where($freeSeatCountSub, '>', $gt);
             }
@@ -486,9 +486,9 @@ class License extends Depreciable implements Checkoutable, Importable
         // Chunk and use DB transactions to prevent timeouts.
 
         collect($licenseInsert)->chunk(1000)->each(
-            function ($chunk) {
+            function ($chunk): void {
                 DB::transaction(
-                    function () use ($chunk) {
+                    function () use ($chunk): void {
                         LicenseSeat::insert($chunk->toArray());
                     }
                 );
@@ -916,7 +916,7 @@ class License extends Depreciable implements Checkoutable, Importable
     public function assignedCount()
     {
         return $this->licenseSeatsRelation()->where(
-            function ($query) {
+            function ($query): void {
                 $query->whereNotNull('assigned_to')
                     ->orWhereNotNull('asset_id');
             }
@@ -1038,7 +1038,7 @@ class License extends Depreciable implements Checkoutable, Importable
         return $this->licenseseats()
             ->whereNull('deleted_at')
             ->where('unreassignable_seat', '=', false)
-            ->where(function ($query) {
+            ->where(function ($query): void {
                 $query->whereNull('assigned_to')
                     ->whereNull('asset_id');
             })

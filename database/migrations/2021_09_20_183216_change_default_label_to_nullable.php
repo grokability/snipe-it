@@ -24,7 +24,7 @@ class ChangeDefaultLabelToNullable extends Migration
         Statuslabel::whereNull('show_in_nav')
             ->update(['show_in_nav' => 0]);
 
-        Schema::table('status_labels', function (Blueprint $table) {
+        Schema::table('status_labels', function (Blueprint $table): void {
             $table->boolean('default_label')->nullable()->default(0)->change();
             $table->boolean('show_in_nav')->nullable()->default(0)->change();
         });

@@ -12,7 +12,7 @@ class AddCheckoutTimeAndExpectedCheckoutDateToAssets extends Migration
      */
     public function up()
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             //
             $answer = $table->dateTime('last_checkout')->nullable();
             $table->date('expected_checkin')->nullable();
@@ -28,7 +28,7 @@ class AddCheckoutTimeAndExpectedCheckoutDateToAssets extends Migration
      */
     public function down()
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             //
             $table->dropColumn('last_checkout');
             $table->dropColumn('expected_checkin');

@@ -123,7 +123,7 @@ class ComponentFactory extends Factory
 
     public function checkedOutToAsset(?Asset $asset = null)
     {
-        return $this->afterCreating(function (Component $component) use ($asset) {
+        return $this->afterCreating(function (Component $component) use ($asset): void {
             $component->assets()->attach($component->id, [
                 'component_id' => $component->id,
                 'created_at' => Carbon::now(),
@@ -146,7 +146,7 @@ class ComponentFactory extends Factory
         ?float $unitCost = null,
         ?string $purchaseDate = null,
     ) {
-        return $this->afterCreating(function (Component $component) use ($supplier, $unitCost, $purchaseDate) {
+        return $this->afterCreating(function (Component $component) use ($supplier, $unitCost, $purchaseDate): void {
             $line = $component->orderItems()->latest('id')->first();
             if (! $line) {
                 return;

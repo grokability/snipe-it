@@ -13,7 +13,7 @@ class CreateReportTemplatesTable extends Migration
      */
     public function up()
     {
-        Schema::create('report_templates', function (Blueprint $table) {
+        Schema::create('report_templates', function (Blueprint $table): void {
             $table->id();
             $table->integer('created_by')->nullable();
             $table->string('name');

@@ -47,7 +47,7 @@ class CustomFieldsetFactory extends Factory
 
     public function hasEncryptedCustomField(?CustomField $field = null)
     {
-        return $this->afterCreating(function (CustomFieldset $fieldset) use ($field) {
+        return $this->afterCreating(function (CustomFieldset $fieldset) use ($field): void {
             $field = $field ?? CustomField::factory()->testEncrypted()->create();
 
             $fieldset->fields()->attach($field, ['order' => '1', 'required' => false]);
@@ -56,7 +56,7 @@ class CustomFieldsetFactory extends Factory
 
     public function hasMultipleCustomFields(?array $fields = null): self
     {
-        return $this->afterCreating(function (CustomFieldset $fieldset) use ($fields) {
+        return $this->afterCreating(function (CustomFieldset $fieldset) use ($fields): void {
             if (empty($fields)) {
                 $mac_address = CustomField::factory()->macAddress()->create();
                 $ram = CustomField::factory()->ram()->create();

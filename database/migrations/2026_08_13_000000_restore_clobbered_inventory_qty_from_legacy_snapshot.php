@@ -74,7 +74,7 @@ return new class extends Migration
         $modelClass::query()
             ->whereNotNull('legacy_qty')
             ->whereColumn('qty', '<', 'legacy_qty')
-            ->chunkById(500, function ($rows) use ($modelClass, $qtyAdjust, $table) {
+            ->chunkById(500, function ($rows) use ($modelClass, $qtyAdjust, $table): void {
                 foreach ($rows as $model) {
                     $qtyAdjustCount = DB::table('action_logs')
                         ->where('item_type', $modelClass)

@@ -11,7 +11,7 @@ class CreateStatusLabels extends Migration
      */
     public function up()
     {
-        Schema::create('status_labels', function ($table) {
+        Schema::create('status_labels', function ($table): void {
             $table->increments('id');
             $table->string('name', 100)->nullable();
             $table->integer('user_id')->nullable();

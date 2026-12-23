@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('report_templates', function (Blueprint $table) {
+        Schema::table('report_templates', function (Blueprint $table): void {
             $table->boolean('is_shared')->nullable()->default(null);
         });
     }
@@ -21,7 +21,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('report_templates', function (Blueprint $table) {
+        Schema::table('report_templates', function (Blueprint $table): void {
             if (Schema::hasColumn('report_templates', 'is_shared')) {
                 $table->dropColumn('is_shared');
             }

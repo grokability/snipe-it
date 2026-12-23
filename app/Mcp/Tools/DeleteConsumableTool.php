@@ -303,7 +303,7 @@ class DeleteConsumableTool extends Tool
         $failures = [];
 
         try {
-            DB::transaction(function () use ($deletable, &$deletedCount, &$failures) {
+            DB::transaction(function () use ($deletable, &$deletedCount, &$failures): void {
                 /** @var Consumable $consumable */
                 foreach ($deletable as $consumable) {
                     try {

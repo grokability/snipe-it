@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('depreciations', function (Blueprint $table) {
+        Schema::table('depreciations', function (Blueprint $table): void {
             $table->string('depreciation_type')->after('depreciation_min')->default('amount');
         });
     }
@@ -21,7 +21,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('depreciations', function (Blueprint $table) {
+        Schema::table('depreciations', function (Blueprint $table): void {
             $table->dropColumn('depreciation_type');
         });
     }

@@ -11,7 +11,7 @@ class CreateDepreciationsTable extends Migration
      */
     public function up()
     {
-        Schema::create('depreciations', function ($table) {
+        Schema::create('depreciations', function ($table): void {
             $table->increments('id');
             $table->string('name');
             $table->integer('months');

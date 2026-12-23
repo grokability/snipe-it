@@ -16,7 +16,7 @@ class CreatePasswordResetsTable extends Migration
         * Create password resets table
         */
 
-        Schema::create('password_resets', function (Blueprint $table) {
+        Schema::create('password_resets', function (Blueprint $table): void {
             $table->engine = 'InnoDB';
             $table->string('email')->index();
             $table->string('token')->index();

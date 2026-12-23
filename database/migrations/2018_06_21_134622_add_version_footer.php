@@ -13,7 +13,7 @@ class AddVersionFooter extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->char('version_footer', 5)->nullable()->default('on');
         });
     }
@@ -25,7 +25,7 @@ class AddVersionFooter extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('version_footer');
         });
     }

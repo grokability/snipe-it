@@ -17,7 +17,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('maintenance_types', function (Blueprint $table) {
+        Schema::table('maintenance_types', function (Blueprint $table): void {
             if (! Schema::hasColumn('maintenance_types', 'tag_color')) {
                 $table->string('tag_color')->after('name')->nullable()->default(null);
             }
@@ -26,7 +26,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('maintenance_types', function (Blueprint $table) {
+        Schema::table('maintenance_types', function (Blueprint $table): void {
             if (Schema::hasColumn('maintenance_types', 'tag_color')) {
                 $table->dropColumn('tag_color');
             }

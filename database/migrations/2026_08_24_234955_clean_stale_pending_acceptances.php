@@ -25,7 +25,7 @@ return new class extends Migration
         // boolean "still holds it" test is enough. A trashed item does not
         // count: a restored asset comes back unassigned and licenses have no
         // restore path, so the pending could never become actionable.
-        $this->clean(Asset::class, $clearedAt, function (Builder $query) {
+        $this->clean(Asset::class, $clearedAt, function (Builder $query): void {
             $query->from('assets')
                 ->whereColumn('assets.id', 'checkout_acceptances.checkoutable_id')
                 ->whereColumn('assets.assigned_to', 'checkout_acceptances.assigned_to_id')
@@ -33,7 +33,7 @@ return new class extends Migration
                 ->whereNull('assets.deleted_at');
         });
 
-        $this->clean(LicenseSeat::class, $clearedAt, function (Builder $query) {
+        $this->clean(LicenseSeat::class, $clearedAt, function (Builder $query): void {
             $query->from('license_seats')
                 ->whereColumn('license_seats.id', 'checkout_acceptances.checkoutable_id')
                 ->whereColumn('license_seats.assigned_to', 'checkout_acceptances.assigned_to_id')
@@ -70,7 +70,7 @@ return new class extends Migration
             ->whereNull('accepted_at')
             ->whereNull('declined_at')
             ->whereNotExists($stillHolds)
-            ->chunkById(500, function (Collection $acceptances) use ($clearedAt) {
+            ->chunkById(500, function (Collection $acceptances) use ($clearedAt): void {
                 DB::table('checkout_acceptances')
                     ->whereIn('id', $acceptances->pluck('id'))
                     ->update(['deleted_at' => $clearedAt]);

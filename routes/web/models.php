@@ -8,7 +8,7 @@ use Tabuna\Breadcrumbs\Trail;
 
 // Asset Model Management
 
-Route::group(['prefix' => 'models', 'middleware' => ['auth']], function () {
+Route::group(['prefix' => 'models', 'middleware' => ['auth']], function (): void {
 
     Route::get(
         '{model}/clone',

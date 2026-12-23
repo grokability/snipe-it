@@ -16,7 +16,7 @@ class SetAssetArchivedToZeroDefault extends Migration
         // $platform = Schema::getConnection()->getDoctrineSchemaManager()->getDatabasePlatform();
         // $platform->registerDoctrineTypeMapping('enum', 'string');
 
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->boolean('archived')->default(0)->nullable()->change();
         });
     }

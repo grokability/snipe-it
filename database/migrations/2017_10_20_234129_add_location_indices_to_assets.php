@@ -13,7 +13,7 @@ class AddLocationIndicesToAssets extends Migration
      */
     public function up()
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->index('rtd_location_id');
             $table->index(['assigned_type', 'assigned_to']);
         });
@@ -26,7 +26,7 @@ class AddLocationIndicesToAssets extends Migration
      */
     public function down()
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             //
             $table->dropIndex(['rtd_location_id']);
             $table->dropIndex(['assigned_type', 'assigned_to']);

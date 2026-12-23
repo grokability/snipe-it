@@ -13,7 +13,7 @@ class AddCategoryToLicenses extends Migration
      */
     public function up()
     {
-        Schema::table('licenses', function (Blueprint $table) {
+        Schema::table('licenses', function (Blueprint $table): void {
             $table->integer('category_id')->nullable()->default(null);
         });
     }
@@ -25,7 +25,7 @@ class AddCategoryToLicenses extends Migration
      */
     public function down()
     {
-        Schema::table('licenses', function (Blueprint $table) {
+        Schema::table('licenses', function (Blueprint $table): void {
             $table->dropColumn('category_id');
         });
     }

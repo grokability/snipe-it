@@ -178,7 +178,7 @@ class ImportController extends Controller
 
                             // Clean up the UTF-8 copy at request end so we don't
                             // leave the transliterated bytes sitting in sys_get_temp_dir()
-                            register_shutdown_function(static function () use ($tmpname) {
+                            register_shutdown_function(static function () use ($tmpname): void {
                                 if (is_file($tmpname)) {
                                     @unlink($tmpname);
                                 }
@@ -356,7 +356,7 @@ class ImportController extends Controller
         $now = now();
         $acquired = DB::table('imports')
             ->where('id', $import_id)
-            ->where(function ($q) use ($now) {
+            ->where(function ($q) use ($now): void {
                 $q->whereNull('processing_by')
                     ->orWhere('processing_started_at', '<', $now->copy()->subMinutes(5));
             })

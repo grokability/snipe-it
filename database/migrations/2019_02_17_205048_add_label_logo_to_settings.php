@@ -13,7 +13,7 @@ class AddLabelLogoToSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->char('label_logo')->nullable()->default(null);
         });
     }
@@ -25,7 +25,7 @@ class AddLabelLogoToSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('label_logo');
         });
     }

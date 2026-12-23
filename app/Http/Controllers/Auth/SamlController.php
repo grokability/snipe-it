@@ -54,7 +54,7 @@ class SamlController extends Controller
             return response()->view('errors.403', [], 403);
         }
 
-        return response()->streamDownload(function () use ($metadata) {
+        return response()->streamDownload(function () use ($metadata): void {
             echo $metadata;
         }, 'snipe-it-metadata.xml', ['Content-Type' => 'text/xml']);
     }

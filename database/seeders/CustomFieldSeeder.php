@@ -17,7 +17,7 @@ class CustomFieldSeeder extends Seeder
 
         foreach ($columns as $column) {
             if (strpos($column, '_snipeit_') !== false) {
-                Schema::table('assets', function (Blueprint $table) use ($column) {
+                Schema::table('assets', function (Blueprint $table) use ($column): void {
                     $table->dropColumn($column);
                 });
             }

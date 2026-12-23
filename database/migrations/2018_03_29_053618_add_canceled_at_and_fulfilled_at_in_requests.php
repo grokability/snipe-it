@@ -13,7 +13,7 @@ class AddCanceledAtAndFulfilledAtInRequests extends Migration
      */
     public function up()
     {
-        Schema::table('checkout_requests', function (Blueprint $table) {
+        Schema::table('checkout_requests', function (Blueprint $table): void {
             $table->dateTime('canceled_at')->nullable()->default(null);
             $table->dateTime('fulfilled_at')->nullable()->default(null);
             $table->dateTime('deleted_at')->nullable()->default(null);
@@ -27,7 +27,7 @@ class AddCanceledAtAndFulfilledAtInRequests extends Migration
      */
     public function down()
     {
-        Schema::table('checkout_requests', function (Blueprint $table) {
+        Schema::table('checkout_requests', function (Blueprint $table): void {
             $table->dropColumn('canceled_at');
             $table->dropColumn('fulfilled_at');
             $table->dropColumn('deleted_at');

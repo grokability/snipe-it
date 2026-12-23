@@ -12,11 +12,11 @@ class FixDefaultsAccessories extends Migration
      */
     public function up()
     {
-        Schema::table('accessories', function (Blueprint $table) {
+        Schema::table('accessories', function (Blueprint $table): void {
             $table->string('order_number')->nullable()->change();
         });
 
-        Schema::table('consumables', function (Blueprint $table) {
+        Schema::table('consumables', function (Blueprint $table): void {
             $table->string('order_number')->nullable()->change();
         });
 

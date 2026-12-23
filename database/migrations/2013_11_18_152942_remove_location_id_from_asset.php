@@ -11,7 +11,7 @@ class RemoveLocationIdFromAsset extends Migration
      */
     public function up()
     {
-        Schema::table('assets', function ($table) {
+        Schema::table('assets', function ($table): void {
             $table->dropColumn('location_id');
         });
     }
@@ -23,7 +23,7 @@ class RemoveLocationIdFromAsset extends Migration
      */
     public function down()
     {
-        Schema::table('assets', function ($table) {
+        Schema::table('assets', function ($table): void {
             $table->integer('location_id')->nullable();
         });
     }

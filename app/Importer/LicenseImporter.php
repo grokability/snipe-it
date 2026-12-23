@@ -109,7 +109,7 @@ class LicenseImporter extends ItemImporter
         if ($serial !== '') {
             $query->where('serial', $serial);
         } else {
-            $query->where(function ($q) {
+            $query->where(function ($q): void {
                 $q->whereNull('serial')->orWhere('serial', '');
             });
         }

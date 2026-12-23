@@ -491,7 +491,7 @@ class LdapSettings extends Component
                 'nullable',
                 'required_with:ldap_client_tls_cert',
                 /** @SuppressWarnings(PHPMD.UnusedFormalParameter) */
-                function ($attribute, $value, $fail) {
+                function ($attribute, $value, $fail): void {
                     if (trim((string) $value) === '') {
                         return;
                     }
@@ -504,7 +504,7 @@ class LdapSettings extends Component
                 'nullable',
                 'required_with:ldap_client_tls_key',
                 /** @SuppressWarnings(PHPMD.UnusedFormalParameter) */
-                function ($attribute, $value, $fail) {
+                function ($attribute, $value, $fail): void {
                     if (trim((string) $value) === '') {
                         return;
                     }
@@ -753,7 +753,7 @@ class LdapSettings extends Component
                 // rather than letting the wizard advance and confuse the
                 // user on step 3.
                 /** @SuppressWarnings(PHPMD.UnusedFormalParameter) */
-                function ($attribute, $value, $fail) use ($normalizeDn, $bindDn) {
+                function ($attribute, $value, $fail) use ($normalizeDn, $bindDn): void {
                     if ($bindDn !== '' && $normalizeDn($value) === $bindDn) {
                         $fail(trans('admin/settings/general.ldap_wizard.search.basedn_equals_binddn'));
                     }

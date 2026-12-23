@@ -350,7 +350,7 @@ class LicensesController extends Controller
 
         $canViewKeys = Gate::allows('viewKeys', License::class);
 
-        $response = new StreamedResponse(function () use ($canViewKeys) {
+        $response = new StreamedResponse(function () use ($canViewKeys): void {
             // Open output stream
             $handle = fopen('php://output', 'w');
             $licenses = License::with('company',
@@ -402,7 +402,7 @@ class LicensesController extends Controller
             $formatter = new EscapeFormula('`');
 
             Company::scopeCompanyables($licenses)
-                ->chunk(500, function ($licenses) use ($handle, $canViewKeys, $formatter) {
+                ->chunk(500, function ($licenses) use ($handle, $canViewKeys, $formatter): void {
                     foreach ($licenses as $license) {
                         // Add a new row with data
                         $values = [

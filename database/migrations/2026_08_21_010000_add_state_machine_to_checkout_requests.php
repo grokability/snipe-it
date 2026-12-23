@@ -65,7 +65,7 @@ return new class extends Migration
             ->update(['state' => CheckoutRequestState::Canceled->value]);
 
         DB::table('checkout_requests')
-            ->where(function ($q) {
+            ->where(function ($q): void {
                 $q->whereNotNull('fulfilled_at')
                     ->orWhereNotNull('fulfilled_by');
             })

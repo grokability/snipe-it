@@ -84,7 +84,7 @@ return new class extends Migration
                     'created_at',
                 ])
                 ->orderBy('id')
-                ->chunkById(500, function ($rows) use ($modelClass, $table, $hasQtyColumn, &$orderIndex) {
+                ->chunkById(500, function ($rows) use ($modelClass, $table, $hasQtyColumn, &$orderIndex): void {
                     // Chunked pull grabs qty separately since assets
                     // don't have a qty column (1:1 with the asset row)
                     // and the primary select stays portable across the

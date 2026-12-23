@@ -14,7 +14,7 @@ class CreateCheckoutAcceptancesTable extends Migration
     public function up()
     {
         if (! Schema::hasTable('checkout_acceptances')) {
-            Schema::create('checkout_acceptances', function (Blueprint $table) {
+            Schema::create('checkout_acceptances', function (Blueprint $table): void {
                 $table->increments('id');
 
                 $table->morphs('checkoutable');

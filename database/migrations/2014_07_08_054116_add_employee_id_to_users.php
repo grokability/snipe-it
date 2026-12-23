@@ -12,7 +12,7 @@ class AddEmployeeIdToUsers extends Migration
     public function up()
     {
         //
-        Schema::table('users', function ($table) {
+        Schema::table('users', function ($table): void {
             $table->text('employee_num', '50')->nullable()->default(null);
         });
     }
@@ -25,7 +25,7 @@ class AddEmployeeIdToUsers extends Migration
     public function down()
     {
         //
-        Schema::table('users', function ($table) {
+        Schema::table('users', function ($table): void {
             $table->dropColumn('employee_num');
         });
     }

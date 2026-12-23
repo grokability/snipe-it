@@ -16,11 +16,11 @@ class CustomFieldCustomFieldset extends Pivot
 
     protected static function booted(): void
     {
-        static::saved(function () {
+        static::saved(function (): void {
             app(CustomFieldsetCache::class)->clear();
         });
 
-        static::deleted(function () {
+        static::deleted(function (): void {
             app(CustomFieldsetCache::class)->clear();
         });
     }

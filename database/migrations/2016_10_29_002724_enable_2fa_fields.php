@@ -11,11 +11,11 @@ class Enable2faFields extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->tinyInteger('two_factor_enabled')->nullable()->default(null);
         });
 
-        Schema::table('users', function ($table) {
+        Schema::table('users', function ($table): void {
             $table->string('two_factor_secret', 32)->nullable()->default(null);
             $table->boolean('two_factor_enrolled')->default(0);
             $table->boolean('two_factor_optin')->default(0);
@@ -29,11 +29,11 @@ class Enable2faFields extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->dropColumn('two_factor_enabled');
         });
 
-        Schema::table('users', function ($table) {
+        Schema::table('users', function ($table): void {
             $table->dropColumn('two_factor_secret');
             $table->dropColumn('two_factor_enrolled');
             $table->dropColumn('two_factor_optin');

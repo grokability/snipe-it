@@ -23,7 +23,7 @@ trait HasUploads
             ->where('item_type', self::class)
             ->whereIn('action_type', ['uploaded', ActionType::QuantityAdjust->value])
             ->whereNotNull('filename')
-            ->whereNotIn('filename', function ($query) {
+            ->whereNotIn('filename', function ($query): void {
                 $query->select('filename')
                     ->from('action_logs')
                     ->where('item_type', '=', self::class)

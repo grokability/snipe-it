@@ -49,7 +49,7 @@ class SendAcceptanceReminder extends Command
     {
         $pending = CheckoutAcceptance::query()
             ->with([
-                'checkoutable' => function (MorphTo $morph) {
+                'checkoutable' => function (MorphTo $morph): void {
                     $morph->morphWith([
                         Asset::class => ['model.category', 'assignedTo', 'adminuser', 'company', 'checkouts'],
                         Accessory::class => ['category', 'company', 'checkouts'],

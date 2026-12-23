@@ -13,7 +13,7 @@ class ChangeSupplierAddressLength extends Migration
      */
     public function up()
     {
-        Schema::table('suppliers', function (Blueprint $table) {
+        Schema::table('suppliers', function (Blueprint $table): void {
             //
             $table->string('address', 250)->nullable()->change();
             $table->string('address2', 250)->nullable()->change();
@@ -27,7 +27,7 @@ class ChangeSupplierAddressLength extends Migration
      */
     public function down()
     {
-        Schema::table('suppliers', function (Blueprint $table) {
+        Schema::table('suppliers', function (Blueprint $table): void {
             //
             $table->text('address', 50)->nullable()->default(null)->change();
             $table->text('address2', 50)->nullable()->default(null)->change();

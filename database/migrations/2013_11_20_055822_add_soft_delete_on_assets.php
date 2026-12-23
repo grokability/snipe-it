@@ -11,7 +11,7 @@ class AddSoftDeleteOnAssets extends Migration
      */
     public function up()
     {
-        Schema::table('assets', function ($table) {
+        Schema::table('assets', function ($table): void {
             $table->softDeletes();
         });
     }

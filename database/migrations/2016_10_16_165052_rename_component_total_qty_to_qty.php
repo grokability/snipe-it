@@ -12,7 +12,7 @@ class RenameComponentTotalQtyToQty extends Migration
      */
     public function up()
     {
-        Schema::table('components', function (Blueprint $table) {
+        Schema::table('components', function (Blueprint $table): void {
             //
             $table->renameColumn('total_qty', 'qty');
         });
@@ -25,7 +25,7 @@ class RenameComponentTotalQtyToQty extends Migration
      */
     public function down()
     {
-        Schema::table('components', function (Blueprint $table) {
+        Schema::table('components', function (Blueprint $table): void {
             //
             $table->renameColumn('qty', 'total_qty');
         });

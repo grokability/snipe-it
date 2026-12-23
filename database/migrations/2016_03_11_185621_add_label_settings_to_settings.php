@@ -12,7 +12,7 @@ class AddLabelSettingsToSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->tinyInteger('labels_per_page')->default(30);
             $table->decimal('labels_width', 6, 5)->default(2.625);
             $table->decimal('labels_height', 6, 5)->default(1);
@@ -38,7 +38,7 @@ class AddLabelSettingsToSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->dropColumn(
                 'labels_per_page',
                 'labels_width',

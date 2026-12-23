@@ -618,7 +618,7 @@ final class Company extends SnipeModel
      */
     protected static function booted(): void
     {
-        self::forceDeleted(function (self $company) {
+        self::forceDeleted(function (self $company): void {
             if ($company->image) {
                 try {
                     Storage::disk('public')->delete(FileStorage::Companies->publicPath().ImageUploadService::safeFilename($company->image));
@@ -799,7 +799,7 @@ final class Company extends SnipeModel
                 }
 
                 // No pivot memberships and floater off: show only other null-company users.
-                return $query->whereNotIn('users.id', function ($sub) {
+                return $query->whereNotIn('users.id', function ($sub): void {
                     $sub->select('user_id')->from('company_user');
                 });
             }
@@ -824,10 +824,10 @@ final class Company extends SnipeModel
             // ticket 56305. Floater visibility itself is deliberate per
             // docs; only the cross-company leak was wrong.
             if ($floater) {
-                return $query->where(function ($q) use ($companyIds) {
-                    $q->whereIn('users.id', function ($sub) use ($companyIds) {
+                return $query->where(function ($q) use ($companyIds): void {
+                    $q->whereIn('users.id', function ($sub) use ($companyIds): void {
                         $sub->select('user_id')->from('company_user')->whereIn('company_id', $companyIds);
-                    })->orWhereNotIn('users.id', function ($sub) {
+                    })->orWhereNotIn('users.id', function ($sub): void {
                         $sub->select('user_id')->from('company_user');
                     });
                 });
@@ -835,7 +835,7 @@ final class Company extends SnipeModel
 
             // Floater mode off (strict): only users pivoted to one of the
             // caller's companies. Null-company users are not visible.
-            return $query->whereIn('users.id', function ($sub) use ($companyIds) {
+            return $query->whereIn('users.id', function ($sub) use ($companyIds): void {
                 $sub->select('user_id')->from('company_user')->whereIn('company_id', $companyIds);
             });
         }
@@ -876,7 +876,7 @@ final class Company extends SnipeModel
 
             // Floater: null-company items are visible to users from any company.
             if ($floater) {
-                return $query->where(function ($q) use ($table, $column, $companyIds) {
+                return $query->where(function ($q) use ($table, $column, $companyIds): void {
                     $q->whereIn($table.$column, $companyIds)
                         ->orWhereNull($table.$column);
                 });
@@ -900,16 +900,16 @@ final class Company extends SnipeModel
             // above: walking the Eloquent companies relation would apply
             // the companies-table CompanyableScope to the subquery and let
             // cross-company users leak in as apparent floaters. See ticket 56305.
-            return $query->where(function ($q) use ($companyIds) {
-                $q->whereIn('users.id', function ($sub) use ($companyIds) {
+            return $query->where(function ($q) use ($companyIds): void {
+                $q->whereIn('users.id', function ($sub) use ($companyIds): void {
                     $sub->select('user_id')->from('company_user')->whereIn('company_id', $companyIds);
-                })->orWhereNotIn('users.id', function ($sub) {
+                })->orWhereNotIn('users.id', function ($sub): void {
                     $sub->select('user_id')->from('company_user');
                 });
             });
         }
 
-        return $query->whereIn('users.id', function ($sub) use ($companyIds) {
+        return $query->whereIn('users.id', function ($sub) use ($companyIds): void {
             $sub->select('user_id')->from('company_user')->whereIn('company_id', $companyIds);
         });
     }
@@ -931,12 +931,12 @@ final class Company extends SnipeModel
         } elseif (! self::isFullMultipleCompanySupportEnabled() || (Auth::hasUser() && auth()->user()->isSuperUser())) {
             return $query;
         } else {
-            $f = function ($q) {
+            $f = function ($q): void {
                 static::scopeCompanyablesDirectly($q);
             };
 
             $q = $query->where(
-                function ($q) use ($companyable_names, $f) {
+                function ($q) use ($companyable_names, $f): void {
                     $q2 = $q->whereHas($companyable_names[0], $f);
 
                     for ($i = 1; $i < count($companyable_names); $i++) {

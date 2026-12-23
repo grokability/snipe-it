@@ -13,7 +13,7 @@ class AddDefaultFlagOnStatuslabels extends Migration
      */
     public function up()
     {
-        Schema::table('status_labels', function (Blueprint $table) {
+        Schema::table('status_labels', function (Blueprint $table): void {
             $table->boolean('default_label')->nullable()->default(0);
         });
     }
@@ -25,7 +25,7 @@ class AddDefaultFlagOnStatuslabels extends Migration
      */
     public function down()
     {
-        Schema::table('status_labels', function (Blueprint $table) {
+        Schema::table('status_labels', function (Blueprint $table): void {
             $table->dropColumn('default_label');
         });
     }

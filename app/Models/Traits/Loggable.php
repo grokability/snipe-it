@@ -109,7 +109,7 @@ trait Loggable
             $item->validateLogTarget();
         });
 
-        self::updating(function (self $item) {
+        self::updating(function (self $item): void {
             if (! $item->action_type) {
                 \Log::debug('UPDATING! Because action_type was blank');
                 $item->action_type = ActionType::Update;
@@ -118,11 +118,11 @@ trait Loggable
             }
         });
 
-        self::creating(function (self $item) {
+        self::creating(function (self $item): void {
             $item->action_type = ActionType::Create;
         });
 
-        self::deleting(function (self $item) {
+        self::deleting(function (self $item): void {
             if ($item->action_type === null) {
                 $item->action_type = ActionType::Delete;
             }
@@ -133,17 +133,17 @@ trait Loggable
             }
         });
 
-        self::restoring(function (self $item) {
+        self::restoring(function (self $item): void {
             if ($item->action_type === null) {
                 $item->action_type = ActionType::Restore;
             }
         });
 
-        self::deleted(function (self $item) {
+        self::deleted(function (self $item): void {
             $item->log_lifecycle_events();
         });
 
-        self::saved(function (self $item) {
+        self::saved(function (self $item): void {
             $item->log_lifecycle_events();
         });
     }
@@ -387,7 +387,7 @@ trait Loggable
         // their history logs always have company_id = null, which the scope would hide.
         return $this->morphMany(Actionlog::class, 'item')
             ->withoutGlobalScope(CompanyableScope::class)
-            ->orWhere(function ($query) {
+            ->orWhere(function ($query): void {
                 $query->where('target_type', '=', static::class)
                     ->where('target_id', '=', $this->getKey());
             });
@@ -402,13 +402,13 @@ trait Loggable
     {
         return $this->history()
             ->with([
-                'item' => function ($morphTo) {
+                'item' => function ($morphTo): void {
                     $morphTo->morphWith([
                         Asset::class => ['model'],
                         Maintenance::class => ['asset.model'],
                     ]);
                 },
-                'target' => function ($morphTo) {
+                'target' => function ($morphTo): void {
                     $morphTo->morphWith([
                         Asset::class => ['model'],
                     ]);
@@ -651,7 +651,7 @@ trait Loggable
     public function logAudit(?string $note, ?int $location_id, ?string $filename = null): Actionlog
     {
         $location = Location::find($location_id);
-        $log = $this->runTransitionalLogAction(ActionType::Audit, function ($item) use ($note, $location, $filename) {
+        $log = $this->runTransitionalLogAction(ActionType::Audit, function ($item) use ($note, $location, $filename): void {
             $item->setLogLocation($location);
             $item->setLogNote($note);
             $item->setLogFilename($filename);
@@ -669,7 +669,7 @@ trait Loggable
         if (Setting::getSettings()->webhook_selected === 'microsoft' && Str::contains(Setting::getSettings()->webhook_endpoint, 'workflows')) {
 
             $endpoint = Setting::getSettings()->webhook_endpoint;
-            DB::afterCommit(function () use ($params, $endpoint) {
+            DB::afterCommit(function () use ($params, $endpoint): void {
                 try {
                     $message = AuditNotification::toMicrosoftTeams($params);
                     $notification = new TeamsNotification($endpoint);

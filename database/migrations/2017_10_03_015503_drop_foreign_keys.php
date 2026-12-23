@@ -14,7 +14,7 @@ class DropForeignKeys extends Migration
     public function up()
     {
         try {
-            Schema::table('accessories', function (Blueprint $table) {
+            Schema::table('accessories', function (Blueprint $table): void {
                 $table->dropForeign(['company_id']);
             });
         } catch (Exception $e) {
@@ -22,7 +22,7 @@ class DropForeignKeys extends Migration
         }
 
         try {
-            Schema::table('users', function (Blueprint $table) {
+            Schema::table('users', function (Blueprint $table): void {
                 $table->dropForeign(['company_id']);
             });
         } catch (Exception $e) {
@@ -30,7 +30,7 @@ class DropForeignKeys extends Migration
         }
 
         try {
-            Schema::table('assets', function (Blueprint $table) {
+            Schema::table('assets', function (Blueprint $table): void {
                 $table->dropForeign(['company_id']);
             });
         } catch (Exception $e) {
@@ -38,7 +38,7 @@ class DropForeignKeys extends Migration
         }
 
         try {
-            Schema::table('components', function (Blueprint $table) {
+            Schema::table('components', function (Blueprint $table): void {
                 $table->dropForeign(['company_id']);
             });
         } catch (Exception $e) {
@@ -46,7 +46,7 @@ class DropForeignKeys extends Migration
         }
 
         try {
-            Schema::table('consumables', function (Blueprint $table) {
+            Schema::table('consumables', function (Blueprint $table): void {
                 $table->dropForeign(['company_id']);
             });
         } catch (Exception $e) {
@@ -54,7 +54,7 @@ class DropForeignKeys extends Migration
         }
 
         try {
-            Schema::table('licenses', function (Blueprint $table) {
+            Schema::table('licenses', function (Blueprint $table): void {
                 $table->dropForeign(['company_id']);
             });
         } catch (Exception $e) {

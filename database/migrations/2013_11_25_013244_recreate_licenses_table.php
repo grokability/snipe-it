@@ -12,7 +12,7 @@ class ReCreateLicensesTable extends Migration
     public function up()
     {
         if (! Schema::hasTable('licenses')) {
-            Schema::create('licenses', function ($table) {
+            Schema::create('licenses', function ($table): void {
                 $table->increments('id');
                 $table->string('name');
                 $table->string('serial');

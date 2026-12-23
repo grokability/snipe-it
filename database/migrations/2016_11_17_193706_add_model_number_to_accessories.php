@@ -11,7 +11,7 @@ class AddModelNumberToAccessories extends Migration
      */
     public function up()
     {
-        Schema::table('accessories', function ($table) {
+        Schema::table('accessories', function ($table): void {
             $table->string('model_number')->nullable()->default(null);
         });
     }
@@ -23,7 +23,7 @@ class AddModelNumberToAccessories extends Migration
      */
     public function down()
     {
-        Schema::table('accessories', function ($table) {
+        Schema::table('accessories', function ($table): void {
             $table->dropColumn('model_number');
         });
     }

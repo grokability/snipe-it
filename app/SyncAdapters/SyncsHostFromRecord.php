@@ -1165,7 +1165,7 @@ trait SyncsHostFromRecord
         if ($canonicalModelNumber !== null) {
             $query = AssetModel::query()
                 ->where('model_number', $canonicalModelNumber)
-                ->where(function ($q) use ($modelName, $canonicalMarketingName) {
+                ->where(function ($q) use ($modelName, $canonicalMarketingName): void {
                     $q->where('name', $modelName);
                     if ($canonicalMarketingName !== null) {
                         $q->orWhere('mfg_marketing_name', $canonicalMarketingName);

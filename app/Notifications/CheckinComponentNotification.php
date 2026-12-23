@@ -100,7 +100,7 @@ class CheckinComponentNotification extends Notification implements ShouldQueue
             ->content(':arrow_down: :package: '.trans('mail.Component_checkin_notification'))
             ->from($botname)
             ->to($channel)
-            ->attachment(function ($attachment) use ($item, $note, $fields) {
+            ->attachment(function ($attachment) use ($item, $note, $fields): void {
                 $attachment->title(htmlspecialchars_decode($item->display_name), $item->present()->viewUrl())
                     ->fields($fields)
                     ->content($note);

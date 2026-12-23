@@ -14,13 +14,13 @@ return new class extends Migration
     {
         $setting = DB::table('settings')->select(['skin', 'header_color'])->first();
 
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('link_dark_color')->after('header_color')->nullable()->default(null);
             $table->string('link_light_color')->after('header_color')->nullable()->default(null);
             $table->string('nav_link_color')->after('header_color')->nullable()->default('#ffffff');
         });
 
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->string('link_dark_color')->after('skin')->nullable()->default(null);
             $table->string('link_light_color')->after('skin')->nullable()->default(null);
             $table->string('nav_link_color')->after('skin')->nullable()->default('#ffffff');
@@ -111,13 +111,13 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->dropColumn('link_dark_color');
             $table->dropColumn('link_light_color');
             $table->dropColumn('nav_link_color');
         });
 
-        Schema::table('users', function ($table) {
+        Schema::table('users', function ($table): void {
             $table->dropColumn('link_dark_color');
             $table->dropColumn('link_light_color');
             $table->dropColumn('nav_link_color');

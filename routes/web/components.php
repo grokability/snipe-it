@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 use Tabuna\Breadcrumbs\Trail;
 
 // Components
-Route::group(['prefix' => 'components', 'middleware' => ['auth']], function () {
+Route::group(['prefix' => 'components', 'middleware' => ['auth']], function (): void {
     // Component / componentAsset ids are always numeric auto-increment PKs,
     // so constrain the route parameters at the router. Without this,
     // non-numeric garbage (pen-test scanners hitting things like

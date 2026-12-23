@@ -13,7 +13,7 @@ class AddRemoteToUser extends Migration
      */
     public function up()
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->boolean('remote')->nullable()->default(0);
         });
     }
@@ -25,7 +25,7 @@ class AddRemoteToUser extends Migration
      */
     public function down()
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             if (Schema::hasColumn('users', 'remote')) {
                 $table->dropColumn('remote');
             }

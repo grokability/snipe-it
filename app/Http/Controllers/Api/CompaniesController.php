@@ -49,7 +49,7 @@ class CompaniesController extends Controller
             'notes',
         ];
 
-        $companies = Company::withCount(['assets as assets_count' => function ($query) {
+        $companies = Company::withCount(['assets as assets_count' => function ($query): void {
             $query->AssetsForShow();
         }])
             ->with('adminuser', 'parent')
@@ -63,7 +63,7 @@ class CompaniesController extends Controller
             // hardcodes `companies.id` in its where clause — that clashes with
             // the alias and produces "Unknown column 'laravel_reserved_0.parent_id'".
             // The closure form lets us strip the global scope on the subquery.
-            ->withCount(['children as children_count' => function ($query) {
+            ->withCount(['children as children_count' => function ($query): void {
                 $query->withoutGlobalScopes();
             }]);
 

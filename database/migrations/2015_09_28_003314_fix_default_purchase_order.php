@@ -12,7 +12,7 @@ class FixDefaultPurchaseOrder extends Migration
      */
     public function up()
     {
-        Schema::table('licenses', function (Blueprint $table) {
+        Schema::table('licenses', function (Blueprint $table): void {
             $table->string('purchase_order')->nullable()->change();
         });
 

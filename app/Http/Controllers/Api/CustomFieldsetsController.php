@@ -63,9 +63,9 @@ class CustomFieldsetsController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->input('search');
-            $fieldsets->where(function ($q) use ($search) {
+            $fieldsets->where(function ($q) use ($search): void {
                 $q->where('name', 'LIKE', '%'.$search.'%')
-                    ->orWhereHas('models', function ($m) use ($search) {
+                    ->orWhereHas('models', function ($m) use ($search): void {
                         $m->where('models.name', 'LIKE', '%'.$search.'%')
                             ->orWhere('models.model_number', 'LIKE', '%'.$search.'%');
                     });
@@ -88,14 +88,14 @@ class CustomFieldsetsController extends Controller
                 ? $filter['models']
                 : array_values(array_filter(array_map('trim', explode(',', (string) $filter['models'])), 'strlen'));
             if (! empty($modelIds)) {
-                $fieldsets->whereHas('models', function ($m) use ($modelIds) {
+                $fieldsets->whereHas('models', function ($m) use ($modelIds): void {
                     $m->whereIn('models.id', $modelIds);
                 });
             }
         }
         if (array_key_exists('name', $filter) && $filter['name'] !== '' && $filter['name'] !== null) {
             $values = is_array($filter['name']) ? $filter['name'] : [$filter['name']];
-            $fieldsets->where(function ($q) use ($values) {
+            $fieldsets->where(function ($q) use ($values): void {
                 foreach ($values as $v) {
                     $q->orWhere('name', 'LIKE', '%'.$v.'%');
                 }

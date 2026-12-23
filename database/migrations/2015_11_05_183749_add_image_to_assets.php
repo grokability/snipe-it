@@ -23,7 +23,7 @@ class AddImageToAssets extends Migration
          * migrations table/migration system, which is why we need to check if the
          * field already exists. Thanks, I hate it. - snipe
          */
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             if (! Schema::hasColumn('assets', 'image')) {
                 $table->text('image')->after('notes')->nullable()->default(null);
             }

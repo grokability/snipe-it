@@ -11,7 +11,7 @@ class AddSupplierIdToAsset extends Migration
      */
     public function up()
     {
-        Schema::table('assets', function ($table) {
+        Schema::table('assets', function ($table): void {
             $table->integer('supplier_id')->nullable()->default(null);
         });
     }
@@ -23,7 +23,7 @@ class AddSupplierIdToAsset extends Migration
      */
     public function down()
     {
-        Schema::table('assets', function ($table) {
+        Schema::table('assets', function ($table): void {
             $table->dropColumn('supplier_id');
         });
     }

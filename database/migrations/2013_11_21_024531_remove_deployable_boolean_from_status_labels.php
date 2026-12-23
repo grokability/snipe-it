@@ -11,7 +11,7 @@ class RemoveDeployableBooleanFromStatusLabels extends Migration
      */
     public function up()
     {
-        Schema::table('status_labels', function ($table) {
+        Schema::table('status_labels', function ($table): void {
             $table->dropColumn('deployable');
         });
     }
@@ -23,7 +23,7 @@ class RemoveDeployableBooleanFromStatusLabels extends Migration
      */
     public function down()
     {
-        Schema::table('status_labels', function ($table) {
+        Schema::table('status_labels', function ($table): void {
             $table->boolean('deployable');
         });
     }

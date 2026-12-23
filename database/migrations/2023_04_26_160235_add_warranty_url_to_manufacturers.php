@@ -13,7 +13,7 @@ class AddWarrantyUrlToManufacturers extends Migration
      */
     public function up()
     {
-        Schema::table('manufacturers', function (Blueprint $table) {
+        Schema::table('manufacturers', function (Blueprint $table): void {
             $table->string('warranty_lookup_url')->after('support_url')->nullable()->default(null);
         });
     }
@@ -25,7 +25,7 @@ class AddWarrantyUrlToManufacturers extends Migration
      */
     public function down()
     {
-        Schema::table('manufacturers', function (Blueprint $table) {
+        Schema::table('manufacturers', function (Blueprint $table): void {
             $table->dropColumn('warranty_lookup_url');
         });
     }

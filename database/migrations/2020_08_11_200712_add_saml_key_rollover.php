@@ -13,7 +13,7 @@ class AddSamlKeyRollover extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->text('saml_sp_x509certNew')->nullable()->default(null);
         });
     }
@@ -25,7 +25,7 @@ class AddSamlKeyRollover extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('saml_sp_x509certNew');
         });
     }

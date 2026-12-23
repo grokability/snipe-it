@@ -69,7 +69,7 @@ class PaveIt extends Command
             $this->info('DROP the '.$custom_field->db_column.' column from assets as well.');
 
             if (Schema::hasColumn('assets', $custom_field->db_column)) {
-                Schema::table('assets', function ($table) use ($custom_field) {
+                Schema::table('assets', function ($table) use ($custom_field): void {
                     $table->dropColumn($custom_field->db_column);
                 });
             }

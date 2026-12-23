@@ -13,7 +13,7 @@ class AddsLdapDefaultGroupToSettingsTable extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->integer('ldap_default_group')
                 ->after('ldap_basedn')->default(null);
         });
@@ -26,7 +26,7 @@ class AddsLdapDefaultGroupToSettingsTable extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('ldap_default_group');
         });
     }

@@ -46,7 +46,7 @@ class ExpectedCheckinAdminNotification extends Notification implements ShouldQue
                 'assets' => $this->assets,
             ])
             ->subject('⏰'.trans('mail.Expected_Checkin_Report'))
-            ->withSymfonyMessage(function (Email $message) {
+            ->withSymfonyMessage(function (Email $message): void {
                 $message->getHeaders()->addTextHeader(
                     'X-System-Sender', 'Snipe-IT'
                 );

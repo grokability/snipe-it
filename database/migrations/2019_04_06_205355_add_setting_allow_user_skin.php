@@ -13,7 +13,7 @@ class AddSettingAllowUserSkin extends Migration
     public function up()
     {
         // Update the users table
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->boolean('allow_user_skin')->default(0);
         });
     }
@@ -26,7 +26,7 @@ class AddSettingAllowUserSkin extends Migration
     public function down()
     {
         // Update the users table
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->dropColumn('allow_user_skin');
         });
     }

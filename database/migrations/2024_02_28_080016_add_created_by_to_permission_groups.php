@@ -13,7 +13,7 @@ class AddCreatedByToPermissionGroups extends Migration
      */
     public function up()
     {
-        Schema::table('permission_groups', function (Blueprint $table) {
+        Schema::table('permission_groups', function (Blueprint $table): void {
             $table->integer('created_by')->nullable()->default(null);
         });
     }
@@ -25,7 +25,7 @@ class AddCreatedByToPermissionGroups extends Migration
      */
     public function down()
     {
-        Schema::table('permission_groups', function (Blueprint $table) {
+        Schema::table('permission_groups', function (Blueprint $table): void {
             if (Schema::hasColumn('permission_groups', 'created_by')) {
                 $table->dropColumn('created_by');
             }

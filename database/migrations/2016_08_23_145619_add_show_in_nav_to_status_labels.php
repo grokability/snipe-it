@@ -12,7 +12,7 @@ class AddShowInNavToStatusLabels extends Migration
      */
     public function up()
     {
-        Schema::table('status_labels', function (Blueprint $table) {
+        Schema::table('status_labels', function (Blueprint $table): void {
             $table->boolean('show_in_nav')->nullable()->default(0);
         });
     }
@@ -24,7 +24,7 @@ class AddShowInNavToStatusLabels extends Migration
      */
     public function down()
     {
-        Schema::table('status_labels', function (Blueprint $table) {
+        Schema::table('status_labels', function (Blueprint $table): void {
             $table->dropColumn('show_in_nav');
         });
     }

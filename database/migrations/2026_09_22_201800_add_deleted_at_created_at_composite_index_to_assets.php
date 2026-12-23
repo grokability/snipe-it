@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             // This composite lets the optimizer walk the deleted_at=NULL slice
             // in created_at order and handle the WHERE + ORDER BY + LIMIT together
             $table->index(['deleted_at', 'created_at']);
@@ -23,7 +23,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->dropIndex(['deleted_at', 'created_at']);
         });
     }

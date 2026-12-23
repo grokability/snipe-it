@@ -12,7 +12,7 @@ class CreateSettingsTable extends Migration
     public function up()
     {
         //
-        Schema::create('settings', function ($table) {
+        Schema::create('settings', function ($table): void {
             $table->increments('id');
             $table->string('option_name');
             $table->string('option_value');

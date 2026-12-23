@@ -14,7 +14,7 @@ class FixBadAssignedToIds extends Migration
         //
         DB::update('update '.DB::getTablePrefix().'assets SET assigned_to=NULL where assigned_to=0');
 
-        Schema::table('status_labels', function ($table) {
+        Schema::table('status_labels', function ($table): void {
             $table->boolean('deployable')->default(0);
             $table->boolean('pending')->default(0);
             $table->boolean('archived')->default(0);
@@ -36,7 +36,7 @@ class FixBadAssignedToIds extends Migration
     public function down()
     {
         //
-        Schema::table('status_labels', function ($table) {
+        Schema::table('status_labels', function ($table): void {
             $table->dropColumn('deployable');
             $table->dropColumn('pending');
             $table->dropColumn('archived');

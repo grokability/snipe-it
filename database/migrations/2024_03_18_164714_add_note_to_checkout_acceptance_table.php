@@ -13,7 +13,7 @@ class AddNoteToCheckoutAcceptanceTable extends Migration
      */
     public function up()
     {
-        Schema::table('checkout_acceptances', function (Blueprint $table) {
+        Schema::table('checkout_acceptances', function (Blueprint $table): void {
             $table->text('note')->after('signature_filename')->nullable();
         });
     }
@@ -25,7 +25,7 @@ class AddNoteToCheckoutAcceptanceTable extends Migration
      */
     public function down()
     {
-        Schema::table('checkout_acceptances', function (Blueprint $table) {
+        Schema::table('checkout_acceptances', function (Blueprint $table): void {
             $table->dropColumn('note');
         });
     }

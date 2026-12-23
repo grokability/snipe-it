@@ -13,7 +13,7 @@ class FixNullableMigrationForSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('ldap_default_group')->nullable()->default(null)->change();
         });
     }

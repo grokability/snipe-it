@@ -29,7 +29,7 @@ return new class extends Migration
         //   - (source, asset_id) so one asset can only be linked to
         //     each vendor once (prevents duplicate side-table rows
         //     when a device gets re-enrolled with a new external id).
-        Schema::create('asset_external_sources', function (Blueprint $table) {
+        Schema::create('asset_external_sources', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('company_id')->nullable()->index();
             $table->unsignedBigInteger('asset_id')->index();
@@ -60,7 +60,7 @@ return new class extends Migration
         // and writes individual keys against this column so callers
         // don't have to json_decode themselves. Prior shape was a
         // separate sync_adapter_settings table with one row per key.
-        Schema::create('sync_adapter_instances', function (Blueprint $table) {
+        Schema::create('sync_adapter_instances', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('company_id')->nullable()->index();
             $table->string('slug', 191)->unique();

@@ -202,7 +202,7 @@ class TransferAssetsTool extends Tool
         $failures = [];
 
         try {
-            DB::transaction(function () use ($assets, $accessoryCheckouts, $licenseSeats, $skippedLicenseSeats, $checkInNonReassignable, $from, $to, $note, $actor, &$failures) {
+            DB::transaction(function () use ($assets, $accessoryCheckouts, $licenseSeats, $skippedLicenseSeats, $checkInNonReassignable, $from, $to, $note, $actor, &$failures): void {
                 foreach ($assets as $previewed) {
                     // Re-read the row with a row lock inside the outer
                     // transaction so two concurrent transfers of the
@@ -256,7 +256,7 @@ class TransferAssetsTool extends Tool
 
                         continue;
                     }
-                    $asset->licenseseats->each(function (LicenseSeat $seat) use ($to) {
+                    $asset->licenseseats->each(function (LicenseSeat $seat) use ($to): void {
                         $seat->update(['assigned_to' => $to->id]);
                     });
                 }

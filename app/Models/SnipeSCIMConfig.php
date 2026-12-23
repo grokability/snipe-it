@@ -669,7 +669,7 @@ class SCIMCompanyAttribute extends Attribute
                 $object->syncLegacyCompanyIdMirror();
             }
         } else {
-            $object->saved(function () use ($object, $ids) {
+            $object->saved(function () use ($object, $ids): void {
                 $object->companies()->sync($ids);
                 if (method_exists($object, 'syncLegacyCompanyIdMirror')) {
                     $object->syncLegacyCompanyIdMirror();
@@ -1215,7 +1215,7 @@ class SnipeSCIMConfig
                 new EloquentWithRemove('externalId', 'scim_externalid'),
                 new Meta('Groups'),
                 (new AttributeSchema(Schema::SCHEMA_GROUP, true))->withSubAttributes(
-                    eloquent('displayName', 'name')->ensure('required', 'min:3', function ($attribute, $value, $fail) {
+                    eloquent('displayName', 'name')->ensure('required', 'min:3', function ($attribute, $value, $fail): void {
                         // check if group does not exist or if it exists, it is the same group
                         $group = $this->getGroupClass()::where('name', $value)->first();
                         if (! $group) {

@@ -19,7 +19,7 @@ class RouteServiceProvider extends ServiceProvider
     {
         $this->configureRateLimiting();
 
-        $this->routes(function () {
+        $this->routes(function (): void {
             $this->mapApiRoutes();
 
             $this->mapWebRoutes();
@@ -40,7 +40,7 @@ class RouteServiceProvider extends ServiceProvider
         Route::group([
             'middleware' => 'web',
             //            'namespace' => $this->namespace, //okay, I don't know what this means, but somehow this might be a problem for us?
-        ], function ($router) {
+        ], function ($router): void {
             require base_path('routes/web/hardware.php');
             require base_path('routes/web/models.php');
             require base_path('routes/web/accessories.php');
@@ -70,7 +70,7 @@ class RouteServiceProvider extends ServiceProvider
             'middleware' => 'auth:oidc,api',
             //            'namespace' => $this->namespace, // this might also be a problem? I don't really know :/
             'prefix' => 'api',
-        ], function ($router) {
+        ], function ($router): void {
             require base_path('routes/api.php');
         });
     }

@@ -11,7 +11,7 @@ class EditsToSettingsTable extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             // $table->dropColumn('option_label');
             // $table->dropColumn('option_name');
             // $table->dropColumn('option_value');

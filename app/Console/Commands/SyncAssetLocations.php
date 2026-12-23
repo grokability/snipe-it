@@ -52,7 +52,7 @@ class SyncAssetLocations extends Command
         Asset::whereNull('assigned_to')
             ->whereNull('deleted_at')
             ->with('defaultLoc')
-            ->chunkById(500, function ($chunk) use ($bar, $outputLevel) {
+            ->chunkById(500, function ($chunk) use ($bar, $outputLevel): void {
                 foreach ($chunk as $rtd_asset) {
                     $this->writeInfo($outputLevel, 'Setting Unassigned Asset '.$rtd_asset->id.' ('.$rtd_asset->asset_tag.') to  location: '.$rtd_asset->rtd_location_id.' because their default location is: '.$rtd_asset->rtd_location_id);
                     $rtd_asset->location_id = $rtd_asset->rtd_location_id;
@@ -72,7 +72,7 @@ class SyncAssetLocations extends Command
             ->whereNotNull('assigned_to')
             ->whereNull('deleted_at')
             ->with('assignedTo.userLoc')
-            ->chunkById(500, function ($chunk) use ($bar, $outputLevel) {
+            ->chunkById(500, function ($chunk) use ($bar, $outputLevel): void {
                 foreach ($chunk as $assigned_user_asset) {
                     if (($assigned_user_asset->assignedTo) && ($assigned_user_asset->assignedTo->userLoc)) {
                         $new_location = $assigned_user_asset->assignedTo->userLoc->id;
@@ -98,7 +98,7 @@ class SyncAssetLocations extends Command
             ->whereNotNull('assigned_to')
             ->whereNull('deleted_at')
             ->with('assignedTo')
-            ->chunkById(500, function ($chunk) use ($bar, $outputLevel) {
+            ->chunkById(500, function ($chunk) use ($bar, $outputLevel): void {
                 foreach ($chunk as $assigned_location_asset) {
                     if ($assigned_location_asset->assignedTo) {
                         $assigned_location_asset->location_id = $assigned_location_asset->assignedTo->id;
@@ -122,7 +122,7 @@ class SyncAssetLocations extends Command
             ->whereNotNull('assigned_to')
             ->whereNull('deleted_at')
             ->with('assignedTo')
-            ->chunkById(500, function ($chunk) use ($bar, $outputLevel) {
+            ->chunkById(500, function ($chunk) use ($bar, $outputLevel): void {
                 foreach ($chunk as $assigned_asset_asset) {
                     // Check to make sure there aren't any invalid relationships
                     if ($assigned_asset_asset->assetLoc()) {
@@ -142,7 +142,7 @@ class SyncAssetLocations extends Command
 
         Asset::whereNull('location_id')
             ->whereNull('deleted_at')
-            ->chunkById(500, function ($chunk) use ($bar, $outputLevel) {
+            ->chunkById(500, function ($chunk) use ($bar, $outputLevel): void {
                 foreach ($chunk as $unlocated_asset) {
                     $this->writeWarn($outputLevel, 'Asset: '.$unlocated_asset->id.' still has no location. ');
                     $bar->advance();

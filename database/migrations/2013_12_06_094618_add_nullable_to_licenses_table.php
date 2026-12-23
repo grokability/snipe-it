@@ -11,7 +11,7 @@ class AddNullableToLicensesTable extends Migration
      */
     public function up()
     {
-        Schema::table('licenses', function ($table) {
+        Schema::table('licenses', function ($table): void {
             $table->string('order_number', 50)->nullable()->change();
             $table->string('notes', 255)->nullable()->change();
             $table->string('license_name', 120)->nullable()->change();

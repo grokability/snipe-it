@@ -13,7 +13,7 @@ class AddNotesToConsumables extends Migration
      */
     public function up()
     {
-        Schema::table('consumables', function (Blueprint $table) {
+        Schema::table('consumables', function (Blueprint $table): void {
             $table->text('notes')->nullable()->default(null);
         });
     }
@@ -25,7 +25,7 @@ class AddNotesToConsumables extends Migration
      */
     public function down()
     {
-        Schema::table('consumables', function (Blueprint $table) {
+        Schema::table('consumables', function (Blueprint $table): void {
             if (Schema::hasColumn('consumables', 'notes')) {
                 $table->dropColumn('notes');
             }

@@ -41,7 +41,7 @@ class SyncAdapterController extends Controller
             // Company-scoped view includes the shared built-ins too, since
             // those are available to every company. Otherwise picking a
             // specific company would hide Fleet, Kandji, and friends.
-            $instanceQuery->where(function ($q) use ($selectedCompany) {
+            $instanceQuery->where(function ($q) use ($selectedCompany): void {
                 $q->where('company_id', (int) $selectedCompany)
                     ->orWhereNull('company_id');
             });
@@ -260,7 +260,7 @@ class SyncAdapterController extends Controller
             // log carry a record of why Sync Now did nothing. The flash
             // message alone is one-shot and vanishes on reload.
             $message = trans('admin/settings/sync_adapters.not_configured');
-            $this->captureSyncRunLog($instance->slug, 'pull', function () use ($instance, $message) {
+            $this->captureSyncRunLog($instance->slug, 'pull', function () use ($instance, $message): void {
                 Log::channel('sync-adapters')->warning($instance->slug.' sync aborted before run: not_configured - '.$message);
             });
 
@@ -312,9 +312,9 @@ class SyncAdapterController extends Controller
             // External ids this pull actually returned, used by the
             // auto-archive reconcile pass at end-of-pull (issue #20015).
             $seenExternalIds = [];
-            $this->captureSyncRunLog($instance->slug, 'pull', function () use ($adapter, $instance, $dryRun, $limit, &$seen, &$skipped, &$errors, &$abortedRedirect, &$seenExternalIds) {
+            $this->captureSyncRunLog($instance->slug, 'pull', function () use ($adapter, $instance, $dryRun, $limit, &$seen, &$skipped, &$errors, &$abortedRedirect, &$seenExternalIds): void {
                 try {
-                    Actionlog::withActionSource(ActionSource::syncAdapter($instance->slug), function () use ($adapter, $instance, $dryRun, $limit, &$seen, &$skipped, &$errors, &$seenExternalIds) {
+                    Actionlog::withActionSource(ActionSource::syncAdapter($instance->slug), function () use ($adapter, $instance, $dryRun, $limit, &$seen, &$skipped, &$errors, &$seenExternalIds): void {
                         foreach ($adapter->pull() as $record) {
                             if ($limit !== null && ($seen + $skipped + $errors) >= $limit) {
                                 Log::channel('sync-adapters')->info($instance->slug.' sync: limit '.$limit.' reached, stopping early');
@@ -491,7 +491,7 @@ class SyncAdapterController extends Controller
         // can go back and read.
         if (! $adapter instanceof \App\SyncAdapters\PushableSyncAdapter) {
             $message = trans('admin/settings/sync_adapters.push_not_supported');
-            $this->captureSyncRunLog($instance->slug, 'push', function () use ($instance, $message) {
+            $this->captureSyncRunLog($instance->slug, 'push', function () use ($instance, $message): void {
                 Log::channel('sync-adapters')->warning($instance->slug.' push aborted before run: push_not_supported - '.$message);
             });
 
@@ -501,7 +501,7 @@ class SyncAdapterController extends Controller
 
         if (! $adapter->isEnabled()) {
             $message = trans('admin/settings/sync_adapters.not_configured');
-            $this->captureSyncRunLog($instance->slug, 'push', function () use ($instance, $message) {
+            $this->captureSyncRunLog($instance->slug, 'push', function () use ($instance, $message): void {
                 Log::channel('sync-adapters')->warning($instance->slug.' push aborted before run: not_configured - '.$message);
             });
 
@@ -516,7 +516,7 @@ class SyncAdapterController extends Controller
         // success. Fail fast with a message that names the actual gap.
         if (! $adapter->hasPushConfiguration()) {
             $message = trans('admin/settings/sync_adapters.push_nothing_configured');
-            $this->captureSyncRunLog($instance->slug, 'push', function () use ($instance, $message) {
+            $this->captureSyncRunLog($instance->slug, 'push', function () use ($instance, $message): void {
                 Log::channel('sync-adapters')->warning($instance->slug.' push aborted before run: push_nothing_configured - '.$message);
             });
 
@@ -548,7 +548,7 @@ class SyncAdapterController extends Controller
             }
 
             $abortedRedirect = null;
-            $this->captureSyncRunLog($instance->slug, 'push', function () use ($adapter, $instance, $limit, &$pushed, &$skipped, &$errors, &$abortedRedirect) {
+            $this->captureSyncRunLog($instance->slug, 'push', function () use ($adapter, $instance, $limit, &$pushed, &$skipped, &$errors, &$abortedRedirect): void {
                 try {
                     \App\Models\AssetExternalSource::query()
                         ->where('source', $instance->slug)
@@ -889,7 +889,7 @@ class SyncAdapterController extends Controller
         // interface. Other adapters fall back to the dry-run log
         // capture below.
         if (method_exists($adapter, 'peekPushPayload')) {
-            $captured = $this->captureAndReturn(function () use ($adapter, $externalSource, &$response) {
+            $captured = $this->captureAndReturn(function () use ($adapter, $externalSource, &$response): void {
                 $peeked = $adapter->peekPushPayload($externalSource->asset);
                 if ($peeked !== null) {
                     $response['method'] = $peeked['method'];
@@ -907,7 +907,7 @@ class SyncAdapterController extends Controller
         // log, which includes the "would send" line for each adapter
         // that honors the dry-run flag.
         $adapter->withPushDryRunOverride(true);
-        $response['output'] = $this->captureAndReturn(function () use ($adapter, $externalSource) {
+        $response['output'] = $this->captureAndReturn(function () use ($adapter, $externalSource): void {
             $adapter->push($externalSource->asset);
         });
 
@@ -941,7 +941,7 @@ class SyncAdapterController extends Controller
         // verify end-to-end against the real vendor.
         $adapter->withPushDryRunOverride(false);
 
-        $captured = $this->captureAndReturn(function () use ($adapter, $externalSource) {
+        $captured = $this->captureAndReturn(function () use ($adapter, $externalSource): void {
             $adapter->push($externalSource->asset);
         });
 
@@ -972,7 +972,7 @@ class SyncAdapterController extends Controller
         $firstRecord = null;
         $assetId = null;
 
-        $captured = $this->captureAndReturn(function () use ($adapter, &$firstRecord, &$assetId) {
+        $captured = $this->captureAndReturn(function () use ($adapter, &$firstRecord, &$assetId): void {
             foreach ($adapter->pull() as $record) {
                 $firstRecord = $record;
                 $result = \App\SyncAdapters\SyncAdapter::syncFromRecord($record);

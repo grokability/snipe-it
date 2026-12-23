@@ -127,7 +127,7 @@ class UploadFileRequest extends Request
     {
         $rule = new AllowedUploadExtension(config('filesystems.allowed_upload_extensions_array'));
         $failed = null;
-        $rule->validate('file', $file, function ($message) use (&$failed) {
+        $rule->validate('file', $file, function ($message) use (&$failed): void {
             $failed = $message;
         });
 

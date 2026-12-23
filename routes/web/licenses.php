@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 use Tabuna\Breadcrumbs\Trail;
 
 // Licenses
-Route::group(['prefix' => 'licenses', 'middleware' => ['auth']], function () {
+Route::group(['prefix' => 'licenses', 'middleware' => ['auth']], function (): void {
     Route::get('{licenseId}/clone', [Licenses\LicensesController::class, 'getClone'])
         ->where('licenseId', '[0-9]+')
         ->name('clone/license');

@@ -123,7 +123,7 @@ trait Requestable
     public function scopeRequestedBy($query, User $user)
     {
         return $query->whereHas(
-            'requests', function ($query) use ($user) {
+            'requests', function ($query) use ($user): void {
                 $query->where('user_id', $user->id);
             }
         );

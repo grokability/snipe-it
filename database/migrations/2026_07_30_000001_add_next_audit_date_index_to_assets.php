@@ -20,14 +20,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->index('next_audit_date', 'assets_next_audit_date_index');
         });
     }
 
     public function down(): void
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->dropIndex('assets_next_audit_date_index');
         });
     }

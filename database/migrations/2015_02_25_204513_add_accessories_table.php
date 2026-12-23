@@ -12,7 +12,7 @@ class AddAccessoriesTable extends Migration
     public function up()
     {
         //
-        Schema::create('accessories', function ($table) {
+        Schema::create('accessories', function ($table): void {
             $table->increments('id');
             $table->string('name')->nullable()->default(null);
             $table->integer('category_id')->nullable()->default(null);
@@ -24,7 +24,7 @@ class AddAccessoriesTable extends Migration
             $table->engine = 'InnoDB';
         });
 
-        Schema::table('asset_logs', function ($table) {
+        Schema::table('asset_logs', function ($table): void {
             $table->integer('accessory_id')->nullable()->default(null);
         });
     }
@@ -39,7 +39,7 @@ class AddAccessoriesTable extends Migration
         //
         Schema::drop('accessories');
 
-        Schema::table('asset_logs', function ($table) {
+        Schema::table('asset_logs', function ($table): void {
             $table->dropColumn('accessory_id');
         });
     }

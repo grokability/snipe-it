@@ -465,10 +465,10 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
             // Subquery returning user ids that match the permission.
             // Direct permission on users.permissions OR permission
             // granted via a user's group.
-            $matchingIds = function ($q) use ($patterns) {
+            $matchingIds = function ($q) use ($patterns): void {
                 $q->from('users')
                     ->select('users.id')
-                    ->where(function ($inner) use ($patterns) {
+                    ->where(function ($inner) use ($patterns): void {
                         foreach ($patterns['user_patterns'] as $i => $p) {
                             if ($i === 0) {
                                 $inner->where('users.permissions', 'LIKE', $p);
@@ -477,13 +477,13 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
                             }
                         }
                     })
-                    ->orWhereIn('users.id', function ($inner) use ($patterns) {
+                    ->orWhereIn('users.id', function ($inner) use ($patterns): void {
                         $inner->from('users_groups')
                             ->select('users_groups.user_id')
-                            ->whereIn('users_groups.group_id', function ($pg) use ($patterns) {
+                            ->whereIn('users_groups.group_id', function ($pg) use ($patterns): void {
                                 $pg->from('permission_groups')
                                     ->select('permission_groups.id')
-                                    ->where(function ($pginner) use ($patterns) {
+                                    ->where(function ($pginner) use ($patterns): void {
                                         foreach ($patterns['group_patterns'] as $i => $p) {
                                             if ($i === 0) {
                                                 $pginner->where('permission_groups.permissions', 'LIKE', $p);
@@ -497,7 +497,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
             };
 
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-            $query->{$outerBoolean}(function ($nested) use ($matchingIds, $wantMatch) {
+            $query->{$outerBoolean}(function ($nested) use ($matchingIds, $wantMatch): void {
                 if ($wantMatch) {
                     $nested->whereIn('users.id', $matchingIds);
                 } else {
@@ -529,24 +529,24 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
             $pivot = $pivotBranches[$filterKey];
 
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-            $query->{$outerBoolean}(function ($nested) use ($pivot, $ids, $includeNull) {
+            $query->{$outerBoolean}(function ($nested) use ($pivot, $ids, $includeNull): void {
                 if (! empty($ids)) {
-                    $nested->whereIn('users.id', function ($q) use ($pivot, $ids) {
+                    $nested->whereIn('users.id', function ($q) use ($pivot, $ids): void {
                         $q->from($pivot['table'])
                             ->whereIn($pivot['table'].'.'.$pivot['column'], $ids)
                             ->select($pivot['table'].'.user_id');
                     });
                 }
                 if ($includeNull) {
-                    $nullMatcher = function ($q) use ($pivot) {
-                        $q->whereNotIn('users.id', function ($sub) use ($pivot) {
+                    $nullMatcher = function ($q) use ($pivot): void {
+                        $q->whereNotIn('users.id', function ($sub) use ($pivot): void {
                             $sub->from($pivot['table'])->select($pivot['table'].'.user_id');
                         });
                     };
                     if (empty($ids)) {
                         $nullMatcher($nested);
                     } else {
-                        $nested->orWhereNotIn('users.id', function ($sub) use ($pivot) {
+                        $nested->orWhereNotIn('users.id', function ($sub) use ($pivot): void {
                             $sub->from($pivot['table'])->select($pivot['table'].'.user_id');
                         });
                     }
@@ -594,7 +594,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
 
         $sub = $countBranches[$filterKey]();
         $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-        $query->{$outerBoolean}(function ($nested) use ($sub, $gt, $lt) {
+        $query->{$outerBoolean}(function ($nested) use ($sub, $gt, $lt): void {
             if ($gt !== null) {
                 $nested->where($sub, '>', $gt);
             }
@@ -671,7 +671,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
         parent::boot();
 
         static::retrieved(
-            function ($user) {
+            function ($user): void {
                 $user->name = $user->getFullNameAttribute();
             }
         );
@@ -679,7 +679,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
 
     protected static function booted(): void
     {
-        static::forceDeleted(function (User $user) {
+        static::forceDeleted(function (User $user): void {
             CheckoutRequest::where(['user_id' => $user->id])->forceDelete();
             $user->purgeAssociatedPassportTokens();
             // Soft-delete leaves pivot rows so a restore preserves group
@@ -688,7 +688,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
             $user->groups()->detach();
         });
 
-        static::softDeleted(function (User $user) {
+        static::softDeleted(function (User $user): void {
             CheckoutRequest::where(['user_id' => $user->id])->delete();
             $user->revokeAssociatedPassportTokens();
         });

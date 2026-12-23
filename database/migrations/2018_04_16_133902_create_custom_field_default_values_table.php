@@ -13,7 +13,7 @@ class CreateCustomFieldDefaultValuesTable extends Migration
      */
     public function up()
     {
-        Schema::create('models_custom_fields', function (Blueprint $table) {
+        Schema::create('models_custom_fields', function (Blueprint $table): void {
             $table->increments('id');
             $table->integer('asset_model_id');
             $table->integer('custom_field_id');

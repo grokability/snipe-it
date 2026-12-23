@@ -13,7 +13,7 @@ class AddAddressToUser extends Migration
      */
     public function up()
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->string('address')->nullable()->default(null);
             $table->string('city')->nullable()->default(null);
             $table->string('state', 3)->nullable()->default(null);
@@ -28,7 +28,7 @@ class AddAddressToUser extends Migration
      */
     public function down()
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->dropColumn('address');
             $table->dropColumn('city');
             $table->dropColumn('state');

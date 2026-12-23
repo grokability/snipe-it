@@ -12,7 +12,7 @@ class AddReassignableToLicenses extends Migration
      */
     public function up()
     {
-        Schema::table('licenses', function (Blueprint $table) {
+        Schema::table('licenses', function (Blueprint $table): void {
             $table->boolean('reassignable')->default(true);
         });
     }
@@ -24,7 +24,7 @@ class AddReassignableToLicenses extends Migration
      */
     public function down()
     {
-        Schema::table('licenses', function (Blueprint $table) {
+        Schema::table('licenses', function (Blueprint $table): void {
             //
             $table->dropColumn('reassignable');
         });

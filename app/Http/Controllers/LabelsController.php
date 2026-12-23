@@ -79,7 +79,7 @@ class LabelsController extends Controller
 
         collect(explode(';', Setting::getSettings()->label2_fields))
             ->filter()
-            ->each(function ($item) use ($customFieldColumns, $exampleAsset) {
+            ->each(function ($item) use ($customFieldColumns, $exampleAsset): void {
                 $pair = explode('=', $item);
 
                 if (array_key_exists(1, $pair)) {
@@ -480,7 +480,7 @@ class LabelsController extends Controller
 
         collect(explode(';', Setting::getSettings()->label2_fields))
             ->filter()
-            ->each(function ($item) use ($customFieldColumns, $exampleAsset) {
+            ->each(function ($item) use ($customFieldColumns, $exampleAsset): void {
                 $pair = explode('=', $item);
 
                 if (isset($pair[0], $pair[1]) && $customFieldColumns->contains($pair[1])) {

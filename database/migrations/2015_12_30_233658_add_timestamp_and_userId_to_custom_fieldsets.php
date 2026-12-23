@@ -13,7 +13,7 @@ class AddTimestampAndUserIdToCustomFieldsets extends Migration
     public function up()
     {
         //
-        Schema::table('custom_fieldsets', function (Blueprint $table) {
+        Schema::table('custom_fieldsets', function (Blueprint $table): void {
             $table->timestamps();
             $table->integer('user_id')->nullable();
         });
@@ -26,7 +26,7 @@ class AddTimestampAndUserIdToCustomFieldsets extends Migration
      */
     public function down()
     {
-        Schema::table('custom_fieldsets', function (Blueprint $table) {
+        Schema::table('custom_fieldsets', function (Blueprint $table): void {
             $table->dropTimestamps();
             $table->dropColumn('user_id');
         });

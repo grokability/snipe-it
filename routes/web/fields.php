@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 * Custom Fields Routes
 */
 
-Route::group(['prefix' => 'fields', 'middleware' => ['auth']], function () {
+Route::group(['prefix' => 'fields', 'middleware' => ['auth']], function (): void {
 
     Route::post('bulk/delete', [BulkCustomFieldsController::class, 'destroy'])
         ->name('fields.bulk.delete');
@@ -73,7 +73,7 @@ Route::group(['prefix' => 'fields', 'middleware' => ['auth']], function () {
 
 });
 
-Route::group(['middleware' => ['auth']], function () {
+Route::group(['middleware' => ['auth']], function (): void {
     // Create/edit are handled by the CustomFieldEditor Livewire component
     // as full-page routes — mount() applies the create/update policies.
     Route::get('fields/create', CustomFieldEditor::class)->name('fields.create');

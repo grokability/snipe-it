@@ -10,7 +10,7 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::table('companies', function (Blueprint $table) {
+        Schema::table('companies', function (Blueprint $table): void {
             $table->string('webhook_selected')->nullable();
             $table->text('webhook_endpoint')->nullable();
             $table->string('webhook_channel')->nullable();
@@ -23,7 +23,7 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::table('companies', function (Blueprint $table) {
+        Schema::table('companies', function (Blueprint $table): void {
             $table->dropColumn('webhook_selected');
             $table->dropColumn('webhook_endpoint');
             $table->dropColumn('webhook_channel');

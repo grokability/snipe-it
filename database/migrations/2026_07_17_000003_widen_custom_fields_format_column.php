@@ -12,14 +12,14 @@ return new class extends Migration
     // regex silently on save, breaking validation on that field's values.
     public function up(): void
     {
-        Schema::table('custom_fields', function (Blueprint $table) {
+        Schema::table('custom_fields', function (Blueprint $table): void {
             $table->text('format')->change();
         });
     }
 
     public function down(): void
     {
-        Schema::table('custom_fields', function (Blueprint $table) {
+        Schema::table('custom_fields', function (Blueprint $table): void {
             $table->string('format', 191)->change();
         });
     }

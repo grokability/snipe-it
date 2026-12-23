@@ -13,7 +13,7 @@ class AddShowInRequestableToCustomFields extends Migration
      */
     public function up()
     {
-        Schema::table('custom_fields', function (Blueprint $table) {
+        Schema::table('custom_fields', function (Blueprint $table): void {
             $table->boolean('show_in_requestable_list')->after('show_in_email')->nullable()->default(0);
         });
     }
@@ -25,7 +25,7 @@ class AddShowInRequestableToCustomFields extends Migration
      */
     public function down()
     {
-        Schema::table('custom_fields', function (Blueprint $table) {
+        Schema::table('custom_fields', function (Blueprint $table): void {
             if (Schema::hasColumn('custom_fields', 'show_in_requestable_list')) {
                 $table->dropColumn('show_in_requestable_list');
             }

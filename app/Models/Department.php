@@ -163,7 +163,7 @@ class Department extends SnipeModel
      */
     protected static function booted(): void
     {
-        static::forceDeleted(function (self $department) {
+        static::forceDeleted(function (self $department): void {
             if ($department->image) {
                 try {
                     Storage::disk('public')->delete(FileStorage::Departments->publicPath().ImageUploadService::safeFilename($department->image));

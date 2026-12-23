@@ -27,8 +27,8 @@ trait ConvertsBase64ToFiles
     {
         $flattened = Arr::dot($this->base64FileKeys());
 
-        Collection::make($flattened)->each(function ($filename, $key) {
-            rescue(function () use ($key, $filename) {
+        Collection::make($flattened)->each(function ($filename, $key): void {
+            rescue(function () use ($key, $filename): void {
                 // dont process plain files
                 if ($this->file($key)) {
                     return;
@@ -49,7 +49,7 @@ trait ConvertsBase64ToFiles
                 $tempFilePath = tempnam(sys_get_temp_dir(), $filename);
 
                 // Clean up the tempfile at the end of the request.
-                register_shutdown_function(static function () use ($tempFilePath) {
+                register_shutdown_function(static function () use ($tempFilePath): void {
                     if (is_file($tempFilePath)) {
                         @unlink($tempFilePath);
                     }

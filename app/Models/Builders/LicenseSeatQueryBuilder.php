@@ -32,7 +32,7 @@ class LicenseSeatQueryBuilder extends Builder
 
     public function byAssigned(): self
     {
-        return $this->where(function ($query) {
+        return $this->where(function ($query): void {
             $query->whereNotNull('assigned_to')
                 ->orWhereNotNull('asset_id');
         });

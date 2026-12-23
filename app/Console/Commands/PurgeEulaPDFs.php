@@ -61,14 +61,14 @@ class PurgeEulaPDFs extends Command
         $companyId = $this->option('company-id');
         $query = CheckoutAcceptance::HasFiles()->where('updated_at', '<', $interval_date)
             ->with([
-                'assignedTo' => function ($query) {
+                'assignedTo' => function ($query): void {
                     $query->withTrashed();
                 },
             ]);
 
         if ($this->option('only-deleted-users')) {
-            $query->where(function ($query) use ($companyId) {
-                $query->whereHas('assignedTo', function ($q) use ($companyId) {
+            $query->where(function ($query) use ($companyId): void {
+                $query->whereHas('assignedTo', function ($q) use ($companyId): void {
                     $q->withTrashed()->whereNotNull('deleted_at');
 
                     if ($companyId) {
@@ -80,7 +80,7 @@ class PurgeEulaPDFs extends Command
             });
         } else {
             if ($companyId) {
-                $query->whereHas('assignedTo', function ($query) use ($companyId) {
+                $query->whereHas('assignedTo', function ($query) use ($companyId): void {
                     $query->withTrashed()->whereHas('companies', fn ($sub) => $sub->where('companies.id', $companyId));
                 });
             }

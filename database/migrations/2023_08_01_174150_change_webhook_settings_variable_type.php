@@ -13,7 +13,7 @@ class ChangeWebhookSettingsVariableType extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->text('webhook_endpoint')->nullable()->change();
         });
     }
@@ -25,7 +25,7 @@ class ChangeWebhookSettingsVariableType extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('webhook_endpoint')->nullable()->change();
         });
 

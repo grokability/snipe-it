@@ -65,7 +65,7 @@ class AssetFactory extends Factory
 
     public function configure()
     {
-        return $this->afterMaking(function (Asset $asset) {
+        return $this->afterMaking(function (Asset $asset): void {
             // calculates the EOL date most of the time, but sometimes sets a random date so we have some explicits
             // the explicit boolean gets set in the saving() method on the observer
             $asset->asset_eol_date = $this->faker->boolean(5)
@@ -411,7 +411,7 @@ class AssetFactory extends Factory
 
     public function noPurchaseOrEolDate()
     {
-        return $this->afterCreating(function (Asset $asset) {
+        return $this->afterCreating(function (Asset $asset): void {
             $asset->update([
                 'purchase_date' => null,
                 'asset_eol_date' => null,
@@ -446,9 +446,9 @@ class AssetFactory extends Factory
      */
     public function canBeInvalidUponCreation()
     {
-        return $this->afterMaking(function (Asset $asset) {
+        return $this->afterMaking(function (Asset $asset): void {
             $asset->setValidating(false);
-        })->afterCreating(function (Asset $asset) {
+        })->afterCreating(function (Asset $asset): void {
             $asset->setValidating(true);
         });
     }

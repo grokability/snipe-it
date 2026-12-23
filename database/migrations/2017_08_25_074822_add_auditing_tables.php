@@ -13,7 +13,7 @@ class AddAuditingTables extends Migration
      */
     public function up()
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->date('next_audit_date')->nullable()->default(null);
         });
     }
@@ -25,7 +25,7 @@ class AddAuditingTables extends Migration
      */
     public function down()
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->dropColumn('next_audit_date');
         });
     }

@@ -11,7 +11,7 @@ class CreateCategoriesTable extends Migration
      */
     public function up()
     {
-        Schema::create('categories', function ($table) {
+        Schema::create('categories', function ($table): void {
             $table->increments('id');
             $table->string('name');
             $table->integer('parent')->default(0);

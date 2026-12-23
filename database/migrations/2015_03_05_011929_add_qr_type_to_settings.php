@@ -12,7 +12,7 @@ class AddQrTypeToSettings extends Migration
     public function up()
     {
         //
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->string('barcode_type')->nullable()->default('QRCODE');
         });
     }
@@ -25,7 +25,7 @@ class AddQrTypeToSettings extends Migration
     public function down()
     {
         //
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->dropColumn('barcode_type');
         });
     }

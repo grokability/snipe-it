@@ -178,7 +178,7 @@ class Supplier extends SnipeModel implements Importable
      */
     protected static function booted(): void
     {
-        static::deleting(function (self $supplier) {
+        static::deleting(function (self $supplier): void {
             Accessory::where('default_supplier_id', $supplier->id)->update(['default_supplier_id' => null]);
             Consumable::where('default_supplier_id', $supplier->id)->update(['default_supplier_id' => null]);
             Component::where('default_supplier_id', $supplier->id)->update(['default_supplier_id' => null]);
@@ -189,7 +189,7 @@ class Supplier extends SnipeModel implements Importable
         // with the image + files intact. The attachment action_log rows
         // get soft-deleted (not hard-deleted) so the audit trail of what
         // was attached-and-when survives even after the parent is gone.
-        static::forceDeleted(function (self $supplier) {
+        static::forceDeleted(function (self $supplier): void {
             if ($supplier->image) {
                 try {
                     Storage::disk('public')->delete(FileStorage::Suppliers->publicPath().ImageUploadService::safeFilename($supplier->image));

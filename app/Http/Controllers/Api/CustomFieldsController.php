@@ -53,7 +53,7 @@ class CustomFieldsController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->input('search');
-            $fields->where(function ($q) use ($search) {
+            $fields->where(function ($q) use ($search): void {
                 $q->where('name', 'LIKE', '%'.$search.'%')
                     ->orWhere('help_text', 'LIKE', '%'.$search.'%')
                     ->orWhere('db_column', 'LIKE', '%'.$search.'%')
@@ -125,7 +125,7 @@ class CustomFieldsController extends Controller
                 continue;
             }
             $values = is_array($value) ? $value : [$value];
-            $fields->where(function ($q) use ($values, $dbColumn) {
+            $fields->where(function ($q) use ($values, $dbColumn): void {
                 foreach ($values as $v) {
                     $q->orWhere($dbColumn, 'LIKE', '%'.$v.'%');
                 }

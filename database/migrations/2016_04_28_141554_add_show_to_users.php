@@ -12,7 +12,7 @@ class AddShowToUsers extends Migration
      */
     public function up()
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->boolean('show_in_list')->default(1);
         });
     }
@@ -24,7 +24,7 @@ class AddShowToUsers extends Migration
      */
     public function down()
     {
-        Schema::table('users', function ($table) {
+        Schema::table('users', function ($table): void {
             $table->dropColumn('show_in_list');
         });
     }

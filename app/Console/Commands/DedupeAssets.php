@@ -79,7 +79,7 @@ class DedupeAssets extends Command
             ActionType::Restore,
         ]);
 
-        DB::transaction(function () use ($clusters, $dryRun, $lifecycleTypes, &$rows, &$merged, &$losersRemoved, &$logsMigrated, &$skipped) {
+        DB::transaction(function () use ($clusters, $dryRun, $lifecycleTypes, &$rows, &$merged, &$losersRemoved, &$logsMigrated, &$skipped): void {
             foreach ($clusters as $cluster) {
                 $decision = $this->planCluster($cluster);
 

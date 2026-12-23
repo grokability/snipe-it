@@ -13,11 +13,11 @@ class UpdateAcceptedAtToAcceptanceId extends Migration
     {
         //
 
-        Schema::table('asset_logs', function ($table) {
+        Schema::table('asset_logs', function ($table): void {
             $table->integer('accepted_id')->nullable()->default(null);
         });
 
-        $results = DB::table('asset_logs as invitation')->join('asset_logs as acceptance', function ($join) {
+        $results = DB::table('asset_logs as invitation')->join('asset_logs as acceptance', function ($join): void {
             $join->on('invitation.checkedout_to', '=', 'acceptance.checkedout_to');
             $join->on('invitation.asset_id', '=', 'acceptance.asset_id');
         })->select('invitation.id as invitation_id', 'acceptance.id as acceptance_id')
@@ -36,7 +36,7 @@ class UpdateAcceptedAtToAcceptanceId extends Migration
     public function down()
     {
         //
-        Schema::table('asset_logs', function ($table) {
+        Schema::table('asset_logs', function ($table): void {
             $table->dropColumn('accepted_id');
         });
     }

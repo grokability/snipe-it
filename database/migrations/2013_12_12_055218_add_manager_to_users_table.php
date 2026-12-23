@@ -11,7 +11,7 @@ class AddManagerToUsersTable extends Migration
      */
     public function up()
     {
-        Schema::table('users', function ($table) {
+        Schema::table('users', function ($table): void {
             $table->integer('manager_id')->nullable()->default(null);
         });
     }
@@ -23,7 +23,7 @@ class AddManagerToUsersTable extends Migration
      */
     public function down()
     {
-        Schema::table('users', function ($table) {
+        Schema::table('users', function ($table): void {
             $table->dropColumn('manager_id');
         });
     }

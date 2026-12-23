@@ -11,7 +11,7 @@ class AddDisplayCheckoutDate extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->integer('display_checkout_date')->nullable()->default(null);
         });
     }
@@ -23,7 +23,7 @@ class AddDisplayCheckoutDate extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->dropColumn('display_checkout_date');
         });
     }

@@ -61,19 +61,19 @@ trait HasCalendarEvents
         // Defer the sync via DB::afterCommit so the calendar_events upsert
         // fires AFTER the enclosing DB::transaction commits
         //  rather than inside it.
-        static::created(function ($model) {
-            DB::afterCommit(function () use ($model) {
+        static::created(function ($model): void {
+            DB::afterCommit(function () use ($model): void {
                 $model->forceSyncCalendarEvents();
             });
         });
 
-        static::updated(function ($model) {
-            DB::afterCommit(function () use ($model) {
+        static::updated(function ($model): void {
+            DB::afterCommit(function () use ($model): void {
                 $model->syncCalendarEvents();
             });
         });
 
-        static::deleted(function ($model) {
+        static::deleted(function ($model): void {
             // Soft-deletes cascade to the calendar_events rows too
             // (CalendarEvent uses SoftDeletes), so the filter WHERE
             // on the read path skips them automatically. Hard deletes
@@ -105,7 +105,7 @@ trait HasCalendarEvents
     protected static function registerRestoredIfSoftDeletes(): void
     {
         if (in_array(SoftDeletes::class, class_uses_recursive(static::class), true)) {
-            static::restored(function ($model) {
+            static::restored(function ($model): void {
                 // Undelete any calendar_events rows this source
                 // published before its own soft-delete. Query-builder
                 // restore (not Model::restore) so no cascade of
@@ -125,7 +125,7 @@ trait HasCalendarEvents
                 // from scratch on restore instead of coming back
                 // empty. Deferred via afterCommit for the same
                 // deadlock-surface reasoning as created / updated.
-                DB::afterCommit(function () use ($model) {
+                DB::afterCommit(function () use ($model): void {
                     $model->forceSyncCalendarEvents();
                 });
             });

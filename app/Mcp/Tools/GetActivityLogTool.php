@@ -62,7 +62,7 @@ class GetActivityLogTool extends Tool
                 fn ($class) => Gate::allows('view', $class),
             ));
 
-            $logs->where(function ($sub) use ($viewableTypes) {
+            $logs->where(function ($sub) use ($viewableTypes): void {
                 $sub->whereIn('item_type', $viewableTypes)
                     ->orWhereIn('target_type', $viewableTypes);
             });

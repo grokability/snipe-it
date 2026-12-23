@@ -14,7 +14,7 @@ return new class extends Migration
     {
 
         Artisan::call('saml:clear_expired_nonces');
-        Schema::table('saml_nonces', function (Blueprint $table) {
+        Schema::table('saml_nonces', function (Blueprint $table): void {
             $table->dropIndex(['nonce']);
             $table->unique('nonce');
         });
@@ -25,7 +25,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('saml_nonces', function (Blueprint $table) {
+        Schema::table('saml_nonces', function (Blueprint $table): void {
             $table->dropUnique(['nonce']);
             $table->index('nonce');
         });

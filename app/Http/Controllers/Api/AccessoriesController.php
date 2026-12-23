@@ -117,7 +117,7 @@ class AccessoriesController extends Controller
             // Reroute through the HasOrders orders() HasManyThrough since
             // the parent accessories.order_number column no longer exists.
             $orderNumber = $request->input('order_number');
-            $accessories->whereHas('orders', function ($query) use ($orderNumber) {
+            $accessories->whereHas('orders', function ($query) use ($orderNumber): void {
                 $query->where('orders.order_number', '=', $orderNumber);
             });
         }
@@ -850,7 +850,7 @@ class AccessoriesController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->input('search');
-            $query->where(function ($q) use ($search) {
+            $query->where(function ($q) use ($search): void {
                 $q->where('accessories.name', 'LIKE', '%'.$search.'%')
                     ->orWhere('accessories.model_number', 'LIKE', '%'.$search.'%');
             });

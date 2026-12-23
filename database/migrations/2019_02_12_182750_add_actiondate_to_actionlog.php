@@ -13,7 +13,7 @@ class AddActionDateToActionlog extends Migration
      */
     public function up()
     {
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             $table->datetime('action_date')->nullable()->default(null);
         });
 
@@ -31,7 +31,7 @@ class AddActionDateToActionlog extends Migration
      */
     public function down()
     {
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             $table->dropColumn('action_date');
         });
     }

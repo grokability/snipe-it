@@ -32,13 +32,13 @@ class AssetModelQueryBuilder extends Builder
     {
         return $this->where('models.name', 'LIKE', "%$search%")
             ->orWhere('model_number', 'LIKE', "%$search%")
-            ->orWhere(function ($query) use ($search) {
-                $query->whereHas('category', function ($query) use ($search) {
+            ->orWhere(function ($query) use ($search): void {
+                $query->whereHas('category', function ($query) use ($search): void {
                     $query->where('categories.name', 'LIKE', '%'.$search.'%');
                 });
             })
-            ->orWhere(function ($query) use ($search) {
-                $query->whereHas('manufacturer', function ($query) use ($search) {
+            ->orWhere(function ($query) use ($search): void {
+                $query->whereHas('manufacturer', function ($query) use ($search): void {
                     $query->where('manufacturers.name', 'LIKE', '%'.$search.'%');
                 });
             });

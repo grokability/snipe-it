@@ -13,7 +13,7 @@ class AddSerialNumberIndexes extends Migration
      */
     public function up()
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->index(['serial']);
         });
     }
@@ -25,7 +25,7 @@ class AddSerialNumberIndexes extends Migration
      */
     public function down()
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->dropIndex(['serial']);
         });
     }

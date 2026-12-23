@@ -309,7 +309,7 @@ class Component extends SnipeModel implements Checkoutable, Importable
                 ->select('orders.purchase_date');
 
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-            $query->{$outerBoolean}(function ($nested) use ($lastDateSub, $start, $end) {
+            $query->{$outerBoolean}(function ($nested) use ($lastDateSub, $start, $end): void {
                 if ($start !== null && $end !== null) {
                     $nested->whereBetween($lastDateSub, [$start, $end]);
                 } elseif ($start !== null) {
@@ -338,7 +338,7 @@ class Component extends SnipeModel implements Checkoutable, Importable
                 ->selectRaw('COALESCE(SUM(components_assets.assigned_qty), 0)');
 
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-            $query->{$outerBoolean}(function ($nested) use ($checkoutSumSub, $gt, $lt) {
+            $query->{$outerBoolean}(function ($nested) use ($checkoutSumSub, $gt, $lt): void {
                 [$sumSql, $sumBindings] = [$checkoutSumSub->toSql(), $checkoutSumSub->getBindings()];
                 if ($gt !== null) {
                     $nested->whereRaw(
@@ -372,7 +372,7 @@ class Component extends SnipeModel implements Checkoutable, Importable
                 ->select('order_items.price');
 
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-            $query->{$outerBoolean}(function ($nested) use ($lastCostSub, $gt, $lt) {
+            $query->{$outerBoolean}(function ($nested) use ($lastCostSub, $gt, $lt): void {
                 if ($gt !== null) {
                     $nested->where($lastCostSub, '>', $gt);
                 }
@@ -389,7 +389,7 @@ class Component extends SnipeModel implements Checkoutable, Importable
 
     public static function booted()
     {
-        static::saving(function ($model) {
+        static::saving(function ($model): void {
             // We use 'sum_unconstrained_assets' as a 'cache' of the count of the sum of unconstrained assets, but
             // Eloquent will gladly try to save the value of that attribute in the case where we populate it ourselves.
             // But when it gets populated by 'withSum()' - it seems to work fine due to some Eloquent magic I am not
@@ -413,7 +413,7 @@ class Component extends SnipeModel implements Checkoutable, Importable
         // with the image + files intact. The attachment action_log rows
         // get soft-deleted (not hard-deleted) so the audit trail of what
         // was attached-and-when survives even after the parent is gone.
-        static::forceDeleted(function (self $component) {
+        static::forceDeleted(function (self $component): void {
             if ($component->image) {
                 try {
                     Storage::disk('public')->delete(FileStorage::Components->publicPath().ImageUploadService::safeFilename($component->image));

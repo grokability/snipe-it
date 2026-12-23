@@ -100,7 +100,7 @@ trait AdjustsQuantity
     {
         $column = $this->getAdjustableQuantityColumn();
 
-        DB::transaction(function () use ($delta, $column, $note, $orderItemId, $filename) {
+        DB::transaction(function () use ($delta, $column, $note, $orderItemId, $filename): void {
             // TOCTOU-safe path: SELECT ... FOR UPDATE on this row so
             // concurrent adjusters serialize. Read + floor-check +
             // decrement all live under the same lock, otherwise two

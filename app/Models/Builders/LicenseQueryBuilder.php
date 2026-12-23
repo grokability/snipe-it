@@ -22,11 +22,11 @@ class LicenseQueryBuilder extends Builder
     {
         return $this->whereNull('licenses.deleted_at')
             // The termination date is null or within range
-            ->where(function ($query) {
+            ->where(function ($query): void {
                 $query->whereNull('termination_date')
                     ->orWhereDate('termination_date', '>', [Carbon::now()]);
             })
-            ->where(function ($query) {
+            ->where(function ($query): void {
                 $query->whereNull('expiration_date')
                     ->orWhereDate('expiration_date', '>', [Carbon::now()]);
             });
@@ -35,7 +35,7 @@ class LicenseQueryBuilder extends Builder
     public function expiredLicenses(): self
     {
         return $this->whereDate('termination_date', '<=', Carbon::now())
-            ->orWhere(function ($query) {
+            ->orWhere(function ($query): void {
                 $query->whereDate('expiration_date', '<=', Carbon::now());
             })
             ->whereNull('licenses.deleted_at');
@@ -55,23 +55,23 @@ class LicenseQueryBuilder extends Builder
     {
         return $this
             // The termination date is null or within range
-            ->where(function ($query) use ($days) {
+            ->where(function ($query) use ($days): void {
                 $query->whereNull('termination_date')
                     ->orWhereBetween('termination_date', [Carbon::now(), Carbon::now()->addDays($days)]);
             })
-            ->where(function ($query) use ($days, $includeExpired) {
+            ->where(function ($query) use ($days, $includeExpired): void {
                 $query->whereNotNull('expiration_date')
                     // Handle expiring licenses without termination dates
-                    ->where(function ($query) use ($days, $includeExpired) {
+                    ->where(function ($query) use ($days, $includeExpired): void {
                         $query->whereNull('termination_date')
                             ->whereBetween('expiration_date', [Carbon::now(), Carbon::now()->addDays($days)])
                             // include expired licenses if requested
-                            ->when($includeExpired, function ($query) {
+                            ->when($includeExpired, function ($query): void {
                                 $query->orwhereDate('expiration_date', '<=', Carbon::now());
                             });
                     })
                     // Handle expiring licenses with termination dates in the future
-                    ->orWhere(function ($query) use ($days) {
+                    ->orWhere(function ($query) use ($days): void {
                         $query->whereBetween('termination_date', [Carbon::now(), Carbon::now()->addDays($days)]);
                     });
             });

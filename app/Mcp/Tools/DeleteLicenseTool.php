@@ -329,7 +329,7 @@ class DeleteLicenseTool extends Tool
         $failures = [];
 
         try {
-            DB::transaction(function () use ($deletable, &$deletedCount, &$failures) {
+            DB::transaction(function () use ($deletable, &$deletedCount, &$failures): void {
                 /** @var License $license */
                 foreach ($deletable as $license) {
                     try {

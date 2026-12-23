@@ -27,7 +27,7 @@ return new class extends Migration
             'label2_1d_type' => 'none',
         ]);
 
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('label2_2d_type')->default('QRCODE')->nullable(false)->change();
             $table->string('label2_1d_type')->default('C128')->nullable(false)->change();
         });

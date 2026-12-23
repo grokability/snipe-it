@@ -31,7 +31,7 @@ class MigrationCartalystSentryInstallUsersGroupsPivot extends Migration
      */
     public function up()
     {
-        Schema::create('users_groups', function ($table) {
+        Schema::create('users_groups', function ($table): void {
             $table->integer('user_id')->unsigned();
             $table->integer('group_id')->unsigned();
 

@@ -80,10 +80,10 @@ class BulkLicensesController extends Controller
         $note = trans('admin/licenses/general.bulk.delete_with_checkin.log_msg');
 
         LicenseSeat::where('license_id', $license->id)
-            ->where(function ($query) {
+            ->where(function ($query): void {
                 $query->whereNotNull('assigned_to')->orWhereNotNull('asset_id');
             })
-            ->chunkById(100, function ($seats) use ($license, $note, &$count) {
+            ->chunkById(100, function ($seats) use ($license, $note, &$count): void {
                 foreach ($seats as $seat) {
                     $target = $seat->user ?? $seat->asset;
                     $seat->assigned_to = null;

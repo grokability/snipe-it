@@ -15,7 +15,7 @@ return new class extends Migration
         if (Schema::hasTable('accessories_users')) {
             Schema::rename('accessories_users', 'accessories_checkout');
 
-            Schema::table('accessories_checkout', function (Blueprint $table) {
+            Schema::table('accessories_checkout', function (Blueprint $table): void {
                 if (! Schema::hasColumn('accessories_checkout', 'assigned_type')) {
                     $table->string('assigned_type')->nullable();
                 }
@@ -31,7 +31,7 @@ return new class extends Migration
     public function down(): void
     {
         if (Schema::hasTable('accessories_checkout')) {
-            Schema::table('accessories_checkout', function (Blueprint $table) {
+            Schema::table('accessories_checkout', function (Blueprint $table): void {
                 $table->dropColumn('assigned_type');
             });
 

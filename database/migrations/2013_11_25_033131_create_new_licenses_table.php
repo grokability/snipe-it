@@ -12,7 +12,7 @@ class CreateNewLicensesTable extends Migration
     public function up()
     {
         //
-        Schema::create('licenses', function ($table) {
+        Schema::create('licenses', function ($table): void {
             $table->increments('id');
             $table->string('name')->nullable();
             $table->string('serial')->nullable();

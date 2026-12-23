@@ -12,7 +12,7 @@ class AddBrandToSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->tinyInteger('brand')->default(1);
         });
     }
@@ -24,7 +24,7 @@ class AddBrandToSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('brand');
         });
     }

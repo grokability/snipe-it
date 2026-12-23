@@ -12,7 +12,7 @@ class AddFieldsetIdToAssets extends Migration
      */
     public function up()
     {
-        Schema::table('models', function (Blueprint $table) {
+        Schema::table('models', function (Blueprint $table): void {
             $table->integer('fieldset_id')->nullable();
         });
     }
@@ -24,7 +24,7 @@ class AddFieldsetIdToAssets extends Migration
      */
     public function down()
     {
-        Schema::table('models', function (Blueprint $table) {
+        Schema::table('models', function (Blueprint $table): void {
             $table->dropColumn('fieldset_id');
         });
     }

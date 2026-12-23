@@ -11,7 +11,7 @@ class AddSerialToComponents extends Migration
      */
     public function up()
     {
-        Schema::table('components', function ($table) {
+        Schema::table('components', function ($table): void {
             $table->string('serial_number')->nullable()->default(null);
         });
     }
@@ -23,7 +23,7 @@ class AddSerialToComponents extends Migration
      */
     public function down()
     {
-        Schema::table('components', function ($table) {
+        Schema::table('components', function ($table): void {
             $table->dropColumn('serial_number');
         });
     }

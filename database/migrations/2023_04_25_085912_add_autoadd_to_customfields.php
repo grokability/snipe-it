@@ -13,7 +13,7 @@ class AddAutoaddToCustomfields extends Migration
      */
     public function up()
     {
-        Schema::table('custom_fields', function (Blueprint $table) {
+        Schema::table('custom_fields', function (Blueprint $table): void {
             $table->boolean('auto_add_to_fieldsets')->nullable()->default(0);
         });
     }
@@ -25,7 +25,7 @@ class AddAutoaddToCustomfields extends Migration
      */
     public function down()
     {
-        Schema::table('custom_fields', function (Blueprint $table) {
+        Schema::table('custom_fields', function (Blueprint $table): void {
             if (Schema::hasColumn('custom_fields', 'auto_add_to_fieldsets')) {
                 $table->dropColumn('auto_add_to_fieldsets');
             }

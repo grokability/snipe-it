@@ -28,7 +28,7 @@ class RemoveStoredEulaField extends Migration
             $bad_action_type->delete();
         }
 
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             $table->dropColumn('stored_eula_file');
         });
 
@@ -41,7 +41,7 @@ class RemoveStoredEulaField extends Migration
      */
     public function down()
     {
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             $table->string('stored_eula_file')->nullable()->default(null);
         });
     }

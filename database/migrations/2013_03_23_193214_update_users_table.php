@@ -12,7 +12,7 @@ class UpdateUsersTable extends Migration
     public function up()
     {
         // Update the users table
-        Schema::table('users', function ($table) {
+        Schema::table('users', function ($table): void {
             $table->softDeletes();
             $table->string('website')->nullable();
             $table->string('country')->nullable();
@@ -28,7 +28,7 @@ class UpdateUsersTable extends Migration
     public function down()
     {
         // Update the users table
-        Schema::table('users', function ($table) {
+        Schema::table('users', function ($table): void {
             $table->dropColumn('deleted_at', 'website', 'country', 'gravatar');
         });
     }

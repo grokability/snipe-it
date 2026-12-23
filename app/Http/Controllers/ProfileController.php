@@ -163,7 +163,7 @@ class ProfileController extends Controller
 
         $validator = \Validator::make($request->all(), $rules);
 
-        $validator->after(function ($validator) use ($request, $user) {
+        $validator->after(function ($validator) use ($request, $user): void {
             if (! Hash::check($request->input('current_password'), $user->password)) {
                 $validator->errors()->add('current_password', trans('validation.custom.hashed_pass'));
             }

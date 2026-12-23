@@ -13,7 +13,7 @@ class AddEmailLogoToSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->char('email_logo')->nullable()->default(null);
         });
     }
@@ -25,7 +25,7 @@ class AddEmailLogoToSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('email_logo');
         });
     }

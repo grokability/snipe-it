@@ -19,7 +19,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('checkout_requests', function (Blueprint $table) {
+        Schema::table('checkout_requests', function (Blueprint $table): void {
             if (! Schema::hasColumn('checkout_requests', 'notes')) {
                 $table->text('notes')->nullable()->after('end_date');
             }
@@ -28,7 +28,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('checkout_requests', function (Blueprint $table) {
+        Schema::table('checkout_requests', function (Blueprint $table): void {
             if (Schema::hasColumn('checkout_requests', 'notes')) {
                 $table->dropColumn('notes');
             }

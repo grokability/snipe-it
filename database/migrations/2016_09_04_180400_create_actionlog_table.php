@@ -13,7 +13,7 @@ class CreateActionlogTable extends Migration
     public function up()
     {
         if (! Schema::hasTable('action_logs')) {
-            Schema::create('action_logs', function (Blueprint $table) {
+            Schema::create('action_logs', function (Blueprint $table): void {
                 $table->increments('id');
                 $table->integer('user_id')->nullable();
                 $table->string('action_type');

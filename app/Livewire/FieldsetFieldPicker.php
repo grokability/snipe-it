@@ -422,8 +422,8 @@ class FieldsetFieldPicker extends Component
 
         $available = CustomField::query()
             ->whereNotIn('id', $attachedIds)
-            ->when($this->search !== '', function ($q) {
-                $q->where(function ($qq) {
+            ->when($this->search !== '', function ($q): void {
+                $q->where(function ($qq): void {
                     $qq->where('name', 'LIKE', '%'.$this->search.'%')
                         ->orWhere('db_column', 'LIKE', '%'.$this->search.'%');
                 });

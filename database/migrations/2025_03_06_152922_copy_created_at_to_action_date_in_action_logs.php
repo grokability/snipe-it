@@ -13,7 +13,7 @@ return new class extends Migration
     public function up(): void
     {
 
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             $table->index(['action_date']);
         });
 

@@ -6,7 +6,7 @@ use Tabuna\Breadcrumbs\Trail;
 
 // User Management
 
-Route::group(['prefix' => 'users', 'middleware' => ['auth']], function () {
+Route::group(['prefix' => 'users', 'middleware' => ['auth']], function (): void {
 
     Route::get(
         'ldap',

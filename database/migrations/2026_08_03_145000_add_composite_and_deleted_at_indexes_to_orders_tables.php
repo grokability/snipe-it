@@ -24,7 +24,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('orders', function (Blueprint $table) {
+        Schema::table('orders', function (Blueprint $table): void {
             $table->index(
                 ['order_number', 'supplier_id', 'company_id'],
                 'orders_order_number_supplier_id_company_id_index',
@@ -32,18 +32,18 @@ return new class extends Migration
             $table->index('deleted_at');
         });
 
-        Schema::table('order_items', function (Blueprint $table) {
+        Schema::table('order_items', function (Blueprint $table): void {
             $table->index('deleted_at');
         });
     }
 
     public function down(): void
     {
-        Schema::table('order_items', function (Blueprint $table) {
+        Schema::table('order_items', function (Blueprint $table): void {
             $table->dropIndex(['deleted_at']);
         });
 
-        Schema::table('orders', function (Blueprint $table) {
+        Schema::table('orders', function (Blueprint $table): void {
             $table->dropIndex('orders_order_number_supplier_id_company_id_index');
             $table->dropIndex(['deleted_at']);
         });

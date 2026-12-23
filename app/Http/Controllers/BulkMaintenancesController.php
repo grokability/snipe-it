@@ -62,7 +62,7 @@ class BulkMaintenancesController extends Controller
         $success = 0;
         $skipped = 0;
 
-        Maintenance::whereIn('id', $ids)->with('asset')->get()->each(function (Maintenance $maintenance) use (&$success, &$skipped) {
+        Maintenance::whereIn('id', $ids)->with('asset')->get()->each(function (Maintenance $maintenance) use (&$success, &$skipped): void {
             if (! auth()->user()->can('delete', $maintenance)) {
                 $skipped++;
 
@@ -87,7 +87,7 @@ class BulkMaintenancesController extends Controller
         $success = 0;
         $skipped = 0;
 
-        Maintenance::whereIn('id', $ids)->whereNull('completed_at')->with('asset')->get()->each(function (Maintenance $maintenance) use (&$success, &$skipped) {
+        Maintenance::whereIn('id', $ids)->whereNull('completed_at')->with('asset')->get()->each(function (Maintenance $maintenance) use (&$success, &$skipped): void {
             if (! auth()->user()->can('update', $maintenance)) {
                 $skipped++;
 

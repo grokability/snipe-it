@@ -12,7 +12,7 @@ class AddAssetToSoftware extends Migration
     public function up()
     {
         //
-        Schema::table('license_seats', function ($table) {
+        Schema::table('license_seats', function ($table): void {
             $table->integer('asset_id')->nullable()->default(null);
         });
     }
@@ -25,7 +25,7 @@ class AddAssetToSoftware extends Migration
     public function down()
     {
         //
-        Schema::table('license_seats', function ($table) {
+        Schema::table('license_seats', function ($table): void {
             $table->dropColumn('asset_id');
         });
     }

@@ -12,11 +12,11 @@ class AddMacAddressToAsset extends Migration
     public function up()
     {
         //
-        Schema::table('assets', function ($table) {
+        Schema::table('assets', function ($table): void {
             $table->string('mac_address')->nullable()->default(null);
         });
 
-        Schema::table('models', function ($table) {
+        Schema::table('models', function ($table): void {
             $table->boolean('show_mac_address')->default(0);
         });
     }
@@ -29,11 +29,11 @@ class AddMacAddressToAsset extends Migration
     public function down()
     {
         //
-        Schema::table('assets', function ($table) {
+        Schema::table('assets', function ($table): void {
             $table->dropColumn('mac_address');
         });
 
-        Schema::table('models', function ($table) {
+        Schema::table('models', function ($table): void {
             $table->dropColumn('show_mac_address');
         });
     }

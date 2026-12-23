@@ -12,7 +12,7 @@ class AddFullMultipleCompaniesSupportToSettingsTable extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->boolean('full_multiple_companies_support')->default(false);
         });
     }
@@ -24,7 +24,7 @@ class AddFullMultipleCompaniesSupportToSettingsTable extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('full_multiple_companies_support');
         });
     }

@@ -12,7 +12,7 @@ class AddFilenameToAssetLog extends Migration
     public function up()
     {
         //
-        Schema::table('asset_logs', function ($table) {
+        Schema::table('asset_logs', function ($table): void {
             $table->text('filename')->nullable();
         });
     }
@@ -25,7 +25,7 @@ class AddFilenameToAssetLog extends Migration
     public function down()
     {
         //
-        Schema::table('asset_logs', function ($table) {
+        Schema::table('asset_logs', function ($table): void {
             $table->dropColumn('filename');
         });
     }

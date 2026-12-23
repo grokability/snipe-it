@@ -11,7 +11,7 @@ class AddSoftDeleteOnCategories extends Migration
      */
     public function up()
     {
-        Schema::table('categories', function ($table) {
+        Schema::table('categories', function ($table): void {
             $table->softDeletes();
         });
     }

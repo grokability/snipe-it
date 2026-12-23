@@ -46,7 +46,7 @@ class ExpiringAssetsNotification extends Notification implements ShouldQueue
                 'threshold' => $this->threshold,
             ])
             ->subject('⏰'.trans('mail.Expiring_Assets_Report'))
-            ->withSymfonyMessage(function (Email $message) {
+            ->withSymfonyMessage(function (Email $message): void {
                 $message->getHeaders()->addTextHeader(
                     'X-System-Sender', 'Snipe-IT'
                 );

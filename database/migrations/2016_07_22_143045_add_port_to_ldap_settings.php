@@ -12,7 +12,7 @@ class AddPortToLdapSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('ldap_port', 5)->default('389');
         });
     }
@@ -24,7 +24,7 @@ class AddPortToLdapSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->dropColumn('ldap_port');
         });
     }

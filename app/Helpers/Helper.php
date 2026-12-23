@@ -1023,7 +1023,7 @@ class Helper
         // aliases in HAVING). See issue #19891.
 
         $consumablesSub = Consumable::select('id', 'name', 'qty', 'min_amt', 'auto_consume_on_checkout')
-            ->withCount(['consumableAssignments as consumed_count' => function ($query) {
+            ->withCount(['consumableAssignments as consumed_count' => function ($query): void {
                 $query->whereNotNull('consumed_at');
             }])
             ->withCount('consumableAssignments as checkouts_count')
@@ -1723,7 +1723,7 @@ class Helper
         $path = public_path($save_path.$file_name);
 
         try {
-            Image::make($image)->resize(500, 500, function ($constraint) {
+            Image::make($image)->resize(500, 500, function ($constraint): void {
                 $constraint->aspectRatio();
                 $constraint->upsize();
             })->save($path);

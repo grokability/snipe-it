@@ -120,7 +120,7 @@ class LicenseSeatsController extends Controller
                 'nullable',
                 'prohibits:asset_id',
                 // must be a valid user or null to unassign
-                function ($attribute, $value, $fail) {
+                function ($attribute, $value, $fail): void {
                     // Validate existence without company scopes; FMCS checks happen explicitly below.
                     if (! is_null($value) && ! User::withoutGlobalScopes()->where('id', $value)->whereNull('deleted_at')->exists()) {
                         $fail('The selected assigned_to is invalid.');
@@ -133,7 +133,7 @@ class LicenseSeatsController extends Controller
                 'nullable',
                 'prohibits:assigned_to',
                 // must be a valid asset or null to unassign
-                function ($attribute, $value, $fail) {
+                function ($attribute, $value, $fail): void {
                     // Validate existence without company scopes; FMCS checks happen explicitly below.
                     if (! is_null($value) && ! Asset::withoutGlobalScopes()->where('id', $value)->whereNull('deleted_at')->exists()) {
                         $fail('The selected asset_id is invalid.');

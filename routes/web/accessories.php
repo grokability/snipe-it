@@ -9,7 +9,7 @@ use Tabuna\Breadcrumbs\Trail;
 /*
 * Accessories
  */
-Route::group(['prefix' => 'accessories', 'middleware' => ['auth']], function () {
+Route::group(['prefix' => 'accessories', 'middleware' => ['auth']], function (): void {
     Route::get(
         '{accessory}/checkout',
         [Accessories\AccessoryCheckoutController::class, 'create']

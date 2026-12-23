@@ -17,14 +17,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('maintenances', function (Blueprint $table) {
+        Schema::table('maintenances', function (Blueprint $table): void {
             $table->dateTime('completed_at')->nullable()->change();
         });
     }
 
     public function down(): void
     {
-        Schema::table('maintenances', function (Blueprint $table) {
+        Schema::table('maintenances', function (Blueprint $table): void {
             $table->timestamp('completed_at')->nullable()->change();
         });
     }

@@ -44,7 +44,7 @@ class SyncAdapterInstance extends Model
         // Auto-generate slug from label with a uniqueness suffix so
         // "Production Fleet" and "Prod Fleet" don't collide, and
         // "Fleet" + "Fleet" produces fleet + fleet-2.
-        static::creating(function (self $instance) {
+        static::creating(function (self $instance): void {
             if (empty($instance->slug)) {
                 $instance->slug = self::generateUniqueSlug($instance->label);
             }

@@ -59,7 +59,7 @@ return new class extends Migration
 
     private function repairFor(string $modelClass): void
     {
-        $modelClass::query()->chunkById(500, function ($rows) use ($modelClass) {
+        $modelClass::query()->chunkById(500, function ($rows) use ($modelClass): void {
             foreach ($rows as $model) {
                 $inUse = method_exists($model, 'currentlyInUseCount')
                     ? (int) $model->currentlyInUseCount()

@@ -78,10 +78,10 @@ class ListHistoryTool extends Tool
         $modelId = $object->getKey();
 
         // Wrap the item/target OR in a subquery so additional filters apply to both sides.
-        $history = Actionlog::where(function ($q) use ($modelClass, $modelId) {
+        $history = Actionlog::where(function ($q) use ($modelClass, $modelId): void {
             $q->where('item_type', $modelClass)
                 ->where('item_id', $modelId)
-                ->orWhere(function ($q2) use ($modelClass, $modelId) {
+                ->orWhere(function ($q2) use ($modelClass, $modelId): void {
                     $q2->where('target_type', $modelClass)
                         ->where('target_id', $modelId);
                 });

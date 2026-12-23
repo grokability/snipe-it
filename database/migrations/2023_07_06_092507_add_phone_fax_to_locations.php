@@ -13,17 +13,17 @@ class AddPhoneFaxToLocations extends Migration
      */
     public function up()
     {
-        Schema::table('locations', function (Blueprint $table) {
+        Schema::table('locations', function (Blueprint $table): void {
             $table->string('phone', 20)->after('zip')->nullable()->default(null);
             $table->string('fax', 20)->after('zip')->nullable()->default(null);
         });
 
-        Schema::table('companies', function (Blueprint $table) {
+        Schema::table('companies', function (Blueprint $table): void {
             $table->string('phone', 20)->after('name')->nullable()->default(null);
             $table->string('fax', 20)->after('name')->nullable()->default(null);
         });
 
-        Schema::table('departments', function (Blueprint $table) {
+        Schema::table('departments', function (Blueprint $table): void {
             $table->string('phone', 20)->after('name')->nullable()->default(null);
             $table->string('fax', 20)->after('name')->nullable()->default(null);
         });
@@ -36,17 +36,17 @@ class AddPhoneFaxToLocations extends Migration
      */
     public function down()
     {
-        Schema::table('locations', function (Blueprint $table) {
+        Schema::table('locations', function (Blueprint $table): void {
             $table->dropColumn('phone');
             $table->dropColumn('fax');
         });
 
-        Schema::table('companies', function (Blueprint $table) {
+        Schema::table('companies', function (Blueprint $table): void {
             $table->dropColumn('phone');
             $table->dropColumn('fax');
         });
 
-        Schema::table('departments', function (Blueprint $table) {
+        Schema::table('departments', function (Blueprint $table): void {
             $table->dropColumn('phone');
             $table->dropColumn('fax');
         });

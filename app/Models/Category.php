@@ -204,7 +204,7 @@ class Category extends SnipeModel implements Importable
         END)";
 
         $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-        $query->{$outerBoolean}(function ($nested) use ($countExpr, $gt, $lt) {
+        $query->{$outerBoolean}(function ($nested) use ($countExpr, $gt, $lt): void {
             if ($gt !== null) {
                 $nested->whereRaw("{$countExpr} > ?", [$gt]);
             }
@@ -230,7 +230,7 @@ class Category extends SnipeModel implements Importable
      */
     protected static function booted(): void
     {
-        static::forceDeleted(function (self $category) {
+        static::forceDeleted(function (self $category): void {
             if ($category->image) {
                 try {
                     Storage::disk('public')->delete(FileStorage::Categories->publicPath().ImageUploadService::safeFilename($category->image));

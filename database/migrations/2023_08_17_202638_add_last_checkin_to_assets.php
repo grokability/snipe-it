@@ -13,7 +13,7 @@ class AddLastCheckinToAssets extends Migration
      */
     public function up()
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->dateTime('last_checkin')->after('last_checkout')->nullable();
         });
 
@@ -29,7 +29,7 @@ class AddLastCheckinToAssets extends Migration
      */
     public function down()
     {
-        Schema::table('assets', function (Blueprint $table) {
+        Schema::table('assets', function (Blueprint $table): void {
             $table->dropColumn('last_checkin');
         });
     }

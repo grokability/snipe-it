@@ -13,7 +13,7 @@ class AddChartTypeToSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('dash_chart_type')->nullable()->default('name');
         });
     }
@@ -25,7 +25,7 @@ class AddChartTypeToSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             if (Schema::hasColumn('settings', 'dash_chart_type')) {
                 $table->dropColumn('dash_chart_type');
             }

@@ -79,7 +79,7 @@ class PredefinedKitCheckoutService
     protected function getAssetsToAdd($kit, $user, &$errors)
     {
         $models = $kit->models()
-            ->with(['assets' => function ($hasMany) {
+            ->with(['assets' => function ($hasMany): void {
                 $hasMany->RTD();
             }])
             ->get();

@@ -12,7 +12,7 @@ class AddTypeToActionlogTable extends Migration
     public function up()
     {
         //
-        Schema::table('asset_logs', function ($table) {
+        Schema::table('asset_logs', function ($table): void {
             $table->string('asset_type')->nullable();
         });
     }
@@ -25,7 +25,7 @@ class AddTypeToActionlogTable extends Migration
     public function down()
     {
         //
-        Schema::table('asset_logs', function ($table) {
+        Schema::table('asset_logs', function ($table): void {
             $table->dropColumn('asset_type');
         });
     }

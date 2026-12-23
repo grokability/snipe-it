@@ -88,7 +88,7 @@ class CreateCheckoutRequestAction
         // failure cannot leave the counter advanced without a matching row
         // (or vice versa). Only Asset has the counter column (for now), so the
         // increment is guarded on type.
-        DB::transaction(function () use ($requestable, $user, $qty, $startDate, $endDate, $notes) {
+        DB::transaction(function () use ($requestable, $user, $qty, $startDate, $endDate, $notes): void {
             $locked = $requestable->newQuery()->lockForUpdate()->findOrFail($requestable->getKey());
 
             if ($locked->isRequestedBy($user)) {

@@ -11,7 +11,7 @@ class AddZipToSupplier extends Migration
      */
     public function up()
     {
-        Schema::table('suppliers', function ($table) {
+        Schema::table('suppliers', function ($table): void {
             $table->string('zip', 10)->nullable()->default(null);
         });
     }
@@ -23,7 +23,7 @@ class AddZipToSupplier extends Migration
      */
     public function down()
     {
-        Schema::table('suppliers', function ($table) {
+        Schema::table('suppliers', function ($table): void {
             $table->dropColumn('zip');
         });
     }

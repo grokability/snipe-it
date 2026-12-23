@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('report_templates', function (Blueprint $table) {
+        Schema::table('report_templates', function (Blueprint $table): void {
             $table->string('type')->default('asset')->after('created_by');
         });
     }
@@ -21,7 +21,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('report_templates', function (Blueprint $table) {
+        Schema::table('report_templates', function (Blueprint $table): void {
             $table->dropColumn('type');
         });
     }

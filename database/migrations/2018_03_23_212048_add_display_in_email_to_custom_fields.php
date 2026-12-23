@@ -13,7 +13,7 @@ class AddDisplayInEmailToCustomFields extends Migration
      */
     public function up()
     {
-        Schema::table('custom_fields', function (Blueprint $table) {
+        Schema::table('custom_fields', function (Blueprint $table): void {
             $table->boolean('show_in_email')->default(0);
         });
     }
@@ -25,7 +25,7 @@ class AddDisplayInEmailToCustomFields extends Migration
      */
     public function down()
     {
-        Schema::table('custom_fields', function (Blueprint $table) {
+        Schema::table('custom_fields', function (Blueprint $table): void {
             $table->dropColumn('show_in_email');
         });
     }

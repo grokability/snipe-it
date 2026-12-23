@@ -178,7 +178,7 @@ class AuthServiceProvider extends ServiceProvider
                     $app->make(\Laravel\Passport\ClientRepository::class),
                     $app->make('encrypter'),
                     $app->make('request')
-                ), function ($guard) use ($app) {
+                ), function ($guard) use ($app): void {
                     $app->refresh('request', $guard, 'setRequest');
                 });
             });

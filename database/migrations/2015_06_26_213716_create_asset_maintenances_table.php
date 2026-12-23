@@ -13,7 +13,7 @@ class CreateAssetMaintenancesTable extends Migration
      */
     public function up()
     {
-        Schema::create('asset_maintenances', function (Blueprint $table) {
+        Schema::create('asset_maintenances', function (Blueprint $table): void {
             $table->increments('id');
             $table->integer('asset_id')
                 ->unsigned();

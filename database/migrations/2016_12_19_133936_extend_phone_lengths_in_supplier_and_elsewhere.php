@@ -13,7 +13,7 @@ class ExtendPhoneLengthsInSupplierAndElsewhere extends Migration
      */
     public function up()
     {
-        Schema::table('suppliers', function (Blueprint $table) {
+        Schema::table('suppliers', function (Blueprint $table): void {
             //
             $table->string('phone', 35)->nullable()->default(null)->change();
             $table->string('fax', 35)->nullable()->default(null)->change();
@@ -27,7 +27,7 @@ class ExtendPhoneLengthsInSupplierAndElsewhere extends Migration
      */
     public function down()
     {
-        Schema::table('suppliers', function (Blueprint $table) {
+        Schema::table('suppliers', function (Blueprint $table): void {
             //
             $table->string('phone', 20)->nullable()->default(null)->change();
             $table->string('fax', 20)->nullable()->default(null)->change();

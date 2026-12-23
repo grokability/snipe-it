@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('asset_maintenances', function (Blueprint $table) {
+        Schema::table('asset_maintenances', function (Blueprint $table): void {
             $table->integer('supplier_id')->nullable()->default(null)->change();
         });
 

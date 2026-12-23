@@ -12,7 +12,7 @@ class AddAlterInterval extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->integer('alert_interval')->nullable()->default('30');
         });
     }
@@ -24,7 +24,7 @@ class AddAlterInterval extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->dropColumn(
                 'alert_interval'
             );

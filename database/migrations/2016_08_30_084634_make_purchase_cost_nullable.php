@@ -14,7 +14,7 @@ class MakePurchaseCostNullable extends Migration
         // $platform = Schema::getConnection()->getDoctrineSchemaManager()->getDatabasePlatform();
         // $platform->registerDoctrineTypeMapping('enum', 'string');
 
-        Schema::table('assets', function ($table) {
+        Schema::table('assets', function ($table): void {
             $table->decimal('purchase_cost', 8, 2)->nullable()->default(null)->change();
         });
     }

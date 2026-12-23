@@ -14,7 +14,7 @@ class CreateOauthPersonalAccessClientsTable extends Migration
     public function up()
     {
         if (! Schema::hasTable('oauth_personal_access_clients')) {
-            Schema::create('oauth_personal_access_clients', function (Blueprint $table) {
+            Schema::create('oauth_personal_access_clients', function (Blueprint $table): void {
                 $table->bigIncrements('id');
                 $table->unsignedBigInteger('client_id');
                 $table->timestamps();

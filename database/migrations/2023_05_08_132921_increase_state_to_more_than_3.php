@@ -13,11 +13,11 @@ class IncreaseStateToMoreThan3 extends Migration
      */
     public function up()
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->string('state', 191)->nullable()->default(null)->change();
         });
 
-        Schema::table('suppliers', function (Blueprint $table) {
+        Schema::table('suppliers', function (Blueprint $table): void {
             $table->string('state', 191)->nullable()->default(null)->change();
         });
     }
@@ -29,11 +29,11 @@ class IncreaseStateToMoreThan3 extends Migration
      */
     public function down()
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->string('state', 3)->nullable()->default(null)->change();
         });
 
-        Schema::table('suppliers', function (Blueprint $table) {
+        Schema::table('suppliers', function (Blueprint $table): void {
             $table->string('state', 32)->nullable()->default(null)->change();
         });
     }

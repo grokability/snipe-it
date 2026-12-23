@@ -11,7 +11,7 @@ class LongerStateFieldInLocation extends Migration
      */
     public function up()
     {
-        Schema::table('locations', function ($table) {
+        Schema::table('locations', function ($table): void {
             $table->string('state', 32)->nullable()->default(null)->change();
         });
     }
@@ -23,7 +23,7 @@ class LongerStateFieldInLocation extends Migration
      */
     public function down()
     {
-        Schema::table('locations', function ($table) {
+        Schema::table('locations', function ($table): void {
             $table->string('state', 2)->nullable()->default(null)->change();
         });
     }

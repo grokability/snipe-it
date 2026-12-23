@@ -34,7 +34,7 @@ class AssetObserver
 
             // Defer the settings write until after asset-create
             // transaction commits.
-            DB::afterCommit(function () use ($settings, $computedTag) {
+            DB::afterCommit(function () use ($settings, $computedTag): void {
                 if ($computedTag !== null) {
                     if ($computedTag < PHP_INT_MAX) {
                         DB::table('settings')

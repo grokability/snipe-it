@@ -13,7 +13,7 @@ class AddKitsModelsTable extends Migration
     public function up()
     {
         if (! Schema::hasTable('kits_models')) {
-            Schema::create('kits_models', function ($table) {
+            Schema::create('kits_models', function ($table): void {
                 $table->increments('id');
                 $table->integer('kit_id')->nullable()->default(null);
                 $table->integer('model_id')->nullable()->default(null);

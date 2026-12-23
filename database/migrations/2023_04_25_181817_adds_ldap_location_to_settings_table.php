@@ -13,7 +13,7 @@ class AddsLdapLocationToSettingsTable extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('ldap_location')->after('ldap_country')->nullable()->default(null);
         });
     }
@@ -25,7 +25,7 @@ class AddsLdapLocationToSettingsTable extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('ldap_location');
         });
     }

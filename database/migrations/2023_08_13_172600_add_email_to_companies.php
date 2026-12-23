@@ -13,7 +13,7 @@ class AddEmailToCompanies extends Migration
      */
     public function up()
     {
-        Schema::table('companies', function (Blueprint $table) {
+        Schema::table('companies', function (Blueprint $table): void {
             $table->string('email', 150)->after('fax')->nullable()->default(null);
         });
     }
@@ -25,7 +25,7 @@ class AddEmailToCompanies extends Migration
      */
     public function down()
     {
-        Schema::table('companies', function (Blueprint $table) {
+        Schema::table('companies', function (Blueprint $table): void {
             $table->dropColumn('email');
         });
     }

@@ -62,7 +62,7 @@ class UploadedFilesController extends Controller
         if ($request->filled('search')) {
 
             $uploads->where(
-                function ($query) use ($request) {
+                function ($query) use ($request): void {
                     $query->where('filename', 'LIKE', '%'.$request->input('search').'%')
                         ->orWhere('note', 'LIKE', '%'.$request->input('search').'%');
                 }

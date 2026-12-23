@@ -21,7 +21,7 @@ return new class extends Migration
          * https://github.com/grokability/snipe-it/issues/16015
          */
         if (Schema::hasTable('report_templates') && Schema::hasColumn('report_templates', 'options')) {
-            Schema::table('report_templates', function (Blueprint $table) {
+            Schema::table('report_templates', function (Blueprint $table): void {
                 $table->text('options')->nullable(false)->change();
             });
         }
@@ -32,7 +32,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('report_templates', function (Blueprint $table) {
+        Schema::table('report_templates', function (Blueprint $table): void {
             // Instead of attempting to roll this back to json let's just
             // keep it as text since that works for mysql, mariadb, and sqlite.
         });

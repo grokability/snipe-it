@@ -11,7 +11,7 @@ class AddUrlToSupplier extends Migration
      */
     public function up()
     {
-        Schema::table('suppliers', function ($table) {
+        Schema::table('suppliers', function ($table): void {
             $table->string('url', 250)->nullable()->default(null);
         });
     }
@@ -23,7 +23,7 @@ class AddUrlToSupplier extends Migration
      */
     public function down()
     {
-        Schema::table('suppliers', function ($table) {
+        Schema::table('suppliers', function ($table): void {
             $table->dropColumn('url');
         });
     }

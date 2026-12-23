@@ -99,7 +99,7 @@ class Group extends SnipeModel
      */
     protected static function booted(): void
     {
-        static::deleting(function (self $group) {
+        static::deleting(function (self $group): void {
             $group->users()->detach();
         });
     }

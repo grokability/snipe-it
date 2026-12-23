@@ -12,7 +12,7 @@ class AddLocaleToSettings extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('locale', 5)->nullable()->default(config('app.locale'));
         });
     }
@@ -24,7 +24,7 @@ class AddLocaleToSettings extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->dropColumn('locale');
         });
     }

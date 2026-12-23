@@ -21,7 +21,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('oauth_clients', function (Blueprint $table) {
+        Schema::table('oauth_clients', function (Blueprint $table): void {
             // approved: fully usable. pending: DCR-registered, awaiting
             // superuser review. rejected: superuser denied, kept for
             // audit until the pending-client pruner deletes it.
@@ -35,7 +35,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('oauth_clients', function (Blueprint $table) {
+        Schema::table('oauth_clients', function (Blueprint $table): void {
             $table->dropIndex(['status']);
             $table->dropColumn(['status', 'approved_at', 'approved_by_id', 'registered_ip', 'rejected_reason']);
         });

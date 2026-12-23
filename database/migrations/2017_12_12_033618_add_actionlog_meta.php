@@ -13,7 +13,7 @@ class AddActionlogMeta extends Migration
      */
     public function up()
     {
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             $table->text('log_meta')->nullable()->default(null);
         });
     }
@@ -25,7 +25,7 @@ class AddActionlogMeta extends Migration
      */
     public function down()
     {
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             $table->dropColumn('log_meta');
         });
     }

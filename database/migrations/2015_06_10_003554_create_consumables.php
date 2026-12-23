@@ -12,7 +12,7 @@ class CreateConsumables extends Migration
     public function up()
     {
         //
-        Schema::create('consumables', function ($table) {
+        Schema::create('consumables', function ($table): void {
             $table->increments('id');
             $table->string('name')->nullable()->default(null);
             $table->integer('category_id')->nullable()->default(null);
@@ -25,11 +25,11 @@ class CreateConsumables extends Migration
             $table->engine = 'InnoDB';
         });
 
-        Schema::table('asset_logs', function ($table) {
+        Schema::table('asset_logs', function ($table): void {
             $table->integer('consumable_id')->nullable()->default(null);
         });
 
-        Schema::create('consumables_users', function ($table) {
+        Schema::create('consumables_users', function ($table): void {
             $table->increments('id');
             $table->integer('user_id')->nullable()->default(null);
             $table->integer('consumable_id')->nullable()->default(null);
@@ -48,7 +48,7 @@ class CreateConsumables extends Migration
         //
         Schema::drop('consumables');
 
-        Schema::table('asset_logs', function ($table) {
+        Schema::table('asset_logs', function ($table): void {
             $table->dropColumn('consumable_id');
         });
 

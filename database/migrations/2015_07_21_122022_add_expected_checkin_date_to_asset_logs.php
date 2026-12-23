@@ -12,7 +12,7 @@ class AddExpectedCheckinDateToAssetLogs extends Migration
      */
     public function up()
     {
-        Schema::table('asset_logs', function ($table) {
+        Schema::table('asset_logs', function ($table): void {
             $table->date('expected_checkin')->nullable()->default(null);
         });
     }
@@ -24,7 +24,7 @@ class AddExpectedCheckinDateToAssetLogs extends Migration
      */
     public function down()
     {
-        Schema::table('asset_logs', function (Blueprint $table) {
+        Schema::table('asset_logs', function (Blueprint $table): void {
             $table->dropColumn('expected_checkin');
         });
     }

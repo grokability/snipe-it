@@ -31,17 +31,17 @@ class CleanOldCheckoutRequests extends Command
     public function handle()
     {
         $requests = CheckoutRequest::with([
-            'user' => function ($query) {
+            'user' => function ($query): void {
                 $query->withTrashed();
             },
-            'requestedItem' => function ($query) {
+            'requestedItem' => function ($query): void {
                 $query->withTrashed();
             },
         ])->get();
 
         $this->info("Processing {$requests->count()} checkout requests");
 
-        $this->withProgressBar($requests, function ($request) {
+        $this->withProgressBar($requests, function ($request): void {
             if ($this->shouldForceDelete($request)) {
                 $request->forceDelete();
                 $this->deletions++;

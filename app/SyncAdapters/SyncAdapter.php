@@ -1562,7 +1562,7 @@ abstract class SyncAdapter
 
         AssetExternalSource::query()
             ->where('source', $this->instance->slug)
-            ->chunkById(500, function ($links) use (&$result, $seen, $threshold, $status, $reviewStatus) {
+            ->chunkById(500, function ($links) use (&$result, $seen, $threshold, $status, $reviewStatus): void {
                 foreach ($links as $link) {
                     $this->reconcileLink($link, $seen, $threshold, $status, $reviewStatus, $result);
                 }

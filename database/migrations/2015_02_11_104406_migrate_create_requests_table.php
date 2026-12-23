@@ -12,7 +12,7 @@ class MigrateCreateRequestsTable extends Migration
     public function up()
     {
         //
-        Schema::create('requests', function ($table) {
+        Schema::create('requests', function ($table): void {
             $table->increments('id');
             $table->integer('asset_id');
             $table->integer('user_id')->nullable();

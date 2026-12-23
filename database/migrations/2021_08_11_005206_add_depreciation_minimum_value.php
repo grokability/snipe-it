@@ -13,7 +13,7 @@ class AddDepreciationMinimumValue extends Migration
      */
     public function up()
     {
-        Schema::table('depreciations', function (Blueprint $table) {
+        Schema::table('depreciations', function (Blueprint $table): void {
             $table->decimal('depreciation_min', 8, 2)->after('months')->nullable();
         });
     }
@@ -25,7 +25,7 @@ class AddDepreciationMinimumValue extends Migration
      */
     public function down()
     {
-        Schema::table('depreciations', function (Blueprint $table) {
+        Schema::table('depreciations', function (Blueprint $table): void {
             $table->dropColumn('depreciation_min');
         });
     }

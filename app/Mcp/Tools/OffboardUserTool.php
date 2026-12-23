@@ -227,7 +227,7 @@ class OffboardUserTool extends Tool
         $failures = [];
 
         try {
-            DB::transaction(function () use ($assets, $accessoryCheckouts, $licenseSeats, $managedUsers, $managedLocations, $user, $note, $actor, &$failures) {
+            DB::transaction(function () use ($assets, $accessoryCheckouts, $licenseSeats, $managedUsers, $managedLocations, $user, $note, $actor, &$failures): void {
                 foreach ($assets as $previewed) {
                     // Re-fetch under a row lock inside the outer
                     // transaction so a concurrent transfer can't move

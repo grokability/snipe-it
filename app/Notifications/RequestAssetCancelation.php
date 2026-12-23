@@ -122,7 +122,7 @@ class RequestAssetCancelation extends Notification implements ShouldQueue
             ->content(trans('mail.a_user_canceled'))
             ->from($botname)
             ->to($channel)
-            ->attachment(function ($attachment) use ($item, $note, $fields) {
+            ->attachment(function ($attachment) use ($item, $note, $fields): void {
                 $attachment->title(htmlspecialchars_decode($item->display_name), $item->present()->viewUrl())
                     ->fields($fields)
                     ->content($note);
@@ -158,7 +158,7 @@ class RequestAssetCancelation extends Notification implements ShouldQueue
                 'intro_text' => trans('mail.a_user_canceled'),
             ])
             ->subject('⚠️ '.trans('general.request_canceled'))
-            ->withSymfonyMessage(function (Email $message) {
+            ->withSymfonyMessage(function (Email $message): void {
                 $message->getHeaders()->addTextHeader(
                     'X-System-Sender', 'Snipe-IT'
                 );

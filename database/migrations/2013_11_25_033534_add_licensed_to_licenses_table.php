@@ -12,7 +12,7 @@ class AddLicensedToLicensesTable extends Migration
     public function up()
     {
         //
-        Schema::table('licenses', function ($table) {
+        Schema::table('licenses', function ($table): void {
             $table->string('license_name')->nullable();
             $table->string('license_email')->nullable();
         });
@@ -26,7 +26,7 @@ class AddLicensedToLicensesTable extends Migration
     public function down()
     {
         //
-        Schema::table('licenses', function ($table) {
+        Schema::table('licenses', function ($table): void {
             $table->dropColumn('license_name');
             $table->dropColumn('license_email');
         });

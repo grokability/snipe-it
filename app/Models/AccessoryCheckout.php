@@ -176,7 +176,7 @@ class AccessoryCheckout extends Model implements Checkoutable
     public function advancedTextSearch(Builder $outer, Builder $nested, array $terms): void
     {
         $userQuery = User::where(
-            function ($query) use ($terms) {
+            function ($query) use ($terms): void {
                 foreach ($terms as $term) {
                     $search_str = '%'.$term.'%';
                     $query->where('first_name', 'like', $search_str)
@@ -188,7 +188,7 @@ class AccessoryCheckout extends Model implements Checkoutable
         )->select('id');
 
         $locationQuery = Location::where(
-            function ($query) use ($terms) {
+            function ($query) use ($terms): void {
                 foreach ($terms as $term) {
                     $search_str = '%'.$term.'%';
                     $query->where('name', 'like', $search_str);
@@ -197,7 +197,7 @@ class AccessoryCheckout extends Model implements Checkoutable
         )->select('id');
 
         $assetQuery = Asset::where(
-            function ($query) use ($terms) {
+            function ($query) use ($terms): void {
                 foreach ($terms as $term) {
                     $search_str = '%'.$term.'%';
                     $query->where('name', 'like', $search_str);
@@ -206,22 +206,22 @@ class AccessoryCheckout extends Model implements Checkoutable
         )->select('id');
 
         $nested->orWhere(
-            function ($q) use ($userQuery) {
+            function ($q) use ($userQuery): void {
                 $q->where('assigned_type', User::class)
                     ->whereIn('assigned_to', $userQuery);
             }
         )->orWhere(
-            function ($q) use ($locationQuery) {
+            function ($q) use ($locationQuery): void {
                 $q->where('assigned_type', Location::class)
                     ->whereIn('assigned_to', $locationQuery);
             }
         )->orWhere(
-            function ($q) use ($assetQuery) {
+            function ($q) use ($assetQuery): void {
                 $q->where('assigned_type', Asset::class)
                     ->whereIn('assigned_to', $assetQuery);
             }
         )->orWhere(
-            function ($q) use ($terms) {
+            function ($q) use ($terms): void {
                 foreach ($terms as $term) {
                     $search_str = '%'.$term.'%';
                     $q->where('note', 'like', $search_str);

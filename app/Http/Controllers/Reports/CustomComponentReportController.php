@@ -47,7 +47,7 @@ class CustomComponentReportController extends Controller
 
         $this->disableDebugbar();
 
-        return new StreamedResponse(function () use ($request) {
+        return new StreamedResponse(function () use ($request): void {
             Log::debug('Starting streamed response for custom component report');
             Log::debug('CSV escaping is set to: '.config('app.escape_formulas'));
 
@@ -65,7 +65,7 @@ class CustomComponentReportController extends Controller
             fputcsv($handle, $headerRow, escape: '\\', eol: "\r\n");
             Log::debug('Added headers: '.$this->getExecutionTime());
 
-            $this->buildQuery($request)->orderBy('components.id', 'ASC')->chunk(500, function ($components) use ($handle, $request, $mappings) {
+            $this->buildQuery($request)->orderBy('components.id', 'ASC')->chunk(500, function ($components) use ($handle, $request, $mappings): void {
                 Log::debug('Walking results: '.$this->getExecutionTime());
 
                 $count = 0;
@@ -302,8 +302,8 @@ class CustomComponentReportController extends Controller
         // gets returned. Applied here rather than through the shared
         // appendLocalConstraints helper because it needs relation-aware
         // SQL (whereHas), not a bare column comparison.
-        $request->whenFilled('by_order_number', function ($value) use ($query) {
-            $query->whereHas('orders', function ($q) use ($value) {
+        $request->whenFilled('by_order_number', function ($value) use ($query): void {
+            $query->whereHas('orders', function ($q) use ($value): void {
                 $q->where('orders.order_number', $value);
             });
         });
@@ -352,7 +352,7 @@ class CustomComponentReportController extends Controller
                 ? Carbon::parse($request->input('purchase_end'))->endOfDay()
                 : null;
 
-            $query->whereExists(function ($sub) use ($start, $end) {
+            $query->whereExists(function ($sub) use ($start, $end): void {
                 $sub->from('order_items')
                     ->join('orders', 'orders.id', '=', 'order_items.order_id')
                     ->whereColumn('order_items.item_id', 'components.id')

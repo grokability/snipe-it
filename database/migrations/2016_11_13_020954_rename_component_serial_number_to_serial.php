@@ -11,7 +11,7 @@ class RenameComponentSerialNumberToSerial extends Migration
      */
     public function up()
     {
-        Schema::table('components', function ($table) {
+        Schema::table('components', function ($table): void {
             $table->renameColumn('serial_number', 'serial');
         });
     }
@@ -23,7 +23,7 @@ class RenameComponentSerialNumberToSerial extends Migration
      */
     public function down()
     {
-        Schema::table('components', function ($table) {
+        Schema::table('components', function ($table): void {
             $table->renameColumn('serial', 'serial_number');
         });
     }

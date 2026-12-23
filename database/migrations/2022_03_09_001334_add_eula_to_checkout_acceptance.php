@@ -14,7 +14,7 @@ class AddEulaToCheckoutAcceptance extends Migration
     public function up()
     {
         if (! Schema::hasColumn('checkout_acceptances', 'stored_eula')) {
-            Schema::table('checkout_acceptances', function (Blueprint $table) {
+            Schema::table('checkout_acceptances', function (Blueprint $table): void {
                 $table->text('stored_eula')->nullable()->default(null);
                 $table->string('stored_eula_file')->nullable()->default(null);
             });
@@ -29,7 +29,7 @@ class AddEulaToCheckoutAcceptance extends Migration
     public function down()
     {
         if (Schema::hasColumn('checkout_acceptances', 'stored_eula')) {
-            Schema::table('checkout_acceptances', function (Blueprint $table) {
+            Schema::table('checkout_acceptances', function (Blueprint $table): void {
                 if (Schema::hasColumn('checkout_acceptances', 'stored_eula')) {
                     $table->dropColumn('stored_eula');
                 }

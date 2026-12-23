@@ -11,7 +11,7 @@ class FixOrderNumberInComponentsToString extends Migration
      */
     public function up()
     {
-        Schema::table('components', function ($table) {
+        Schema::table('components', function ($table): void {
             $table->string('order_number')->nullable()->default(null)->change();
         });
     }
@@ -23,7 +23,7 @@ class FixOrderNumberInComponentsToString extends Migration
      */
     public function down()
     {
-        Schema::table('components', function ($table) {
+        Schema::table('components', function ($table): void {
             $table->integer('order_number')->nullable()->default(null)->change();
         });
     }

@@ -43,7 +43,7 @@ trait HasOrders
      */
     protected static function bootHasOrders(): void
     {
-        static::deleting(function (self $model) {
+        static::deleting(function (self $model): void {
             if (! $model->isForceDeleting()) {
                 return;
             }

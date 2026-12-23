@@ -13,7 +13,7 @@ class AddKitsLicensesTable extends Migration
     public function up()
     {
         if (! Schema::hasTable('kits_licenses')) {
-            Schema::create('kits_licenses', function ($table) {
+            Schema::create('kits_licenses', function ($table): void {
                 $table->increments('id');
                 $table->integer('kit_id')->nullable()->default(null);
                 $table->integer('license_id')->nullable()->default(null);

@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('checkout_acceptances', function (Blueprint $table) {
+        Schema::table('checkout_acceptances', function (Blueprint $table): void {
             $table->unsignedBigInteger('alert_on_response_id')->nullable()->after('note');
         });
     }
@@ -21,7 +21,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('checkout_acceptances', function (Blueprint $table) {
+        Schema::table('checkout_acceptances', function (Blueprint $table): void {
             $table->dropColumn('alert_on_response_id');
         });
     }

@@ -154,11 +154,11 @@ class ProfileController extends Controller
             $search = $request->input('search');
             $canSeePurchaseCost = Gate::allows('self.view_purchase_cost');
             $customFields = CustomField::all();
-            $assets->where(function ($q) use ($search, $canSeePurchaseCost, $customFields) {
+            $assets->where(function ($q) use ($search, $canSeePurchaseCost, $customFields): void {
                 $q->where('assets.name', 'LIKE', '%'.$search.'%')
                     ->orWhere('assets.asset_tag', 'LIKE', '%'.$search.'%')
                     ->orWhere('assets.serial', 'LIKE', '%'.$search.'%')
-                    ->orWhereHas('model', function ($mq) use ($search) {
+                    ->orWhereHas('model', function ($mq) use ($search): void {
                         $mq->where('models.name', 'LIKE', '%'.$search.'%')
                             ->orWhere('models.model_number', 'LIKE', '%'.$search.'%');
                     })

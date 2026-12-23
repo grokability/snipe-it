@@ -92,7 +92,7 @@ class ReconcileCalendarEvents extends Command
         // #19760 and the matching gate in
         // HasCalendarEvents::syncCalendarEvents).
         $sourceClass::query()
-            ->chunkById(500, function ($rows) use (&$upserts, $dryRun) {
+            ->chunkById(500, function ($rows) use (&$upserts, $dryRun): void {
                 foreach ($rows as $row) {
                     if (! $dryRun) {
                         $row->forceSyncCalendarEvents();
@@ -107,7 +107,7 @@ class ReconcileCalendarEvents extends Command
         // keep DELETE statements bounded.
         CalendarEvent::withTrashed()
             ->where('source_type', $sourceClass)
-            ->chunkById(500, function ($events) use ($sourceClass, &$orphans, $dryRun) {
+            ->chunkById(500, function ($events) use ($sourceClass, &$orphans, $dryRun): void {
                 $ids = $events->pluck('source_id')->all();
                 $existingIds = $sourceClass::query()
                     ->when(

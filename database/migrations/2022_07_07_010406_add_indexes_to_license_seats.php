@@ -13,7 +13,7 @@ class AddIndexesToLicenseSeats extends Migration
      */
     public function up()
     {
-        Schema::table('license_seats', function (Blueprint $table) {
+        Schema::table('license_seats', function (Blueprint $table): void {
             $table->index(['assigned_to', 'license_id']);
             $table->index(['asset_id', 'license_id']);
         });
@@ -26,7 +26,7 @@ class AddIndexesToLicenseSeats extends Migration
      */
     public function down()
     {
-        Schema::table('license_seats', function (Blueprint $table) {
+        Schema::table('license_seats', function (Blueprint $table): void {
             $table->dropIndex(['assigned_to', 'license_id']);
             $table->dropIndex(['asset_id', 'license_id']);
         });

@@ -13,7 +13,7 @@ class AddParentIdIndexToLocations extends Migration
      */
     public function up()
     {
-        Schema::table('locations', function (Blueprint $table) {
+        Schema::table('locations', function (Blueprint $table): void {
             $table->index('parent_id');
         });
     }
@@ -25,7 +25,7 @@ class AddParentIdIndexToLocations extends Migration
      */
     public function down()
     {
-        Schema::table('locations', function (Blueprint $table) {
+        Schema::table('locations', function (Blueprint $table): void {
             //
             $table->dropIndex('locations_parent_id_index');
         });

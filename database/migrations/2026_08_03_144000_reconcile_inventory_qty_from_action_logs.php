@@ -53,7 +53,7 @@ return new class extends Migration
         $create = ActionType::Create->value;
         $qtyAdjust = ActionType::QuantityAdjust->value;
 
-        $modelClass::query()->chunkById(500, function ($rows) use ($modelClass, $create, $qtyAdjust) {
+        $modelClass::query()->chunkById(500, function ($rows) use ($modelClass, $create, $qtyAdjust): void {
             foreach ($rows as $model) {
                 // Guard against clobbering rows the AdjustsQuantity trait
                 // never touched. A row with zero qty_adjust entries is

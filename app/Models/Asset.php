@@ -634,7 +634,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
 
     protected static function booted(): void
     {
-        static::forceDeleted(function (Asset $asset) {
+        static::forceDeleted(function (Asset $asset): void {
             $asset->requests()->forceDelete();
 
             // Image + Files-tab attachments wipe on hard-delete only, so
@@ -662,7 +662,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
             }
         });
 
-        static::softDeleted(function (Asset $asset) {
+        static::softDeleted(function (Asset $asset): void {
             $asset->requests()->delete();
         });
 
@@ -673,7 +673,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
         // otherwise keep the stale value until they themselves are
         // touched. Cascade the re-sync here so FMCS filtering stays
         // accurate on both the asset's and the maintenance's rows.
-        static::updated(function (Asset $asset) {
+        static::updated(function (Asset $asset): void {
             if (array_key_exists('company_id', $asset->getChanges())) {
                 // withoutGlobalScopes bypasses CompanyableChildScope on
                 // Maintenance so the cascade reaches every related
@@ -714,17 +714,17 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
             $modelFkColumn = $modelFkByKey[$filterKey];
 
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-            $query->{$outerBoolean}(function ($nested) use ($modelFkColumn, $ids, $includeNull) {
+            $query->{$outerBoolean}(function ($nested) use ($modelFkColumn, $ids, $includeNull): void {
                 if (! empty($ids)) {
-                    $nested->whereIn('assets.model_id', function ($q) use ($modelFkColumn, $ids) {
+                    $nested->whereIn('assets.model_id', function ($q) use ($modelFkColumn, $ids): void {
                         $q->from('models')
                             ->whereIn('models.'.$modelFkColumn, $ids)
                             ->select('models.id');
                     });
                 }
                 if ($includeNull) {
-                    $nullMatcher = function ($q) use ($modelFkColumn) {
-                        $q->whereIn('assets.model_id', function ($sub) use ($modelFkColumn) {
+                    $nullMatcher = function ($q) use ($modelFkColumn): void {
+                        $q->whereIn('assets.model_id', function ($sub) use ($modelFkColumn): void {
                             $sub->from('models')
                                 ->whereNull('models.'.$modelFkColumn)
                                 ->select('models.id');
@@ -733,7 +733,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
                     if (empty($ids)) {
                         $nullMatcher($nested);
                     } else {
-                        $nested->orWhereIn('assets.model_id', function ($sub) use ($modelFkColumn) {
+                        $nested->orWhereIn('assets.model_id', function ($sub) use ($modelFkColumn): void {
                             $sub->from('models')
                                 ->whereNull('models.'.$modelFkColumn)
                                 ->select('models.id');
@@ -762,7 +762,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
 
             $expr = 'DATE_ADD(assets.purchase_date, INTERVAL assets.warranty_months MONTH)';
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-            $query->{$outerBoolean}(function ($nested) use ($expr, $start, $end) {
+            $query->{$outerBoolean}(function ($nested) use ($expr, $start, $end): void {
                 if ($start !== null && $end !== null) {
                     $nested->whereRaw("$expr BETWEEN ? AND ?", [$start, $end]);
                 } elseif ($start !== null) {
@@ -814,7 +814,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
             [$gt, $lt] = $bounds;
 
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-            $query->{$outerBoolean}(function ($nested) use ($countSubqueryBuilders, $filterKey, $gt, $lt) {
+            $query->{$outerBoolean}(function ($nested) use ($countSubqueryBuilders, $filterKey, $gt, $lt): void {
                 /*
                  * parseGtLtBounds gets the threshold via a regex
                  * on \d+(\.\d+)?, so the value is always a numeric
@@ -846,7 +846,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
 
             $expr = 'TIMESTAMPDIFF(DAY, assets.purchase_date, NOW())';
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-            $query->{$outerBoolean}(function ($nested) use ($expr, $gt, $lt) {
+            $query->{$outerBoolean}(function ($nested) use ($expr, $gt, $lt): void {
                 if ($gt !== null) {
                     $nested->whereRaw("$expr > ?", [$gt]);
                 }
@@ -884,7 +884,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
                 // No status labels of any requested type exist on
                 // this install. Keep intent: zero results instead
                 // of silently dropping the filter.
-                $query->{$outerBoolean}(function ($nested) {
+                $query->{$outerBoolean}(function ($nested): void {
                     $nested->whereRaw('1 = 0');
                 });
             } else {
@@ -918,9 +918,9 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
             $assignedType = $assignedTypeByKey[$filterKey];
 
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
-            $query->{$outerBoolean}(function ($nested) use ($assignedType, $ids, $includeNull) {
+            $query->{$outerBoolean}(function ($nested) use ($assignedType, $ids, $includeNull): void {
                 if (! empty($ids)) {
-                    $nested->where(function ($q) use ($assignedType, $ids) {
+                    $nested->where(function ($q) use ($assignedType, $ids): void {
                         $q->where('assets.assigned_type', $assignedType)
                             ->whereIn('assets.assigned_to', $ids);
                     });
@@ -1838,7 +1838,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
             ->whereNull('deleted_at')
             ->whereNotNull('purchase_date')
             ->whereNotNull('warranty_months')
-            ->chunkById(500, function ($chunk) use ($expired_warranties, $now, $end) {
+            ->chunkById(500, function ($chunk) use ($expired_warranties, $now, $end): void {
                 foreach ($chunk as $asset) {
                     $expiration = Carbon::parse($asset->purchase_date)->addMonthsNoOverflow((int) $asset->warranty_months);
                     if ($expiration->betweenIncluded($now, $end)) {
@@ -2263,7 +2263,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
          * Assigned user
          */
         $outer->leftJoin(
-            'users as assets_users', function ($leftJoin) {
+            'users as assets_users', function ($leftJoin): void {
                 $leftJoin->on('assets_users.id', '=', 'assets.assigned_to')
                     ->where('assets.assigned_type', '=', User::class);
             }
@@ -2295,7 +2295,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
          * Assigned location
          */
         $outer->leftJoin(
-            'locations as assets_locations', function ($leftJoin) {
+            'locations as assets_locations', function ($leftJoin): void {
                 $leftJoin->on('assets_locations.id', '=', 'assets.assigned_to')
                     ->where('assets.assigned_type', '=', Location::class);
             }
@@ -2309,7 +2309,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
          * Assigned assets
          */
         $outer->leftJoin(
-            'assets as assigned_assets', function ($leftJoin) {
+            'assets as assigned_assets', function ($leftJoin): void {
                 $leftJoin->on('assigned_assets.id', '=', 'assets.assigned_to')
                     ->where('assets.assigned_type', '=', self::class);
             }

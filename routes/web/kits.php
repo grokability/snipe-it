@@ -18,7 +18,7 @@ Route::group([
         'consumable_id' => '[0-9]+',
         'accessory_id' => '[0-9]+',
     ],
-], function () {
+], function (): void {
 
     // Route::get('licenses',
     //     [Kits\PredefinedKitsController::class, 'indexLicenses']

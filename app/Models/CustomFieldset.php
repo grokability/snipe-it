@@ -52,7 +52,7 @@ class CustomFieldset extends SnipeModel
 
     protected static function booted(): void
     {
-        static::deleted(function () {
+        static::deleted(function (): void {
             app(CustomFieldsetCache::class)->clear();
         });
     }

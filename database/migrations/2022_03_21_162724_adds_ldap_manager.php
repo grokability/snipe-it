@@ -14,7 +14,7 @@ class AddsLdapManager extends Migration
     public function up()
     {
         // Updates the Settings Table
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->string('ldap_manager')->after('ldap_jobtitle')->nullable();
         });
     }
@@ -27,7 +27,7 @@ class AddsLdapManager extends Migration
     public function down()
     {
         //
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('ldap_manager');
         });
     }

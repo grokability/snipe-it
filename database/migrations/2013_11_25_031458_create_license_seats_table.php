@@ -12,7 +12,7 @@ class CreateLicenseSeatsTable extends Migration
     public function up()
     {
         //
-        Schema::create('license_seats', function ($table) {
+        Schema::create('license_seats', function ($table): void {
             $table->increments('id');
             $table->integer('license_id')->nullable();
             $table->integer('assigned_to')->nullable();

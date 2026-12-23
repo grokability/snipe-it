@@ -13,7 +13,7 @@ class CreateImportsTable extends Migration
      */
     public function up()
     {
-        Schema::create('imports', function (Blueprint $table) {
+        Schema::create('imports', function (Blueprint $table): void {
             $table->increments('id');
             $table->string('name')->nullable();
             $table->string('file_path');

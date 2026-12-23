@@ -84,7 +84,7 @@ class CustomFieldSetDefaultValuesForModel extends Component
      */
     private function initializeSelectedValuesArray(): void
     {
-        CustomField::all()->each(function ($field) {
+        CustomField::all()->each(function ($field): void {
             $this->selectedValues[$field->db_column] = null;
 
             if ($field->element === 'checkbox') {
@@ -101,7 +101,7 @@ class CustomFieldSetDefaultValuesForModel extends Component
      */
     protected function populatedSelectedValuesArray(array $defaults): void
     {
-        $this->fields->each(function ($field) use ($defaults) {
+        $this->fields->each(function ($field) use ($defaults): void {
             $this->selectedValues[$field->db_column] = $this->getSelectedValueForField($field, $defaults[$field->db_column] ?? null);
 
             // if the element is a checkbox and the value was just sent to null, make it

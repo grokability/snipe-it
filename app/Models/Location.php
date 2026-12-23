@@ -189,7 +189,7 @@ class Location extends SnipeModel implements Importable
      */
     protected static function booted(): void
     {
-        static::forceDeleted(function (self $location) {
+        static::forceDeleted(function (self $location): void {
             if ($location->image) {
                 try {
                     Storage::disk('public')->delete(FileStorage::Locations->publicPath().ImageUploadService::safeFilename($location->image));
@@ -264,7 +264,7 @@ class Location extends SnipeModel implements Importable
     public function assets()
     {
         // Pluck IDs then whereIn — do NOT replace with whereHas. whereHas generates a correlated EXISTS per row and causes severe slowdowns in withCount contexts.
-        $ids = Statuslabel::where(function ($q) {
+        $ids = Statuslabel::where(function ($q): void {
             $q->where('deployable', 1)->orWhere('pending', 1)->orWhere('archived', 0);
         })->whereNull('deleted_at')->pluck('id');
 

@@ -13,7 +13,7 @@ class AddArchivedInListSetting extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->boolean('show_archived_in_list')->default(0);
         });
     }
@@ -25,7 +25,7 @@ class AddArchivedInListSetting extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('show_archived_in_list');
         });
     }

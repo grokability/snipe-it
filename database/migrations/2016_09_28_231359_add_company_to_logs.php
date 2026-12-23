@@ -13,7 +13,7 @@ class AddCompanyToLogs extends Migration
      */
     public function up()
     {
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             //
             $table->integer('company_id')->nullable()->default(null);
         });
@@ -36,7 +36,7 @@ class AddCompanyToLogs extends Migration
      */
     public function down()
     {
-        Schema::table('action_logs', function (Blueprint $table) {
+        Schema::table('action_logs', function (Blueprint $table): void {
             //
             $table->dropColumn('company_id');
         });

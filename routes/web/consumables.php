@@ -6,7 +6,7 @@ use App\Models\Consumable;
 use Illuminate\Support\Facades\Route;
 use Tabuna\Breadcrumbs\Trail;
 
-Route::group(['prefix' => 'consumables', 'middleware' => ['auth']], function () {
+Route::group(['prefix' => 'consumables', 'middleware' => ['auth']], function (): void {
     Route::get(
         '{consumablesID}/checkout',
         [Consumables\ConsumableCheckoutController::class, 'create']

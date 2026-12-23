@@ -130,7 +130,7 @@ class AccessoryFactory extends Factory
             return [
                 'qty' => 1,
             ];
-        })->afterCreating(function ($accessory) {
+        })->afterCreating(function ($accessory): void {
             $user = User::factory()->create();
 
             $accessory->checkouts()->create([
@@ -146,21 +146,21 @@ class AccessoryFactory extends Factory
 
     public function requiringAcceptance()
     {
-        return $this->afterCreating(function ($accessory) {
+        return $this->afterCreating(function ($accessory): void {
             $accessory->category->update(['require_acceptance' => 1]);
         });
     }
 
     public function notRequiringAcceptance()
     {
-        return $this->afterCreating(function ($accessory) {
+        return $this->afterCreating(function ($accessory): void {
             $accessory->category->update(['require_acceptance' => 0]);
         });
     }
 
     public function checkedOutToUser(?User $user = null)
     {
-        return $this->afterCreating(function (Accessory $accessory) use ($user) {
+        return $this->afterCreating(function (Accessory $accessory) use ($user): void {
             $accessory->checkouts()->create([
                 'accessory_id' => $accessory->id,
                 'created_at' => Carbon::now(),
@@ -173,7 +173,7 @@ class AccessoryFactory extends Factory
 
     public function checkedOutToUsers(array $users)
     {
-        return $this->afterCreating(function (Accessory $accessory) use ($users) {
+        return $this->afterCreating(function (Accessory $accessory) use ($users): void {
             foreach ($users as $user) {
                 $accessory->checkouts()->create([
                     'accessory_id' => $accessory->id,
@@ -188,7 +188,7 @@ class AccessoryFactory extends Factory
 
     public function checkedOutToAsset(?Asset $asset = null)
     {
-        return $this->afterCreating(function (Accessory $accessory) use ($asset) {
+        return $this->afterCreating(function (Accessory $accessory) use ($asset): void {
             $accessory->checkouts()->create([
                 'accessory_id' => $accessory->id,
                 'created_at' => Carbon::now(),
@@ -201,7 +201,7 @@ class AccessoryFactory extends Factory
 
     public function checkedOutToLocation(?Location $location = null)
     {
-        return $this->afterCreating(function (Accessory $accessory) use ($location) {
+        return $this->afterCreating(function (Accessory $accessory) use ($location): void {
             $accessory->checkouts()->create([
                 'accessory_id' => $accessory->id,
                 'created_at' => Carbon::now(),
@@ -220,7 +220,7 @@ class AccessoryFactory extends Factory
         ?float $unitCost = null,
         ?string $purchaseDate = null,
     ) {
-        return $this->afterCreating(function (Accessory $accessory) use ($supplier, $unitCost, $purchaseDate) {
+        return $this->afterCreating(function (Accessory $accessory) use ($supplier, $unitCost, $purchaseDate): void {
             $line = $accessory->orderItems()->latest('id')->first();
             if (! $line) {
                 return;

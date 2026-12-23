@@ -12,7 +12,7 @@ class AddLdapServerCertIgnoreToSettingsTable extends Migration
      */
     public function up()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->boolean('ldap_server_cert_ignore')->default(false);
         });
     }
@@ -24,7 +24,7 @@ class AddLdapServerCertIgnoreToSettingsTable extends Migration
      */
     public function down()
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('ldap_server_cert_ignore');
         });
     }

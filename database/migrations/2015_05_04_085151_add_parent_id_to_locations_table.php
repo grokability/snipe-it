@@ -12,7 +12,7 @@ class AddParentIdToLocationsTable extends Migration
      */
     public function up()
     {
-        Schema::table('locations', function (Blueprint $table) {
+        Schema::table('locations', function (Blueprint $table): void {
             //
             $table->integer('parent_id')->nullable()->default(null);
         });
@@ -25,7 +25,7 @@ class AddParentIdToLocationsTable extends Migration
      */
     public function down()
     {
-        Schema::table('locations', function (Blueprint $table) {
+        Schema::table('locations', function (Blueprint $table): void {
             //
             $table->dropColumn('parent_id');
         });

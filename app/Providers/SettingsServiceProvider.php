@@ -22,7 +22,7 @@ class SettingsServiceProvider extends ServiceProvider
     public function boot()
     {
         // Share common setting variables with all views.
-        view()->composer('*', function ($view) {
+        view()->composer('*', function ($view): void {
             $view->with('snipeSettings', Setting::getSettings());
             $view->with('settings', Setting::getSettings());
         });

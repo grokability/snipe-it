@@ -63,7 +63,7 @@ class StorageProxyController extends Controller
                 ->header('Cache-Control', 'public, max-age=86400');
         }
 
-        return new StreamedResponse(function () use ($disk, $path) {
+        return new StreamedResponse(function () use ($disk, $path): void {
             $stream = $disk->readStream($path);
             fpassthru($stream);
             if (is_resource($stream)) {

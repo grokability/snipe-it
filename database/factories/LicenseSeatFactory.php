@@ -38,28 +38,28 @@ class LicenseSeatFactory extends Factory
 
     public function reassignable()
     {
-        return $this->afterMaking(function (LicenseSeat $seat) {
+        return $this->afterMaking(function (LicenseSeat $seat): void {
             $seat->license->update(['reassignable' => true]);
         });
     }
 
     public function unreassignable()
     {
-        return $this->afterMaking(function (LicenseSeat $seat) {
+        return $this->afterMaking(function (LicenseSeat $seat): void {
             $seat->license->update(['reassignable' => false]);
         });
     }
 
     public function notReassignable()
     {
-        return $this->afterMaking(function (LicenseSeat $seat) {
+        return $this->afterMaking(function (LicenseSeat $seat): void {
             $seat->license->update(['reassignable' => false]);
         });
     }
 
     public function requiringAcceptance()
     {
-        return $this->afterCreating(function ($seat) {
+        return $this->afterCreating(function ($seat): void {
             $seat->license->category->update(['require_acceptance' => 1]);
         });
     }

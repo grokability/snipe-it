@@ -585,7 +585,7 @@ class BulkUsersController extends Controller
     private function logAccessoriesCheckin(Collection $accessoryUserRows): void
     {
         foreach ($accessoryUserRows as $accessoryUserRow) {
-            Accessory::find($accessoryUserRow->accessory_id)->logAndSave(ActionType::CheckinFrom, function ($accessory) use ($accessoryUserRow) {
+            Accessory::find($accessoryUserRow->accessory_id)->logAndSave(ActionType::CheckinFrom, function ($accessory) use ($accessoryUserRow): void {
                 $accessory->setLogTarget(User::find($accessoryUserRow->assigned_to));
                 $accessory->setLogNote('Bulk checkin accessory on user bulk edit/delete');
             });

@@ -61,7 +61,7 @@ class TransferUserItemsRequest extends Request
 
     public function withValidator(Validator $validator): void
     {
-        $validator->after(function (Validator $validator) {
+        $validator->after(function (Validator $validator): void {
             $sourceUser = $this->route('user');
             if ($sourceUser && (int) $this->input('target_user_id') === (int) $sourceUser->id) {
                 $validator->errors()->add(

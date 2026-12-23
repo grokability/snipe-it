@@ -13,7 +13,7 @@ class AddAutoToSettings extends Migration
     public function up()
     {
         //
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->integer('auto_increment_assets')->default(0);
         });
     }
@@ -26,7 +26,7 @@ class AddAutoToSettings extends Migration
     public function down()
     {
         //
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn('auto_increment_assets');
         });
     }

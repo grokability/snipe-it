@@ -18,7 +18,7 @@ class MoveAccessoryCheckoutNoteToJoinTable extends Migration
     {
 
         if (! Schema::hasColumn('accessories_users', 'note')) {
-            Schema::table('accessories_users', function (Blueprint $table) {
+            Schema::table('accessories_users', function (Blueprint $table): void {
                 $table->string('note')->nullable(true)->default(null);
             });
         }
@@ -82,7 +82,7 @@ class MoveAccessoryCheckoutNoteToJoinTable extends Migration
     {
 
         if (Schema::hasColumn('accessories_users', 'note')) {
-            Schema::table('accessories_users', function (Blueprint $table) {
+            Schema::table('accessories_users', function (Blueprint $table): void {
                 $table->dropColumn('note');
             });
         }

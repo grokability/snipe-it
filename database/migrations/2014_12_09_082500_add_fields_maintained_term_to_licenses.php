@@ -11,7 +11,7 @@ class AddFieldsMaintainedTermToLicenses extends Migration
      */
     public function up()
     {
-        Schema::table('licenses', function ($table) {
+        Schema::table('licenses', function ($table): void {
             $table->date('termination_date')->nullable();
             $table->boolean('maintained')->nullable();
         });
@@ -24,7 +24,7 @@ class AddFieldsMaintainedTermToLicenses extends Migration
      */
     public function down()
     {
-        Schema::table('licenses', function ($table) {
+        Schema::table('licenses', function ($table): void {
             $table->dropColumn('termination_date');
             $table->dropColumn('maintained');
         });

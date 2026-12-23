@@ -11,7 +11,7 @@ class AddFieldsToLicenses extends Migration
      */
     public function up()
     {
-        Schema::table('licenses', function ($table) {
+        Schema::table('licenses', function ($table): void {
             $table->integer('supplier_id')->nullable()->default(null);
             $table->date('expiration_date')->nullable();
             $table->string('purchase_order')->nullable();
@@ -25,7 +25,7 @@ class AddFieldsToLicenses extends Migration
      */
     public function down()
     {
-        Schema::table('licenses', function ($table) {
+        Schema::table('licenses', function ($table): void {
             $table->dropColumn('supplier_id');
             $table->dropColumn('expiration_date');
             $table->dropColumn('purchase_order');

@@ -12,7 +12,7 @@ class AddLocalonlyToSettings extends Migration
     public function up()
     {
         //
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->boolean('load_remote')->default(1);
         });
     }
@@ -25,7 +25,7 @@ class AddLocalonlyToSettings extends Migration
     public function down()
     {
         //
-        Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table): void {
             $table->dropColumn('load_remote');
         });
     }

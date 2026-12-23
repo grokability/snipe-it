@@ -25,7 +25,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->text('mcp_trusted_custom_schemes')->nullable()->after('privacy_policy_link');
             $table->text('mcp_trusted_redirect_domains')->nullable()->after('mcp_trusted_custom_schemes');
         });
@@ -33,7 +33,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('settings', function (Blueprint $table) {
+        Schema::table('settings', function (Blueprint $table): void {
             $table->dropColumn(['mcp_trusted_custom_schemes', 'mcp_trusted_redirect_domains']);
         });
     }

@@ -83,7 +83,7 @@ class MaintenanceFactory extends Factory
                     return null;
                 }
 
-                return Asset::factory()->laptopZenbook()->afterMaking(function (Asset $asset) {
+                return Asset::factory()->laptopZenbook()->afterMaking(function (Asset $asset): void {
                     if ($asset->location_id === null) {
                         $asset->location_id = $asset->rtd_location_id;
                     }

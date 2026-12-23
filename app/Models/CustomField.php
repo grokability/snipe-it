@@ -269,7 +269,7 @@ class CustomField extends Model
         $rules['element'] = [
             'required',
             Rule::in(self::ELEMENT_KEYS),
-            function ($attribute, $value, $fail) use ($allowedElements, $format) {
+            function ($attribute, $value, $fail) use ($allowedElements, $format): void {
                 if (! in_array($value, $allowedElements, true)) {
                     $fail(trans('admin/custom_fields/general.validation.element_not_valid_for_format', [
                         'element' => $value,
@@ -281,7 +281,7 @@ class CustomField extends Model
         ];
 
         if (self::elementRequiresFieldValues($element)) {
-            $rules['field_values'] = ['required', 'string', function ($attribute, $value, $fail) use ($element) {
+            $rules['field_values'] = ['required', 'string', function ($attribute, $value, $fail) use ($element): void {
                 if (trim((string) $value) === '') {
                     $fail(trans('admin/custom_fields/general.validation.field_values_required', [
                         'element' => $element,
@@ -291,7 +291,7 @@ class CustomField extends Model
         }
 
         if ($this->field_encrypted && ! self::canEncryptFor($element, $format)) {
-            $rules['field_encrypted'] = [function ($attribute, $value, $fail) use ($element, $format) {
+            $rules['field_encrypted'] = [function ($attribute, $value, $fail) use ($element, $format): void {
                 if (in_array($format, ['DATE', 'DATETIME'], true)) {
                     $fail(trans('admin/custom_fields/general.validation.cannot_encrypt_format', [
                         'format' => $format,
@@ -325,13 +325,13 @@ class CustomField extends Model
     public static function boot()
     {
         parent::boot();
-        self::updated(function ($custom_field) {
+        self::updated(function ($custom_field): void {
             if ($custom_field->wasChanged(['format', 'field_encrypted', 'db_column'])) {
                 app(CustomFieldsetCache::class)->clear();
             }
         });
 
-        self::deleted(function () {
+        self::deleted(function (): void {
             app(CustomFieldsetCache::class)->clear();
         });
 
@@ -352,7 +352,7 @@ class CustomField extends Model
                 // chronologically on that column instead of lexicographically
                 // on a text string.
                 Schema::table(
-                    self::$table_name, function ($table) use ($custom_field) {
+                    self::$table_name, function ($table) use ($custom_field): void {
                         $column = $custom_field->convertUnicodeDbSlug();
                         if ($custom_field->format === 'DATETIME') {
                             $table->dateTime($column)->nullable();
@@ -419,7 +419,7 @@ class CustomField extends Model
 
                     // Rename the field if the name has changed
                     Schema::table(
-                        self::$table_name, function ($table) use ($custom_field) {
+                        self::$table_name, function ($table) use ($custom_field): void {
                             $table->renameColumn($custom_field->convertUnicodeDbSlug($custom_field->getOriginal('name')), $custom_field->convertUnicodeDbSlug());
                         }
                     );
@@ -450,7 +450,7 @@ class CustomField extends Model
                 }
 
                 return Schema::table(
-                    self::$table_name, function ($table) use ($custom_field) {
+                    self::$table_name, function ($table) use ($custom_field): void {
                         $table->dropColumn($custom_field->db_column);
                     }
                 );

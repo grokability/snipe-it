@@ -12,7 +12,7 @@ class AddUserIdToMaintenances extends Migration
      */
     public function up()
     {
-        Schema::table('asset_maintenances', function (Blueprint $table) {
+        Schema::table('asset_maintenances', function (Blueprint $table): void {
             $table->integer('user_id')->nullable()->default(null);
         });
     }
@@ -24,7 +24,7 @@ class AddUserIdToMaintenances extends Migration
      */
     public function down()
     {
-        Schema::table('asset_maintenances', function ($table) {
+        Schema::table('asset_maintenances', function ($table): void {
             $table->dropColumn('user_id');
         });
     }
