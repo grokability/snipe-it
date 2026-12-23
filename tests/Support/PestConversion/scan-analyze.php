@@ -318,7 +318,7 @@ ksort($groups);
 file_put_contents($outDir.'/summary.json', json_encode([
     'groups' => $groups,
     'special' => $special,
-    'shared' => array_map(fn ($fs) => array_keys($fs), $sharedNames),
+    'shared' => array_map(array_keys(...), $sharedNames),
     'helperNsCollisions' => array_filter($helperNs, fn ($fs) => count($fs) > 1),
     'constNsCollisions' => array_filter($constNs, fn ($fs) => count($fs) > 1),
     'props' => $propDecl,

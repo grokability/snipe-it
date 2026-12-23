@@ -45,7 +45,7 @@ class BulkDeleteAllCompaniesTest extends TestCase
         // (not just __null__) end up in scope. __all__ expands to real
         // company ids, so the prompt does render for that case.
         $expandsToRealCompanies = in_array('__all__', $companySelectionKeys, true)
-            || count(array_filter($companySelectionKeys, fn ($k) => is_int($k))) > 0;
+            || count(array_filter($companySelectionKeys, is_int(...))) > 0;
         if ($expandsToRealCompanies) {
             $cmd->expectsQuestion('Should the selected companies also be deleted?', 'keep');
         }

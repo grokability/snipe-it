@@ -43,7 +43,7 @@ class BulkUpdateAssetsRequest extends UpdateAssetRequest
         $errorMessages = $validator->errors()->messages();
         $ids = array_values(array_unique(array_map(
             intval(...),
-            array_filter((array) $this->input('ids', []), fn ($v) => is_numeric($v))
+            array_filter((array) $this->input('ids', []), is_numeric(...))
         )));
 
         $results = array_map(fn ($id) => [
