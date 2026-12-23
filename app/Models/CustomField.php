@@ -775,8 +775,8 @@ class CustomField extends Model
      */
     public function convertUnicodeDbSlug($original = null)
     {
-        $name = $original ? $original : $this->name;
-        $id = $this->id ? $this->id : 'xx';
+        $name = $original ?: $this->name;
+        $id = $this->id ?: 'xx';
 
         if (! function_exists('transliterator_transliterate')) {
             $long_slug = '_snipeit_'.str_slug(mb_convert_encoding(trim($name), 'UTF-8'), '_');

@@ -117,7 +117,7 @@ class CheckinAccessoryNotification extends Notification implements ShouldQueue
         $message = trans('mail.Accessory_Checkin_Notification');
         $details = [
             trans('mail.accessory_name') => htmlspecialchars_decode($item->display_name),
-            trans('mail.checked_into') => $item->location->name ? $item->location->name : '',
+            trans('mail.checked_into') => $item->location->name ?: '',
             trans('mail.Accessory_Checkin_Notification').' by' => $admin->display_name,
             trans('admin/consumables/general.remaining') => $item->numRemaining(),
             trans('mail.notes') => $note ?: '',

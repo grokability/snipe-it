@@ -157,7 +157,7 @@ class CheckoutAccessoryNotification extends Notification implements ShouldQueue
             trans('mail.assigned_to') => $target->present()->name,
             trans('mail.accessory_name') => htmlspecialchars_decode($item->display_name),
             trans('general.qty') => $this->checkout_qty,
-            trans('mail.checkedout_from') => $item->location->name ? $item->location->name : '',
+            trans('mail.checkedout_from') => $item->location->name ?: '',
             trans('mail.Accessory_Checkout_Notification').' by' => $admin->display_name,
             trans('admin/consumables/general.remaining') => $item->numRemaining(),
             trans('mail.notes') => $note ?: '',

@@ -617,7 +617,7 @@ class AssetsController extends Controller
      */
     public function getAssetByTag(Request $request, $tag = null): RedirectResponse
     {
-        $tag = $tag ? $tag : $request->input('assetTag');
+        $tag = $tag ?: $request->input('assetTag');
         $topsearch = ($request->input('topsearch') == 'true');
 
         // Search for an exact and unique asset tag match
