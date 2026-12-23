@@ -64,7 +64,7 @@ class SilentSaveFailureTest extends TestCase
             $thrown = $e;
         }
 
-        $this->assertNotNull($thrown, 'syncFromRecord must surface a save-failure on the update path so the pull loop counts it as an error rather than silently succeeding.');
+        $this->assertInstanceOf(\Throwable::class, $thrown, 'syncFromRecord must surface a save-failure on the update path so the pull loop counts it as an error rather than silently succeeding.');
         // The RuntimeException wraps the underlying validation
         // failure so the pull loop's log line names the offending
         // record and the reason. Prior to the fix, no exception
