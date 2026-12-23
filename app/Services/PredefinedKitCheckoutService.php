@@ -69,9 +69,7 @@ class PredefinedKitCheckoutService
             $errors = $this->saveToDb($user, $admin, $checkout_at, $expected_checkin, $errors, $assets_to_add, $license_seats_to_add, $consumables_to_add, $accessories_to_add, $note);
 
             return ['errors' => $errors, 'assets' => $assets_to_add, 'accessories' => $accessories_to_add, 'consumables' => $consumables_to_add];
-        } catch (ModelNotFoundException $e) {
-            return ['errors' => [$e->getMessage()]];
-        } catch (CheckoutNotAllowed $e) {
+        } catch (ModelNotFoundException|CheckoutNotAllowed $e) {
             return ['errors' => [$e->getMessage()]];
         }
     }
