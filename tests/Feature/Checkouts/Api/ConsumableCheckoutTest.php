@@ -110,7 +110,16 @@ class ConsumableCheckoutTest extends TestCase
         ]);
     }
 
-    public function test_checkout_with_null_quantity_checks_out_one_unit()
+    public static function emptyCheckoutQuantities(): array
+    {
+        return [
+            'null' => [null],
+            'empty string' => [''],
+        ];
+    }
+
+    #[DataProvider('emptyCheckoutQuantities')]
+    public function test_checkout_with_empty_quantity_checks_out_one_unit(?string $quantity)
     {
         $consumable = Consumable::factory()->create(['qty' => 10]);
         $user = User::factory()->create();
@@ -118,7 +127,7 @@ class ConsumableCheckoutTest extends TestCase
         $this->actingAsForApi(User::factory()->checkoutConsumables()->create())
             ->postJson(route('api.consumables.checkout', $consumable), [
                 'assigned_to' => $user->id,
-                'checkout_qty' => null,
+                'checkout_qty' => $quantity,
             ])
             ->assertStatusMessageIs('success');
 
