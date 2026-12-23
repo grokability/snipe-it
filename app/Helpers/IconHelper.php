@@ -32,6 +32,7 @@ class IconHelper
             case 'create':
                 return 'fa-solid fa-plus';
             case 'audit':
+            case 'consumed':
                 return 'fa-solid fa-clipboard-check';
             case '2fa reset':
                 return 'fa-solid fa-mobile-screen';
@@ -115,6 +116,7 @@ class IconHelper
             case 'offboarding':
                 return 'fa-solid fa-door-open';
             case 'fulfill_multiple':
+            case 'checkout-all':
                 return 'fa-solid fa-arrows-down-to-people';
             case 'reports':
                 return 'fas fa-chart-bar';
@@ -136,12 +138,14 @@ class IconHelper
             case 'key':
                 return 'fa-solid fa-key';
             case 'api-key':
+            case 'oauth':
                 return 'fas fa-user-secret';
             case 'impersonate':
                 return 'fa-solid fa-user-ninja';
             case 'transfer':
                 return 'fa-solid fa-person-walking-arrow-right';
             case 'undo':
+            case 'arrow-left':
                 return 'fas fa-arrow-left';
             case 'nav-toggle':
                 return 'fas fa-bars';
@@ -160,8 +164,6 @@ class IconHelper
                 return 'fa fa-arrow-circle-right';
             case 'arrow-right':
                 return 'fas fa-arrow-right';
-            case 'arrow-left':
-                return 'fas fa-arrow-left';
             case 'minus':
                 return 'fas fa-minus';
             case 'spinner':
@@ -173,6 +175,7 @@ class IconHelper
             case 'files':
                 return 'fa-solid fa-file-contract';
             case 'contact-card':
+            case 'employee_num':
                 return 'fa-regular fa-id-card';
             case 'eula':
             case 'eulas':
@@ -204,11 +207,9 @@ class IconHelper
             case 'globe-us':
                 return 'fas fa-globe-americas';
             case 'locked':
-                return 'fas fa-lock';
             case 'unlocked':
                 return 'fas fa-lock';
             case 'locations':
-                return 'fas fa-map-marker-alt';
             case 'location':
                 return 'fas fa-map-marker-alt';
             case 'markdown':
@@ -229,6 +230,7 @@ class IconHelper
             case 'bell':
                 return 'fa-solid fa-bell';
             case 'hashtag':
+            case 'number':
                 return 'fa-solid fa-hashtag';
             case 'asset-tags':
                 return 'fas fa-list-ol';
@@ -244,10 +246,6 @@ class IconHelper
                 return 'fas fa-file-archive';
             case 'logins':
                 return 'fas fa-crosshairs';
-            case 'oauth':
-                return 'fas fa-user-secret';
-            case 'employee_num':
-                return 'fa-regular fa-id-card';
             case 'department':
                 return 'fa-solid fa-building-user';
             case 'home':
@@ -265,8 +263,6 @@ class IconHelper
                 return 'fa-regular fa-building';
             case 'parent':
                 return 'fa-solid fa-building-flag';
-            case 'number':
-                return 'fa-solid fa-hashtag';
             case 'depreciation':
                 return 'fa-solid fa-arrows-down-to-line';
             case 'calendar':
@@ -295,14 +291,10 @@ class IconHelper
                 return 'fa-solid fa-box';
             case 'checkedout':
                 return 'fa-solid fa-box-open';
-            case 'consumed':
-                return 'fa-solid fa-clipboard-check';
             case 'purchase_order':
                 return 'fa-solid fa-file-invoice-dollar';
             case 'order':
                 return 'fa-solid fa-file-invoice';
-            case 'checkout-all':
-                return 'fa-solid fa-arrows-down-to-people';
             case 'checkin-all':
                 return 'fa-solid fa-arrows-turn-right';
             case 'square-right':

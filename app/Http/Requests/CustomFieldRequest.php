@@ -38,12 +38,9 @@ class CustomFieldRequest extends FormRequest
 
                 // Save all fields
             case 'PUT':
-                $rules['name'] = 'required';
-                break;
 
                 // Save only what's passed
             case 'PATCH':
-
                 $rules['name'] = 'required';
                 break;
 
