@@ -678,7 +678,7 @@ class Helper
             $color = str_pad(dechex($color + $adjustAmount), 2, '0', STR_PAD_LEFT);
         }
 
-        return '#'.implode($hexCode);
+        return '#'.implode('', $hexCode);
     }
 
     /**
