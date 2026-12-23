@@ -14,8 +14,6 @@ class TrustProxies extends TrustedProxyMiddleware
      * empty or entirely invalid APP_TRUSTED_HEADERS results in trusting *no*
      * headers, rather than silently falling back to the framework's default
      * header set. See headers().
-     *
-     * @var int
      */
     protected int $headerBitmask = 0;
 
