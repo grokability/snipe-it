@@ -352,15 +352,15 @@ class Setting extends Model
         $arBytes = [
             0 => [
                 'UNIT' => 'TB',
-                'VALUE' => pow(1024, 4),
+                'VALUE' => 1024 ** 4,
             ],
             1 => [
                 'UNIT' => 'GB',
-                'VALUE' => pow(1024, 3),
+                'VALUE' => 1024 ** 3,
             ],
             2 => [
                 'UNIT' => 'MB',
-                'VALUE' => pow(1024, 2),
+                'VALUE' => 1024 ** 2,
             ],
             3 => [
                 'UNIT' => 'KB',
