@@ -15,8 +15,8 @@ class CheckoutNotAllowed extends Exception
         parent::__construct($errorMessage);
     }
 
-    public function __toString()
+    public function __toString(): string
     {
-        return $this->errorMessage ?? 'A checkout is not allowed under these circumstances';
+        return (string) ($this->errorMessage ?? 'A checkout is not allowed under these circumstances');
     }
 }
