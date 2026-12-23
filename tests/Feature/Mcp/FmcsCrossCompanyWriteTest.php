@@ -33,15 +33,13 @@ class FmcsCrossCompanyWriteTest extends TestCase
 
     private Company $companyB;
 
-    private User $userInA;
-
     protected function setUp(): void
     {
         parent::setUp();
 
         [$this->companyA, $this->companyB] = Company::factory()->count(2)->create();
 
-        $this->userInA = $this->companyA->users()->save(
+        $userInA = $this->companyA->users()->save(
             User::factory()
                 ->createAssets()
                 ->editAssets()
@@ -53,7 +51,7 @@ class FmcsCrossCompanyWriteTest extends TestCase
         );
 
         $this->settings->enableScopedLocationsWithFullMultipleCompanySupport();
-        $this->actingAs($this->userInA);
+        $this->actingAs($userInA);
     }
 
     public function test_create_asset_cross_company_is_rejected()

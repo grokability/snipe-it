@@ -20,8 +20,6 @@ class EmailNotificationsToAdminAlertEmailUponCheckoutTest extends TestCase
 {
     private Asset $asset;
 
-    private AssetModel $assetModel;
-
     private Category $category;
 
     private User $user;
@@ -39,8 +37,8 @@ class EmailNotificationsToAdminAlertEmailUponCheckoutTest extends TestCase
             'use_default_eula' => false,
         ]);
 
-        $this->assetModel = AssetModel::factory()->for($this->category)->create();
-        $this->asset = Asset::factory()->for($this->assetModel, 'model')->create();
+        $assetModel = AssetModel::factory()->for($this->category)->create();
+        $this->asset = Asset::factory()->for($assetModel, 'model')->create();
 
         $this->user = User::factory()->create();
     }

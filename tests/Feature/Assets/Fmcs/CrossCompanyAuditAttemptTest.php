@@ -31,10 +31,6 @@ use Tests\TestCase;
 #[Group('fmcs')]
 class CrossCompanyAuditAttemptTest extends TestCase
 {
-    private Company $companyA;
-
-    private Company $companyB;
-
     private User $auditor;
 
     private Asset $forbiddenAsset;
@@ -45,16 +41,16 @@ class CrossCompanyAuditAttemptTest extends TestCase
 
         $this->settings->enableMultipleFullCompanySupport();
 
-        [$this->companyA, $this->companyB] = Company::factory()->count(2)->create();
+        [$companyA, $companyB] = Company::factory()->count(2)->create();
 
         $this->auditor = User::factory()
             ->auditAssets()
             ->viewAssets()
-            ->forCompany($this->companyA)
+            ->forCompany($companyA)
             ->create();
 
         $this->forbiddenAsset = Asset::factory()->create([
-            'company_id' => $this->companyB->id,
+            'company_id' => $companyB->id,
         ]);
     }
 

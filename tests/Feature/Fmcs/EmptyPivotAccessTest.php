@@ -51,8 +51,6 @@ use Tests\TestCase;
  */
 class EmptyPivotAccessTest extends TestCase
 {
-    private User $emptyPivotActor;
-
     private Company $companyA;
 
     private Company $companyB;
@@ -67,10 +65,10 @@ class EmptyPivotAccessTest extends TestCase
         // are broad enough that the SnipePermissionsPolicy would grant
         // authorization on any item; the FMCS gate we're testing is what
         // stops them from acting on cross-tenant rows.
-        $this->emptyPivotActor = User::factory()->create();
-        $this->emptyPivotActor->companies()->sync([]);
+        $emptyPivotActor = User::factory()->create();
+        $emptyPivotActor->companies()->sync([]);
 
-        $this->actingAs($this->emptyPivotActor);
+        $this->actingAs($emptyPivotActor);
     }
 
     private function assertAccess(bool $expected, $target, string $context): void
