@@ -2038,7 +2038,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
     {
 
         // If there was only one name given
-        if (strpos($users_name, ' ') === false) {
+        if (!str_contains($users_name, ' ')) {
             $first_name = $users_name;
             $last_name = '';
             $username = $users_name;

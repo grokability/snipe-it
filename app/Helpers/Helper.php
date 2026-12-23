@@ -1346,7 +1346,7 @@ class Helper
                     if (in_array('required', explode('|', $rule), true)) {
                         return true;
                     }
-                    if (strpos($rule, 'fmcs_company') !== false && self::fmcsCompanyIsCurrentlyRequired()) {
+                    if (str_contains($rule, 'fmcs_company') && self::fmcsCompanyIsCurrentlyRequired()) {
                         return true;
                     }
 

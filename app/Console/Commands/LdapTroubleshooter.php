@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Crypt;
  */
 function ip_in_range($ip, $range)
 {
-    if (strpos($range, '/') == false) {
+    if (!str_contains($range, '/')) {
         $range .= '/32';
     }
     // $range is in IP/CIDR format eg 127.0.0.1/24

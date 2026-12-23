@@ -336,13 +336,13 @@ class RestoreFromBackup extends Command
             // print_r($stat_results);
 
             $raw_path = $stat_results['name'];
-            if (strpos($raw_path, '\\') !== false) { // found a backslash, swap it to forward-slash
+            if (str_contains($raw_path, '\\')) { // found a backslash, swap it to forward-slash
                 $raw_path = strtr($raw_path, '\\', '/');
                 // print "Translating file: ".$stat_results['name']." to: ".$raw_path."\n";
             }
 
             // skip macOS resource fork files (?!?!?!)
-            if (strpos($raw_path, '__MACOSX') !== false && strpos($raw_path, '._') !== false) {
+            if (str_contains($raw_path, '__MACOSX') && str_contains($raw_path, '._')) {
                 // print "SKIPPING macOS Resource fork file: $raw_path\n";
                 // $boring_files[] = $raw_path; //stop adding this to the boring files list; it's just confusing
                 continue;
@@ -399,7 +399,7 @@ class RestoreFromBackup extends Command
                     'private' => $private_extensions,
                 };
                 foreach ($files as $file) {
-                    $has_wildcard = (strpos($file, '*') !== false);
+                    $has_wildcard = (str_contains($file, '*'));
                     if ($has_wildcard) {
                         $file = substr($file, 0, -1); // trim last character (which should be the wildcard)
                     }
@@ -432,7 +432,7 @@ class RestoreFromBackup extends Command
             return $this->error('There should be exactly *one* sql backup file found, found: '.(count($sqlfiles) == 0 ? 'None' : implode(', ', $sqlfiles)));
         }
 
-        if (strpos($sqlfiles[0], 'db-dumps') === false) {
+        if (!str_contains($sqlfiles[0], 'db-dumps')) {
             // return $this->error("SQL backup file is missing 'db-dumps' component of full pathname: ".$sqlfiles[0]);
             // older Snipe-IT installs don't have the db-dumps subdirectory component
             $this->warn("Did not find the 'db-dumps' directory - is this really a Snipe-IT backup file? Continuing anyways...");

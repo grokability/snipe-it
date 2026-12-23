@@ -56,7 +56,7 @@ class SettingsSamlRequest extends FormRequest
                 }
             }
 
-            $was_custom_x509cert = strpos($setting->saml_custom_settings, 'sp_x509cert') !== false;
+            $was_custom_x509cert = str_contains($setting->saml_custom_settings, 'sp_x509cert');
 
             $custom_x509cert = '';
             $custom_privateKey = '';

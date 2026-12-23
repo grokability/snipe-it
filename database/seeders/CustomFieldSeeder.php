@@ -16,7 +16,7 @@ class CustomFieldSeeder extends Seeder
         $columns = DB::getSchemaBuilder()->getColumnListing('assets');
 
         foreach ($columns as $column) {
-            if (strpos($column, '_snipeit_') !== false) {
+            if (str_contains($column, '_snipeit_')) {
                 Schema::table('assets', function (Blueprint $table) use ($column) {
                     $table->dropColumn($column);
                 });

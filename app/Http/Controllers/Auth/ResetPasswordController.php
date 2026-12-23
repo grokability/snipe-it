@@ -94,7 +94,7 @@ class ResetPasswordController extends Controller
             Log::debug($user->username.' exists');
 
             // handle the password validation rules set by the admin settings
-            if (strpos(Setting::passwordComplexityRulesSaving('store'), 'disallow_same_pwd_as_user_fields') !== false) {
+            if (str_contains(Setting::passwordComplexityRulesSaving('store'), 'disallow_same_pwd_as_user_fields')) {
                 $request->validate(
                     [
                         'password' => 'required|notIn:["'.$user->email.'","'.$user->username.'","'.$user->first_name.'","'.$user->last_name.'"',

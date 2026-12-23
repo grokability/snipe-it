@@ -59,7 +59,7 @@ class CheckoutableCheckedOutWebhookNotification extends CheckInOutNotificationsB
             } catch (ClientException $e) {
                 $status = $e->getResponse()->getStatusCode();
 
-                if (strpos($e->getMessage(), 'channel_not_found') !== false) {
+                if (str_contains($e->getMessage(), 'channel_not_found')) {
                     Log::warning($webhookSource->webhook_selected . ' notification failed: ' . $e->getMessage());
 
                     return redirect()->back()->with('warning', ucfirst($webhookSource->webhook_selected) . trans('admin/settings/message.webhook.webhook_channel_not_found'));

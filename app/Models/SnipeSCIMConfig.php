@@ -142,7 +142,7 @@ class SnipeRootComplex extends Complex
             $path = null;
             $key = trim($key);
 
-            if (strpos($key, ':') !== false) {
+            if (str_contains($key, ':')) {
                 try {
                     $parsed = Parser::parse($key);
                 } catch (FilterException $e) {

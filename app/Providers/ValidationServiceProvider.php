@@ -396,7 +396,7 @@ class ValidationServiceProvider extends ServiceProvider
             if ($value != '') {
 
                 //  Check that the string starts with regex:
-                if (strpos($value, 'regex:') === false) {
+                if (!str_contains($value, 'regex:')) {
                     return false;
                 }
 
