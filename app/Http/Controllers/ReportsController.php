@@ -1239,7 +1239,7 @@ class ReportsController extends Controller
                         $column_name = $customfield->db_column_name();
                         if ($request->filled($customfield->db_column_name())) {
                             $value = $modelFieldIds->contains($customfield->id)
-                                ? $asset->$column_name
+                                ? $asset->{$column_name}
                                 : null;
 
                             if ($customfield->field_encrypted && ! Gate::allows('assets.view.encrypted_custom_fields')) {

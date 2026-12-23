@@ -2304,7 +2304,7 @@ class Helper
                             $items = collect($items)->map(fn ($checkout) => $checkout->accessory)->filter()->values()->all();
                         }
                     } else {
-                        $items = collect([])->push($location->$keyword);
+                        $items = collect([])->push($location->{$keyword});
                     }
 
                     $count = 0;

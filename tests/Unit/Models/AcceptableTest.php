@@ -39,7 +39,7 @@ test('deleting an item clears only its pending acceptances', function (string $m
         // yes, this is silly, but otherwise Codacy yells at me
         $method = 'forceDelete';
     }
-    $item->$method();
+    $item->{$method}();
 
     $this->assertSoftDeleted($pending);
     $this->assertNotSoftDeleted($accepted);

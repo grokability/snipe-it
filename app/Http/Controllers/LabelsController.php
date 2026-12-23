@@ -110,7 +110,7 @@ class LabelsController extends Controller
             if (is_array($overrides)) {
                 foreach ($overrides as $key => $value) {
                     if (is_string($key) && str_starts_with($key, 'label2_')) {
-                        $settings->$key = $value;
+                        $settings->{$key} = $value;
                     }
                 }
             }

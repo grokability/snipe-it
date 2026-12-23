@@ -136,6 +136,6 @@ abstract class Presenter
 
     public function __call($method, $args)
     {
-        return $this->model->$method($args);
+        return $this->model->{$method}($args);
     }
 }
