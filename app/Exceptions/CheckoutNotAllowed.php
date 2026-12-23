@@ -17,6 +17,6 @@ class CheckoutNotAllowed extends Exception
 
     public function __toString()
     {
-        return is_null($this->errorMessage) ? 'A checkout is not allowed under these circumstances' : $this->errorMessage;
+        return $this->errorMessage ?? 'A checkout is not allowed under these circumstances';
     }
 }
