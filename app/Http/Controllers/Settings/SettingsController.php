@@ -759,7 +759,7 @@ class SettingsController extends Controller
             return redirect()->to('admin')->with('error', trans('admin/settings/message.update.error'));
         }
 
-        if (! config('app.lock_passwords') === true) {
+        if (! config('app.lock_passwords')) {
             $setting->ldap_enabled = $request->input('ldap_enabled', '0');
             $setting->ldap_server = $request->input('ldap_server');
             $setting->ldap_server_cert_ignore = $request->input('ldap_server_cert_ignore', false);
