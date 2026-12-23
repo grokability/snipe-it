@@ -51,7 +51,7 @@ class ImportLocations extends Command
         $results = $csv->getRecords();
 
         // Import parent location names first if they don't exist
-        foreach ($results as $parent_index => $parent_row) {
+        foreach ($results as $parent_row) {
             if (array_key_exists('Parent Name', $parent_row)) {
                 $parent_name = trim($parent_row['Parent Name']);
                 if (array_key_exists('Name', $parent_row)) {
@@ -80,7 +80,7 @@ class ImportLocations extends Command
         $this->info('----- Parents Created.... backfilling additional details... --------');
         // Loop through ALL records and add/update them if there are additional fields
         // besides name
-        foreach ($results as $index => $row) {
+        foreach ($results as $row) {
             if (array_key_exists('Parent Name', $row)) {
                 $parent_name = trim($row['Parent Name']);
             } else {
