@@ -70,7 +70,7 @@ class Component extends SnipeModel implements Checkoutable, Importable
      */
     public $rules = [
         'name' => 'required|max:191',
-        'qty' => 'required|integer|min:1',
+        'qty' => 'required|integer|min:0',
         'category_id' => 'required|integer|exists:categories,id',
         'supplier_id' => 'nullable|integer|exists:suppliers,id',
         'company_id' => 'integer|nullable|exists:companies,id|fmcs_company',

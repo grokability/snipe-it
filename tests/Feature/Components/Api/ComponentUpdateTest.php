@@ -33,6 +33,19 @@ class ComponentUpdateTest extends TestCase
         $this->assertNotEmpty($log->note);
     }
 
+    public function test_component_with_zero_qty_can_be_updated()
+    {
+        $component = Component::factory()->create(['qty' => 3]);
+        $component->adjustQuantity(-3, null);
+
+        $this->actingAsForApi(User::factory()->superuser()->create())
+            ->patchJson(route('api.components.update', $component), ['name' => 'Renamed Component'])
+            ->assertOk()
+            ->assertStatusMessageIs('success');
+
+        $this->assertSame('Renamed Component', $component->fresh()->name);
+    }
+
     public function test_default_supplier_id_is_editable_on_update()
     {
         // default_supplier_id on the parent is the "typical supplier"
