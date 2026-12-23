@@ -158,7 +158,7 @@ class UploadedFilesController extends Controller
         }
 
         if (! Storage::exists(parent::getMapStoragePath()[$object_type].$log->filename)) {
-            return response()->json(Helper::formatStandardApiResponse('error', null, trans('general.file_upload_status.file_not_found'), 200));
+            return response()->json(Helper::formatStandardApiResponse('error', null, trans('general.file_upload_status.file_not_found')));
         }
 
         if (request('inline') == 'true') {

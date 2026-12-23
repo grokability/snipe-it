@@ -375,7 +375,7 @@ class LocationsController extends Controller
         $assets = Asset::where('location_id', '=', $location->id)->with('model', 'model.category', 'status', 'location', 'company', 'defaultLoc');
         $assets = $assets->get();
 
-        return (new AssetsTransformer)->transformAssets($assets, $assets->count(), $request);
+        return (new AssetsTransformer)->transformAssets($assets, $assets->count());
     }
 
     public function assignedAssets(Request $request, Location $location): JsonResponse|array
@@ -385,7 +385,7 @@ class LocationsController extends Controller
         $assets = Asset::where('assigned_to', '=', $location->id)->where('assigned_type', '=', Location::class)->with('model', 'model.category', 'status', 'location', 'company', 'defaultLoc');
         $assets = $assets->get();
 
-        return (new AssetsTransformer)->transformAssets($assets, $assets->count(), $request);
+        return (new AssetsTransformer)->transformAssets($assets, $assets->count());
     }
 
     public function assignedAccessories(Request $request, Location $location): JsonResponse|array

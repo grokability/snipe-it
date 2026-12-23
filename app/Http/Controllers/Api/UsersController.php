@@ -914,7 +914,7 @@ class UsersController extends Controller
 
             $assets = $assets->skip($offset)->take($limit)->get();
 
-            return (new AssetsTransformer)->transformAssets($assets, $total, $request);
+            return (new AssetsTransformer)->transformAssets($assets, $total);
         }
 
         return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/users/message.user_not_found', compact('id'))));
