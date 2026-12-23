@@ -176,9 +176,7 @@ class ActionlogPresenter extends Presenter
         }
 
         static $customFields = null;
-        if ($customFields === null) {
-            $customFields = \App\Models\CustomField::pluck('name', 'db_column');
-        }
+        $customFields ??= \App\Models\CustomField::pluck('name', 'db_column');
 
         $labels = [];
         foreach ($meta as $key => $diff) {

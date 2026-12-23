@@ -90,9 +90,7 @@ class Label implements View
                 ->with('barcode_urls', $this->prepareLegacyBarcodeUrls($assets, $settings));
         }
 
-        if ($template === null) {
-            $template = LabelModel::find($settings->label2_template);
-        }
+        $template ??= LabelModel::find($settings->label2_template);
 
         if ($template === null) {
             return redirect()->route('settings.labels.index')->with('error', trans('admin/settings/message.labels.null_template'));

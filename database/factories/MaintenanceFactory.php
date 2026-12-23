@@ -84,9 +84,7 @@ class MaintenanceFactory extends Factory
                 }
 
                 return Asset::factory()->laptopZenbook()->afterMaking(function (Asset $asset) {
-                    if ($asset->location_id === null) {
-                        $asset->location_id = $asset->rtd_location_id;
-                    }
+                    $asset->location_id ??= $asset->rtd_location_id;
                 });
             },
             'item_type' => Asset::class,

@@ -97,9 +97,7 @@ class SnipeRootComplex extends Complex
                 $path = $path->shiftAttributePathAttributes();
 
                 $subNode = ($schema !== null) ? $this->findInSchema($schema, $attributeNames[0]) : null;
-                if ($subNode === null) {
-                    $subNode = $this->getSubNode($attributeNames[0]);
-                }
+                $subNode ??= $this->getSubNode($attributeNames[0]);
 
                 $match = true;
 
@@ -153,9 +151,7 @@ class SnipeRootComplex extends Complex
                 if ($schemaUrn !== null && $attrName !== null) {
                     $subNode = $this->findInSchema($schemaUrn, $attrName);
                 }
-                if ($subNode === null) {
-                    $subNode = $this->getSubNode($key);
-                }
+                $subNode ??= $this->getSubNode($key);
             } else {
                 // See the matching try/catch in add(). Malformed keys
                 // starting with `[` throw FilterException from the parser

@@ -36,9 +36,7 @@ class SnipeTranslator extends Translator
             $number = count($number);
         }
 
-        if (!isset($replace['count'])) {
-            $replace['count'] = $number;
-        }
+        $replace['count'] ??= $number;
 
         // Snipe-IT uses a `-if` suffix on informal-variant locales (e.g.
         // `de-if` for informal German alongside `de-DE` for formal).

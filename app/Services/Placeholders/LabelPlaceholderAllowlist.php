@@ -92,14 +92,12 @@ class LabelPlaceholderAllowlist implements PlaceholderAllowlist
      */
     private function customFieldColumns(): array
     {
-        if (self::$cachedCustomFieldColumns === null) {
-            self::$cachedCustomFieldColumns = CustomField::query()
-                ->where('field_encrypted', '=', 0)
-                ->pluck('db_column')
-                ->filter()
-                ->values()
-                ->all();
-        }
+        self::$cachedCustomFieldColumns ??= CustomField::query()
+            ->where('field_encrypted', '=', 0)
+            ->pluck('db_column')
+            ->filter()
+            ->values()
+            ->all();
 
         return self::$cachedCustomFieldColumns;
     }

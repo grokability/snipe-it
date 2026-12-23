@@ -302,15 +302,13 @@ class MoveUploadsToNewDisk extends Command
      */
     private function tally(string $type, int $copied = 0, int $skipped = 0, int $private = 0, int $private_skipped = 0, int $errors = 0): void
     {
-        if (! isset($this->summary[$type])) {
-            $this->summary[$type] = [
-                'copied' => 0,
-                'skipped' => 0,
-                'private' => 0,
-                'private_skipped' => 0,
-                'errors' => 0,
-            ];
-        }
+        $this->summary[$type] ??= [
+            'copied' => 0,
+            'skipped' => 0,
+            'private' => 0,
+            'private_skipped' => 0,
+            'errors' => 0,
+        ];
         $this->summary[$type]['copied'] += $copied;
         $this->summary[$type]['skipped'] += $skipped;
         $this->summary[$type]['private'] += $private;

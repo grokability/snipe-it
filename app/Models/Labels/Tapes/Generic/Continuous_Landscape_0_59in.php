@@ -148,9 +148,7 @@ abstract class Continuous_Landscape_0_59in extends GenericTape
                     $requiredLength = $this->write($pdf, $record);
 
                     // If write didn't return a length (old implementation), fall back to calculateRequiredLength
-                    if ($requiredLength === null) {
-                        $requiredLength = $this->calculateRequiredLength($record);
-                    }
+                    $requiredLength ??= $this->calculateRequiredLength($record);
 
                     // Temporarily update the height property
                     $originalHeight = $this->height;

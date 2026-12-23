@@ -278,9 +278,7 @@ class LevelioAdapter extends PushableSyncAdapter
         $fallback = null;
         foreach ($ips as $ip) {
             if (is_string($ip) && $ip !== '') {
-                if ($fallback === null) {
-                    $fallback = $ip;
-                }
+                $fallback ??= $ip;
                 if (str_contains($ip, '.')) {
                     return $ip;
                 }

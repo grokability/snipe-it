@@ -619,12 +619,8 @@ class Ldap extends Model
         $ldapconn = self::connectToLdap();
         self::bindAdminToLdap($ldapconn);
         // Default to global base DN if nothing else is provided.
-        if (is_null($base_dn)) {
-            $base_dn = Setting::getSettings()->ldap_basedn;
-        }
-        if ($filter === null) {
-            $filter = Setting::getSettings()->ldap_filter;
-        }
+        $base_dn ??= Setting::getSettings()->ldap_basedn;
+        $filter ??= Setting::getSettings()->ldap_filter;
 
         // Set up LDAP pagination for very large databases
         $page_size = 500;

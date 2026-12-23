@@ -123,9 +123,7 @@ trait Loggable
         });
 
         self::deleting(function (self $item) {
-            if ($item->action_type === null) {
-                $item->action_type = ActionType::Delete;
-            }
+            $item->action_type ??= ActionType::Delete;
 
             if (! $item->isForceDeleting()) {
                 $column = $item->getDeletedAtColumn();
@@ -134,9 +132,7 @@ trait Loggable
         });
 
         self::restoring(function (self $item) {
-            if ($item->action_type === null) {
-                $item->action_type = ActionType::Restore;
-            }
+            $item->action_type ??= ActionType::Restore;
         });
 
         self::deleted(function (self $item) {
@@ -426,9 +422,7 @@ trait Loggable
      */
     public function historyCount(): int
     {
-        if (! isset($this->cachedHistoryCount)) {
-            $this->cachedHistoryCount = $this->history()->count();
-        }
+        $this->cachedHistoryCount ??= $this->history()->count();
 
         return $this->cachedHistoryCount;
     }

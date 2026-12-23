@@ -591,11 +591,9 @@ class LabelsController extends Controller
 
         $type = data_get($config, 'type');
 
-        if ($type === null) {
-            $type = str_starts_with($selectedLabel ?? '', 'Tapes\\')
-                ? 'tape'
-                : 'sheet';
-        }
+        $type ??= str_starts_with($selectedLabel ?? '', 'Tapes\\')
+            ? 'tape'
+            : 'sheet';
 
         if (!$importedConfig) {
             $config['name'] = 'Copy of ' . class_basename($selectedLabel);

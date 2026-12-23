@@ -12,9 +12,7 @@ trait Presentable
             throw new \Exception('Presenter class does not exist');
         }
 
-        if (! isset($this->presenterInterface)) {
-            $this->presenterInterface = new $this->presenter($this);
-        }
+        $this->presenterInterface ??= new $this->presenter($this);
 
         return $this->presenterInterface;
     }
