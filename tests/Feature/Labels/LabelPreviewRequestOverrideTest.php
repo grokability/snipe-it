@@ -112,7 +112,7 @@ class LabelPreviewRequestOverrideTest extends TestCase
 
         $delta = $amplifiedPeak - $baselinePeak;
         $this->assertLessThan(
-            1 * 1024 * 1024,
+            1024 * 1024,
             $delta,
             'Clamp failed. Attacker scenario grew peak memory by '.$delta.' bytes over the baseline.'
         );
