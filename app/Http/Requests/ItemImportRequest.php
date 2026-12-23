@@ -134,7 +134,7 @@ class ItemImportRequest extends FormRequest
         $import->import_type = $rawType;
         $importer = new $importerClass($filename);
         $import->field_map = request('column-mappings');
-        $import->created_by = $import->created_by ?? auth()->id();
+        $import->created_by ??= auth()->id();
         $import->save();
         $fieldMappings = [];
 

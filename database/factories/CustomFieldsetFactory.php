@@ -48,7 +48,7 @@ class CustomFieldsetFactory extends Factory
     public function hasEncryptedCustomField(?CustomField $field = null)
     {
         return $this->afterCreating(function (CustomFieldset $fieldset) use ($field) {
-            $field = $field ?? CustomField::factory()->testEncrypted()->create();
+            $field ??= CustomField::factory()->testEncrypted()->create();
 
             $fieldset->fields()->attach($field, ['order' => '1', 'required' => false]);
         });

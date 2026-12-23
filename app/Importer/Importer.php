@@ -527,7 +527,7 @@ abstract class Importer
      */
     protected function setItemFromCsvIfPresent(array $row, string $itemKey, ?string $csvKey = null): void
     {
-        $csvKey = $csvKey ?? $itemKey;
+        $csvKey ??= $itemKey;
         if ($this->csvRowHas($row, $csvKey)) {
             $value = $this->findCsvMatch($row, $csvKey);
             $this->item[$itemKey] = ($value === '') ? null : $value;

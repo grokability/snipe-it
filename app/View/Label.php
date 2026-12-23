@@ -384,7 +384,7 @@ class Label implements View
                     }
                 }
 
-                $perAsset['barcode'] = $perAsset['barcode'] ?? $publicDisk->url($barcodeKey);
+                $perAsset['barcode'] ??= $publicDisk->url($barcodeKey);
             }
 
             $urls[$asset->id] = $perAsset;

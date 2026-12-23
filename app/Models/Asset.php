@@ -1312,7 +1312,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
     public function checkIn($admin = null, $note = null, $checkin_at = null, $location = null, bool $updateDefaultLocation = false): bool
     {
         $target = $this->assignedTo;
-        $checkin_at = $checkin_at ?? date('Y-m-d H:i:s');
+        $checkin_at ??= date('Y-m-d H:i:s');
 
         $this->expected_checkin = null;
         $this->last_checkin = $checkin_at;
