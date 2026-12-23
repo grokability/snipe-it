@@ -603,10 +603,8 @@ class RestoreFromBackup extends Command
         } else {
             $this->info(count($interesting_files).' files were succesfully transferred');
         }
-        if (count($unsafe_files) > 0) {
-            foreach ($unsafe_files as $unsafe_file) {
-                $this->warn('Potentially unsafe file '.$unsafe_file.' was skipped');
-            }
+        foreach ($unsafe_files as $unsafe_file) {
+            $this->warn('Potentially unsafe file '.$unsafe_file.' was skipped');
         }
         foreach ($boring_files as $boring_file) {
             $this->warn($boring_file.' was skipped.');
