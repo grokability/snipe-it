@@ -390,7 +390,6 @@ class OidcApiAuthTest extends TestCase
 
         $resolver = new \App\Services\Oidc\OidcUserResolver;
         $reflection = new \ReflectionMethod($resolver, 'pinIssuerAndSubject');
-        $reflection->setAccessible(true);
         $reflection->invoke($resolver, $pinnedUser, $this->issuer, 'different-subject-id');
 
         $pinnedUser->refresh();

@@ -226,6 +226,5 @@ test('BinaryEmailTokenRepository is actually bound by the manager', function () 
     $broker = $manager->broker('users');
     $reflection = new \ReflectionObject($broker);
     $tokens = $reflection->getProperty('tokens');
-    $tokens->setAccessible(true);
     expect($tokens->getValue($broker))->toBeInstanceOf(\App\Auth\BinaryEmailTokenRepository::class);
 });
