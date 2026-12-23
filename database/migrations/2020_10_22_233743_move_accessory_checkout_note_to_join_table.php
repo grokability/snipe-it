@@ -48,7 +48,7 @@ class MoveAccessoryCheckoutNoteToJoinTable extends Migration
                     ->where('target_id', '=', $join_log->assigned_to)
                     ->where('item_id', '=', $accessory->id)
                     ->where('target_type', '=', User::class)
-                    ->where('item_type', '=', 'App\\Models\\Accessory')
+                    ->where('item_type', '=', Accessory::class)
                     ->where('action_type', '=', 'checkout')
                     ->where('note', '!=', '')
                     ->orderBy('created_at', 'DESC')->get();

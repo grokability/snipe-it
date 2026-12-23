@@ -125,7 +125,7 @@ class ActivityWidgetTest extends TestCase
             'created_by' => 999_999,
             'action_source' => 'never-matches',
             'remote_ip' => '9.9.9.9',
-            'item_type' => 'App\Models\Asset',
+            'item_type' => Asset::class,
         ]))
             ->assertOk()
             ->json('rows'));

@@ -7,7 +7,7 @@
 [$_, $factsPath, $outDir] = $argv;
 $files = json_decode(file_get_contents($factsPath), true);
 
-$TESTCASE = 'Tests\\TestCase';
+$TESTCASE = \Tests\TestCase::class;
 $PHPUNIT = 'PHPUnit\\Framework\\TestCase';
 $lifecycle = ['setup', 'teardown', 'setupbeforeclass', 'teardownafterclass'];
 

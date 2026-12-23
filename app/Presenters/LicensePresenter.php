@@ -2,6 +2,8 @@
 
 namespace App\Presenters;
 
+use App\Models\License;
+
 /**
  * Class LicensePresenter
  *
@@ -483,7 +485,7 @@ class LicensePresenter extends Presenter
      */
     public function nameUrl()
     {
-        if (auth()->user()->can('view', ['\App\Models\License', $this])) {
+        if (auth()->user()->can('view', [License::class, $this])) {
             return '<a href="'.route('licenses.show', $this->id).'">'.e($this->display_name).'</a>';
         } else {
             return e($this->display_name);

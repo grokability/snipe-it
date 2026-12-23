@@ -6,6 +6,7 @@ use App\Enums\McpScope;
 use App\Mcp\Traits\SnipeMcpTool;
 use App\Models\Accessory;
 use App\Models\Actionlog;
+use App\Models\Asset;
 use App\Models\CalendarEvent;
 use App\Models\Component;
 use App\Models\Consumable;
@@ -115,7 +116,7 @@ class GetActivityLogTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'item_type' => $schema->string()->description('Filter by item type (e.g. App\\Models\\Asset)'),
+            'item_type' => $schema->string()->description('Filter by item type (e.g. ' . Asset::class . ')'),
             'item_id' => $schema->number()->description('Filter by item ID'),
             'user_id' => $schema->number()->description('Filter by user ID'),
             'action_type' => $schema->string()->description('Filter by action type (e.g. checkout, checkin, update)'),

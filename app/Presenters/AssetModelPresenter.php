@@ -4,6 +4,7 @@ namespace App\Presenters;
 
 use App\Enums\FileStorage;
 use App\Helpers\Helper;
+use App\Models\AssetModel;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -370,7 +371,7 @@ class AssetModelPresenter extends Presenter
     public function formattedNameLink()
     {
 
-        if (auth()->user()->can('view', ['\App\Models\AssetModel', $this])) {
+        if (auth()->user()->can('view', [AssetModel::class, $this])) {
             return '<a href="'.route('models.show', e($this->id)).'" class="'.(($this->deleted_at != '') ? 'deleted' : '').'">'.e($this->display_name).'</a>';
         }
 

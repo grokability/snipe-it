@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Actionlog;
+use App\Models\Maintenance;
 use Illuminate\Database\Migrations\Migration;
 
 return new class extends Migration
@@ -10,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Actionlog::where('item_type', 'App\\Models\\AssetMaintenance')->update(['item_type' => 'App\\Models\\Maintenance']);
+        Actionlog::where('item_type', 'App\\Models\\AssetMaintenance')->update(['item_type' => Maintenance::class]);
     }
 
     /**

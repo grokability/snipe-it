@@ -4,6 +4,7 @@ namespace App\Presenters;
 
 use App\Enums\FileStorage;
 use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -613,7 +614,7 @@ class UserPresenter extends Presenter
      */
     public function nameUrl()
     {
-        if (auth()->user()->can('view', ['\App\Models\User', $this])) {
+        if (auth()->user()->can('view', [User::class, $this])) {
             return '<a title="'.e($this->display_name).'" href="'.route('users.show', $this->id).'">'.e($this->display_name).'</a>';
         } else {
             return e($this->display_name);
@@ -639,7 +640,7 @@ class UserPresenter extends Presenter
     public function formattedNameLink()
     {
 
-        if (auth()->user()->can('view', ['\App\Models\User', $this])) {
+        if (auth()->user()->can('view', [User::class, $this])) {
             return '<a href="'.route('users.show', e($this->id)).'" class="'.(($this->deleted_at != '') ? 'deleted' : '').'">'.e($this->display_name).'</a>';
         }
 

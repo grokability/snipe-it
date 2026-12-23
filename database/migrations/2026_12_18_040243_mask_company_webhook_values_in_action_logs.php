@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Company;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,7 @@ return new class extends Migration
     public function up(): void
     {
         DB::table('action_logs')
-            ->where('item_type', 'App\\Models\\Company')
+            ->where('item_type', Company::class)
             ->whereNotNull('log_meta')
             ->where('log_meta', '!=', '')
             ->select(['id', 'log_meta'])

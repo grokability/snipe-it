@@ -2,6 +2,8 @@
 
 namespace App\Presenters;
 
+use App\Models\Manufacturer;
+
 /**
  * Class ManufacturerPresenter
  */
@@ -209,7 +211,7 @@ class ManufacturerPresenter extends Presenter
      */
     public function nameUrl()
     {
-        if (auth()->user()->can('view', ['\App\Models\Manufacturer', $this])) {
+        if (auth()->user()->can('view', [Manufacturer::class, $this])) {
             return '<a href="'.route('manufacturers.show', $this->id).'">'.e($this->display_name).'</a>';
         } else {
             return e($this->display_name);
@@ -229,7 +231,7 @@ class ManufacturerPresenter extends Presenter
     public function formattedNameLink()
     {
 
-        if (auth()->user()->can('view', ['\App\Models\Manufacturer', $this])) {
+        if (auth()->user()->can('view', [Manufacturer::class, $this])) {
             return \App\Helpers\Helper::tagColorIcon($this->tag_color).'<a href="'.route('manufacturers.show', e($this->id)).'">'.e($this->display_name).'</a>';
         }
 

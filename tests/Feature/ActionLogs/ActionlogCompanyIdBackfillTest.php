@@ -17,7 +17,7 @@ use Tests\TestCase;
  */
 class ActionlogCompanyIdBackfillTest extends TestCase
 {
-    private const ASSET_CLASS = 'App\\Models\\Asset';
+    private const ASSET_CLASS = Asset::class;
 
     private const AUDIT_ACTION = 'audit';
 

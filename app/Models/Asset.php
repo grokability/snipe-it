@@ -1449,7 +1449,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
      */
     public function components()
     {
-        return $this->belongsToMany('\App\Models\Component', 'components_assets', 'asset_id', 'component_id')
+        return $this->belongsToMany(Component::class, 'components_assets', 'asset_id', 'component_id')
             ->withPivot('id', 'assigned_qty', 'created_at', 'note', 'created_by');
     }
 

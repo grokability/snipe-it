@@ -2,6 +2,8 @@
 
 namespace App\Presenters;
 
+use App\Models\Category;
+
 /**
  * Class CategoryPresenter
  */
@@ -164,7 +166,7 @@ class CategoryPresenter extends Presenter
      */
     public function nameUrl()
     {
-        if (auth()->user()->can('view', ['\App\Models\Category', $this])) {
+        if (auth()->user()->can('view', [Category::class, $this])) {
             return '<a href="'.route('categories.show', $this->id).'">'.e($this->display_name).'</a>';
         } else {
             return e($this->display_name);
@@ -189,7 +191,7 @@ class CategoryPresenter extends Presenter
         //            return \App\Helpers\Helper::tagColorIcon($this->tag_color).'<a href="'.route('models.show', e($this->id)).'" class="'. (($this->deleted_at!='') ? 'deleted' : '').'">'.e($this->display_name).'</a>';
         //        }
 
-        if ((auth()->user()->can('view', ['\App\Models\Category', $this])) && ($this->deleted_at == '')) {
+        if ((auth()->user()->can('view', [Category::class, $this])) && ($this->deleted_at == '')) {
             return \App\Helpers\Helper::tagColorIcon($this->tag_color).'<a href="'.route('categories.show', e($this->id)).'">'.e($this->name).'</a>';
         }
 

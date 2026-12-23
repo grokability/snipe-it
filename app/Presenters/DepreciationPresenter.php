@@ -2,6 +2,8 @@
 
 namespace App\Presenters;
 
+use App\Models\Depreciation;
+
 /**
  * Class DepreciationPresenter
  */
@@ -131,7 +133,7 @@ class DepreciationPresenter extends Presenter
 
     public function nameUrl()
     {
-        if (auth()->user()->can('view', ['\App\Models\Depreciation', $this])) {
+        if (auth()->user()->can('view', [Depreciation::class, $this])) {
             return '<a href="'.route('depreciations.show', $this->id).'">'.e($this->display_name).'</a>';
         } else {
             return e($this->display_name);

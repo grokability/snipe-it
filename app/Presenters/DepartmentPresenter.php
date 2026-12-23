@@ -2,6 +2,8 @@
 
 namespace App\Presenters;
 
+use App\Models\Department;
+
 /**
  * Class DepartmentPresenter
  */
@@ -146,7 +148,7 @@ class DepartmentPresenter extends Presenter
      */
     public function viewUrl()
     {
-        if (auth()->user()->can('view', ['\App\Models\Department', $this])) {
+        if (auth()->user()->can('view', [Department::class, $this])) {
             return '<a href="'.route('departments.show', $this->id).'">'.e($this->display_name).'</a>';
         }
 
@@ -160,7 +162,7 @@ class DepartmentPresenter extends Presenter
     public function formattedNameLink()
     {
 
-        if (auth()->user()->can('view', ['\App\Models\Department', $this])) {
+        if (auth()->user()->can('view', [Department::class, $this])) {
             return \App\Helpers\Helper::tagColorIcon($this->tag_color).'<a href="'.route('departments.show', e($this->id)).'">'.e($this->name).'</a>';
         }
 
@@ -169,7 +171,7 @@ class DepartmentPresenter extends Presenter
 
     public function nameUrl()
     {
-        if (auth()->user()->can('view', ['\App\Models\Department', $this])) {
+        if (auth()->user()->can('view', [Department::class, $this])) {
             return '<a href="'.route('departments.show', $this->id).'">'.e($this->display_name).'</a>';
         } else {
             return e($this->display_name);

@@ -99,7 +99,7 @@ class ProfileController extends Controller
         }
 
         // Handle the avatar upload and/or delete if necessary
-        app('\App\Http\Requests\ImageUploadRequest')->handleImages($user, 600, 'avatar', 'avatars', 'avatar');
+        app(ImageUploadRequest::class)->handleImages($user, 600, 'avatar', 'avatars', 'avatar');
 
         if ($user->save()) {
             return redirect()->route('profile')->with('success', trans('account/general.profile_updated'));

@@ -2,6 +2,8 @@
 
 namespace App\Presenters;
 
+use App\Models\Location;
+
 /**
  * Class LocationPresenter
  */
@@ -399,7 +401,7 @@ class LocationPresenter extends Presenter
      */
     public function nameUrl()
     {
-        if (auth()->user()->can('view', ['\App\Models\Location', $this])) {
+        if (auth()->user()->can('view', [Location::class, $this])) {
             return '<a href="'.route('locations.show', $this->id).'">'.e($this->display_name).'</a>';
         } else {
             return e($this->display_name);
@@ -439,7 +441,7 @@ class LocationPresenter extends Presenter
     public function formattedNameLink()
     {
 
-        if (auth()->user()->can('view', ['\App\Models\Location', $this])) {
+        if (auth()->user()->can('view', [Location::class, $this])) {
             return \App\Helpers\Helper::tagColorIcon($this->tag_color).'<a href="'.route('locations.show', e($this->id)).'">'.e($this->display_name).'</a>';
         }
 

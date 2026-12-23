@@ -2,6 +2,8 @@
 
 namespace App\Presenters;
 
+use App\Models\PredefinedKit;
+
 /**
  * Class LicensePresenter
  */
@@ -332,7 +334,7 @@ class PredefinedKitPresenter extends Presenter
      */
     public function nameUrl()
     {
-        if (auth()->user()->can('view', ['\App\Models\PredefinedKit', $this])) {
+        if (auth()->user()->can('view', [PredefinedKit::class, $this])) {
             return '<a href="'.route('kits.show', $this->id).'">'.e($this->display_name).'</a>';
         } else {
             return e($this->display_name);

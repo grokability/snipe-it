@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\License;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -20,7 +21,7 @@ return new class extends Migration
     {
         DB::table('action_logs')
             ->where('item_type', 'App\Http\Controllers\License')
-            ->update(['item_type' => 'App\Models\License']);
+            ->update(['item_type' => License::class]);
     }
 
     public function down(): void

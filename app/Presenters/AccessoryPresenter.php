@@ -2,6 +2,8 @@
 
 namespace App\Presenters;
 
+use App\Models\Accessory;
+
 /**
  * Class AccessoryPresenter
  */
@@ -456,7 +458,7 @@ class AccessoryPresenter extends Presenter
      */
     public function nameUrl()
     {
-        if (auth()->user()->can('view', ['\App\Models\Accessory', $this])) {
+        if (auth()->user()->can('view', [Accessory::class, $this])) {
             return '<a href="'.route('accessories.show', $this->id).'">'.e($this->display_name).'</a>';
         } else {
             return e($this->display_name);

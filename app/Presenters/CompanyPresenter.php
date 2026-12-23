@@ -2,6 +2,8 @@
 
 namespace App\Presenters;
 
+use App\Models\Company;
+
 /**
  * Class CompanyPresenter
  */
@@ -216,7 +218,7 @@ class CompanyPresenter extends Presenter
      */
     public function nameUrl()
     {
-        if (auth()->user()->can('view', ['\App\Models\Company', $this])) {
+        if (auth()->user()->can('view', [Company::class, $this])) {
             return '<a href="'.route('companies.show', $this->id).'">'.e($this->display_name).'</a>';
         } else {
             return e($this->display_name);
@@ -236,7 +238,7 @@ class CompanyPresenter extends Presenter
     public function formattedNameLink()
     {
 
-        if (auth()->user()->can('view', ['\App\Models\Company', $this])) {
+        if (auth()->user()->can('view', [Company::class, $this])) {
             return \App\Helpers\Helper::tagColorIcon($this->tag_color).'<a href="'.route('companies.show', e($this->id)).'">'.e($this->display_name).'</a>';
         }
 

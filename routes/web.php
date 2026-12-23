@@ -19,6 +19,7 @@ use App\Http\Controllers\CompaniesController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentsController;
 use App\Http\Controllers\DepreciationsController;
+use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\GroupsController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LabelsController;
@@ -1020,8 +1021,8 @@ Route::group(['middleware' => 'web'], function () {
     )->name('password.email')->middleware('throttle:forgotten_password');
 
     // Socialite Google login
-    Route::get('google', 'App\Http\Controllers\GoogleAuthController@redirectToGoogle')->name('google.redirect');
-    Route::get('google/callback', 'App\Http\Controllers\GoogleAuthController@handleGoogleCallback')->name('google.callback');
+    Route::get('google', GoogleAuthController::class . '@redirectToGoogle')->name('google.redirect');
+    Route::get('google/callback', GoogleAuthController::class . '@handleGoogleCallback')->name('google.callback');
 
     // need to keep GET /logout for SAML SLO
     Route::get(

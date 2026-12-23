@@ -9,6 +9,7 @@ use App\Http\Traits\MigratesLegacyAssetLocations;
 use App\Models\Asset;
 use App\Models\Location;
 use App\Models\Statuslabel;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 
@@ -52,8 +53,8 @@ class AssetCheckinController extends Controller
         }
 
         $target_option = match ($asset->assigned_type) {
-            'App\Models\Asset' => trans('admin/hardware/form.redirect_to_type', ['type' => trans('general.asset_previous')]),
-            'App\Models\Location' => trans('admin/hardware/form.redirect_to_type', ['type' => trans('general.location')]),
+            Asset::class => trans('admin/hardware/form.redirect_to_type', ['type' => trans('general.asset_previous')]),
+            Location::class => trans('admin/hardware/form.redirect_to_type', ['type' => trans('general.location')]),
             default => trans('admin/hardware/form.redirect_to_type', ['type' => trans('general.user')]),
         };
 
@@ -104,9 +105,9 @@ class AssetCheckinController extends Controller
 
         session()->put('checkedInFrom', $asset->assignedTo->id);
         session()->put('checkout_to_type', match ($asset->assigned_type) {
-            'App\Models\User' => 'user',
-            'App\Models\Location' => 'location',
-            'App\Models\Asset' => 'asset',
+            User::class => 'user',
+            Location::class => 'location',
+            Asset::class => 'asset',
             default => null,
         });
 

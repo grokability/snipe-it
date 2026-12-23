@@ -2,6 +2,8 @@
 
 namespace App\Presenters;
 
+use App\Models\Component;
+
 /**
  * Class ComponentPresenter
  */
@@ -352,7 +354,7 @@ class ComponentPresenter extends Presenter
      */
     public function nameUrl()
     {
-        if (auth()->user()->can('view', ['\App\Models\Component', $this])) {
+        if (auth()->user()->can('view', [Component::class, $this])) {
             return '<a href="'.route('components.show', $this->id).'">'.e($this->display_name).'</a>';
         } else {
             return e($this->display_name);

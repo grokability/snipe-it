@@ -7,7 +7,18 @@ use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ItemImportRequest;
 use App\Http\Transformers\ImportsTransformer;
+use App\Models\Accessory;
+use App\Models\Asset;
+use App\Models\AssetModel;
+use App\Models\Category;
+use App\Models\Component;
+use App\Models\Consumable;
 use App\Models\Import;
+use App\Models\License;
+use App\Models\Location;
+use App\Models\Manufacturer;
+use App\Models\Supplier;
+use App\Models\User;
 use App\Traits\LocksLongRunningOperation;
 use Illuminate\Database\Eloquent\JsonEncodingException;
 use Illuminate\Http\JsonResponse;
@@ -399,47 +410,47 @@ class ImportController extends Controller
             switch ($request->input('import-type')) {
                 case 'asset':
                 case 'assetHistory':
-                    $model_perms = 'App\Models\Asset';
+                    $model_perms = Asset::class;
                     $redirectTo = 'hardware.index';
                     break;
                 case 'assetModel':
-                    $model_perms = 'App\Models\AssetModel';
+                    $model_perms = AssetModel::class;
                     $redirectTo = 'models.index';
                     break;
                 case 'accessory':
-                    $model_perms = 'App\Models\Accessory';
+                    $model_perms = Accessory::class;
                     $redirectTo = 'accessories.index';
                     break;
                 case 'consumable':
-                    $model_perms = 'App\Models\Consumable';
+                    $model_perms = Consumable::class;
                     $redirectTo = 'consumables.index';
                     break;
                 case 'component':
-                    $model_perms = 'App\Models\Component';
+                    $model_perms = Component::class;
                     $redirectTo = 'components.index';
                     break;
                 case 'license':
-                    $model_perms = 'App\Models\License';
+                    $model_perms = License::class;
                     $redirectTo = 'licenses.index';
                     break;
                 case 'user':
-                    $model_perms = 'App\Models\User';
+                    $model_perms = User::class;
                     $redirectTo = 'users.index';
                     break;
                 case 'location':
-                    $model_perms = 'App\Models\Location';
+                    $model_perms = Location::class;
                     $redirectTo = 'locations.index';
                     break;
                 case 'supplier':
-                    $model_perms = 'App\Models\Supplier';
+                    $model_perms = Supplier::class;
                     $redirectTo = 'suppliers.index';
                     break;
                 case 'manufacturer':
-                    $model_perms = 'App\Models\Manufacturer';
+                    $model_perms = Manufacturer::class;
                     $redirectTo = 'manufacturers.index';
                     break;
                 case 'category':
-                    $model_perms = 'App\Models\Category';
+                    $model_perms = Category::class;
                     $redirectTo = 'categories.index';
                     break;
             }

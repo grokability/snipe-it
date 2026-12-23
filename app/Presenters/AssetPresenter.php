@@ -3,6 +3,7 @@
 namespace App\Presenters;
 
 use App\Enums\FileStorage;
+use App\Models\Asset;
 use App\Models\CustomField;
 use Carbon\CarbonImmutable;
 use DateTime;
@@ -635,7 +636,7 @@ class AssetPresenter extends Presenter
      */
     public function nameUrl()
     {
-        if (auth()->user()->can('view', ['\App\Models\Asset', $this])) {
+        if (auth()->user()->can('view', [Asset::class, $this])) {
             return '<a href="'.route('hardware.show', $this->id).'">'.e($this->display_name).'</a>';
         } else {
             return e($this->display_name);
@@ -644,7 +645,7 @@ class AssetPresenter extends Presenter
 
     public function formattedNameLink()
     {
-        if (auth()->user()->can('view', ['\App\Models\Asset', $this])) {
+        if (auth()->user()->can('view', [Asset::class, $this])) {
             return '<a href="'.route('hardware.show', e($this->id)).'" class="'.(($this->deleted_at != '') ? 'deleted' : '').'">'.e($this->display_name).'</a>';
         }
 
@@ -653,7 +654,7 @@ class AssetPresenter extends Presenter
 
     public function formattedTagLink()
     {
-        if (auth()->user()->can('view', ['\App\Models\Asset', $this])) {
+        if (auth()->user()->can('view', [Asset::class, $this])) {
             return '<a href="'.route('hardware.show', e($this->id)).'" class="'.(($this->deleted_at != '') ? 'deleted' : '').'">'.e($this->asset_tag).'</a>';
         }
 

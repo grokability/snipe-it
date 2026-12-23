@@ -1,5 +1,9 @@
 <?php
 
+use App\Models\Group;
+use App\Models\SCIMGroup;
+use App\Models\SCIMUser;
+use App\Models\User;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -23,8 +27,8 @@ return new class extends Migration
     public function up(): void
     {
         $mappings = [
-            'App\\Models\\SCIMUser' => 'App\\Models\\User',
-            'App\\Models\\SCIMGroup' => 'App\\Models\\Group',
+            SCIMUser::class => User::class,
+            SCIMGroup::class => Group::class,
         ];
 
         foreach ($mappings as $from => $to) {

@@ -1725,7 +1725,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
     public function accessories(): BelongsToMany
     {
         return $this->belongsToMany(Accessory::class, 'accessories_checkout', 'assigned_to', 'accessory_id')
-            ->where('assigned_type', '=', 'App\Models\User')
+            ->where('assigned_type', '=', self::class)
             ->withPivot('id', 'created_at', 'note')->withTrashed()->orderBy('accessory_id');
     }
 

@@ -3,6 +3,7 @@
 namespace App\Presenters;
 
 use App\Enums\FileStorage;
+use App\Models\Depreciation;
 use DateTime;
 use Illuminate\Support\Facades\Storage;
 
@@ -206,7 +207,7 @@ class DepreciationReportPresenter extends Presenter
      */
     public function nameUrl()
     {
-        if (auth()->user()->can('view', ['\App\Models\Depreciation', $this])) {
+        if (auth()->user()->can('view', [Depreciation::class, $this])) {
             return '<a href="'.route('depreciations.show', $this->id).'">'.e($this->display_name).'</a>';
         } else {
             return e($this->display_name);

@@ -8,6 +8,9 @@ use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Models\Accessory;
 use App\Models\AccessoryCheckout;
+use App\Models\Asset;
+use App\Models\Location;
+use App\Models\User;
 use DomainException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -38,8 +41,8 @@ class AccessoryCheckinController extends Controller
 
         // based on what the accessory is checked out to the target redirect option will be displayed accordingly.
         $target_option = match ($accessory_checkout->assigned_type) {
-            'App\Models\Asset' => trans('admin/hardware/form.redirect_to_type', ['type' => trans('general.asset')]),
-            'App\Models\Location' => trans('admin/hardware/form.redirect_to_type', ['type' => trans('general.location')]),
+            Asset::class => trans('admin/hardware/form.redirect_to_type', ['type' => trans('general.asset')]),
+            Location::class => trans('admin/hardware/form.redirect_to_type', ['type' => trans('general.location')]),
             default => trans('admin/hardware/form.redirect_to_type', ['type' => trans('general.user')]),
         };
 
@@ -72,9 +75,9 @@ class AccessoryCheckinController extends Controller
 
         session()->put('checkedInFrom', $accessory_checkout->assigned_to);
         session()->put('checkout_to_type', match ($accessory_checkout->assigned_type) {
-            'App\Models\User' => 'user',
-            'App\Models\Location' => 'location',
-            'App\Models\Asset' => 'asset',
+            User::class => 'user',
+            Location::class => 'location',
+            Asset::class => 'asset',
             default => null,
         });
 

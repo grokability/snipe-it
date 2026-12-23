@@ -55,7 +55,7 @@ class LegacyPassportSessionTest extends TestCase
 
         $this->withoutExceptionHandling();
         $this->expectException(TypeError::class);
-        $this->expectExceptionMessage('Cannot assign int to property Laravel\\Passport\\Bridge\\Client::$identifier of type string');
+        $this->expectExceptionMessage('Cannot assign int to property ' . BridgeClient::class . '::$identifier of type string');
 
         $this->withCookie($session->getName(), $session->getId())->get(route('login'));
     }
@@ -83,7 +83,7 @@ class LegacyPassportSessionTest extends TestCase
     {
         User::factory()->create();
         Route::get('/test-application-type-error', function (): void {
-            throw new TypeError('Cannot assign int to property Laravel\\Passport\\Bridge\\User::$identifier of type string');
+            throw new TypeError('Cannot assign int to property ' . BridgeUser::class . '::$identifier of type string');
         });
 
         $this->withoutExceptionHandling();

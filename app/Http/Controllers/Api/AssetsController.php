@@ -15,6 +15,7 @@ use App\Http\Requests\UploadFileRequest;
 use App\Http\Traits\MigratesLegacyAssetLocations;
 use App\Http\Transformers\ActionlogsTransformer;
 use App\Http\Transformers\AssetsTransformer;
+use App\Http\Transformers\DepreciationReportTransformer;
 use App\Http\Transformers\SelectlistTransformer;
 use App\Models\AccessoryCheckout;
 use App\Models\Asset;
@@ -79,10 +80,10 @@ class AssetsController extends Controller
          */
         if (Route::currentRouteName() == 'api.depreciation-report.index') {
             $filter_non_deprecable_assets = true;
-            $transformer = 'App\Http\Transformers\DepreciationReportTransformer';
+            $transformer = DepreciationReportTransformer::class;
             $this->authorize('reports.view');
         } else {
-            $transformer = 'App\Http\Transformers\AssetsTransformer';
+            $transformer = AssetsTransformer::class;
             $this->authorize('index', Asset::class);
         }
 

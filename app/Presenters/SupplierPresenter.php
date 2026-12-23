@@ -2,6 +2,8 @@
 
 namespace App\Presenters;
 
+use App\Models\Supplier;
+
 /**
  * Class SupplierPresenter
  */
@@ -255,7 +257,7 @@ class SupplierPresenter extends Presenter
      */
     public function nameUrl()
     {
-        if (auth()->user()->can('view', ['\App\Models\Supplier', $this])) {
+        if (auth()->user()->can('view', [Supplier::class, $this])) {
             return '<a href="'.route('suppliers.show', $this->id).'">'.e($this->display_name).'</a>';
         } else {
             return e($this->display_name);
@@ -279,7 +281,7 @@ class SupplierPresenter extends Presenter
      */
     public function viewUrl()
     {
-        if (auth()->user()->can('view', ['\App\Models\Supplier', $this])) {
+        if (auth()->user()->can('view', [Supplier::class, $this])) {
             return '<a href="'.route('suppliers.show', $this->id).'">'.e($this->display_name).'</a>';
         } else {
             return e($this->display_name);
@@ -299,7 +301,7 @@ class SupplierPresenter extends Presenter
     public function formattedNameLink()
     {
 
-        if (auth()->user()->can('view', ['\App\Models\Supplier', $this])) {
+        if (auth()->user()->can('view', [Supplier::class, $this])) {
             return \App\Helpers\Helper::tagColorIcon($this->tag_color).'<a href="'.route('suppliers.show', e($this->id)).'">'.e($this->name).'</a>';
         }
 

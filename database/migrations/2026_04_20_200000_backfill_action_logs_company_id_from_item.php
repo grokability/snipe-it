@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Asset;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  */
 return new class extends Migration
 {
-    private const ASSET_CLASS = 'App\\Models\\Asset';
+    private const ASSET_CLASS = Asset::class;
 
     private const AUDIT_ACTION = 'audit';
 

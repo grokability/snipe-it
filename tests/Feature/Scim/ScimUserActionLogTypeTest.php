@@ -82,16 +82,16 @@ class ScimUserActionLogTypeTest extends TestCase
         // Simulate rows that pre-date the normalization fix by
         // bypassing the model layer.
         $badItemId = DB::table('action_logs')->insertGetId([
-            'item_type' => 'App\\Models\\SCIMUser',
+            'item_type' => SCIMUser::class,
             'item_id' => $user->id,
             'action_type' => 'create',
             'created_at' => now(),
             'action_date' => now(),
         ]);
         $badTargetId = DB::table('action_logs')->insertGetId([
-            'item_type' => 'App\\Models\\User',
+            'item_type' => User::class,
             'item_id' => $user->id,
-            'target_type' => 'App\\Models\\SCIMUser',
+            'target_type' => SCIMUser::class,
             'target_id' => $user->id,
             'action_type' => 'update',
             'created_at' => now(),
