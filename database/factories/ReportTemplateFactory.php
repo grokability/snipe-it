@@ -27,14 +27,14 @@ class ReportTemplateFactory extends Factory
 
     public function shared()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return ['is_shared' => 1];
         });
     }
 
     public function notShared()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return ['is_shared' => 0];
         });
     }

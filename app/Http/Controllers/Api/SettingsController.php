@@ -48,9 +48,9 @@ class SettingsController extends Controller
                 // the first-login create path. Blank fields collapse to
                 // null in the JSON so the JS side's `?? NULL` fallback
                 // renders "NULL" for missing values.
-                $users = collect(Ldap::findLdapUsers(null, 10))->filter(function ($value, $key) {
+                $users = collect(Ldap::findLdapUsers(null, 10))->filter(function ($value, $key): bool {
                     return is_int($key);
-                })->slice(0, 10)->map(function ($item) {
+                })->slice(0, 10)->map(function ($item): object {
                     $mapped = Ldap::parseAndMapLdapAttributes($item);
                     return (object) array_map(fn($value) => $value === '' ? null : $value, $mapped);
                 });

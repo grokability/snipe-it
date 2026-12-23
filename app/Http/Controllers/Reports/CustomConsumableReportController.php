@@ -170,7 +170,7 @@ class CustomConsumableReportController extends Controller
                 // can go through withTrashed()->find (soft-deleted admins
                 // still resolve to a name) with an explicit truthy-check
                 // rather than a nested nullsafe chain phpstan warns on.
-                'values' => function ($consumable, $i) {
+                'values' => function ($consumable, $i): array {
                     if (! isset($consumable->users[$i])) {
                         return array_fill(0, 4, '');
                     }

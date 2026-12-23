@@ -34,7 +34,7 @@ trait MayContainCustomFields
 
         // collect the custom fields in the request
         $validator->after(function ($validator) use ($asset_model): void {
-            $request_fields = $this->collect()->keys()->filter(function ($attributes) {
+            $request_fields = $this->collect()->keys()->filter(function ($attributes): bool {
                 return str_starts_with($attributes, '_snipeit_');
             });
 

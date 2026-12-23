@@ -155,7 +155,7 @@ class AssetSeeder extends Seeder
 
     private function getState()
     {
-        return function () {
+        return function (): array {
             // Seeded assets are unassigned at creation, so location_id matches
             // rtd_location_id. Setting both here removes the need to run
             // snipeit:sync-asset-locations after seeding (that command exists

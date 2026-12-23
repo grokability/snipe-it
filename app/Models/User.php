@@ -1612,7 +1612,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
     protected function linkLightColor(): Attribute
     {
         return Attribute::make(
-            get: function (?string $value) {
+            get: function (?string $value): string {
                 $fallback = '#296282';
 
                 if ($value) {
@@ -1634,7 +1634,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
     protected function linkDarkColor(): Attribute
     {
         return Attribute::make(
-            get: function (?string $value) {
+            get: function (?string $value): string {
                 $fallback = '#5fa4cc';
 
                 if ($value) {
@@ -1656,7 +1656,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
     protected function navLinkColor(): Attribute
     {
         return Attribute::make(
-            get: function (?string $value) {
+            get: function (?string $value): string {
                 $fallback = '#ffffff';
 
                 if ($value) {

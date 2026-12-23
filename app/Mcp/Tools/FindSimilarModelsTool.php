@@ -85,7 +85,7 @@ class FindSimilarModelsTool extends Tool
             );
         }
 
-        $candidates = $candidatesQuery->get()->map(function (AssetModel $candidate) use ($source, $sourceTokens, $sourceDeployedCount) {
+        $candidates = $candidatesQuery->get()->map(function (AssetModel $candidate) use ($source, $sourceTokens, $sourceDeployedCount): array {
             $score = 0;
             $reasons = [];
 

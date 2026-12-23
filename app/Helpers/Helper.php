@@ -2244,7 +2244,7 @@ class Helper
         // In-memory equivalent of User::canReceiveFromCompany that uses the
         // preloaded pivot and parent maps. Kept as a closure so a future
         // change to the on-model logic is easy to mirror here.
-        $canUserReceive = function (int $userId, ?int $companyId) use ($userCompanyMap, $parentByChild, $floater) {
+        $canUserReceive = function (int $userId, ?int $companyId) use ($userCompanyMap, $parentByChild, $floater): bool {
             $userCompanyIds = $userCompanyMap->get($userId, []);
             if ($companyId === null) {
                 if ($floater) {

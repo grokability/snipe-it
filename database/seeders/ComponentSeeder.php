@@ -63,7 +63,7 @@ class ComponentSeeder extends Seeder
         $supplierIds = Supplier::pluck('id');
 
         // See AccessorySeeder for the withInitialAcquisition rationale.
-        $randomAcquisition = function () use ($supplierIds) {
+        $randomAcquisition = function () use ($supplierIds): array {
             $supplier = Supplier::find($supplierIds->random());
             $cost = fake()->randomFloat(2, 10, 500);
             $date = Carbon::instance(fake()->dateTimeBetween('-1 years', 'now'))->toDateString();

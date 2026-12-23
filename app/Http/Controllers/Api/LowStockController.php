@@ -67,7 +67,7 @@ class LowStockController extends Controller
         $sort = in_array($request->input('sort'), self::SORTABLE_COLUMNS, true) ? $request->input('sort') : 'remaining';
         $order = $request->input('order') === 'desc' ? 'desc' : 'asc';
 
-        usort($rows, function ($a, $b) use ($sort) {
+        usort($rows, function ($a, $b) use ($sort): int {
             return match ($sort) {
                 'name' => strcasecmp((string) $a['name'], (string) $b['name']),
                 'type' => strcmp((string) $a['type'], (string) $b['type']),

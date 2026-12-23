@@ -27,7 +27,7 @@ class LabelsController extends Controller
         $baseLabels = Label::find()
             ->reject(fn(Label $label): bool => $label instanceof PreviewSheetLabel)
             ->reject(fn(Label $label): bool => $label instanceof PreviewTapeLabel)
-            ->map(function (Label $label) {
+            ->map(function (Label $label): array {
                 return [
                     'source' => 'base',
                     'label' => $label,
@@ -36,7 +36,7 @@ class LabelsController extends Controller
 
         $customLabels = CustomUserLabel::query()
             ->get()
-            ->map(function ($label) {
+            ->map(function ($label): array {
                 return [
                     'source' => 'custom',
                     'label' => $label,
@@ -48,7 +48,7 @@ class LabelsController extends Controller
         if ($request->filled('search')) {
             $search = $request->input('search');
 
-            $labels = $labels->filter(function ($row) use ($search) {
+            $labels = $labels->filter(function ($row) use ($search): bool {
                 $label = $row['label'];
                 $name = $row['source'] === 'custom' ? $label->name : $label->getName();
 

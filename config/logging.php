@@ -149,7 +149,7 @@ if ((env('APP_ENV') == 'production') && (env('ROLLBAR_TOKEN'))) {
 
     // and only add the rollbar filter under the same conditions
     // Note: it will *not* be cacheable
-    $config['channels']['rollbar']['check_ignore'] = function ($isUncaught, $args, $payload) {
+    $config['channels']['rollbar']['check_ignore'] = function ($isUncaught, $args, $payload): bool {
         if (App::environment('production') && is_object($args) && get_class($args) == ErrorWrapper::class && $args->errorLevel == E_WARNING) {
             Log::info('IGNORING E_WARNING in production mode: '.$args->getMessage());
 

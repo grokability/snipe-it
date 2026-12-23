@@ -37,7 +37,7 @@ class StatuslabelFactory extends Factory
 
     public function rtd()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'notes' => $this->faker->sentence(),
                 'deployable' => 1,
@@ -53,7 +53,7 @@ class StatuslabelFactory extends Factory
 
     public function pending()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'notes' => $this->faker->sentence(),
                 'pending' => 1,
@@ -64,7 +64,7 @@ class StatuslabelFactory extends Factory
 
     public function archived()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'notes' => 'These assets are permanently undeployable',
                 'archived' => 1,
@@ -75,7 +75,7 @@ class StatuslabelFactory extends Factory
 
     public function outForDiagnostics()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Out for Diagnostics',
                 'default_label' => 0,
@@ -85,7 +85,7 @@ class StatuslabelFactory extends Factory
 
     public function outForRepair()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Out for Repair',
                 'default_label' => 0,
@@ -95,7 +95,7 @@ class StatuslabelFactory extends Factory
 
     public function broken()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Broken - Not Fixable',
                 'default_label' => 0,
@@ -105,7 +105,7 @@ class StatuslabelFactory extends Factory
 
     public function lost()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Lost/Stolen',
                 'default_label' => 0,

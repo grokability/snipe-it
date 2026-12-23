@@ -236,7 +236,7 @@ abstract class Label
 
         $parts = collect(explode('**', $text))
             ->map(
-                function ($part, $index) use ($pdf, $fontFamily, $fontStyle, $fontSizePt, $text) {
+                function ($part, $index) use ($pdf, $fontFamily, $fontStyle, $fontSizePt, $text): array {
                     $modStyle = ($index % 2 == 1) ? 'B' : $fontStyle;
                     $pdf->setFont($fontFamily, $modStyle, $fontSizePt);
 
@@ -694,7 +694,7 @@ abstract class Label
         if ($name !== null) {
             return static::find()
                 ->first(
-                    function ($label) use ($name) {
+                    function ($label) use ($name): bool {
                         return $label->getName() == $name;
                     }
                 );
@@ -703,14 +703,14 @@ abstract class Label
         // Find all
         return collect(File::allFiles(__DIR__))
             ->map(
-                function ($file) {
+                function ($file): string {
                     preg_match_all('/\/*(.+?)(?:\/|\.)/', $file->getRelativePathName(), $matches);
 
                     return __NAMESPACE__.'\\'.implode('\\', $matches[1]);
                 }
             )
             ->filter(
-                function ($name) {
+                function ($name): bool {
                     if (! class_exists($name)) {
                         return false;
                     }

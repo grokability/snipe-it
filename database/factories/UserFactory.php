@@ -150,7 +150,7 @@ class UserFactory extends Factory
 
     public function deletedUser()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'deleted_at' => $this->faker->dateTime(),
             ];
@@ -159,7 +159,7 @@ class UserFactory extends Factory
 
     public function firstAdmin()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'first_name' => 'Admin',
                 'last_name' => 'User',
@@ -172,7 +172,7 @@ class UserFactory extends Factory
 
     public function snipeAdmin()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'first_name' => 'Snipe E.',
                 'last_name' => 'Head',
@@ -186,7 +186,7 @@ class UserFactory extends Factory
 
     public function testAdmin()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'first_name' => 'Alison',
                 'last_name' => 'Gianotto',
@@ -205,7 +205,7 @@ class UserFactory extends Factory
 
     public function admin()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'permissions' => '{"admin":"1"}',
                 'manager_id' => function () {
@@ -690,7 +690,7 @@ class UserFactory extends Factory
 
     private function appendPermission(array $permission)
     {
-        return $this->state(function ($currentState) use ($permission) {
+        return $this->state(function ($currentState) use ($permission): array {
             return [
                 'permissions' => json_encode(
                     array_merge(

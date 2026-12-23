@@ -279,7 +279,7 @@ class AccessoryPresenter extends Presenter
         ];
 
         if (! empty($hide_fields)) {
-            $layout = array_values(array_filter($layout, function ($col) use ($hide_fields) {
+            $layout = array_values(array_filter($layout, function ($col) use ($hide_fields): bool {
                 return ! in_array($col['field'], $hide_fields, true);
             }));
         }

@@ -692,7 +692,7 @@ class AssetsController extends Controller
 
         // load the License through CompanyableScope first and
         // drop any seat whose license the caller cannot see.
-        $seats = $asset->licenseseats()->get()->filter(function (LicenseSeat $seat) {
+        $seats = $asset->licenseseats()->get()->filter(function (LicenseSeat $seat): bool {
             return License::find($seat->license_id) !== null;
         })->values();
 

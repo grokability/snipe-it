@@ -47,7 +47,7 @@ class ImportFactory extends Factory
      */
     public function accessory()
     {
-        return $this->state(function (array $attributes) {
+        return $this->state(function (array $attributes): array {
             $fileBuilder = Importing\AccessoriesImportFileBuilder::new();
 
             $attributes['name'] = "{$attributes['name']} Accessories";
@@ -66,7 +66,7 @@ class ImportFactory extends Factory
      */
     public function asset()
     {
-        return $this->state(function (array $attributes) {
+        return $this->state(function (array $attributes): array {
             $fileBuilder = Importing\AssetsImportFileBuilder::new();
 
             $attributes['name'] = "{$attributes['name']} Assets";
@@ -85,7 +85,7 @@ class ImportFactory extends Factory
      */
     public function component()
     {
-        return $this->state(function (array $attributes) {
+        return $this->state(function (array $attributes): array {
             $fileBuilder = Importing\ComponentsImportFileBuilder::new();
 
             $attributes['name'] = "{$attributes['name']} Components";
@@ -104,7 +104,7 @@ class ImportFactory extends Factory
      */
     public function consumable()
     {
-        return $this->state(function (array $attributes) {
+        return $this->state(function (array $attributes): array {
             $fileBuilder = Importing\ConsumablesImportFileBuilder::new();
 
             $attributes['name'] = "{$attributes['name']} Consumables";
@@ -123,7 +123,7 @@ class ImportFactory extends Factory
      */
     public function license()
     {
-        return $this->state(function (array $attributes) {
+        return $this->state(function (array $attributes): array {
             $fileBuilder = Importing\LicensesImportFileBuilder::new();
 
             $attributes['name'] = "{$attributes['name']} Licenses";
@@ -142,7 +142,7 @@ class ImportFactory extends Factory
      */
     public function users()
     {
-        return $this->state(function (array $attributes) {
+        return $this->state(function (array $attributes): array {
             $fileBuilder = Importing\UsersImportFileBuilder::new();
 
             $attributes['name'] = "{$attributes['name']} Employees";
@@ -161,7 +161,7 @@ class ImportFactory extends Factory
      */
     public function assetmodel()
     {
-        return $this->state(function (array $attributes) {
+        return $this->state(function (array $attributes): array {
             $fileBuilder = Importing\AssetModelsImportFileBuilder::new();
 
             $attributes['name'] = "{$attributes['name']} Asset Model";
@@ -180,7 +180,7 @@ class ImportFactory extends Factory
      */
     public function suppliers()
     {
-        return $this->state(function (array $attributes) {
+        return $this->state(function (array $attributes): array {
             $fileBuilder = Importing\SuppliersImportFileBuilder::new();
             $attributes['name'] = "Supplier {$attributes['name']}";
             $attributes['import_type'] = 'supplier';
@@ -198,7 +198,7 @@ class ImportFactory extends Factory
      */
     public function locations()
     {
-        return $this->state(function (array $attributes) {
+        return $this->state(function (array $attributes): array {
             $fileBuilder = Importing\SuppliersImportFileBuilder::new();
             $attributes['name'] = "Location {$attributes['name']}";
             $attributes['import_type'] = 'location';
@@ -216,7 +216,7 @@ class ImportFactory extends Factory
      */
     public function manufacturers()
     {
-        return $this->state(function (array $attributes) {
+        return $this->state(function (array $attributes): array {
             $fileBuilder = Importing\ManufacturersImportFileBuilder::new();
             $attributes['name'] = "Manufacturer {$attributes['name']}";
             $attributes['import_type'] = 'manufacturer';
@@ -229,7 +229,7 @@ class ImportFactory extends Factory
 
     public function categories()
     {
-        return $this->state(function (array $attributes) {
+        return $this->state(function (array $attributes): array {
             $fileBuilder = Importing\CategoriesImportFileBuilder::new();
             $attributes['name'] = "Category {$attributes['name']}";
             $attributes['import_type'] = 'category';
@@ -242,7 +242,7 @@ class ImportFactory extends Factory
 
     public function assetHistory()
     {
-        return $this->state(function (array $attributes) {
+        return $this->state(function (array $attributes): array {
             $fileBuilder = Importing\AssetHistoryImportFileBuilder::new();
             $attributes['name'] = "{$attributes['name']} Asset History";
             $attributes['import_type'] = 'assetHistory';

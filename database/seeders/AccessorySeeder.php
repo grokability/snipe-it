@@ -47,7 +47,7 @@ class AccessorySeeder extends Seeder
         // alone leaves those fields null because form-driven creates
         // enrich them via enrichInitialOrderFromRequest, which a seeder
         // can't invoke.
-        $randomAcquisition = function () use ($supplierIds) {
+        $randomAcquisition = function () use ($supplierIds): array {
             $supplier = Supplier::find($supplierIds->random());
             $cost = fake()->randomFloat(2, 5, 250);
             $date = Carbon::instance(fake()->dateTimeBetween('-1 years', 'now'))->toDateString();

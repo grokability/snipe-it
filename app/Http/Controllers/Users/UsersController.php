@@ -191,7 +191,7 @@ class UsersController extends Controller
     {
         $output = null;
         foreach ($permissions as $key => $permission) {
-            $output[$key] = array_filter($permission, function ($p) {
+            $output[$key] = array_filter($permission, function ($p): bool {
                 return $p['display'] === true;
             });
         }

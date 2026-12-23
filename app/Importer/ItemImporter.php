@@ -281,7 +281,7 @@ class ItemImporter extends Importer
 
         // Then iterate through the item and, if we are updating, remove any blank values.
         if ($updating && $this->rejectEmptyOnUpdate) {
-            $item = $item->reject(function ($value) {
+            $item = $item->reject(function ($value): bool {
                 return empty($value);
             });
         }

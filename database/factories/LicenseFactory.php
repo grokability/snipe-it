@@ -54,7 +54,7 @@ class LicenseFactory extends Factory
 
     public function photoshop()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             $data = [
                 'name' => 'Photoshop',
                 'manufacturer_id' => function () {
@@ -75,7 +75,7 @@ class LicenseFactory extends Factory
 
     public function acrobat()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             $data = [
                 'name' => 'Acrobat',
                 'manufacturer_id' => function () {
@@ -94,7 +94,7 @@ class LicenseFactory extends Factory
 
     public function indesign()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             $data = [
                 'name' => 'InDesign',
                 'manufacturer_id' => function () {
@@ -113,7 +113,7 @@ class LicenseFactory extends Factory
 
     public function office()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             $data = [
                 'name' => 'Office',
                 'manufacturer_id' => function () {

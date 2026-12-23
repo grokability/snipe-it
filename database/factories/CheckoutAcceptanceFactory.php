@@ -99,7 +99,7 @@ class CheckoutAcceptanceFactory extends Factory
 
     public function withoutAlerting()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'alert_on_response_id' => null,
             ];
@@ -108,7 +108,7 @@ class CheckoutAcceptanceFactory extends Factory
 
     public function withAlertingTo(User $user)
     {
-        return $this->state(function () use ($user) {
+        return $this->state(function () use ($user): array {
             return [
                 'alert_on_response_id' => $user->id,
             ];

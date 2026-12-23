@@ -50,7 +50,7 @@ class SendInventoryAlerts extends Command
             if (($items) && (count($items) > 0)) {
                 $this->info(trans_choice('mail.low_inventory_alert', count($items)));
                 // Send a rollup to the admin, if settings dictate
-                $recipients = collect(explode(',', $settings->alert_email))->map(function ($item, $key) {
+                $recipients = collect(explode(',', $settings->alert_email))->map(function ($item, $key): AlertRecipient {
                     return new AlertRecipient($item);
                 });
 

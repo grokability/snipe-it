@@ -35,7 +35,7 @@ class ManufacturerFactory extends Factory
 
     public function apple()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Apple',
                 'url' => 'https://apple.com',
@@ -48,7 +48,7 @@ class ManufacturerFactory extends Factory
 
     public function microsoft()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Microsoft',
                 'url' => 'https://microsoft.com',
@@ -61,7 +61,7 @@ class ManufacturerFactory extends Factory
 
     public function dell()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Dell',
                 'url' => 'https://dell.com',
@@ -74,7 +74,7 @@ class ManufacturerFactory extends Factory
 
     public function asus()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Asus',
                 'url' => 'https://asus.com',
@@ -86,7 +86,7 @@ class ManufacturerFactory extends Factory
 
     public function hp()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'HP',
                 'url' => 'https://hp.com',
@@ -98,7 +98,7 @@ class ManufacturerFactory extends Factory
 
     public function lenovo()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Lenovo',
                 'url' => 'https://lenovo.com',
@@ -110,7 +110,7 @@ class ManufacturerFactory extends Factory
 
     public function lg()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'LG',
                 'url' => 'https://lg.com',
@@ -122,7 +122,7 @@ class ManufacturerFactory extends Factory
 
     public function polycom()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Polycom',
                 'url' => 'https://polycom.com',
@@ -134,7 +134,7 @@ class ManufacturerFactory extends Factory
 
     public function adobe()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Adobe',
                 'url' => 'https://adobe.com',
@@ -146,7 +146,7 @@ class ManufacturerFactory extends Factory
 
     public function avery()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Avery',
                 'url' => 'https://avery.com',
@@ -158,7 +158,7 @@ class ManufacturerFactory extends Factory
 
     public function crucial()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Crucial',
                 'url' => 'https://crucial.com',
@@ -170,7 +170,7 @@ class ManufacturerFactory extends Factory
 
     public function samsung()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Samsung',
                 'url' => 'https://www.samsung.com',
@@ -182,7 +182,7 @@ class ManufacturerFactory extends Factory
 
     public function google()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Google',
                 'url' => 'https://www.google.com',
@@ -193,7 +193,7 @@ class ManufacturerFactory extends Factory
 
     public function huawei()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Huawei',
                 'url' => 'https://consumer.huawei.com/',
@@ -204,7 +204,7 @@ class ManufacturerFactory extends Factory
 
     public function sony()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Sony',
                 'url' => 'https://electronics.sony.com',

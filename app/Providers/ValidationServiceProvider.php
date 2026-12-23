@@ -138,7 +138,7 @@ class ValidationServiceProvider extends ServiceProvider
          * prepends the table + id for you, so on the model you just declare:
          *   'name' => 'unique_undeleted_in_scope:parent_id,company_id'
          */
-        Validator::extend('unique_undeleted_in_scope', function ($attribute, $value, $parameters, $validator) {
+        Validator::extend('unique_undeleted_in_scope', function ($attribute, $value, $parameters, $validator): bool {
             if (count($parameters) < 2) {
                 return true;
             }
@@ -239,7 +239,7 @@ class ValidationServiceProvider extends ServiceProvider
         //     'parent_id' => 'non_circular:locations,id,10'
         //   );
         //
-        Validator::extend('non_circular', function ($attribute, $value, $parameters, $validator) {
+        Validator::extend('non_circular', function ($attribute, $value, $parameters, $validator): bool {
             if (count($parameters) < 2) {
                 throw new \Exception('Required validator parameters: <table>,<primary key>[,depth]');
             }
@@ -300,7 +300,7 @@ class ValidationServiceProvider extends ServiceProvider
         // The chosen parent_id (1) must not be the row itself (no self-parent),
         // and (2) must itself be a top-level row (its own parent_id IS NULL).
         // Either failure means saving would create depth > 1.
-        Validator::extend('parent_must_be_top_level', function ($attribute, $value, $parameters, $validator) {
+        Validator::extend('parent_must_be_top_level', function ($attribute, $value, $parameters, $validator): bool {
             if (is_null($value) || $value === '') {
                 return true;
             }
@@ -327,7 +327,7 @@ class ValidationServiceProvider extends ServiceProvider
         // If the row being saved already has children of its own, it can't be
         // assigned a parent — doing so would push those children to depth 2.
         // Only checked on update (a brand-new row has no children yet).
-        Validator::extend('must_have_no_children', function ($attribute, $value, $parameters, $validator) {
+        Validator::extend('must_have_no_children', function ($attribute, $value, $parameters, $validator): bool {
             if (is_null($value) || $value === '') {
                 return true;
             }
@@ -360,7 +360,7 @@ class ValidationServiceProvider extends ServiceProvider
         // expands every B member's scope to include A. Bypasses CompanyableScope
         // on the lookup for the same reason `fmcs_location` does: the scope
         // hides foreign rows and would fall through to "not found" here.
-        Validator::extend('parent_within_scope', function ($attribute, $value, $parameters, $validator) {
+        Validator::extend('parent_within_scope', function ($attribute, $value, $parameters, $validator): bool {
             if ($value === null || $value === '' || (int) $value === 0) {
                 return true;
             }
@@ -390,7 +390,7 @@ class ValidationServiceProvider extends ServiceProvider
         // We're just checking that the regex won't throw an exception, not
         // that it's actually correct for what the user intended.
 
-        Validator::extend('valid_regex', function ($attribute, $value, $parameters, $validator) {
+        Validator::extend('valid_regex', function ($attribute, $value, $parameters, $validator): bool {
 
             // Make sure it's not just an ANY format
             if ($value != '') {
@@ -419,7 +419,7 @@ class ValidationServiceProvider extends ServiceProvider
 
         // This ONLY works for create/update user forms, since the Update Profile Password form doesn't
         // include any of these additional validator fields
-        Validator::extend('disallow_same_pwd_as_user_fields', function ($attribute, $value, $parameters, $validator) {
+        Validator::extend('disallow_same_pwd_as_user_fields', function ($attribute, $value, $parameters, $validator): bool {
             $data = $validator->getData();
 
             if (array_key_exists('username', $data)) {
@@ -449,19 +449,19 @@ class ValidationServiceProvider extends ServiceProvider
             return true;
         });
 
-        Validator::extend('letters', function ($attribute, $value, $parameters) {
+        Validator::extend('letters', function ($attribute, $value, $parameters): int|false {
             return preg_match('/\pL/', $value);
         });
 
-        Validator::extend('numbers', function ($attribute, $value, $parameters) {
+        Validator::extend('numbers', function ($attribute, $value, $parameters): int|false {
             return preg_match('/\pN/', $value);
         });
 
-        Validator::extend('case_diff', function ($attribute, $value, $parameters) {
+        Validator::extend('case_diff', function ($attribute, $value, $parameters): int|false {
             return preg_match('/(\p{Ll}+.*\p{Lu})|(\p{Lu}+.*\p{Ll})/u', $value);
         });
 
-        Validator::extend('symbols', function ($attribute, $value, $parameters) {
+        Validator::extend('symbols', function ($attribute, $value, $parameters): int|false {
             return preg_match('/\p{Z}|\p{S}|\p{P}/', $value);
         });
 
@@ -473,7 +473,7 @@ class ValidationServiceProvider extends ServiceProvider
         // whole string matches `CssColor::PATTERN`. Declaration
         // injection like `#ff0000,position,fixed,...` fails because
         // any trailing declaration breaks the anchor.
-        Validator::extend('css_color', function ($attribute, $value, $parameters, $validator) {
+        Validator::extend('css_color', function ($attribute, $value, $parameters, $validator): bool {
             if ($value === null || $value === '') {
                 return true;
             }
@@ -481,7 +481,7 @@ class ValidationServiceProvider extends ServiceProvider
             return is_string($value) && (bool) preg_match(CssColor::PATTERN, $value);
         });
 
-        Validator::extend('cant_manage_self', function ($attribute, $value, $parameters, $validator) {
+        Validator::extend('cant_manage_self', function ($attribute, $value, $parameters, $validator): bool {
             // $value is the actual *value* of the thing that's being validated
             // $attribute is the name of the field that the validation is running on - probably manager_id in our case
             // $parameters are the optional parameters - an array for everything, split on commas. But we don't take any params here.
@@ -506,7 +506,7 @@ class ValidationServiceProvider extends ServiceProvider
          * Check that the 'name' field is unique in the table while within both company_id and location_id
          * This is only used by Departments right now, but could be used elsewhere in the future.
          */
-        Validator::extend('is_unique_across_company_and_location', function ($attribute, $value, $parameters, $validator) {
+        Validator::extend('is_unique_across_company_and_location', function ($attribute, $value, $parameters, $validator): bool {
             $data = $validator->getData();
             $table = array_get($parameters, 0);
 
@@ -532,13 +532,13 @@ class ValidationServiceProvider extends ServiceProvider
 
         });
 
-        Validator::extend('not_array', function ($attribute, $value, $parameters, $validator) {
+        Validator::extend('not_array', function ($attribute, $value, $parameters, $validator): bool {
             return ! is_array($value);
         });
 
         // This is only used in Models/CustomFieldset.php - it does automatic validation for checkboxes by making sure
         // that the submitted values actually exist in the options.
-        Validator::extend('checkboxes', function ($attribute, $value, $parameters, $validator) {
+        Validator::extend('checkboxes', function ($attribute, $value, $parameters, $validator): bool {
             $field = CustomField::where('db_column', $attribute)->first();
             $options = $field->formatFieldValuesAsArray();
 
@@ -562,7 +562,7 @@ class ValidationServiceProvider extends ServiceProvider
         });
 
         // Validates that a radio button option exists
-        Validator::extend('radio_buttons', function ($attribute, $value) {
+        Validator::extend('radio_buttons', function ($attribute, $value): bool {
             $field = CustomField::where('db_column', $attribute)->first();
             $options = $field->formatFieldValuesAsArray();
 
@@ -593,7 +593,7 @@ class ValidationServiceProvider extends ServiceProvider
         // lookup so a scoped actor sees the real record and can be
         // compared against it, matching the pattern fmcs_location already
         // uses above. See GHSA-jmrm-535m-cx3c.
-        Validator::extend('parent_matches_location_company', function ($attribute, $value, $parameters, $validator) {
+        Validator::extend('parent_matches_location_company', function ($attribute, $value, $parameters, $validator): bool {
             if ($value === null || $value === '' || (int) $value === 0) {
                 return true;
             }
@@ -683,7 +683,7 @@ class ValidationServiceProvider extends ServiceProvider
         // of fmcs_company is to fire ON blank submissions, it must run
         // implicitly. Same reason built-in rules like `required`,
         // `filled`, `present`, `accepted` are all registered implicit.
-        Validator::extendImplicit('fmcs_company', function ($attribute, $value, $parameters, $validator) {
+        Validator::extendImplicit('fmcs_company', function ($attribute, $value, $parameters, $validator): bool {
             $settings = Setting::getSettings();
             if (! $settings->full_multiple_companies_support) {
                 return true;
@@ -719,7 +719,7 @@ class ValidationServiceProvider extends ServiceProvider
          * so a scoped editor cannot assign a cross-company manager even on
          * a target user who happens to belong to both companies.
          */
-        Validator::extend('fmcs_manager', function ($attribute, $value, $parameters, $validator) {
+        Validator::extend('fmcs_manager', function ($attribute, $value, $parameters, $validator): bool {
             if (empty($value)) {
                 return true;
             }
@@ -810,7 +810,7 @@ class ValidationServiceProvider extends ServiceProvider
          * within the acting user's FMCS scope. Actor-scope, same semantics
          * as fmcs_manager and fmcs_location.
          */
-        Validator::extend('fmcs_department', function ($attribute, $value, $parameters, $validator) {
+        Validator::extend('fmcs_department', function ($attribute, $value, $parameters, $validator): bool {
             if (empty($value)) {
                 return true;
             }
@@ -835,7 +835,7 @@ class ValidationServiceProvider extends ServiceProvider
         });
 
         // Validates that the company of the validated object matches the company of the location in case of scoped locations
-        Validator::extend('fmcs_location', function ($attribute, $value, $parameters, $validator) {
+        Validator::extend('fmcs_location', function ($attribute, $value, $parameters, $validator): bool {
             $settings = Setting::getSettings();
             if ($settings->full_multiple_companies_support != '1' || $settings->scope_locations_fmcs != '1') {
                 return true;

@@ -193,7 +193,7 @@ class SetupController extends Controller
         }
 
         // Only an install without any user (deleted ones included, no model scopes) can save a first admin.
-        $created = DB::transaction(function () use ($user, $settings) {
+        $created = DB::transaction(function () use ($user, $settings): bool {
             if (DB::table('users')->lockForUpdate()->first(['id']) !== null) {
                 return false;
             }

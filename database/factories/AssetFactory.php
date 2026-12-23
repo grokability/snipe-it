@@ -99,7 +99,7 @@ class AssetFactory extends Factory
 
     public function laptopMbp()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'Macbook Pro 13"')->first() ?? AssetModel::factory()->mbp13Model();
@@ -110,7 +110,7 @@ class AssetFactory extends Factory
 
     public function laptopMbpPending()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'Macbook Pro 13"')->first() ?? AssetModel::factory()->mbp13Model();
@@ -124,7 +124,7 @@ class AssetFactory extends Factory
 
     public function laptopMbpArchived()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'Macbook Pro 13"')->first() ?? AssetModel::factory()->mbp13Model();
@@ -138,7 +138,7 @@ class AssetFactory extends Factory
 
     public function laptopAir()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'Macbook Air')->first() ?? AssetModel::factory()->mbpAirModel();
@@ -149,7 +149,7 @@ class AssetFactory extends Factory
 
     public function laptopSurface()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'Surface')->first() ?? AssetModel::factory()->surfaceModel();
@@ -160,7 +160,7 @@ class AssetFactory extends Factory
 
     public function laptopXps()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'XPS 13')->first() ?? AssetModel::factory()->xps13Model();
@@ -171,7 +171,7 @@ class AssetFactory extends Factory
 
     public function laptopSpectre()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'Spectre')->first() ?? AssetModel::factory()->spectreModel();
@@ -182,7 +182,7 @@ class AssetFactory extends Factory
 
     public function laptopZenbook()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'ZenBook UX310')->first() ?? AssetModel::factory()->zenbookModel();
@@ -193,7 +193,7 @@ class AssetFactory extends Factory
 
     public function laptopYoga()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'Yoga 910')->first() ?? AssetModel::factory()->yogaModel();
@@ -204,7 +204,7 @@ class AssetFactory extends Factory
 
     public function desktopMacpro()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'iMac Pro')->first() ?? AssetModel::factory()->macproModel();
@@ -215,7 +215,7 @@ class AssetFactory extends Factory
 
     public function desktopLenovoI5()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'Lenovo Intel Core i5')->first() ?? AssetModel::factory()->lenovoI5Model();
@@ -226,7 +226,7 @@ class AssetFactory extends Factory
 
     public function desktopOptiplex()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'OptiPlex')->first() ?? AssetModel::factory()->optiplexModel();
@@ -237,7 +237,7 @@ class AssetFactory extends Factory
 
     public function confPolycom()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'SoundStation 2')->first() ?? AssetModel::factory()->polycomModel();
@@ -248,7 +248,7 @@ class AssetFactory extends Factory
 
     public function confPolycomcx()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'Polycom CX3000 IP Conference Phone')->first() ?? AssetModel::factory()->polycomcxModel();
@@ -259,7 +259,7 @@ class AssetFactory extends Factory
 
     public function tabletIpad()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'iPad Pro')->first() ?? AssetModel::factory()->ipadModel();
@@ -270,7 +270,7 @@ class AssetFactory extends Factory
 
     public function tabletTab3()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'Tab3')->first() ?? AssetModel::factory()->tab3Model();
@@ -281,7 +281,7 @@ class AssetFactory extends Factory
 
     public function phoneIphone11()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'iPhone 11')->first() ?? AssetModel::factory()->iphone11Model();
@@ -292,7 +292,7 @@ class AssetFactory extends Factory
 
     public function phoneIphone12()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'iPhone 12')->first() ?? AssetModel::factory()->iphone12Model();
@@ -303,7 +303,7 @@ class AssetFactory extends Factory
 
     public function ultrafine()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'Ultrafine 4k')->first() ?? AssetModel::factory()->ultrafine();
@@ -314,7 +314,7 @@ class AssetFactory extends Factory
 
     public function ultrasharp()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'Ultrasharp U2415')->first() ?? AssetModel::factory()->ultrasharp();
@@ -325,7 +325,7 @@ class AssetFactory extends Factory
 
     public function assignedToUser(?User $user = null)
     {
-        return $this->state(function () use ($user) {
+        return $this->state(function () use ($user): array {
             return [
                 'assigned_to' => $user->id ?? User::factory(),
                 'assigned_type' => User::class,
@@ -336,7 +336,7 @@ class AssetFactory extends Factory
 
     public function assignedToLocation(?Location $location = null)
     {
-        return $this->state(function () use ($location) {
+        return $this->state(function () use ($location): array {
             return [
                 'assigned_to' => $location->id ?? Location::factory(),
                 'assigned_type' => Location::class,
@@ -346,7 +346,7 @@ class AssetFactory extends Factory
 
     public function assignedToAsset()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => AssetModel::factory(),
                 'assigned_to' => Asset::factory(),
@@ -357,7 +357,7 @@ class AssetFactory extends Factory
 
     public function requiresAcceptance()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'Macbook Pro 13')->first() ?? AssetModel::factory()->mbp13Model();
@@ -368,7 +368,7 @@ class AssetFactory extends Factory
 
     public function doesNotRequireAcceptance()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => AssetModel::factory()->doesNotRequireAcceptance(),
             ];
@@ -377,7 +377,7 @@ class AssetFactory extends Factory
 
     public function deleted()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'model_id' => function () {
                     return AssetModel::where('name', 'Macbook Pro 13')->first() ?? AssetModel::factory()->mbp13Model();
@@ -421,7 +421,7 @@ class AssetFactory extends Factory
 
     public function hasEncryptedCustomField(?CustomField $field = null)
     {
-        return $this->state(function () use ($field) {
+        return $this->state(function () use ($field): array {
             return [
                 'model_id' => AssetModel::factory()->hasEncryptedCustomField($field),
             ];
@@ -430,7 +430,7 @@ class AssetFactory extends Factory
 
     public function hasMultipleCustomFields(?array $fields = null): self
     {
-        return $this->state(function () use ($fields) {
+        return $this->state(function () use ($fields): array {
             return [
                 'model_id' => AssetModel::factory()->hasMultipleCustomFields($fields),
             ];

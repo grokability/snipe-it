@@ -277,7 +277,7 @@ class BulkAssetsController extends Controller
         $custom_field_columns = CustomField::pluck('db_column')->toArray();
 
         // find custom field input attributes that start with 'null_'
-        $null_custom_fields_inputs = array_filter($request->all(), function ($key) {
+        $null_custom_fields_inputs = array_filter($request->all(), function ($key): bool {
             // filter out all keys that start with 'null_'
             return strpos($key, 'null_') === 0;
         }, ARRAY_FILTER_USE_KEY);
@@ -632,7 +632,7 @@ class BulkAssetsController extends Controller
         if (old('selected_assets') && is_array(old('selected_assets'))) {
             $assets = Asset::findMany(old('selected_assets'));
 
-            [$assignable, $alreadyAssigned] = $assets->partition(function (Asset $asset) {
+            [$assignable, $alreadyAssigned] = $assets->partition(function (Asset $asset): bool {
                 return ! $asset->assigned_to;
             });
 
@@ -1177,7 +1177,7 @@ class BulkAssetsController extends Controller
             ->undeployable()
             ->get();
 
-        $undeployableTags = $undeployable->map(function ($asset) {
+        $undeployableTags = $undeployable->map(function ($asset): array {
             return [
                 'id' => $asset->id,
                 'asset_tag' => $asset->asset_tag,

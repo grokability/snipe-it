@@ -509,7 +509,7 @@ class Component extends SnipeModel implements Checkoutable, Importable
     protected function calculatedPurchaseCost(): Attribute
     {
         return Attribute::make(
-            get: function ($value) {
+            get: function ($value): ?float {
                 $unitPurchaseCost = $this->lastOrderDefaults()['unit_cost'] ?? null;
                 $assignedQty = $this->pivot?->assigned_qty;
 

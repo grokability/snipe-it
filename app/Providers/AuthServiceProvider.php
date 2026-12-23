@@ -123,7 +123,7 @@ class AuthServiceProvider extends ServiceProvider
         // Snipe-IT subclass instead, because the subclass needs its
         // own constructor-time state (none of which is reachable from
         // the default manager instance).
-        $this->app->extend('auth.password', function ($manager, $app) {
+        $this->app->extend('auth.password', function ($manager, $app): \App\Auth\SnipePasswordBrokerManager {
             return new \App\Auth\SnipePasswordBrokerManager($app);
         });
     }
@@ -189,7 +189,7 @@ class AuthServiceProvider extends ServiceProvider
         // config('oidc.enabled') is true, so this is purely additive.
         // `$name` is unused: Laravel fixes the driver-closure signature as
         // ($app, $name, $config), and the guard is named by config/auth.php.
-        Auth::extend('oidc', function ($app, $name, array $config) {
+        Auth::extend('oidc', function ($app, $name, array $config): \App\Auth\OidcGuard {
             return new \App\Auth\OidcGuard(
                 Auth::createUserProvider($config['provider']),
                 $app['request'],
@@ -222,7 +222,7 @@ class AuthServiceProvider extends ServiceProvider
          * These control general sections of the admin. These definitions are used in our blades via @can('blah) and also
          * use in our controllers to determine if a user has access to a certain area.
          */
-        Gate::define('canEditAuthFields', function ($user, $item) {
+        Gate::define('canEditAuthFields', function ($user, $item): bool {
 
             if ($item instanceof User) {
 
@@ -254,7 +254,7 @@ class AuthServiceProvider extends ServiceProvider
         /**
          * Define the demo mode gate so we have an easy way to use @can and Gate::allows()
          */
-        Gate::define('editableOnDemo', function () {
+        Gate::define('editableOnDemo', function (): bool {
             if (config('app.lock_passwords')) {
                 return false;
             }
@@ -289,7 +289,7 @@ class AuthServiceProvider extends ServiceProvider
         // models.checkout permission - model requests fulfill via
         // checking out an Asset, so admins with assets.checkout
         // implicitly cover both.
-        Gate::define('canCheckoutAtLeastOneItemType', function ($user) {
+        Gate::define('canCheckoutAtLeastOneItemType', function ($user): bool {
             return $user->can('checkout', Asset::class)
                 || $user->can('checkout', Accessory::class)
                 || $user->can('checkout', Consumable::class)
@@ -314,7 +314,7 @@ class AuthServiceProvider extends ServiceProvider
         // shouldn't, and the calendar sidebar would still render an
         // empty calendar for them safely since those three don't (yet)
         // publish calendar events.
-        Gate::define('canViewUsersAndCheckoutables', function ($user) {
+        Gate::define('canViewUsersAndCheckoutables', function ($user): bool {
             foreach (CalendarEvent::sourceModels() as $sourceClass) {
                 if ($user->can('view', $sourceClass)) {
                     return true;
@@ -380,7 +380,7 @@ class AuthServiceProvider extends ServiceProvider
 
         // This is largely used to determine whether to display the gear icon sidenav
         // in the left-side navigation
-        Gate::define('backend.interact', function ($user) {
+        Gate::define('backend.interact', function ($user): bool {
             return $user->can('view', Statuslabel::class)
                 || $user->can('view', AssetModel::class)
                 || $user->can('view', Category::class)
@@ -411,7 +411,7 @@ class AuthServiceProvider extends ServiceProvider
         // update-or-create shape to every listable resource fixes
         // that without granting view-only callers dropdowns they'd
         // never have to use.
-        Gate::define('view.selectlists', function ($user) {
+        Gate::define('view.selectlists', function ($user): bool {
             $resources = [
                 Asset::class,
                 License::class,

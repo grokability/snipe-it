@@ -38,7 +38,7 @@ class NotesController extends Controller
             ->orderBy('created_at', 'desc')
             ->get(['id', 'created_at', 'note', 'created_by', 'item_id', 'item_type', 'action_type', 'target_id', 'target_type']);
 
-        $notesArray = $notes->map(function ($note) {
+        $notesArray = $notes->map(function ($note): array {
             return [
                 'id' => $note->id,
                 'created_at' => $note->created_at,

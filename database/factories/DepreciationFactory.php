@@ -31,7 +31,7 @@ class DepreciationFactory extends Factory
 
     public function computer()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Computer Depreciation',
                 'months' => 36,
@@ -41,7 +41,7 @@ class DepreciationFactory extends Factory
 
     public function display()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Display Depreciation',
                 'months' => 12,
@@ -51,7 +51,7 @@ class DepreciationFactory extends Factory
 
     public function mobilePhones()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Mobile Phone Depreciation',
                 'months' => 24,

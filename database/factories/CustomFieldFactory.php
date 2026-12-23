@@ -34,7 +34,7 @@ class CustomFieldFactory extends Factory
 
     public function imei()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'IMEI',
                 'help_text' => 'The IMEI number for this device.',
@@ -45,7 +45,7 @@ class CustomFieldFactory extends Factory
 
     public function phone()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Phone Number',
                 'help_text' => 'Enter the phone number for this device.',
@@ -55,7 +55,7 @@ class CustomFieldFactory extends Factory
 
     public function ram()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'RAM',
                 'help_text' => 'The amount of RAM this device has.',
@@ -65,7 +65,7 @@ class CustomFieldFactory extends Factory
 
     public function cpu()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'CPU',
                 'help_text' => 'The speed of the processor on this device.',
@@ -77,7 +77,7 @@ class CustomFieldFactory extends Factory
     public function macAddress()
     {
         // Name has to be unique per factory call
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => $this->faker->unique()->bothify('MAC Address ##??##'),
                 'format' => 'regex:/^([0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}$/',
@@ -87,7 +87,7 @@ class CustomFieldFactory extends Factory
 
     public function ipAddress()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'IP Address',
                 'help_text' => 'The last-known IP address for this device.',
@@ -97,7 +97,7 @@ class CustomFieldFactory extends Factory
 
     public function operatingSystem()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Operating System',
                 'help_text' => 'The operating system this device is running.',
@@ -107,7 +107,7 @@ class CustomFieldFactory extends Factory
 
     public function osVersion()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'OS Version',
                 'help_text' => 'The OS version this device is running.',
@@ -117,7 +117,7 @@ class CustomFieldFactory extends Factory
 
     public function lastCheckIn()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Last Check-in',
                 'help_text' => 'The last time this device was seen by an inventory sync adapter.',
@@ -129,7 +129,7 @@ class CustomFieldFactory extends Factory
 
     public function storageCapacity()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Storage Capacity',
                 'help_text' => 'On-device storage capacity for this device (e.g. 256GB, 1TB).',
@@ -139,7 +139,7 @@ class CustomFieldFactory extends Factory
 
     public function bluetoothMac()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Bluetooth MAC',
                 'format' => 'regex:/^([0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}$/',
@@ -149,7 +149,7 @@ class CustomFieldFactory extends Factory
 
     public function ethernetMac()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Ethernet MAC',
                 'format' => 'regex:/^([0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}$/',
@@ -159,7 +159,7 @@ class CustomFieldFactory extends Factory
 
     public function meid()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'MEID',
                 'help_text' => 'Mobile Equipment Identifier for CDMA cellular devices.',
@@ -170,7 +170,7 @@ class CustomFieldFactory extends Factory
 
     public function eid()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'EID',
                 'help_text' => 'Embedded SIM Identifier (eSIM) for cellular devices.',
@@ -181,7 +181,7 @@ class CustomFieldFactory extends Factory
 
     public function activationLock()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Activation Lock Enabled',
                 'help_text' => 'Whether Apple Activation Lock is enabled on this device. Must be cleared before the device can be redeployed to a new user.',
@@ -192,7 +192,7 @@ class CustomFieldFactory extends Factory
 
     public function testEncrypted()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Test Encrypted',
                 'field_encrypted' => '1',
@@ -203,7 +203,7 @@ class CustomFieldFactory extends Factory
 
     public function encrypt()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'field_encrypted' => '1',
             ];
@@ -212,7 +212,7 @@ class CustomFieldFactory extends Factory
 
     public function alpha()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'format' => 'alpha',
             ];
@@ -221,7 +221,7 @@ class CustomFieldFactory extends Factory
 
     public function numeric()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'format' => 'numeric',
             ];
@@ -230,7 +230,7 @@ class CustomFieldFactory extends Factory
 
     public function email()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'format' => 'email',
             ];
@@ -239,7 +239,7 @@ class CustomFieldFactory extends Factory
 
     public function testCheckbox()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Test Checkbox',
                 'help_text' => 'This is a sample checkbox.',
@@ -251,7 +251,7 @@ class CustomFieldFactory extends Factory
 
     public function testRadio()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Test Radio',
                 'help_text' => 'This is a sample radio.',
@@ -263,7 +263,7 @@ class CustomFieldFactory extends Factory
 
     public function testDate()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Sample Date',
                 'help_text' => 'This shows a datepicker',
@@ -275,7 +275,7 @@ class CustomFieldFactory extends Factory
 
     public function testDatetime()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Sample Datetime',
                 'help_text' => 'This shows a datetimepicker',
@@ -287,7 +287,7 @@ class CustomFieldFactory extends Factory
 
     public function testMarkdownTextarea()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Notes',
                 'help_text' => 'Additional notes about this asset. Markdown is supported.',
@@ -298,7 +298,7 @@ class CustomFieldFactory extends Factory
 
     public function xss()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => '<img src=x onerror=alert(1)>',
                 'help_text' => 'This is an intentional XSS seeded field so we can easily check for BS tables slips in escaping.',

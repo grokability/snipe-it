@@ -881,7 +881,7 @@ Route::group(['prefix' => 'reports', 'middleware' => ['auth']], function (): voi
         // on click. Emit it only when the caller can reach reports.index.
         // Trail has no ->when() helper, so use a plain if inside a
         // multi-line closure.
-        ->breadcrumbs(function (Trail $trail) {
+        ->breadcrumbs(function (Trail $trail): Trail {
             $trail->parent('home');
             if (Gate::allows('reports.view')) {
                 $trail->push(trans('general.reports'), route('reports.index'));

@@ -131,7 +131,7 @@ class Label implements View
 
         // Prepare data
         $data = $assets
-            ->map(function ($asset) use ($template, $settings, $fieldDefinitions) {
+            ->map(function ($asset) use ($template, $settings, $fieldDefinitions): Collection {
 
                 $assetData = new Collection;
 
@@ -267,7 +267,7 @@ class Label implements View
                 $emptyRowsCount = min(max((int) $settings->label2_empty_row_count, 0), $template->getSupportFields());
                 if ($emptyRowsCount) {
                     // Create empty rows
-                    $emptyRows = collect(range(1, $emptyRowsCount))->map(function () {
+                    $emptyRows = collect(range(1, $emptyRowsCount))->map(function (): array {
                         return [
                             'label' => '',
                             'value' => '',

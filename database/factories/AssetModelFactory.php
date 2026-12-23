@@ -40,7 +40,7 @@ class AssetModelFactory extends Factory
 
     public function mbp13Model()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Macbook Pro 13"',
                 'category_id' => function () {
@@ -60,7 +60,7 @@ class AssetModelFactory extends Factory
 
     public function mbpAirModel()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Macbook Air',
                 'category_id' => function () {
@@ -83,7 +83,7 @@ class AssetModelFactory extends Factory
 
     public function surfaceModel()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Surface',
                 'category_id' => function () {
@@ -106,7 +106,7 @@ class AssetModelFactory extends Factory
 
     public function xps13Model()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'XPS 13',
                 'category_id' => function () {
@@ -129,7 +129,7 @@ class AssetModelFactory extends Factory
 
     public function zenbookModel()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'ZenBook UX310',
                 'category_id' => function () {
@@ -152,7 +152,7 @@ class AssetModelFactory extends Factory
 
     public function spectreModel()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Spectre',
                 'category_id' => function () {
@@ -175,7 +175,7 @@ class AssetModelFactory extends Factory
 
     public function yogaModel()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Yoga 910',
                 'category_id' => function () {
@@ -198,7 +198,7 @@ class AssetModelFactory extends Factory
 
     public function macproModel()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'iMac Pro',
                 'category_id' => function () {
@@ -221,7 +221,7 @@ class AssetModelFactory extends Factory
 
     public function lenovoI5Model()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Lenovo Intel Core i5',
                 'category_id' => function () {
@@ -244,7 +244,7 @@ class AssetModelFactory extends Factory
 
     public function optiplexModel()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'OptiPlex',
                 'category_id' => function () {
@@ -268,7 +268,7 @@ class AssetModelFactory extends Factory
 
     public function polycomModel()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'SoundStation 2',
                 'category_id' => function () {
@@ -288,7 +288,7 @@ class AssetModelFactory extends Factory
 
     public function polycomcxModel()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Polycom CX3000 IP Conference Phone',
                 'category_id' => function () {
@@ -308,7 +308,7 @@ class AssetModelFactory extends Factory
 
     public function ipadModel()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'iPad Pro',
                 'category_id' => function () {
@@ -331,7 +331,7 @@ class AssetModelFactory extends Factory
 
     public function tab3Model()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Tab3',
                 'category_id' => function () {
@@ -354,7 +354,7 @@ class AssetModelFactory extends Factory
 
     public function iphone11Model()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'iPhone 11',
                 'category_id' => function () {
@@ -377,7 +377,7 @@ class AssetModelFactory extends Factory
 
     public function iphone12Model()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'iPhone 12',
                 'category_id' => function () {
@@ -400,7 +400,7 @@ class AssetModelFactory extends Factory
 
     public function ultrafine()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Ultrafine 4k',
                 'category_id' => function () {
@@ -420,7 +420,7 @@ class AssetModelFactory extends Factory
 
     public function ultrasharp()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Ultrasharp U2415',
                 'category_id' => function () {
@@ -440,7 +440,7 @@ class AssetModelFactory extends Factory
 
     public function hasEncryptedCustomField(?CustomField $field = null)
     {
-        return $this->state(function () use ($field) {
+        return $this->state(function () use ($field): array {
             return [
                 'fieldset_id' => CustomFieldset::factory()->hasEncryptedCustomField($field),
             ];
@@ -449,7 +449,7 @@ class AssetModelFactory extends Factory
 
     public function hasMultipleCustomFields(?array $fields = null)
     {
-        return $this->state(function () use ($fields) {
+        return $this->state(function () use ($fields): array {
             return [
                 'fieldset_id' => CustomFieldset::factory()->hasMultipleCustomFields($fields),
             ];
@@ -458,7 +458,7 @@ class AssetModelFactory extends Factory
 
     public function doesNotRequireAcceptance()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'category_id' => Category::factory()->doesNotRequireAcceptance(),
             ];

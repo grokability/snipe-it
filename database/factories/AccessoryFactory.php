@@ -46,7 +46,7 @@ class AccessoryFactory extends Factory
 
     public function appleBtKeyboard()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Bluetooth Keyboard',
                 'image' => 'bluetooth.jpg',
@@ -65,7 +65,7 @@ class AccessoryFactory extends Factory
 
     public function appleUsbKeyboard()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'USB Keyboard',
                 'image' => 'usb-keyboard.jpg',
@@ -84,7 +84,7 @@ class AccessoryFactory extends Factory
 
     public function appleMouse()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Magic Mouse',
                 'image' => 'magic-mouse.jpg',
@@ -103,7 +103,7 @@ class AccessoryFactory extends Factory
 
     public function microsoftMouse()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Sculpt Comfort Mouse',
                 'image' => 'comfort-mouse.jpg',
@@ -126,7 +126,7 @@ class AccessoryFactory extends Factory
 
     public function withoutItemsRemaining()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'qty' => 1,
             ];

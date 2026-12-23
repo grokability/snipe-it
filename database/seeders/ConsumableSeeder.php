@@ -53,7 +53,7 @@ class ConsumableSeeder extends Seeder
         // fills demo Order + OrderItem rows with realistic supplier /
         // cost / date so the index page and info-panel don't render
         // empty "Last Unit Cost" / "Last Purchase Date" columns.
-        $randomAcquisition = function () use ($supplierIds) {
+        $randomAcquisition = function () use ($supplierIds): array {
             $supplier = Supplier::find($supplierIds->random());
             $cost = fake()->randomFloat(2, 1, 50);
             $date = Carbon::instance(fake()->dateTimeBetween('-1 years', 'now'))->toDateString();

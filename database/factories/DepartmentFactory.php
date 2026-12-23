@@ -34,7 +34,7 @@ class DepartmentFactory extends Factory
 
     public function hr()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Human Resources',
             ];
@@ -43,7 +43,7 @@ class DepartmentFactory extends Factory
 
     public function engineering()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Engineering',
             ];
@@ -52,7 +52,7 @@ class DepartmentFactory extends Factory
 
     public function marketing()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Marketing',
             ];
@@ -61,7 +61,7 @@ class DepartmentFactory extends Factory
 
     public function client()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Client Services',
             ];
@@ -70,7 +70,7 @@ class DepartmentFactory extends Factory
 
     public function design()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Graphic Design',
             ];
@@ -79,7 +79,7 @@ class DepartmentFactory extends Factory
 
     public function product()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Product Management',
             ];
@@ -88,7 +88,7 @@ class DepartmentFactory extends Factory
 
     public function silly()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Dept of Silly Walks',
             ];

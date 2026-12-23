@@ -114,7 +114,7 @@ class MaintenanceFactory extends Factory
      */
     public function realistic(): static
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             $startDate = $this->faker->dateTimeBetween('-6 months', '+3 months');
             $startCarbon = \Carbon\Carbon::instance($startDate);
             $expectedEnd = (clone $startCarbon)->addDays($this->faker->numberBetween(1, 21));

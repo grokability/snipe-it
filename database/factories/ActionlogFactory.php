@@ -36,7 +36,7 @@ class ActionlogFactory extends Factory
 
     public function assetCheckoutToUser()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             $target = User::inRandomOrder()->first();
             $asset = Asset::inRandomOrder()->RTD()->first();
 
@@ -65,7 +65,7 @@ class ActionlogFactory extends Factory
 
     public function assetCheckoutToLocation()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             $target = Location::inRandomOrder()->first();
             $asset = Asset::inRandomOrder()->RTD()->first();
 
@@ -98,7 +98,7 @@ class ActionlogFactory extends Factory
     public function assetNote(?User $user = null)
     {
         return $this
-            ->state(function () use ($user) {
+            ->state(function () use ($user): array {
                 return [
                     'action_type' => 'note added',
                     'item_type' => Asset::class,
@@ -112,7 +112,7 @@ class ActionlogFactory extends Factory
 
     public function licenseCheckoutToUser()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             $target = User::inRandomOrder()->first();
             $licenseSeat = LicenseSeat::whereNull('assigned_to')->inRandomOrder()->first();
 
@@ -134,7 +134,7 @@ class ActionlogFactory extends Factory
 
     public function filesUploaded()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
 
             return [
                 'created_at' => $this->faker->dateTimeBetween('-1 years', 'now', date_default_timezone_get()),
@@ -147,7 +147,7 @@ class ActionlogFactory extends Factory
 
     public function acceptedSignature()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
 
             $asset = Asset::factory()->create();
 
@@ -164,7 +164,7 @@ class ActionlogFactory extends Factory
 
     public function acceptedEula()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
 
             $asset = Asset::factory()->create();
 
@@ -181,7 +181,7 @@ class ActionlogFactory extends Factory
 
     public function userUpdated()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
 
             return [
                 'created_at' => $this->faker->dateTimeBetween('-1 years', 'now', date_default_timezone_get()),

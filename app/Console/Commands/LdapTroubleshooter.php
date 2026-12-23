@@ -534,7 +534,7 @@ class LdapTroubleshooter extends Command
 
     public function test_anonymous_bind($ldap_url, $check_cert = true, $start_tls = false)
     {
-        return $this->timed_boolean_execute(function () use ($ldap_url, $check_cert, $start_tls) {
+        return $this->timed_boolean_execute(function () use ($ldap_url, $check_cert, $start_tls): bool {
             try {
                 $lconn = $this->connect_to_ldap($ldap_url, $check_cert, $start_tls);
                 $this->line('Attempting to bind now, this can take a while if we mess it up');
@@ -553,7 +553,7 @@ class LdapTroubleshooter extends Command
 
     public function test_authed_bind($ldap_url, $check_cert, $start_tls, $username, $password)
     {
-        return $this->timed_boolean_execute(function () use ($ldap_url, $check_cert, $start_tls, $username, $password) {
+        return $this->timed_boolean_execute(function () use ($ldap_url, $check_cert, $start_tls, $username, $password): bool {
             try {
                 $lconn = $this->connect_to_ldap($ldap_url, $check_cert, $start_tls);
                 $bind_results = ldap_bind($lconn, $username, $password);
@@ -577,7 +577,7 @@ class LdapTroubleshooter extends Command
 
     public function test_sasl_external_bind($ldap_url, $check_cert, $start_tls)
     {
-        return $this->timed_boolean_execute(function () use ($ldap_url, $check_cert, $start_tls) {
+        return $this->timed_boolean_execute(function () use ($ldap_url, $check_cert, $start_tls): bool {
             try {
                 $lconn = $this->connect_to_ldap($ldap_url, $check_cert, $start_tls);
                 $bind_results = ldap_sasl_bind($lconn, null, null, 'EXTERNAL');

@@ -29,7 +29,7 @@ class CustomFieldsetFactory extends Factory
 
     public function mobile()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Mobile Devices',
             ];
@@ -38,7 +38,7 @@ class CustomFieldsetFactory extends Factory
 
     public function computer()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Laptops and Desktops',
             ];

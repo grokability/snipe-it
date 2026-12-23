@@ -43,7 +43,7 @@ class ConsumableFactory extends Factory
 
     public function cardstock()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Cardstock (White)',
                 'category_id' => function () {
@@ -60,7 +60,7 @@ class ConsumableFactory extends Factory
 
     public function paper()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Laserjet Paper (Ream)',
                 'category_id' => function () {
@@ -77,7 +77,7 @@ class ConsumableFactory extends Factory
 
     public function ink()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'name' => 'Laserjet Toner (black)',
                 'category_id' => function () {
@@ -94,7 +94,7 @@ class ConsumableFactory extends Factory
 
     public function withoutItemsRemaining()
     {
-        return $this->state(function () {
+        return $this->state(function (): array {
             return [
                 'qty' => 1,
             ];

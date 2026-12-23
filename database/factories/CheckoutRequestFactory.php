@@ -24,7 +24,7 @@ class CheckoutRequestFactory extends Factory
 
     public function forAsset()
     {
-        return $this->state(function (array $attributes) {
+        return $this->state(function (array $attributes): array {
             return [
                 'requestable_id' => Asset::factory(),
                 'requestable_type' => Asset::class,
@@ -34,7 +34,7 @@ class CheckoutRequestFactory extends Factory
 
     public function forAssetModel()
     {
-        return $this->state(function (array $attributes) {
+        return $this->state(function (array $attributes): array {
             return [
                 'requestable_id' => AssetModel::factory(),
                 'requestable_type' => AssetModel::class,

@@ -193,7 +193,7 @@ class DashboardController extends Controller
             'license' => 'licenses_count',
         ];
 
-        return response()->json($this->paginateRows($query, $request, function ($category) use ($viewableTypeKeys, $countAliasFor) {
+        return response()->json($this->paginateRows($query, $request, function ($category) use ($viewableTypeKeys, $countAliasFor): array {
             $row = [
                 'id' => (int) $category->id,
                 'name' => e($category->name),
@@ -265,7 +265,7 @@ class DashboardController extends Controller
 
         $this->applyBoundedSort($query, $request, array_merge(['name'], $countSortColumns), 'name');
 
-        return response()->json($this->paginateRows($query, $request, function ($company) {
+        return response()->json($this->paginateRows($query, $request, function ($company): array {
             $row = [
                 'id' => (int) $company->id,
                 'name' => e($company->name),
@@ -333,7 +333,7 @@ class DashboardController extends Controller
 
         $this->applyBoundedSort($query, $request, array_merge(['name'], $countSortColumns), 'name');
 
-        return response()->json($this->paginateRows($query, $request, function ($location) {
+        return response()->json($this->paginateRows($query, $request, function ($location): array {
             $row = [
                 'id' => (int) $location->id,
                 'name' => e($location->name),

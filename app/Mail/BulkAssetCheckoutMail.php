@@ -75,8 +75,8 @@ class BulkAssetCheckoutMail extends Mailable
 
     private function loadCustomFieldsOnAssets(): void
     {
-        $this->assets = $this->assets->map(function (Asset $asset) {
-            $fields = $asset->custom_fieldset?->fields->filter(function (CustomField $field) {
+        $this->assets = $this->assets->map(function (Asset $asset): Asset {
+            $fields = $asset->custom_fieldset?->fields->filter(function (CustomField $field): bool {
                 return $field->show_in_email && ! $field->field_encrypted;
             });
 
@@ -88,7 +88,7 @@ class BulkAssetCheckoutMail extends Mailable
 
     private function loadEulasOnAssets(): void
     {
-        $this->assets = $this->assets->map(function (Asset $asset) {
+        $this->assets = $this->assets->map(function (Asset $asset): Asset {
             $asset->eula = $asset->getEula();
 
             return $asset;

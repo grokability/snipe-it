@@ -476,7 +476,7 @@ trait HasOrders
             : $this->orderItems()->with('order:id,currency')->get();
 
         return $lines
-            ->reduce(function (array $carry, OrderItem $line) {
+            ->reduce(function (array $carry, OrderItem $line): array {
                 if ($line->price === null) {
                     return $carry;
                 }

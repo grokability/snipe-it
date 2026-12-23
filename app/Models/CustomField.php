@@ -382,7 +382,7 @@ class CustomField extends Model
         // See allowedElementKeysForFormat() / canEncryptFor() above.
 
         self::updating(
-            function ($custom_field) {
+            function ($custom_field): bool {
 
                 // DATE / DATETIME custom fields are backed by native
                 // DATE / DATETIME columns on the assets table. Changing

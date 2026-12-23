@@ -56,7 +56,7 @@ class ComponentFactory extends Factory
     {
         $manufacturer = Manufacturer::where('name', 'Crucial')->first() ?? Manufacturer::factory()->create(['name' => 'Crucial']);
 
-        return $this->state(function () use ($manufacturer) {
+        return $this->state(function () use ($manufacturer): array {
             return [
                 'name' => 'Crucial 4GB DDR3L-1600 SODIMM',
                 'category_id' => function () {
@@ -74,7 +74,7 @@ class ComponentFactory extends Factory
     {
         $manufacturer = Manufacturer::where('name', 'Crucial')->first() ?? Manufacturer::factory()->create(['name' => 'Crucial']);
 
-        return $this->state(function () use ($manufacturer) {
+        return $this->state(function () use ($manufacturer): array {
             return [
                 'name' => 'Crucial 8GB DDR3L-1600 SODIMM Memory for Mac',
                 'category_id' => function () {
@@ -91,7 +91,7 @@ class ComponentFactory extends Factory
     {
         $manufacturer = Manufacturer::where('name', 'Crucial')->first() ?? Manufacturer::factory()->create(['name' => 'Crucial']);
 
-        return $this->state(function () use ($manufacturer) {
+        return $this->state(function () use ($manufacturer): array {
             return [
                 'name' => 'Crucial BX300 120GB SATA Internal SSD',
                 'category_id' => function () {
@@ -108,7 +108,7 @@ class ComponentFactory extends Factory
     {
         $manufacturer = Manufacturer::where('name', 'Crucial')->first() ?? Manufacturer::factory()->create(['name' => 'Crucial']);
 
-        return $this->state(function () use ($manufacturer) {
+        return $this->state(function () use ($manufacturer): array {
             return [
                 'name' => 'Crucial BX300 240GB SATA Internal SSD',
                 'category_id' => function () {

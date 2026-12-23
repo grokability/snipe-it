@@ -17,7 +17,7 @@ class SnipeTranslationServiceProvider extends TranslationServiceProvider
         // This is almost an *EXACT* carbon-copy of the TranslationServiceProvider, except with a modified Translator
         $this->registerLoader();
 
-        $this->app->singleton('translator', function ($app) {
+        $this->app->singleton('translator', function ($app): SnipeTranslator {
             $loader = $app['translation.loader'];
 
             // When registering the translator component, we'll need to set the default

@@ -20,7 +20,7 @@ class LicenseSeatFactory extends Factory
 
     public function assignedToAsset(?Asset $asset = null)
     {
-        return $this->state(function () use ($asset) {
+        return $this->state(function () use ($asset): array {
             return [
                 'asset_id' => $asset->id ?? Asset::factory(),
             ];
@@ -29,7 +29,7 @@ class LicenseSeatFactory extends Factory
 
     public function assignedToUser(?User $user = null)
     {
-        return $this->state(function () use ($user) {
+        return $this->state(function () use ($user): array {
             return [
                 'assigned_to' => $user->id ?? User::factory(),
             ];

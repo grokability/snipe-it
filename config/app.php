@@ -411,7 +411,7 @@ return [
     |
     */
 
-    'user_impersonation_usernames' => (function () {
+    'user_impersonation_usernames' => (function (): array {
         $raw = env('ALLOW_USER_IMPERSONATION', '');
 
         // Reject anything that isn't a string. env() converts literal "true"/"false"/"null"/etc.

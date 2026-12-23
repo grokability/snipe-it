@@ -59,7 +59,7 @@ class FixBulkAccessoryCheckinActionLogEntries extends Command
 
         $this->table(
             ['ID', 'Created By', 'Created At', 'Updated At'],
-            $logs->map(function ($log) {
+            $logs->map(function ($log): array {
                 return [
                     $log->id,
                     $log->created_by,

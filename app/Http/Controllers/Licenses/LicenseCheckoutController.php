@@ -342,7 +342,7 @@ class LicenseCheckoutController extends Controller
             // decrement of $avail_count double-counts. Wrap each iteration
             // in a transaction with freeSeat(lock: true) so the seat is
             // pinned to this iteration until the save + log commit.
-            $seatClaimed = DB::transaction(function () use ($license, $user, &$avail_count, &$assigned_count) {
+            $seatClaimed = DB::transaction(function () use ($license, $user, &$avail_count, &$assigned_count): bool {
                 $licenseSeat = $license->freeSeat(lock: true);
                 if (! $licenseSeat) {
                     return false;
