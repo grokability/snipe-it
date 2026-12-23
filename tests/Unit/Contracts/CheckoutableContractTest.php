@@ -16,7 +16,7 @@ use App\Models\Location;
 use App\Models\User;
 use PHPUnit\Framework\TestCase;
 
-class CheckoutableContractTest extends TestCase
+final class CheckoutableContractTest extends TestCase
 {
     public function test_asset_leaf_can_be_checked_out_to_user_asset_or_location(): void
     {

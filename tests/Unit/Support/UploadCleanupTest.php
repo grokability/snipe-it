@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use Tests\TestCase as ApplicationTestCase;
 
-class UploadCleanupTest extends TestCase
+final class UploadCleanupTest extends TestCase
 {
     #[DataProvider('snapshotStates')]
     public function test_cleanup_preserves_existing_uploads_when_setup_fails(bool $capturedSnapshot): void

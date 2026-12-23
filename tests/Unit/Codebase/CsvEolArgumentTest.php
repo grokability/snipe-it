@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
  * explicit `eol:` argument, so the regression cannot silently come
  * back.
  */
-class CsvEolArgumentTest extends TestCase
+final class CsvEolArgumentTest extends TestCase
 {
     private const SCAN_DIRS = ['app'];
 

@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\MySqlDatabaseSnapshot;
 
-class MySqlDatabaseSnapshotTest extends TestCase
+final class MySqlDatabaseSnapshotTest extends TestCase
 {
     /**
      * @return array<string, array{string, list<string>, bool}>

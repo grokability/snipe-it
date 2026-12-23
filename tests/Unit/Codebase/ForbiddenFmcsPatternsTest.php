@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
  * app/ reintroduces the forbidden pattern outside a small, deliberate
  * whitelist.
  */
-class ForbiddenFmcsPatternsTest extends TestCase
+final class ForbiddenFmcsPatternsTest extends TestCase
 {
     /**
      * Files that are ALLOWED to use these patterns because they are

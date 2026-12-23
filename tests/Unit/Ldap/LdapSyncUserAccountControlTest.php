@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
  *   NOT_DELEGATED           0x100000 (= 1048576)
  *   DONT_REQ_PREAUTH        0x400000 (= 4194304)
  */
-class LdapSyncUserAccountControlTest extends TestCase
+final class LdapSyncUserAccountControlTest extends TestCase
 {
     public static function activatedCases(): array
     {

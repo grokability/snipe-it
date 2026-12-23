@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
  * This test fails if a new `fputcsv()` / `fgetcsv()` call is added without an
  * explicit `escape:` argument, so the deprecation cannot silently come back.
  */
-class CsvEscapeArgumentTest extends TestCase
+final class CsvEscapeArgumentTest extends TestCase
 {
     private const SCAN_DIRS = ['app', 'tests'];
     private const CSV_FUNCTIONS = ['fputcsv', 'fgetcsv'];
