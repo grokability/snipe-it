@@ -36,7 +36,7 @@ class MailSmtpConfigurationTest extends TestCase
     private array $originalMailEnv = [];
 
     /** @var resource|null */
-    private $serverProcess = null;
+    private $serverProcess;
 
     private ?string $serverDirectory = null;
 

@@ -11,21 +11,21 @@ class AddThreadIdToAssetLogsTable extends Migration
      *
      * @var int
      */
-    protected $currentAssetId = null;
+    protected $currentAssetId;
 
     /**
      * currentAssetLogId
      *
      * @var int
      */
-    protected $currentAssetLogId = null;
+    protected $currentAssetLogId;
 
     /**
      * assetLogs
      *
      * @var array
      */
-    protected $assetLogs = null;
+    protected $assetLogs;
 
     /**
      * startOfCurrentThread
