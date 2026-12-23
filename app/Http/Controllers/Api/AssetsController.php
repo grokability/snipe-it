@@ -2114,17 +2114,11 @@ class AssetsController extends Controller
             : 'created_at';
         $order = $request->input('order') === 'asc' ? 'asc' : 'desc';
 
-        switch ($sort_override) {
-            case 'created_by':
-                $component_checkouts = $component_checkouts->OrderByCreatedByName($order);
-                break;
-            case 'name':
-                $component_checkouts = $component_checkouts->OrderByComponentName($order);
-                break;
-            default:
-                $component_checkouts = $component_checkouts->orderBy($column_sort, $order);
-                break;
-        }
+        $component_checkouts = match ($sort_override) {
+            'created_by' => $component_checkouts->OrderByCreatedByName($order),
+            'name' => $component_checkouts->OrderByComponentName($order),
+            default => $component_checkouts->orderBy($column_sort, $order),
+        };
 
         $total = $component_checkouts->count();
         $offset = ($request->input('offset') > $total) ? $total : app('api_offset_value');
