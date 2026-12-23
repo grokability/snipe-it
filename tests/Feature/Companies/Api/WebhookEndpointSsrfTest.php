@@ -71,7 +71,7 @@ class WebhookEndpointSsrfTest extends TestCase
             ])
             ->assertStatusMessageIs('error');
 
-        $this->assertSame(null, $company->refresh()->webhook_endpoint);
+        $this->assertNull($company->refresh()->webhook_endpoint);
     }
 
     public function test_api_accepts_a_public_https_webhook_endpoint_from_superuser(): void
