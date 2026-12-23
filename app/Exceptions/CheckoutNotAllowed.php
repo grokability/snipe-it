@@ -6,13 +6,9 @@ use Exception;
 
 class CheckoutNotAllowed extends Exception
 {
-    private $errorMessage;
-
-    public function __construct($errorMessage = null)
+    public function __construct(private $errorMessage = null)
     {
-        $this->errorMessage = $errorMessage;
-
-        parent::__construct($errorMessage);
+        parent::__construct($this->errorMessage);
     }
 
     public function __toString()

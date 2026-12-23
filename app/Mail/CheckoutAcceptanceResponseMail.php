@@ -14,20 +14,14 @@ class CheckoutAcceptanceResponseMail extends BaseMailable
 {
     use Queueable, SerializesModels;
 
-    public CheckoutAcceptance $acceptance;
-
-    public User $recipient;
-
-    public bool $wasAccepted;
-
     /**
      * Create a new message instance.
      */
-    public function __construct(CheckoutAcceptance $acceptance, User $recipient, bool $wasAccepted)
-    {
-        $this->acceptance = $acceptance;
-        $this->recipient = $recipient;
-        $this->wasAccepted = $wasAccepted;
+    public function __construct(
+        public CheckoutAcceptance $acceptance,
+        public User $recipient,
+        public bool $wasAccepted,
+    ) {
     }
 
     /**

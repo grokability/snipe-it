@@ -22,22 +22,13 @@ class OidcGuard implements Guard
 {
     use GuardHelpers;
 
-    protected Request $request;
-
-    protected OidcTokenValidator $validator;
-
-    protected OidcUserResolver $resolver;
-
     public function __construct(
         UserProvider $provider,
-        Request $request,
-        OidcTokenValidator $validator,
-        OidcUserResolver $resolver
+        protected Request $request,
+        protected OidcTokenValidator $validator,
+        protected OidcUserResolver $resolver
     ) {
         $this->provider = $provider;
-        $this->request = $request;
-        $this->validator = $validator;
-        $this->resolver = $resolver;
     }
 
     public function user()

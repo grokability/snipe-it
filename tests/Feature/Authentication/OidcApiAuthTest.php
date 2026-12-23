@@ -60,17 +60,11 @@ class OidcApiAuthTest extends TestCase
         // hits the network; iss/aud/exp/signature validation still run for real.
         $this->app->instance(OidcTokenValidator::class, new class($publicPem, $this->kid, $this->issuer) extends OidcTokenValidator
         {
-            private string $pub;
-
-            private string $signingKid;
-
-            private string $expectedIssuer;
-
-            public function __construct(string $pub, string $signingKid, string $expectedIssuer)
-            {
-                $this->pub = $pub;
-                $this->signingKid = $signingKid;
-                $this->expectedIssuer = $expectedIssuer;
+            public function __construct(
+                private readonly string $pub,
+                private readonly string $signingKid,
+                private readonly string $expectedIssuer,
+            ) {
             }
 
             protected function signingKeys(string $issuer): array
@@ -438,18 +432,14 @@ class OidcApiAuthTest extends TestCase
 
         $this->app->instance(OidcTokenValidator::class, new class($publicPem, $kid, [$expectedA, $alsoTrusted]) extends OidcTokenValidator
         {
-            private string $pub;
-
-            private string $signingKid;
-
-            /** @var array<int, string> */
-            private array $expectedIssuers;
-
-            public function __construct(string $pub, string $signingKid, array $expectedIssuers)
-            {
-                $this->pub = $pub;
-                $this->signingKid = $signingKid;
-                $this->expectedIssuers = $expectedIssuers;
+            /**
+             * @param array<int, string> $expectedIssuers
+             */
+            public function __construct(
+                private readonly string $pub,
+                private readonly string $signingKid,
+                private readonly array $expectedIssuers,
+            ) {
             }
 
             protected function signingKeys(string $issuer): array
