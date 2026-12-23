@@ -237,10 +237,7 @@ class CustomAssetReportTest extends TestCase
         $headerWithout = collect(Reader::createFromString($responseWithout->streamedContent())->getRecords())
             ->first();
 
-        $this->assertFalse(
-            array_search(trans('admin/reports/general.custom_export.assigned_asset_tag'), $headerWithout, true),
-            'Checked Out Asset Tag column must not appear when checkbox is unchecked',
-        );
+        $this->assertNotContains(trans('admin/reports/general.custom_export.assigned_asset_tag'), $headerWithout, 'Checked Out Asset Tag column must not appear when checkbox is unchecked');
     }
 
     public function test_custom_report_decrypts_encrypted_custom_fields_when_user_has_permission(): void
