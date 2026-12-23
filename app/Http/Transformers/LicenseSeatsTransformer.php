@@ -56,7 +56,7 @@ class LicenseSeatsTransformer
             'update' => $license ? Gate::allows('update', $license) : false,
             'delete' => $license ? Gate::allows('delete', $license) : false,
             'bulk_selectable' => [
-                'checkin' => $license ? (Gate::allows('checkin', $license) && ($seat->assigned_to || $seat->asset_id)) : false,
+                'checkin' => $license && (Gate::allows('checkin', $license) && ($seat->assigned_to || $seat->asset_id)),
             ],
         ];
 
