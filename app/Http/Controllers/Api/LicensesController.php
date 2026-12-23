@@ -326,7 +326,7 @@ class LicensesController extends Controller
 
         $validated = $this->validate($request, [
             'seat_id' => 'sometimes|integer|nullable',
-            'target_type' => ['required', Rule::in(array_map([Helper::class, 'shortTypeName'], License::allowedCheckoutTargetTypes()))],
+            'target_type' => ['required', Rule::in(array_map(Helper::shortTypeName(...), License::allowedCheckoutTargetTypes()))],
             'assigned_to' => 'required_if:target_type,user|integer|nullable',
             'asset_id' => 'required_if:target_type,asset|integer|nullable',
             'notes' => 'sometimes|string|nullable',

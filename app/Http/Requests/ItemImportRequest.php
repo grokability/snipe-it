@@ -148,7 +148,7 @@ class ItemImportRequest extends FormRequest
             // We submit as csv field: column, but the importer is happier if we flip it here.
             $fieldMappings = array_change_key_case(array_flip($import->field_map), CASE_LOWER);
         }
-        $importer->setCallbacks([$this, 'log'], [$this, 'progress'], [$this, 'errorCallback'])
+        $importer->setCallbacks($this->log(...), $this->progress(...), $this->errorCallback(...))
             ->setCreatedBy(auth()->id())
             ->setUpdating($this->input('import-update'))
             ->setShouldNotify($this->input('send-welcome'))

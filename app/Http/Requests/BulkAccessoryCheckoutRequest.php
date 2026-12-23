@@ -40,7 +40,7 @@ class BulkAccessoryCheckoutRequest extends FormRequest
             'checkout_at' => ['nullable', 'date'],
             'note' => ['nullable', 'string'],
             'redirect_option' => ['nullable', 'string'],
-            'checkout_to_type' => ['required', Rule::in(array_map([Helper::class, 'shortTypeName'], Accessory::allowedCheckoutTargetTypes()))],
+            'checkout_to_type' => ['required', Rule::in(array_map(Helper::shortTypeName(...), Accessory::allowedCheckoutTargetTypes()))],
         ]);
     }
 }

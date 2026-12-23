@@ -63,7 +63,7 @@ class ObjectImportCommand extends Command
         $class = ucfirst($this->option('item-type'));
         $classString = "App\\Importer\\{$class}Importer";
         $importer = new $classString($filename);
-        $importer->setCallbacks([$this, 'log'], [$this, 'progress'], [$this, 'errorCallback'])
+        $importer->setCallbacks($this->log(...), $this->progress(...), $this->errorCallback(...))
             ->setCreatedBy($this->option('user_id'))
             ->setUpdating($this->option('update'))
             ->setShouldNotify($this->option('send-welcome'))
