@@ -6522,6 +6522,15 @@
       "contributions": [
         "security"
       ]
+    },
+    {
+      "login": "amir-benamor",
+      "name": "amir-benamor",
+      "avatar_url": "https://avatars.githubusercontent.com/u/188474579?v=4",
+      "profile": "https://github.com/amir-benamor",
+      "contributions": [
+        "security"
+      ]
     }
   ]
 }

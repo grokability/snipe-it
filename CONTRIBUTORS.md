@@ -934,6 +934,7 @@ Thanks goes to all of these wonderful people ([emoji key](https://github.com/ken
     </tr>
     <tr>
       <td align="center" valign="top" width="14.28%"><a href="https://www.linkedin.com/in/cosmess/"><img src="https://avatars.githubusercontent.com/u/36869385?v=4?s=110" width="110px;" alt="Cosme Sousa"/><br /><sub><b>Cosme Sousa</b></sub></a><br /><a href="#security-Cosmess" title="Security">🛡️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/amir-benamor"><img src="https://avatars.githubusercontent.com/u/188474579?v=4?s=110" width="110px;" alt="amir-benamor"/><br /><sub><b>amir-benamor</b></sub></a><br /><a href="#security-amir-benamor" title="Security">🛡️</a></td>
     </tr>
   </tbody>
 </table>
