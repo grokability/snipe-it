@@ -9,7 +9,7 @@ abstract class Continuous_53mm extends GenericTape
     // Minimum height for the label
     protected float $minHeight = 30.0;
 
-    private float $tapeHeight;
+    private readonly float $tapeHeight;
 
     /**
      * Constructor for 53mm tape

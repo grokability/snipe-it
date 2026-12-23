@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Crypt;
 
 class Settings
 {
-    private Setting $setting;
+    private readonly Setting $setting;
 
     private function __construct()
     {

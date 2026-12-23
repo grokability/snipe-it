@@ -7,7 +7,7 @@ abstract class Tape_53mm extends GenericTape
     // Override tape width to 53mm
     protected const TAPE_WIDTH = 53.0;
 
-    private float $tapeHeight;
+    private readonly float $tapeHeight;
 
     /**
      * Constructor for 53mm tape

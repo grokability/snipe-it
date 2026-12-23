@@ -19,31 +19,31 @@ class DefaultLabel extends RectangleSheet
 
     private const TEXT_MARGIN = 0.04;
 
-    private float $textSize;
+    private readonly float $textSize;
 
-    private float $labelWidth;
+    private readonly float $labelWidth;
 
-    private float $labelHeight;
+    private readonly float $labelHeight;
 
-    private float $labelSpacingH;
+    private readonly float $labelSpacingH;
 
-    private float $labelSpacingV;
+    private readonly float $labelSpacingV;
 
-    private float $pageMarginTop;
+    private readonly float $pageMarginTop;
 
-    private float $pageMarginBottom;
+    private readonly float $pageMarginBottom;
 
-    private float $pageMarginLeft;
+    private readonly float $pageMarginLeft;
 
-    private float $pageMarginRight;
+    private readonly float $pageMarginRight;
 
-    private float $pageWidth;
+    private readonly float $pageWidth;
 
-    private float $pageHeight;
+    private readonly float $pageHeight;
 
-    private int $columns;
+    private readonly int $columns;
 
-    private int $rows;
+    private readonly int $rows;
 
     public function __construct()
     {

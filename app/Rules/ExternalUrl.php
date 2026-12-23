@@ -30,7 +30,7 @@ class ExternalUrl implements ValidationRule
      * so operators can opt into internal targets for one without
      * loosening the other.
      */
-    public function __construct(private string $allowInternalConfigKey) {}
+    public function __construct(private readonly string $allowInternalConfigKey) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {

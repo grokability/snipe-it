@@ -24,21 +24,21 @@ abstract class L4736 extends RectangleSheet
 
     private const LABEL_H = 66.5;
 
-    private float $pageWidth;
+    private readonly float $pageWidth;
 
-    private float $pageHeight;
+    private readonly float $pageHeight;
 
-    private float $pageMarginLeft;
+    private readonly float $pageMarginLeft;
 
-    private float $pageMarginTop;
+    private readonly float $pageMarginTop;
 
-    private float $columnSpacing;
+    private readonly float $columnSpacing;
 
-    private float $rowSpacing;
+    private readonly float $rowSpacing;
 
-    private float $labelWidth;
+    private readonly float $labelWidth;
 
-    private float $labelHeight;
+    private readonly float $labelHeight;
 
     public function __construct()
     {

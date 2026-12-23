@@ -10,7 +10,7 @@ abstract class Continuous_Landscape_0_59in extends GenericTape
     // Using a larger TAPE_WIDTH value to increase font sizes
     protected const TAPE_WIDTH = 0.59;
 
-    private float $tapeHeight;
+    private readonly float $tapeHeight;
 
     protected float $minHeight = 1;
 
