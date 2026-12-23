@@ -26,14 +26,14 @@ return [
     // Comma-separated list of trusted token issuers (the `iss` claim).
     // Entra v2: https://login.microsoftonline.com/<tenant-id>/v2.0
     'issuers' => array_values(array_filter(array_map(
-        'trim',
+        trim(...),
         explode(',', (string) env('OIDC_API_ISSUERS', ''))
     ))),
 
     // Comma-separated list of accepted audiences (the `aud` claim). Usually the
     // API app registration's client id and/or its App ID URI (api://<id>).
     'audiences' => array_values(array_filter(array_map(
-        'trim',
+        trim(...),
         explode(',', (string) env('OIDC_API_AUDIENCE', ''))
     ))),
 
@@ -44,7 +44,7 @@ return [
     // Accepted signing algorithms. Asymmetric only -- `none` and HS* are never
     // accepted (they would enable algorithm-confusion attacks).
     'algorithms' => array_values(array_filter(array_map(
-        'trim',
+        trim(...),
         explode(',', (string) env('OIDC_API_ALGORITHMS', 'RS256,RS384,RS512,ES256'))
     ))),
 

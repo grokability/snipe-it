@@ -338,7 +338,7 @@ class SophosCentralAdapter extends SyncAdapter
         }
 
         $types = is_array($decoded)
-            ? array_values(array_map('strtolower', array_filter($decoded, 'is_string')))
+            ? array_values(array_map(strtolower(...), array_filter($decoded, is_string(...))))
             : [];
 
         return $types === [] ? ['computer'] : $types;

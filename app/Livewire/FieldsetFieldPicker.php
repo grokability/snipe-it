@@ -261,7 +261,7 @@ class FieldsetFieldPicker extends Component
         $attachedIds = $attached->pluck('id')->map(fn ($x) => (int) $x)->all();
 
         $toAttach = array_values(array_diff(
-            array_map('intval', $this->selectedAvailableIds),
+            array_map(intval(...), $this->selectedAvailableIds),
             $attachedIds
         ));
 
@@ -312,11 +312,11 @@ class FieldsetFieldPicker extends Component
      */
     public function toggleSelectAllAvailable(bool $checked, array $pageIds): void
     {
-        $pageIds = array_map('intval', $pageIds);
+        $pageIds = array_map(intval(...), $pageIds);
 
         if (! $checked) {
             $this->selectedAvailableIds = array_values(array_diff(
-                array_map('intval', $this->selectedAvailableIds),
+                array_map(intval(...), $this->selectedAvailableIds),
                 $pageIds
             ));
 
@@ -324,7 +324,7 @@ class FieldsetFieldPicker extends Component
         }
 
         $this->selectedAvailableIds = array_values(array_unique(array_merge(
-            array_map('intval', $this->selectedAvailableIds),
+            array_map(intval(...), $this->selectedAvailableIds),
             $pageIds
         )));
     }
@@ -338,7 +338,7 @@ class FieldsetFieldPicker extends Component
             return;
         }
 
-        $selected = array_map('intval', $this->selectedFieldIds);
+        $selected = array_map(intval(...), $this->selectedFieldIds);
         foreach ($fieldset->fields->whereIn('id', $selected) as $field) {
             $fieldset->fields()->updateExistingPivot($field->id, [
                 'required' => $required,

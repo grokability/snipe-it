@@ -97,7 +97,7 @@ class ListUsersTool extends Tool
             // companies. Accepts a plural list so callers can filter
             // across multiple companies in one call.
             $companyIds = array_values(array_filter(array_map(
-                'intval',
+                intval(...),
                 (array) $request->get('company_ids'),
             )));
             if ($companyIds !== []) {

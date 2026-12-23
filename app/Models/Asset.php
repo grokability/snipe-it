@@ -859,7 +859,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
         // assets whose current status is in EITHER bucket.
         if ($filterKey === 'status_type') {
             $validTypes = ['deployable', 'pending', 'undeployable', 'archived'];
-            $requested = array_map('trim', explode(',', trim($filterValue)));
+            $requested = array_map(trim(...), explode(',', trim($filterValue)));
             $types = array_values(array_intersect($validTypes, $requested));
             if (empty($types)) {
                 return null;
@@ -869,7 +869,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
             foreach ($types as $type) {
                 $allIds = array_merge($allIds, Statuslabel::idsFor($type)->all());
             }
-            $allIds = array_values(array_unique(array_map('intval', $allIds)));
+            $allIds = array_values(array_unique(array_map(intval(...), $allIds)));
 
             $outerBoolean = $boolean === 'or' ? 'orWhere' : 'where';
             if (empty($allIds)) {

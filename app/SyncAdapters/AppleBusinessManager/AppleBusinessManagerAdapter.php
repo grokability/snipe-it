@@ -570,7 +570,7 @@ class AppleBusinessManagerAdapter extends SyncAdapter
             return [];
         }
 
-        return array_values(array_map('strtolower', array_filter($decoded, 'is_string')));
+        return array_values(array_map(strtolower(...), array_filter($decoded, is_string(...))));
     }
 
     /**

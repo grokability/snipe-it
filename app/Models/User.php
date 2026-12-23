@@ -1004,7 +1004,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
             return false;
         }
 
-        $allowed = array_map('mb_strtolower', (array) config('app.user_impersonation_usernames'));
+        $allowed = array_map(mb_strtolower(...), (array) config('app.user_impersonation_usernames'));
 
         return in_array(mb_strtolower((string) $this->username), $allowed, true);
     }
@@ -1252,7 +1252,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
         // conversion" (elevated to ErrorException by Laravel's error
         // handler). Reduce to a flat, unique list of positive int ids.
         $companyIds = array_values(array_unique(array_filter(
-            array_map('intval', array_filter($companyIds, 'is_scalar'))
+            array_map(intval(...), array_filter($companyIds, is_scalar(...)))
         )));
 
         // Model-level enforcement of the floater-promotion gate, so any
@@ -1314,7 +1314,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
         // conversion" tripping on nested arrays and drops junk shapes
         // (null, booleans, unparseable strings) silently.
         $groupIds = array_values(array_unique(array_filter(
-            array_map('intval', array_filter($groupIds, 'is_scalar'))
+            array_map(intval(...), array_filter($groupIds, is_scalar(...)))
         )));
 
         $oldSnapshot = $this->currentGroupSnapshot();
@@ -1450,7 +1450,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
      */
     public function syncCompaniesPreservingInvisibleTo(?User $editor, array $submittedCompanyIds): void
     {
-        $submitted = array_map('intval', $submittedCompanyIds);
+        $submitted = array_map(intval(...), $submittedCompanyIds);
 
         // FMCS is off, so every user can see every company
         // and there is no invisible-to-editor set to preserve. Superuser

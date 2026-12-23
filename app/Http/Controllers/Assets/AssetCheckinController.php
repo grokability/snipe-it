@@ -57,7 +57,7 @@ class AssetCheckinController extends Controller
             default => trans('admin/hardware/form.redirect_to_type', ['type' => trans('general.user')]),
         };
 
-        $deployableStatusIds = array_map('intval', array_keys(Helper::deployableStatusLabelList()));
+        $deployableStatusIds = array_map(intval(...), array_keys(Helper::deployableStatusLabelList()));
         $selectedStatusId = old('status_id');
         $showRequestableToggle = is_numeric($selectedStatusId)
             && in_array((int) $selectedStatusId, $deployableStatusIds, true);

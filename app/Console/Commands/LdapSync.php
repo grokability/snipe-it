@@ -291,7 +291,7 @@ class LdapSync extends Command
                 }
 
                 $results = array_merge($location_users, $results);
-                $results['count'] = count(array_filter(array_keys($results), 'is_int'));
+                $results['count'] = count(array_filter(array_keys($results), is_int(...)));
             }
         }
 

@@ -288,7 +288,7 @@ class BulkUsersController extends Controller
         if (! $manager_conflict) {
             $this->conditionallyAddItem('manager_id');
         }
-        $bulkCompanyIds = array_filter(array_map('intval', (array) $request->input('company_ids', [])));
+        $bulkCompanyIds = array_filter(array_map(intval(...), (array) $request->input('company_ids', [])));
         $clearCompanies = $request->input('null_company_ids') == '1';
         $allowedIds = [];
 

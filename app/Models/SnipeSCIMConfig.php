@@ -356,7 +356,7 @@ class SnipeMutableCollection extends MutableCollection
     // each sync cycle. See #20046.
     public function read(&$object, array $attributes = []): ?AttributeValue
     {
-        $excluded = array_map('trim', explode(',', strtolower((string) request()->query('excludedAttributes'))));
+        $excluded = array_map(trim(...), explode(',', strtolower((string) request()->query('excludedAttributes'))));
 
         if (array_intersect([strtolower($this->name), strtolower($this->getFullKey())], $excluded)) {
             return null;

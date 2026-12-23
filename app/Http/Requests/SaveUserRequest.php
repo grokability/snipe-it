@@ -127,7 +127,7 @@ class SaveUserRequest extends FormRequest
             // Mirror the controller's resolution: prefer company_ids[], fall
             // back to legacy company_id, intval, drop empties.
             $submitted = (array) ($this->input('company_ids') ?? ($this->filled('company_id') ? [$this->input('company_id')] : []));
-            $submitted = array_filter(array_map('intval', $submitted));
+            $submitted = array_filter(array_map(intval(...), $submitted));
 
             // Filter to companies the actor can actually assign (matches the
             // controller's syncCompaniesWithLogging(Company::getIdsForCurrentUser(...))

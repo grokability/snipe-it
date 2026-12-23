@@ -196,7 +196,7 @@ class UserImporter extends ItemImporter
         }
 
         $ids = [];
-        foreach (array_filter(array_map('trim', explode('|', $raw))) as $name) {
+        foreach (array_filter(array_map(trim(...), explode('|', $raw))) as $name) {
             $id = $this->createOrFetchCompany($name);
             if ($id) {
                 $ids[] = (int) $id;

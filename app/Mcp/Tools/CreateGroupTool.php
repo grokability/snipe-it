@@ -98,7 +98,7 @@ class CreateGroupTool extends Tool
             }
         }
 
-        return array_map('intval', $decoded);
+        return array_map(intval(...), $decoded);
     }
 
     public function schema(JsonSchema $schema): array

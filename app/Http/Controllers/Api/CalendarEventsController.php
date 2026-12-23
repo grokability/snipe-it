@@ -184,7 +184,7 @@ class CalendarEventsController extends Controller
     {
         $eventTypes = $request->input('event_type');
         if (is_string($eventTypes)) {
-            $eventTypes = array_filter(array_map('trim', explode(',', $eventTypes)));
+            $eventTypes = array_filter(array_map(trim(...), explode(',', $eventTypes)));
         }
 
         return is_array($eventTypes) ? array_values(array_filter($eventTypes)) : [];

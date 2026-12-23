@@ -432,7 +432,7 @@ class UsersController extends Controller
         if ((Setting::getSettings()->full_multiple_companies_support == '1')
             && $request->filled('companyId')
             && ! auth()->user()->isSuperUser()) {
-            $companyIds = array_values(array_filter(array_map('intval', explode(',', $request->input('companyId')))));
+            $companyIds = array_values(array_filter(array_map(intval(...), explode(',', $request->input('companyId')))));
             if (! empty($companyIds)) {
                 $users = Company::scopeUsersByCompanyIds($users, $companyIds);
             }
@@ -558,7 +558,7 @@ class UsersController extends Controller
         // null_company_is_floater installs). Reject the whole request if
         // any requested id fails the actor's permitted-companies filter.
         $requestedCompanyIds = array_values(array_filter(array_map(
-            'intval',
+            intval(...),
             (array) ($request->input('company_ids') ?? ($request->filled('company_id') ? [$request->input('company_id')] : [])),
         )));
         $permittedCompanyIds = Company::getIdsForCurrentUser($requestedCompanyIds);
@@ -697,7 +697,7 @@ class UsersController extends Controller
         // companies filter.
         if ($request->has('company_ids') || $request->filled('company_id')) {
             $requestedCompanyIds = array_values(array_filter(array_map(
-                'intval',
+                intval(...),
                 (array) ($request->input('company_ids') ?? [$request->input('company_id')]),
             )));
             $permittedCompanyIds = Company::getIdsForCurrentUser($requestedCompanyIds);
@@ -813,7 +813,7 @@ class UsersController extends Controller
             // tenants outside the editor's own membership.
             // Legacy company_id = add without removing other associations.
             if ($request->has('company_ids')) {
-                $companyIds = array_values(array_filter(array_map('intval', (array) $request->input('company_ids'))));
+                $companyIds = array_values(array_filter(array_map(intval(...), (array) $request->input('company_ids'))));
                 $user->syncCompaniesPreservingInvisibleTo(auth()->user(), $companyIds);
             } elseif ($request->filled('company_id')) {
                 $filtered = Company::getIdsForCurrentUser([(int) $request->input('company_id')]);

@@ -35,7 +35,7 @@ class CheckoutAcceptance extends Model
     {
         $settings = Setting::getSettings();
 
-        $recipients = array_map('trim', explode(',', $settings->admin_cc_email ?? ''));
+        $recipients = array_map(trim(...), explode(',', $settings->admin_cc_email ?? ''));
 
         return array_values(array_unique(array_filter($recipients)));
     }

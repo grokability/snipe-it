@@ -129,7 +129,7 @@ abstract class CheckInOutNotificationsBase
         $alertAddresses = Setting::getSettings()->admin_cc_email;
 
         if ($alertAddresses !== '') {
-            return array_filter(array_map('trim', explode(',', $alertAddresses)));
+            return array_filter(array_map(trim(...), explode(',', $alertAddresses)));
         }
 
         return [];

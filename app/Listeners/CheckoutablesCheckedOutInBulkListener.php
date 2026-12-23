@@ -44,7 +44,7 @@ class CheckoutablesCheckedOutInBulkListener
             // already explodes on comma before handing to Mail::to; this listener
             // used to pass the raw string, which Symfony Mailer would treat as
             // one recipient and reject as invalid. See #19426.
-            $recipients = array_filter(array_map('trim', explode(',', Setting::getSettings()->admin_cc_email)));
+            $recipients = array_filter(array_map(trim(...), explode(',', Setting::getSettings()->admin_cc_email)));
 
             try {
                 Mail::to($recipients)->send(new BulkAssetCheckoutMail(

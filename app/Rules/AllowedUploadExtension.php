@@ -28,7 +28,7 @@ class AllowedUploadExtension implements ValidationRule
         ];
 
         $clientExtension = strtolower(trim($value->getClientOriginalExtension()));
-        $allowed = array_map('strtolower', $this->extensions);
+        $allowed = array_map(strtolower(...), $this->extensions);
 
         $rejected = trans('validation.mimes', [
             'attribute' => $attribute,

@@ -48,7 +48,7 @@ class UnacceptedAcceptancesController extends Controller
     {
         $this->authorize('canCheckoutAtLeastOneItemType');
 
-        $ids = array_values(array_unique(array_filter(array_map('intval', (array) $request->input('ids', [])))));
+        $ids = array_values(array_unique(array_filter(array_map(intval(...), (array) $request->input('ids', [])))));
         $sent = $this->dispatchReminders($ids);
 
         return redirect()->route('unaccepted-acceptances.index')->with(

@@ -101,7 +101,7 @@ class CustomFieldsController extends Controller
         if (! empty($elementFilter)) {
             $values = is_array($elementFilter)
                 ? $elementFilter
-                : array_values(array_filter(array_map('trim', explode(',', (string) $elementFilter)), 'strlen'));
+                : array_values(array_filter(array_map(trim(...), explode(',', (string) $elementFilter)), strlen(...)));
             if (! empty($values)) {
                 $fields->whereIn('element', $values);
             }
@@ -136,7 +136,7 @@ class CustomFieldsController extends Controller
             // Same CSV-carrier shape as the element filter above.
             $userIds = is_array($filter['created_by'])
                 ? $filter['created_by']
-                : array_values(array_filter(array_map('trim', explode(',', (string) $filter['created_by'])), 'strlen'));
+                : array_values(array_filter(array_map(trim(...), explode(',', (string) $filter['created_by'])), strlen(...)));
             if (! empty($userIds)) {
                 $fields->whereIn('created_by', $userIds);
             }

@@ -194,7 +194,7 @@ class BulkAssetModelsController extends Controller
         $this->authorize('delete', AssetModel::class);
 
         $target_id = (int) $request->input('merge_into_id');
-        $source_ids = array_map('intval', (array) $request->input('ids_to_merge'));
+        $source_ids = array_map(intval(...), (array) $request->input('ids_to_merge'));
         $source_ids = array_values(array_diff($source_ids, [$target_id]));
 
         if ($target_id === 0 || $source_ids === []) {

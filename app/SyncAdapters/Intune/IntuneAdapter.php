@@ -350,7 +350,7 @@ class IntuneAdapter extends PushableSyncAdapter
             // Credential not set yet. Treat as unconfigured.
         }
 
-        $entries = array_values(array_filter(array_map('trim', explode(',', $raw))));
+        $entries = array_values(array_filter(array_map(trim(...), explode(',', $raw))));
         if ($entries === []) {
             return null;
         }

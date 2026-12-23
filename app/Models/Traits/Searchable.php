@@ -61,7 +61,7 @@ trait Searchable
         // Numeric-only arrays fall through to the legacy implode path
         // so stray ->TextSearch(['a','b']) callers keep their
         // free-text behavior.
-        if (is_array($search) && count(array_filter(array_keys($search), 'is_string')) > 0) {
+        if (is_array($search) && count(array_filter(array_keys($search), is_string(...))) > 0) {
             $filters = array_filter(
                 $search,
                 fn ($v, $k) => is_string($k) && is_scalar($v) && trim((string) $v) !== '',
@@ -1405,7 +1405,7 @@ trait Searchable
 
         $ids = [];
         $includeNull = false;
-        foreach (array_map('trim', explode(',', $trimmed)) as $part) {
+        foreach (array_map(trim(...), explode(',', $trimmed)) as $part) {
             if ($part === '') {
                 return null;
             }
@@ -1623,7 +1623,7 @@ trait Searchable
             return null;
         }
 
-        $values = array_values(array_filter(array_map('trim', explode(',', $trimmed)), fn ($v) => $v !== ''));
+        $values = array_values(array_filter(array_map(trim(...), explode(',', $trimmed)), fn ($v) => $v !== ''));
         if (empty($values)) {
             return null;
         }
@@ -1958,7 +1958,7 @@ trait Searchable
             return $defaultColumns;
         }
 
-        $overrideColumns = array_values(array_filter((array) $overrides[$filterKey], 'is_string'));
+        $overrideColumns = array_values(array_filter((array) $overrides[$filterKey], is_string(...)));
 
         // Keep only columns that are actually searchable on the resolved relation,
         // so model-level overrides cannot accidentally reference unknown columns.

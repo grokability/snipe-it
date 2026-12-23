@@ -50,7 +50,7 @@ class UserCannotSwitchCompaniesIfItemsAssigned implements ValidationRule
         // company ids that the target user will still belong to after
         // this edit.
         $targetCompanyIds = is_array($value)
-            ? array_values(array_filter(array_map('intval', $value)))
+            ? array_values(array_filter(array_map(intval(...), $value)))
             : [(int) $value];
 
         $hasOrphanedItem = $user->assets()

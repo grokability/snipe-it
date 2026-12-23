@@ -1134,7 +1134,7 @@ class AuditFileStorage extends Command
             return $valid;
         }
 
-        $requested = array_values(array_filter(array_map('trim', explode(',', $only))));
+        $requested = array_values(array_filter(array_map(trim(...), explode(',', $only))));
         $intersect = array_values(array_intersect($valid, $requested));
 
         if ($intersect === []) {

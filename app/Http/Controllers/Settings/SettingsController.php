@@ -68,7 +68,7 @@ class SettingsController extends Controller
             $missingImpersonationUsernames = [];
         } else {
             $impersonators = User::withTrashed()
-                ->whereIn(DB::raw('LOWER(username)'), array_map('mb_strtolower', $impersonationUsernames))
+                ->whereIn(DB::raw('LOWER(username)'), array_map(mb_strtolower(...), $impersonationUsernames))
                 ->orderBy('username')
                 ->get();
             $foundLower = $impersonators->map(fn ($u) => mb_strtolower((string) $u->username))->all();

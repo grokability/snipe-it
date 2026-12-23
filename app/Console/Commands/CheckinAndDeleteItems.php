@@ -39,7 +39,7 @@ class CheckinAndDeleteItems extends Command
         $allTypes = ['assets', 'licenses', 'accessories', 'components'];
         $typesToProcess = $typeOption === 'all'
             ? $allTypes
-            : array_intersect(array_map('trim', explode(',', $typeOption)), $allTypes);
+            : array_intersect(array_map(trim(...), explode(',', $typeOption)), $allTypes);
 
         if (empty($typesToProcess)) {
             $this->error('Invalid --type value. Use: assets, licenses, accessories, components, or all.');

@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 // per-server weighting.
 $memcachedDefaultPort = (int) env('MEMCACHED_PORT', 11211);
 $memcachedServers = [];
-foreach (array_filter(array_map('trim', explode(',', (string) env('MEMCACHED_HOST', '127.0.0.1')))) as $entry) {
+foreach (array_filter(array_map(trim(...), explode(',', (string) env('MEMCACHED_HOST', '127.0.0.1')))) as $entry) {
     $parts = explode(':', $entry);
     $memcachedServers[] = [
         'host' => $parts[0],

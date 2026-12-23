@@ -481,7 +481,7 @@ class Actionlog extends SnipeModel
             return null;
         }
 
-        $tokens = array_values(array_filter(array_map('trim', explode(',', $filterValue)), 'strlen'));
+        $tokens = array_values(array_filter(array_map(trim(...), explode(',', $filterValue)), strlen(...)));
         if ($tokens === []) {
             return null;
         }

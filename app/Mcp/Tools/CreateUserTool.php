@@ -87,7 +87,7 @@ class CreateUserTool extends Tool
         $requestedCompanyIds = [];
         if ($request->has('company_ids')) {
             $requestedCompanyIds = array_values(array_filter(array_map(
-                'intval',
+                intval(...),
                 (array) $request->get('company_ids'),
             )));
         }

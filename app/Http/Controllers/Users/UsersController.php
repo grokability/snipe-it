@@ -134,7 +134,7 @@ class UsersController extends Controller
         $user->mobile = $request->input('mobile');
         $user->location_id = $request->input('location_id', null);
         $user->department_id = $request->input('department_id', null);
-        $companyIds = array_filter(array_map('intval', (array) ($request->input('company_ids') ?? ($request->filled('company_id') ? [$request->input('company_id')] : []))));
+        $companyIds = array_filter(array_map(intval(...), (array) ($request->input('company_ids') ?? ($request->filled('company_id') ? [$request->input('company_id')] : []))));
         $user->manager_id = $request->input('manager_id', null);
         $user->notes = $request->input('notes');
         $user->address = $request->input('address', null);
@@ -211,14 +211,14 @@ class UsersController extends Controller
     {
         if (is_array($input)) {
             return array_values(array_filter(
-                array_map('intval', $input),
+                array_map(intval(...), $input),
                 fn (int $id) => $id > 0,
             ));
         }
 
         if (is_string($input) && $input !== '') {
             return array_values(array_filter(
-                array_map('intval', explode(',', $input)),
+                array_map(intval(...), explode(',', $input)),
                 fn (int $id) => $id > 0,
             ));
         }
@@ -312,7 +312,7 @@ class UsersController extends Controller
         $user->phone = $request->input('phone');
         $user->mobile = $request->input('mobile');
         $user->location_id = $request->input('location_id', null);
-        $companyIds = array_filter(array_map('intval', (array) ($request->input('company_ids') ?? ($request->filled('company_id') ? [$request->input('company_id')] : []))));
+        $companyIds = array_filter(array_map(intval(...), (array) ($request->input('company_ids') ?? ($request->filled('company_id') ? [$request->input('company_id')] : []))));
         $user->manager_id = $request->input('manager_id', null);
         $user->notes = $request->input('notes');
         $user->department_id = $request->input('department_id', null);

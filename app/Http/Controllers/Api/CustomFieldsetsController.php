@@ -86,7 +86,7 @@ class CustomFieldsetsController extends Controller
             // string, so split before whereIn.
             $modelIds = is_array($filter['models'])
                 ? $filter['models']
-                : array_values(array_filter(array_map('trim', explode(',', (string) $filter['models'])), 'strlen'));
+                : array_values(array_filter(array_map(trim(...), explode(',', (string) $filter['models'])), strlen(...)));
             if (! empty($modelIds)) {
                 $fieldsets->whereHas('models', function ($m) use ($modelIds) {
                     $m->whereIn('models.id', $modelIds);
@@ -105,7 +105,7 @@ class CustomFieldsetsController extends Controller
         if (! empty($filter['created_by'])) {
             $userIds = is_array($filter['created_by'])
                 ? $filter['created_by']
-                : array_values(array_filter(array_map('trim', explode(',', (string) $filter['created_by'])), 'strlen'));
+                : array_values(array_filter(array_map(trim(...), explode(',', (string) $filter['created_by'])), strlen(...)));
             if (! empty($userIds)) {
                 $fieldsets->whereIn('created_by', $userIds);
             }

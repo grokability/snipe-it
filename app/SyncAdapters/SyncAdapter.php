@@ -1558,7 +1558,7 @@ abstract class SyncAdapter
         [$status, $reviewStatus] = $statuses;
 
         $threshold = $this->archiveMissingThreshold();
-        $seen = array_fill_keys(array_map('strval', $seenExternalIds), true);
+        $seen = array_fill_keys(array_map(strval(...), $seenExternalIds), true);
 
         AssetExternalSource::query()
             ->where('source', $this->instance->slug)

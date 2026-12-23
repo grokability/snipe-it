@@ -31,7 +31,7 @@ class BulkMaintenancesController extends Controller
         $this->authorize('update', Asset::class);
 
         $action = $request->input('bulk_actions');
-        $ids = array_values(array_unique(array_filter(array_map('intval', (array) $request->input('ids', [])))));
+        $ids = array_values(array_unique(array_filter(array_map(intval(...), (array) $request->input('ids', [])))));
 
         // Prefer the Referer header (rather than a hidden form field,
         // which clients can forge freely) so the user lands back on the

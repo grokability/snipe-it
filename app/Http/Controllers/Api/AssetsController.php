@@ -734,7 +734,7 @@ class AssetsController extends Controller
         if ((Setting::getSettings()->full_multiple_companies_support == '1')
             && $request->filled('companyId')
             && ! auth()->user()->isSuperUser()) {
-            $companyIds = array_values(array_filter(array_map('intval', explode(',', $request->input('companyId')))));
+            $companyIds = array_values(array_filter(array_map(intval(...), explode(',', $request->input('companyId')))));
             if (! empty($companyIds)) {
                 if (Setting::getSettings()->null_company_is_floater) {
                     // Floater mode: include null-company (floater) assets too,
@@ -921,7 +921,7 @@ class AssetsController extends Controller
      */
     public function bulkUpdate(BulkUpdateAssetsRequest $request): JsonResponse
     {
-        $ids = array_values(array_unique(array_map('intval', (array) $request->input('ids', []))));
+        $ids = array_values(array_unique(array_map(intval(...), (array) $request->input('ids', []))));
 
         $assets = Asset::whereIn('id', $ids)->get()->keyBy('id');
 
@@ -1684,7 +1684,7 @@ class AssetsController extends Controller
     {
         $this->authorize('audit', Asset::class);
 
-        $ids = array_values(array_unique(array_map('intval', (array) $request->input('ids', []))));
+        $ids = array_values(array_unique(array_map(intval(...), (array) $request->input('ids', []))));
 
         if ($ids === []) {
             return response()->json([

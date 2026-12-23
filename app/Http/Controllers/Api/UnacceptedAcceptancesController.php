@@ -85,7 +85,7 @@ class UnacceptedAcceptancesController extends Controller
      */
     public function sendReminders(SendAcceptanceRemindersRequest $request): JsonResponse
     {
-        $ids = array_values(array_unique(array_map('intval', $request->validated('ids') ?? [])));
+        $ids = array_values(array_unique(array_map(intval(...), $request->validated('ids') ?? [])));
 
         if ($ids === []) {
             // The install-wide dispatch is an admin operation. Baseline

@@ -501,7 +501,7 @@ class LocationsController extends Controller
         // forwards data-exclude-ids as-is.
         if ($request->filled('excludeIds')) {
             $rawExclude = $request->input('excludeIds');
-            $excludeIds = array_filter(array_map('intval', is_array($rawExclude) ? $rawExclude : explode(',', (string) $rawExclude)));
+            $excludeIds = array_filter(array_map(intval(...), is_array($rawExclude) ? $rawExclude : explode(',', (string) $rawExclude)));
             if ($excludeIds !== []) {
                 $locations->whereNotIn('locations.id', $excludeIds);
             }

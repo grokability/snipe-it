@@ -128,7 +128,7 @@ class BulkAccessoriesController extends Controller
     {
         $this->authorize('checkout', Accessory::class);
 
-        $ids = array_values(array_unique(array_map('intval', (array) $request->input('ids', []))));
+        $ids = array_values(array_unique(array_map(intval(...), (array) $request->input('ids', []))));
         if ($ids === []) {
             return redirect()->route('accessories.index')
                 ->with('error', trans('admin/accessories/message.bulk.no_accessories_selected'));
