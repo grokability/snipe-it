@@ -101,7 +101,7 @@ class CheckoutableCheckedOutEmailNotification extends CheckInOutNotificationsBas
             Consumable::class => CheckoutConsumableMail::class,
             Component::class => CheckoutComponentMail::class,
         ];
-        $mailable = $lookup[get_class($event->checkoutable)];
+        $mailable = $lookup[$event->checkoutable::class];
 
         return new $mailable($event->checkoutable, $event->checkedOutTo, $event->checkedOutBy, $acceptance, $event->note);
 

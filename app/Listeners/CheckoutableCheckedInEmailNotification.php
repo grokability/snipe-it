@@ -78,7 +78,7 @@ class CheckoutableCheckedInEmailNotification extends CheckInOutNotificationsBase
             LicenseSeat::class => CheckinLicenseMail::class,
             Component::class => CheckinComponentMail::class,
         ];
-        $mailable = $lookup[get_class($event->checkoutable)];
+        $mailable = $lookup[$event->checkoutable::class];
 
         return new $mailable($event->checkoutable, $event->checkedOutTo, $event->checkedInBy, $event->note);
 

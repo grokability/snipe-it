@@ -64,7 +64,7 @@ class AuditNotification extends Notification implements ShouldQueue
 
         return (new SlackMessage)
             ->success()
-            ->content(class_basename(get_class($this->params['item'])).' '.trans('general.audited'))
+            ->content(class_basename($this->params['item']::class).' '.trans('general.audited'))
             ->from((Setting::getSettings()->webhook_botname) ? Setting::getSettings()->webhook_botname : 'Snipe-Bot')
             ->to($channel)
             ->attachment(function ($attachment) {
@@ -103,7 +103,7 @@ class AuditNotification extends Notification implements ShouldQueue
                 ->fact(trans('mail.asset'), $item)
                 ->fact(trans('general.administrator'), $admin_user->present()->viewUrl().'|'.$admin_user->display_name);
         }
-        $message = class_basename(get_class($params['item'])).trans('general.audited_by').' '.$admin_user->display_name;
+        $message = class_basename($params['item']::class).trans('general.audited_by').' '.$admin_user->display_name;
         $details = [
             trans('mail.asset') => htmlspecialchars_decode($item->display_name),
             trans('mail.notes') => $note ?: '',

@@ -16,12 +16,12 @@ use Illuminate\Database\Eloquent\Model;
 
 function assertCanSee(Model $model)
 {
-    expect(get_class($model)::all()->contains($model))->toBeTrue('User was not able to see expected model');
+    expect($model::class::all()->contains($model))->toBeTrue('User was not able to see expected model');
 }
 
 function assertCannotSee(Model $model)
 {
-    expect(get_class($model)::all()->contains($model))->toBeFalse('User was able to see model from a different company');
+    expect($model::class::all()->contains($model))->toBeFalse('User was able to see model from a different company');
 }
 
 /**

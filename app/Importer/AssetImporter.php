@@ -366,7 +366,7 @@ class AssetImporter extends ItemImporter
                         'target' => ($target->name ?? $target->username ?? $target->id),
                     ]));
                 } else {
-                    $targetType = get_class($target);
+                    $targetType = $target::class;
                     $alreadyCheckedOutToTarget = ($asset->assigned_to == $target->id) && ($asset->assigned_type === $targetType);
 
                     // Skip duplicate checkout noise when update mode keeps the same assignment target.

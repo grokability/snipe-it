@@ -51,7 +51,7 @@ class CheckoutAcceptanceFactory extends Factory
             if ($acceptance->checkoutable instanceof Asset && $acceptance->assignedTo instanceof User) {
                 $asset = $acceptance->checkoutable;
                 $asset->assigned_to = $acceptance->assigned_to_id;
-                $asset->assigned_type = get_class($acceptance->assignedTo);
+                $asset->assigned_type = $acceptance->assignedTo::class;
                 $asset->save();
             }
         });

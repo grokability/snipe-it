@@ -37,7 +37,7 @@ class NotesController extends Controller
 
         $logaction = new Actionlog;
         $logaction->item_id = $item->id;
-        $logaction->item_type = get_class($item);
+        $logaction->item_type = $item::class;
         $logaction->note = $validated['note'];
         $logaction->created_by = Auth::id();
         $logaction->logaction('note added');

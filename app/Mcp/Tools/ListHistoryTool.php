@@ -74,7 +74,7 @@ class ListHistoryTool extends Tool
         $limit = $request->filled('limit') ? max(1, min(config('app.max_results'), (int) $request->get('limit'))) : 25;
         $offset = $request->filled('offset') ? (int) $request->get('offset') : 0;
 
-        $modelClass = get_class($object);
+        $modelClass = $object::class;
         $modelId = $object->getKey();
 
         // Wrap the item/target OR in a subquery so additional filters apply to both sides.

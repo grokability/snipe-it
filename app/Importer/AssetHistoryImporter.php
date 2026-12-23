@@ -201,7 +201,7 @@ class AssetHistoryImporter extends Importer
             'created_by' => $this->created_by,
             'note' => $checkoutNote,
             'target_id' => $target->id,
-            'target_type' => get_class($target),
+            'target_type' => $target::class,
             'created_at' => $checkout_date,
             'action_type' => 'checkout',
         ]);
@@ -213,7 +213,7 @@ class AssetHistoryImporter extends Importer
         if ($checkinHeaderPresent) {
             if (empty($checkin_date) || strtotime($checkin_date) > strtotime(Carbon::now())) {
                 $asset->assigned_to = $target->id;
-                $asset->assigned_type = get_class($target);
+                $asset->assigned_type = $target::class;
 
                 // Mirror Asset::checkOut()'s Location branch: when the
                 // asset is currently checked out TO a location, its own

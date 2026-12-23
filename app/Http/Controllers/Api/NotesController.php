@@ -75,7 +75,7 @@ class NotesController extends Controller
 
         // Create the note
         $logaction = new Actionlog;
-        $logaction->item_type = get_class($asset);
+        $logaction->item_type = $asset::class;
         $logaction->created_by = Auth::id();
         $logaction->item_id = $asset->id;
         $logaction->note = $request->input('note', '');

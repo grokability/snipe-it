@@ -76,7 +76,7 @@ class HttpCrossCompanyLeakTest extends TestCase
         $this->assertNotContains(
             $companyBRow->id,
             $ids,
-            'Cross-company leak at '.$endpoint.': company B '.get_class($companyBRow).' id '.$companyBRow->id.' visible to a company A caller.',
+            'Cross-company leak at '.$endpoint.': company B '.$companyBRow::class.' id '.$companyBRow->id.' visible to a company A caller.',
         );
     }
 

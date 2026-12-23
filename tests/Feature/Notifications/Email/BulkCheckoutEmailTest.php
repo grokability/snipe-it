@@ -249,7 +249,7 @@ class BulkCheckoutEmailTest extends TestCase
 
     private function sendRequest()
     {
-        $assigned = match (get_class($this->assignee)) {
+        $assigned = match ($this->assignee::class) {
             User::class => [
                 'checkout_to_type' => 'user',
                 'assigned_user' => $this->assignee->id,

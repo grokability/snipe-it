@@ -2337,7 +2337,7 @@ class Helper
                             }
 
                             $mismatched[] = [
-                                class_basename(get_class($item)),
+                                class_basename($item::class),
                                 $item->id,
                                 $item->name ?? $item->asset_tag ?? $item->serial ?? $item->username,
                                 $item->assigned_type ? str_replace('App\\Models\\', '', $item->assigned_type) : null,

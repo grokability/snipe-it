@@ -705,7 +705,7 @@ trait Loggable
                 } catch (Throwable $e) {
                     Log::warning('Teams webhook failed unexpectedly', [
                         'endpoint' => $endpoint,
-                        'exception' => get_class($e),
+                        'exception' => $e::class,
                         'error' => $e->getMessage(),
                     ]);
                 }
@@ -717,7 +717,7 @@ trait Loggable
                 Log::warning('Audit webhook notification failed', [
                     'endpoint' => Setting::getSettings()->webhook_endpoint,
                     'channel' => Setting::getSettings()->webhook_selected,
-                    'exception' => get_class($e),
+                    'exception' => $e::class,
                     'error' => $e->getMessage(),
                 ]);
             }

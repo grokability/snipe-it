@@ -114,7 +114,7 @@ class ImageUploadRequest extends Request
     public function handleImages($item, $w = 600, $form_fieldname = 'image', $path = null, $db_fieldname = 'image')
     {
 
-        $type = class_basename(get_class($item));
+        $type = class_basename($item::class);
 
         if (is_null($path)) {
 
@@ -271,7 +271,7 @@ class ImageUploadRequest extends Request
                     $item->{$db_fieldname} = null;
                 } else {
                     Log::warning('Storage delete returned false; keeping model reference so operators can retry.', [
-                        'item_type' => class_basename(get_class($item)),
+                        'item_type' => class_basename($item::class),
                         'item_id' => $item->id ?? null,
                         'key' => $key,
                     ]);

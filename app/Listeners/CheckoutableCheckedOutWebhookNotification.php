@@ -102,7 +102,7 @@ class CheckoutableCheckedOutWebhookNotification extends CheckInOutNotificationsB
         $notificationClass = null;
         $checkoutable = $this->getCheckoutableForNotification($event->checkoutable, $refreshCheckoutable);
 
-        switch (get_class($checkoutable)) {
+        switch ($checkoutable::class) {
             case Accessory::class:
                 $notificationClass = CheckoutAccessoryNotification::class;
                 break;

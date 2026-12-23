@@ -72,7 +72,7 @@ abstract class CheckInOutNotificationsBase
 
     protected function shouldNotSendAnyNotifications($checkoutable): bool
     {
-        return in_array(get_class($checkoutable), $this->skipNotificationsFor);
+        return in_array($checkoutable::class, $this->skipNotificationsFor);
     }
 
     protected function shouldSendWebhookNotification(Model $checkoutable): bool

@@ -410,7 +410,7 @@ class BulkDeleteUsersTest extends TestCase
             'target_id' => $user->id,
             'target_type' => User::class,
             'note' => $note,
-            'item_type' => get_class($model),
+            'item_type' => $model::class,
             'item_id' => $model->id,
         ]);
     }
@@ -422,7 +422,7 @@ class BulkDeleteUsersTest extends TestCase
             'target_id' => $user->id,
             'target_type' => User::class,
             'note' => 'Bulk checkin items on user bulk edit/delete',
-            'item_type' => get_class($model),
+            'item_type' => $model::class,
             'item_id' => $model->id,
         ]);
     }

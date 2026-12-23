@@ -1112,7 +1112,7 @@ class Actionlog extends SnipeModel
     public function logUploadDelete($object, $filename)
     {
         $log = new Actionlog;
-        $log->item_type = $object instanceof SnipeModel ? get_class($object) : $object;
+        $log->item_type = $object instanceof SnipeModel ? $object::class : $object;
         $log->item_id = $object->id;
         $log->created_by = auth()->id();
         $log->target_id = null;

@@ -53,7 +53,7 @@ class CleanIncorrectCheckoutAcceptances extends Command
                         continue;
                     }
 
-                    if (get_class($item) === LicenseSeat::class) {
+                    if ($item::class === LicenseSeat::class) {
                         $item = $item->license;
                         if (is_null($item)) {
                             $skips++;
