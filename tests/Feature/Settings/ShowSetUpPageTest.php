@@ -19,7 +19,7 @@ use Tests\TestCase;
 
 class ShowSetUpPageTest extends TestCase
 {
-    public static ?TestResponse $latestResponse;
+    public static ?TestResponse $latestResponse = null;
 
     /**
      * We do not want to make actual http request on every test to check .env file
