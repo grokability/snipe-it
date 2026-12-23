@@ -59,7 +59,7 @@ class CreateLicenseTest extends TestCase
         // $license->assetlog()->has_one_of_();
         $this->assertDatabaseHas('action_logs', ['action_type' => 'create', 'item_id' => $license->id, 'item_type' => License::class]);
         $this->assertDatabaseHas('action_logs', ['action_type' => 'add seats', 'item_id' => $license->id, 'item_type' => License::class]);
-        $this->assertEquals($license->licenseseats()->count(), 10);
+        $this->assertEquals(10, $license->licenseseats()->count());
         // test log entries? Sure.
 
     }

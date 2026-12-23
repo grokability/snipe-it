@@ -42,7 +42,7 @@ class UpdateLicenseTest extends TestCase
 
         $license->refresh();
         $this->assertEquals($license->licenseseats()->count(), $license->seats);
-        $this->assertEquals($license->licenseseats()->count(), 19999);
+        $this->assertEquals(19999, $license->licenseseats()->count());
     }
 
     public function test_cannot_update_license_seats_too_much()
@@ -70,7 +70,7 @@ class UpdateLicenseTest extends TestCase
 
         $license->refresh();
         $this->assertEquals($license->licenseseats()->count(), $license->seats);
-        $this->assertEquals($license->licenseseats()->count(), 9999);
+        $this->assertEquals(9999, $license->licenseseats()->count());
     }
 
     public function test_can_remove_license_seats()
@@ -98,7 +98,7 @@ class UpdateLicenseTest extends TestCase
 
         $license->refresh();
         $this->assertEquals($license->licenseseats()->count(), $license->seats);
-        $this->assertEquals($license->licenseseats()->count(), 5000);
+        $this->assertEquals(5000, $license->licenseseats()->count());
     }
 
     public function test_update_logs_changed_fields_in_log_meta()

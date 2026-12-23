@@ -451,7 +451,7 @@ class UpdateAssetTest extends TestCase
 
         $asset->refresh();
         $this->assertEquals($assigned_user->id, $asset->assigned_to);
-        $this->assertEquals($asset->assigned_type, 'App\Models\User');
+        $this->assertEquals('App\Models\User', $asset->assigned_type);
     }
 
     public function test_update_rejects_cross_company_checkout_target_with_full_company_support_enabled()
@@ -606,7 +606,7 @@ class UpdateAssetTest extends TestCase
 
         $asset->refresh();
         $this->assertEquals($assigned_location->id, $asset->assigned_to);
-        $this->assertEquals($asset->assigned_type, 'App\Models\Location');
+        $this->assertEquals('App\Models\Location', $asset->assigned_type);
 
     }
 
@@ -646,7 +646,7 @@ class UpdateAssetTest extends TestCase
 
         $asset->refresh();
         $this->assertEquals($assigned_asset->id, $asset->assigned_to);
-        $this->assertEquals($asset->assigned_type, 'App\Models\Asset');
+        $this->assertEquals('App\Models\Asset', $asset->assigned_type);
 
     }
 
