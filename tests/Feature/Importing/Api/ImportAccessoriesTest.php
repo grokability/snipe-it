@@ -350,7 +350,7 @@ class ImportAccessoriesTest extends ImportDataTestCase implements TestsPermissio
         // the update payload, so a notes-only diff is what proves the
         // update-log path still fires.
         $updatedRow = array_merge($initialRow, [
-            'notes' => (string) ($initialRow['notes'] ?? '').' updated',
+            'notes' => ($initialRow['notes'] ?? '').' updated',
         ]);
 
         $updateFile = new ImportFileBuilder([$updatedRow]);

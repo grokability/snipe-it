@@ -1706,7 +1706,7 @@ abstract class SyncAdapter
         Log::channel('sync-adapters')->warning(
             $this->instance->slug.': auto-archive skipped for asset '.$asset->id
             .' (external id '.$link->external_id.'): still checked out to '
-            .(string) $asset->assigned_type.' id '.(string) $asset->assigned_to
+            .$asset->assigned_type.' id '.$asset->assigned_to
             .'. Check it in manually, next pull will archive.',
         );
     }

@@ -418,7 +418,7 @@ class ImportLicenseTest extends ImportDataTestCase implements TestsPermissionsRe
             ->sole();
 
         $updatedRow = array_merge($initialRow, [
-            'orderNumber' => (string) $initialRow['orderNumber'].'-UPD',
+            'orderNumber' => $initialRow['orderNumber'].'-UPD',
         ]);
 
         $updateFile = new ImportFileBuilder([$updatedRow]);

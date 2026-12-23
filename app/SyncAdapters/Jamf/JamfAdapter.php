@@ -460,7 +460,7 @@ class JamfAdapter extends PushableSyncAdapter
      */
     private function normalizeMobileDevice(array $device): HostInventoryRecord
     {
-        $sourceId = 'mobile:'.(string) Arr::get($device, 'mobileDeviceId');
+        $sourceId = 'mobile:'.Arr::get($device, 'mobileDeviceId');
         $productType = Arr::get($device, 'hardware.modelIdentifier');
         $modelName = Arr::get($device, 'hardware.model');
         $canonical = $this->canonicalIdentityFor($productType, $modelName);

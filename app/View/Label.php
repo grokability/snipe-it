@@ -185,7 +185,7 @@ class Label implements View
                                 $barcode2DTarget = route('ht/assetTag', $asset->asset_tag);
                                 break;
                             case 'plain_asset_id':
-                                $barcode2DTarget = $label2_2d_prefix.(string) $asset->id;
+                                $barcode2DTarget = $label2_2d_prefix.$asset->id;
                                 break;
                             case 'plain_asset_tag':
                                 $barcode2DTarget = $label2_2d_prefix.$asset->asset_tag;
