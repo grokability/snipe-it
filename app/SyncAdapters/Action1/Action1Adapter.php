@@ -154,7 +154,7 @@ class Action1Adapter extends SyncAdapter
             clientSecret: $this->credential('client_secret'),
         );
 
-        $orgId = (string) $this->credential('org_id');
+        $orgId = $this->credential('org_id');
         foreach ($client->managedEndpoints($orgId) as $endpoint) {
             yield $this->normalize($endpoint);
         }

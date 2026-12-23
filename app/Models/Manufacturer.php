@@ -205,12 +205,12 @@ class Manufacturer extends SnipeModel implements Importable
      */
     public function hasInfoPanelDetails(): bool
     {
-        return (bool) ($this->support_phone
+        return $this->support_phone
             || $this->support_email
             || $this->warranty_lookup_url
             || $this->url
             || $this->support_url
-            || trim($this->present()->displayAddress()));
+            || trim($this->present()->displayAddress());
     }
 
     public function assets()

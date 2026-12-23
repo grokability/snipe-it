@@ -51,7 +51,7 @@ class SyncErrorFormatter
          * etc. Truncate so a verbose message doesn't nuke the UI.
          */
         $class = class_basename($e);
-        $message = trim((string) $e->getMessage());
+        $message = trim($e->getMessage());
         if ($message === '') {
             return $class;
         }

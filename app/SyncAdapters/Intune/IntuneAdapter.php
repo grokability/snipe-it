@@ -345,7 +345,7 @@ class IntuneAdapter extends PushableSyncAdapter
     {
         $raw = '';
         try {
-            $raw = (string) $this->credential('scope_tag_filter');
+            $raw = $this->credential('scope_tag_filter');
         } catch (\Throwable) {
             // Credential not set yet. Treat as unconfigured.
         }

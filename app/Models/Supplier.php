@@ -158,11 +158,11 @@ class Supplier extends SnipeModel implements Importable
      */
     public function hasInfoPanelDetails(): bool
     {
-        return (bool) ($this->contact
+        return $this->contact
             || $this->phone
             || $this->email
             || $this->url
-            || trim($this->present()->displayAddress()));
+            || trim($this->present()->displayAddress());
     }
 
     /**

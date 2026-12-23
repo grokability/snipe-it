@@ -91,7 +91,7 @@ class LicensesTransformer
             'clone' => Gate::allows('clone', $license),
             'update' => Gate::allows('update', $license),
             'delete' => $license->isDeletable(),
-            'user_can_checkout' => (bool) (($license->free_seats_count - $unreassignable) > 0),
+            'user_can_checkout' => ($license->free_seats_count - $unreassignable) > 0,
             'request' => (bool) $license->requestable && ! $userHasOpenRequest,
             'cancel' => (bool) $license->requestable && $userHasOpenRequest,
             'bulk_selectable' => [
