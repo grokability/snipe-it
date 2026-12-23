@@ -27,8 +27,6 @@ class CategoriesController extends Controller
      * @author [A. Gianotto] [<snipe@snipe.net>]
      *
      * @since [v4.0]
-     *
-     * @return Response
      */
     public function index(FilterRequest $request): array
     {

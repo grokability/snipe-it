@@ -157,8 +157,6 @@ class PredefinedKitsController extends Controller
 
     /**
      * Display the specified resource.
-     *
-     * @return Response
      */
     public function indexLicenses($kit_id): array
     {
