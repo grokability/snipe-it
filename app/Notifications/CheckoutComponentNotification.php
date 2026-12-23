@@ -28,8 +28,6 @@ class CheckoutComponentNotification extends Notification implements ShouldQueue
 
     /**
      * Create a new notification instance.
-     *
-     * @param  $params
      */
     public function __construct(
         public Component $item,

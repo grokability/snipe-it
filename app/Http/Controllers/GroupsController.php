@@ -190,8 +190,6 @@ class GroupsController extends Controller
      *
      * @author [A. Gianotto] [<snipe@snipe.net>]
      *
-     * @param  $id
-     *
      * @since [v4.0.11]
      */
     public function show(Group $group): View|RedirectResponse

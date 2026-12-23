@@ -233,7 +233,6 @@ class UsersController extends Controller
      *
      * @since [v1.0]
      *
-     * @param  $permissions
      * @return View|RedirectResponse
      *
      * @internal param int $id

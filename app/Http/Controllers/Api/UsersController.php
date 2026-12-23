@@ -880,8 +880,6 @@ class UsersController extends Controller
      * @author [A. Gianotto] [<snipe@snipe.net>]
      *
      * @since [v3.0]
-     *
-     * @param  $userId
      */
     public function assets(Request $request, $id): JsonResponse|array
     {

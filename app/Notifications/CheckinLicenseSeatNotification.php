@@ -32,8 +32,6 @@ class CheckinLicenseSeatNotification extends Notification implements ShouldQueue
 
     /**
      * Create a new notification instance.
-     *
-     * @param  $params
      */
     public function __construct(LicenseSeat $licenseSeat, $checkedOutTo, User $checkedInBy, $note, public Company|Setting $webhookSource)
     {

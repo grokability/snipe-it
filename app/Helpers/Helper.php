@@ -623,7 +623,6 @@ class Helper
     /**
      * Check if a string has any RTL characters
      *
-     * @param  $value
      * @return bool
      */
     public static function hasRtl($string)

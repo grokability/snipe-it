@@ -2158,7 +2158,6 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
      * This is kind of dumb and confusing, since we already cast it that way AND it's a date field
      * in the database, but here we are.
      *
-     * @param  $value
      * @return Attribute<string|null, string|null>
      */
     protected function nextAuditDate(): Attribute
@@ -2219,7 +2218,6 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
      *
      * This will also correctly parse a 1/0 if "true"/"false" is passed.
      *
-     * @param  $value
      * @return Attribute<int, mixed>
      */
     protected function requestable(): Attribute

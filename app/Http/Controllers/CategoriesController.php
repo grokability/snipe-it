@@ -174,8 +174,6 @@ class CategoriesController extends Controller
      *
      * @see CategoriesController::getDataView() method that generates the JSON response
      *
-     * @param  $id
-     *
      * @since [v1.8]
      */
     public function show(Category $category): View|RedirectResponse

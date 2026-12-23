@@ -231,7 +231,6 @@ class CustomFieldsetsController extends Controller
      *
      * @since [v4.1.10]
      *
-     * @param  $fieldsetId
      * @return string JSON
      */
     public function fields($id): array

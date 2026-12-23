@@ -26,8 +26,6 @@ class CheckinAccessoryNotification extends Notification implements ShouldQueue
 
     /**
      * Create a new notification instance.
-     *
-     * @param  $params
      */
     public function __construct(
         public Accessory $item,

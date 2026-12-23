@@ -35,7 +35,6 @@ class LicenseCheckoutController extends Controller
      *
      * @since [v1.0]
      *
-     * @param  $id
      * @return View |RedirectResponse
      *
      * @throws AuthorizationException

@@ -32,8 +32,6 @@ class CheckoutAssetNotification extends Notification implements ShouldQueue
 
     /**
      * Create a new notification instance.
-     *
-     * @param  $params
      */
     public function __construct(
         public Asset $item,
