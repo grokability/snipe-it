@@ -95,7 +95,7 @@ class BulkDeleteAssetsTest extends TestCase
 
         $asset->refresh();
         $id_array = [$asset->id];
-        $this->assertEquals(1, count($id_array));
+        $this->assertSame(1, count($id_array));
 
         $test_ran = false;
         // Check that the assets are deleted

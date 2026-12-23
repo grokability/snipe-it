@@ -37,7 +37,7 @@ class ConsumableObserverOrderTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame(100, (int) $line->qty);
-        $this->assertEquals(5.50, (float) $line->price);
+        $this->assertSame(5.50, (float) $line->price);
         $this->assertSame($actor->id, (int) $line->created_by);
 
         $order = Order::findOrFail($line->order_id);

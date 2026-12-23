@@ -93,7 +93,7 @@ class ImportComponentsTest extends ImportDataTestCase implements TestsPermission
         $orderItem = $newComponent->orderItems()->firstOrFail();
         $this->assertEquals($row['orderNumber'], $orderItem->order->order_number);
         $this->assertEquals($row['purchaseDate'], $orderItem->order->purchase_date->toDateString());
-        $this->assertEquals((float) $row['purchaseCost'], (float) $orderItem->price);
+        $this->assertSame((float) $row['purchaseCost'], (float) $orderItem->price);
         $this->assertNull($newComponent->min_amt);
         $this->assertEquals($row['serialNumber'], $newComponent->serial);
         $this->assertNull($newComponent->image);
@@ -249,7 +249,7 @@ class ImportComponentsTest extends ImportDataTestCase implements TestsPermission
         // maps to the parent's default_purchase_cost template;
         // purchase_date has no parent equivalent and is dropped on
         // update.
-        $this->assertEquals((float) $row['purchaseCost'], (float) $updatedComponent->default_purchase_cost);
+        $this->assertSame((float) $row['purchaseCost'], (float) $updatedComponent->default_purchase_cost);
         $this->assertEquals($component->min_amt, $updatedComponent->min_amt);
         $this->assertEquals($row['serialNumber'], $updatedComponent->serial);
         $this->assertEquals($component->image, $updatedComponent->image);
@@ -412,7 +412,7 @@ class ImportComponentsTest extends ImportDataTestCase implements TestsPermission
         // Update path maps CSV purchase_cost to the parent's template
         // field (see update_component_from_import); historical Orders
         // aren't rewritten on update mode.
-        $this->assertEquals((float) $updatedRow['purchaseCost'], (float) $component->default_purchase_cost);
+        $this->assertSame((float) $updatedRow['purchaseCost'], (float) $component->default_purchase_cost);
 
         $updateLog = ActionLog::query()
             ->where('item_type', Component::class)
@@ -475,7 +475,7 @@ class ImportComponentsTest extends ImportDataTestCase implements TestsPermission
         $orderItem = $newComponent->orderItems()->firstOrFail();
         $this->assertEquals($row['orderNumber'], $orderItem->order->order_number);
         $this->assertEquals($row['itemName'], $orderItem->order->purchase_date->toDateString());
-        $this->assertEquals((float) $row['location'], (float) $orderItem->price);
+        $this->assertSame((float) $row['location'], (float) $orderItem->price);
         $this->assertNull($newComponent->min_amt);
         $this->assertNull($newComponent->image);
         $this->assertNull($newComponent->notes);

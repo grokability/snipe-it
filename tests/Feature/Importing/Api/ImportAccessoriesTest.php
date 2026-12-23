@@ -87,7 +87,7 @@ class ImportAccessoriesTest extends ImportDataTestCase implements TestsPermissio
         $orderItem = $newAccessory->orderItems()->firstOrFail();
         $this->assertEquals($row['orderNumber'], $orderItem->order->order_number);
         $this->assertEquals($row['purchaseDate'], $orderItem->order->purchase_date->toDateString());
-        $this->assertEquals((float) $row['purchaseCost'], (float) $orderItem->price);
+        $this->assertSame((float) $row['purchaseCost'], (float) $orderItem->price);
         $this->assertEquals($row['supplierName'], $orderItem->order->supplier->name);
         $this->assertEquals($row['notes'], $newAccessory->notes);
         $this->assertEquals($row['category'], $newAccessory->category->name);
@@ -313,7 +313,7 @@ class ImportAccessoriesTest extends ImportDataTestCase implements TestsPermissio
         // template fields; purchase_date has no forward-use equivalent
         // and is silently dropped. When qty differs the value rides on
         // the QuantityAdjust log (see importer_qty_change_creates_...).
-        $this->assertEquals((float) $row['purchaseCost'], (float) $updatedAccessory->default_purchase_cost);
+        $this->assertSame((float) $row['purchaseCost'], (float) $updatedAccessory->default_purchase_cost);
         $this->assertEquals($row['supplierName'], $updatedAccessory->defaultSupplier->name);
         $this->assertEquals($row['notes'], $updatedAccessory->notes);
         $this->assertEquals($row['category'], $updatedAccessory->category->name);

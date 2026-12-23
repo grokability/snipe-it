@@ -296,7 +296,7 @@ class AssetCheckoutTest extends TestCase
         $this->assertEquals('Changed Name', $asset->name);
         $this->assertTrue($asset->status->is($newStatus));
         $this->assertEquals('2024-03-18 00:00:00', $asset->last_checkout);
-        $this->assertEquals('2024-03-28 00:00:00', (string) $asset->expected_checkin);
+        $this->assertSame('2024-03-28 00:00:00', (string) $asset->expected_checkin);
 
         Event::assertDispatched(CheckoutableCheckedOut::class, 1);
         Event::assertDispatched(function (CheckoutableCheckedOut $event) use ($admin, $asset, $target) {
@@ -354,8 +354,8 @@ class AssetCheckoutTest extends TestCase
 
         $logMeta = json_decode($log->log_meta, true);
         $this->assertArrayHasKey('requestable', $logMeta);
-        $this->assertEquals(1, (int) $logMeta['requestable']['old']);
-        $this->assertEquals(0, (int) $logMeta['requestable']['new']);
+        $this->assertSame(1, (int) $logMeta['requestable']['old']);
+        $this->assertSame(0, (int) $logMeta['requestable']['new']);
     }
 
     public function test_last_checkout_uses_current_date_if_not_provided()

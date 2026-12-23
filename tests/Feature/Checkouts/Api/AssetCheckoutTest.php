@@ -337,7 +337,7 @@ class AssetCheckoutTest extends TestCase
         $this->assertEquals('Changed Name', $asset->name);
         $this->assertTrue($asset->status->is($newStatus));
         $this->assertEquals('2024-04-01 00:00:00', $asset->last_checkout);
-        $this->assertEquals('2024-04-08 00:00:00', (string) $asset->expected_checkin);
+        $this->assertSame('2024-04-08 00:00:00', (string) $asset->expected_checkin);
 
         $expectedLocation
             ? $this->assertTrue($asset->location->is($expectedLocation))

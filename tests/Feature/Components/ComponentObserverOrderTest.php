@@ -36,7 +36,7 @@ class ComponentObserverOrderTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame(12, (int) $line->qty);
-        $this->assertEquals(89.00, (float) $line->price);
+        $this->assertSame(89.00, (float) $line->price);
         $this->assertSame($actor->id, (int) $line->created_by);
 
         $order = Order::findOrFail($line->order_id);

@@ -95,7 +95,7 @@ class ImportConsumablesTest extends ImportDataTestCase implements TestsPermissio
         $orderItem = $newConsumable->orderItems()->firstOrFail();
         $this->assertEquals($row['orderNumber'], $orderItem->order->order_number);
         $this->assertEquals($row['purchaseDate'], $orderItem->order->purchase_date->toDateString());
-        $this->assertEquals((float) $row['purchaseCost'], (float) $orderItem->price);
+        $this->assertSame((float) $row['purchaseCost'], (float) $orderItem->price);
         $this->assertNull($newConsumable->min_amt);
         $this->assertEquals('', $newConsumable->model_number);
         $this->assertNull($newConsumable->item_number);
@@ -242,7 +242,7 @@ class ImportConsumablesTest extends ImportDataTestCase implements TestsPermissio
         // purchase_cost / supplier on the CSV map to the parent's
         // default_* template fields; purchase_date has no forward-use
         // equivalent on the parent and is silently dropped on update.
-        $this->assertEquals((float) $row['purchaseCost'], (float) $updatedConsumable->default_purchase_cost);
+        $this->assertSame((float) $row['purchaseCost'], (float) $updatedConsumable->default_purchase_cost);
         $this->assertEquals($row['supplier'], $updatedConsumable->defaultSupplier->name);
 
         $this->assertEquals($consumable->requestable, $updatedConsumable->requestable);
@@ -393,7 +393,7 @@ class ImportConsumablesTest extends ImportDataTestCase implements TestsPermissio
         // Update path maps CSV purchase_cost to the parent's template
         // field (see update_consumable_from_import); historical Orders
         // aren't rewritten on update mode.
-        $this->assertEquals((float) $updatedRow['purchaseCost'], (float) $consumable->default_purchase_cost);
+        $this->assertSame((float) $updatedRow['purchaseCost'], (float) $consumable->default_purchase_cost);
 
         $updateLog = ActivityLog::query()
             ->where('item_type', Consumable::class)
@@ -461,7 +461,7 @@ class ImportConsumablesTest extends ImportDataTestCase implements TestsPermissio
         $orderItem = $newConsumable->orderItems()->firstOrFail();
         $this->assertEquals($row['orderNumber'], $orderItem->order->order_number);
         $this->assertEquals($row['itemName'], $orderItem->order->purchase_date->toDateString());
-        $this->assertEquals((float) $row['location'], (float) $orderItem->price);
+        $this->assertSame((float) $row['location'], (float) $orderItem->price);
         $this->assertNull($newConsumable->min_amt);
         $this->assertEquals('', $newConsumable->model_number);
         $this->assertNull($newConsumable->item_number);

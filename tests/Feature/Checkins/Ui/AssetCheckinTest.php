@@ -404,8 +404,8 @@ class AssetCheckinTest extends TestCase
 
         $logMeta = json_decode($log->log_meta, true);
         $this->assertArrayHasKey('requestable', $logMeta);
-        $this->assertEquals(0, (int) $logMeta['requestable']['old']);
-        $this->assertEquals(1, (int) $logMeta['requestable']['new']);
+        $this->assertSame(0, (int) $logMeta['requestable']['old']);
+        $this->assertSame(1, (int) $logMeta['requestable']['new']);
     }
 
     public function test_checkin_does_not_set_asset_to_requestable_when_status_is_not_deployable()

@@ -37,7 +37,7 @@ class AssetObserverOrderTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame(1, (int) $line->qty);
-        $this->assertEquals(199.99, (float) $line->price);
+        $this->assertSame(199.99, (float) $line->price);
 
         $order = Order::findOrFail($line->order_id);
         $this->assertSame('PO-OBS-1', $order->order_number);
@@ -121,7 +121,7 @@ class AssetObserverOrderTest extends TestCase
             ->where('item_id', $asset->id)
             ->firstOrFail();
 
-        $this->assertEquals(175.50, (float) $line->price);
+        $this->assertSame(175.50, (float) $line->price);
     }
 
     public function test_asset_order_number_change_repoints_line_and_cleans_up_orphan(): void
@@ -217,6 +217,6 @@ class AssetObserverOrderTest extends TestCase
 
         $this->assertSame($originalLine->id, $freshLine->id);
         $this->assertSame($originalLine->order_id, $freshLine->order_id);
-        $this->assertEquals((float) $originalLine->price, (float) $freshLine->price);
+        $this->assertSame((float) $originalLine->price, (float) $freshLine->price);
     }
 }
