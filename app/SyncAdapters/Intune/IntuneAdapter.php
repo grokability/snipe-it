@@ -474,7 +474,7 @@ class IntuneAdapter extends PushableSyncAdapter
             // setting is on. Null otherwise - Graph's LIST never
             // populates these fields.
             'intune_ethernet_mac' => self::blankToNull(Arr::get($device, 'ethernetMacAddress')),
-            'intune_physical_memory_gb' => self::bytesToGb(Arr::get($device, 'physicalMemoryInBytes')),
+            'intune_physical_memory_gb' => self::bytesToGb(Arr::get($device, 'physicalMemoryInBytes'), 1_073_741_824),
             // Hardware inventory. Graph reports storage in bytes which
             // we convert to GB at the adapter boundary so the value
             // lines up with the other adapters that speak GB natively
@@ -588,18 +588,19 @@ class IntuneAdapter extends PushableSyncAdapter
     /**
      * Normalize a raw byte value from Graph's hardware inventory into
      * GB so the storage/memory extras line up with the GB unit the
-     * other sync adapters already use. Divides by 10^9 (decimal GB,
-     * same convention Apple uses in marketed capacity). Null or
+     * other sync adapters already use. Divides by 10^9 by default
+     * (decimal GB, same convention Apple uses in marketed capacity);
+     * memory passes 2^30 since RAM is sold in binary GB. Null or
      * non-numeric input returns null so an unpopulated field stays
      * unpopulated rather than becoming a bogus 0 GB that an admin
      * filter could misread.
      */
-    private static function bytesToGb(mixed $bytes): int|float|null
+    private static function bytesToGb(mixed $bytes, int $bytesPerGb = 1_000_000_000): int|float|null
     {
         if (! is_numeric($bytes)) {
             return null;
         }
-        $gb = $bytes / 1_000_000_000;
+        $gb = $bytes / $bytesPerGb;
 
         return $gb == (int) $gb ? (int) $gb : round($gb, 2);
     }
