@@ -44,6 +44,23 @@ class CreateLicenseTest extends TestCase
 
     }
 
+    public function test_license_with_expiration_date_before_purchase_date_fails_validation()
+    {
+        $response = $this->actingAs(User::factory()->superuser()->create())
+            ->from(route('licenses.create'))
+            ->post(route('licenses.store'), [
+                'name' => 'Test Invalid License',
+                'seats' => '10',
+                'category_id' => Category::factory()->forLicenses()->create()->id,
+                'purchase_date' => '2026-12-18',
+                'expiration_date' => '2026-12-03',
+            ]);
+        $response->assertStatus(302);
+        $response->assertRedirect(route('licenses.create'));
+        $response->assertInvalid(['expiration_date']);
+        $this->assertFalse(License::where('name', 'Test Invalid License')->exists());
+    }
+
     public function test_license_create()
     {
         $response = $this->actingAs(User::factory()->superuser()->create())
