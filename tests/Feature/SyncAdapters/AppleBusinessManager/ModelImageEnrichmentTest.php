@@ -125,6 +125,25 @@ class ModelImageEnrichmentTest extends TestCase
         Http::assertNotSent(fn ($request) => str_contains($request->url(), 'appledb.dev'));
     }
 
+    public function test_dry_run_pull_does_not_save_images_or_write_model_fields()
+    {
+        $adapter = $this->configuredAdapter(pullImages: true)->withPullDryRunOverride(true);
+        $model = AssetModel::factory()->create([
+            'name' => 'MacBook Pro (14-inch, M4, 2024)',
+            'image' => null,
+            'mfg_release_date' => null,
+        ]);
+
+        $this->fakeAppleDbAndAbm();
+
+        iterator_to_array($adapter->pull());
+
+        $model->refresh();
+        $this->assertNull($model->image);
+        $this->assertNull($model->mfg_release_date);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
     public function test_first_sync_stages_image_to_disk_even_when_model_row_does_not_exist_yet()
     {
         // Timing gap: ensureModelImage runs inside pull(), before

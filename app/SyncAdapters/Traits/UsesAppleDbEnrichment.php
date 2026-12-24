@@ -235,6 +235,12 @@ trait UsesAppleDbEnrichment
             return $handled;
         }
 
+        if ($this->isPullDryRun()) {
+            Log::channel('sync-adapters')->info("{$this->name()} enrichment [dry-run]: would enrich model \"{$modelName}\" (productType={$productType}) from appledb.dev");
+
+            return $handled;
+        }
+
         $enrichment = AppleDbEnrichment::lookup($productType, $colorHint);
         if ($enrichment === null) {
             Log::channel('sync-adapters')->info("{$this->name()} enrichment skip for model \"{$modelName}\" (productType={$productType}): appledb.dev returned no usable record");
