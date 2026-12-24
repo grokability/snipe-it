@@ -150,7 +150,7 @@ class IntuneAdminExtrasTest extends TestCase
         $record = iterator_to_array($adapter->pull())[0];
 
         $this->assertSame('DE:AD:BE:EF:00:01', $record->extra['intune_ethernet_mac']);
-        // 17179869184 bytes / 2^30 = 16 GB, the RAM the device reports.
+        // 17179869184 bytes / 2^30 = 16 GB.
         $this->assertSame(16, $record->extra['intune_physical_memory_gb']);
     }
 
