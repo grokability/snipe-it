@@ -101,6 +101,23 @@ class AssetCheckoutTest extends TestCase
         Event::assertNotDispatched(CheckoutableCheckedOut::class);
     }
 
+    public function test_expected_checkin_cannot_be_before_checkout_date()
+    {
+        $asset = Asset::factory()->create();
+
+        $this->actingAs(User::factory()->checkoutAssets()->create())
+            ->post(route('hardware.checkout.store', $asset), [
+                'checkout_to_type' => 'user',
+                'assigned_user' => User::factory()->create()->id,
+                'checkout_at' => '2026-12-24 10:00:00',
+                'expected_checkin' => '2026-12-18 10:00:00',
+            ])
+            ->assertSessionHasErrors(['expected_checkin']);
+
+        $this->assertNull($asset->fresh()->assigned_to);
+        Event::assertNotDispatched(CheckoutableCheckedOut::class);
+    }
+
     public function test_cannot_checkout_across_companies_when_full_company_support_enabled()
     {
         $this->settings->enableMultipleFullCompanySupport();
