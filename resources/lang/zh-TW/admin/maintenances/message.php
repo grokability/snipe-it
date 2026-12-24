@@ -23,6 +23,6 @@ return [
         'success' => '維護已標記為完成。',
         'error' => '將此維護標記為完成時發生問題，請重試。',
     ],
-    'bulk_delete' => 'No maintenance records were deleted (:skipped skipped).|Deleted :count maintenance record. (:skipped skipped)|Deleted :count maintenance records. (:skipped skipped)',
-    'bulk_complete' => 'No maintenance records were marked complete (:skipped skipped or already complete).|Marked :count maintenance record complete. (:skipped skipped or already complete)|Marked :count maintenance records complete. (:skipped skipped or already complete)',
+    'bulk_delete' => '未刪除任何維護紀錄（已略過 :skipped 筆）。|已刪除 :count 筆維護紀錄。（已略過 :skipped 筆）|已刪除 :count 筆維護紀錄。（已略過 :skipped 筆）',
+    'bulk_complete' => '未將任何維護紀錄標記為完成（已略過或先前已完成 :skipped 筆）。|已將 :count 筆維護紀錄標記為完成。（已略過或先前已完成 :skipped 筆）|已將 :count 筆維護紀錄標記為完成。（已略過或先前已完成 :skipped 筆）',
 ];

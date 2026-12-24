@@ -15,8 +15,8 @@ return [
     ],
 
     'restore' => [
-        'error' => 'Component was not restored, please try again',
-        'success' => 'Component restored successfully.',
+        'error' => '組件未還原，請再試一次',
+        'success' => '組件已成功還原。',
     ],
 
     'delete' => [
@@ -34,28 +34,28 @@ return [
     ],
 
     'bulk' => [
-        'no_components_selected' => 'No components were selected.',
-        'no_action_selected' => 'Please pick an action from the dropdown.',
+        'no_components_selected' => '未選取任何組件。',
+        'no_action_selected' => '請從下拉選單中選擇一個動作。',
         'no_fields_updated' => '沒有欄位被更改，因此沒有更新任何內容。',
-        'skipped_unauthorized' => ':count component(s) were skipped because you do not have permission to update them.',
+        'skipped_unauthorized' => '已略過 :count 個組件，因為您沒有更新它們的權限。',
 
         'update' => [
-            'success' => ':count component was updated.|:count components were updated.',
-            'none_updated' => 'The selected component could not be updated. See errors below for details.|None of the selected components could be updated. See errors below for details.',
+            'success' => '已更新 :count 個組件。|已更新 :count 個組件。',
+            'none_updated' => '所選組件無法更新。詳情請見下方錯誤訊息。|所選組件皆無法更新。詳情請見下方錯誤訊息。',
         ],
 
         'delete' => [
-            'success' => ':count component was deleted.|:count components were deleted.',
-            'partial_success' => ':count component was deleted. See errors below for the rest.|:count components were deleted. See errors below for the rest.',
+            'success' => '已刪除 :count 個組件。|已刪除 :count 個組件。',
+            'partial_success' => '已刪除 :count 個組件。其餘項目的錯誤詳情請見下方。|已刪除 :count 個組件。其餘項目的錯誤詳情請見下方。',
         ],
 
         'restore' => [
-            'success' => ':count component was restored.|:count components were restored.',
+            'success' => '已還原 :count 個組件。|已還原 :count 個組件。',
         ],
 
         'checkin_selected' => [
-            'no_rows_selected' => 'No checked-out components were selected.',
-            'success' => ':unit_count unit returned across :count checkout.|:unit_count units returned across :count checkouts.',
+            'no_rows_selected' => '未選取任何已借出的組件。',
+            'success' => '已在 :count 筆借出中繳回 :unit_count 個單位。|已在 :count 筆借出中繳回 :unit_count 個單位。',
         ],
     ],
 

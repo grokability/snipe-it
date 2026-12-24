@@ -2,9 +2,9 @@
 
 return [
     'example_company' => '測試公司',
-    'example_defaultloc' => 'Building 1',
+    'example_defaultloc' => '大樓 1',
     'example_category' => '測試類別',
-    'example_location' => 'Building 2',
+    'example_location' => '大樓 2',
     'example_manufacturer' => '測試製造商',
     'example_model' => '測試型號',
     'example_supplier' => '測試公司',

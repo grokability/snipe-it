@@ -51,8 +51,8 @@ return [
         ],
 
         'delete_with_checkin' => [
-            'label' => 'Check in seats and delete',
-            'log_msg' => 'Checked in via bulk delete-with-checkin in license index',
+            'label' => '繳回席位並刪除',
+            'log_msg' => '透過授權清單中的批次「繳回並刪除」完成繳回',
         ],
     ],
 
