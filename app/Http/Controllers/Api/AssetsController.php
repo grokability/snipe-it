@@ -877,11 +877,6 @@ class AssetsController extends Controller
         });
 
         if ($stored) {
-
-            if ($asset->image) {
-                $asset->image = $asset->getImageUrl();
-            }
-
             $message = $checkoutSkippedForPermission
                 ? trans('admin/hardware/message.create.success_no_checkout')
                 : trans('admin/hardware/message.create.success');
@@ -1200,10 +1195,6 @@ class AssetsController extends Controller
                 'encrypted_field_warning' => false,
                 'error_response_key' => null,
             ];
-        }
-
-        if ($asset->image) {
-            $asset->image = $asset->getImageUrl();
         }
 
         return [
@@ -1969,7 +1960,7 @@ class AssetsController extends Controller
         ];
 
         $all_custom_fields = CustomField::all(); // used as a 'cache' of custom fields throughout this page load
-        
+
         foreach ($all_custom_fields as $field) {
             if ($field->show_in_requestable_list == '1' && $field->field_encrypted == '0' && $field->db_column) {
                 $allowed_columns[] = $field->db_column_name();

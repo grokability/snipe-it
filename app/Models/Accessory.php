@@ -672,12 +672,6 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
      */
     public function getImageUrl($path = null)
     {
-        // `e($this->image)` mirrors the shape in `Asset::getImageUrl`
-        // and provides defense-in-depth at the sink. The upstream
-        // `ImageUploadRequest::handleImages` filename format is
-        // already HTML-safe, but any legacy row or future-added
-        // write path that lands an unsafe value in the column
-        // renders harmlessly as encoded text.
         if ($this->image) {
             return Storage::disk('public')->url(FileStorage::Accessories->publicPath().e($this->image));
         }

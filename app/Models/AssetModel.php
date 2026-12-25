@@ -491,8 +491,6 @@ class AssetModel extends SnipeModel implements Importable
      */
     public function getImageUrl($path = null)
     {
-        // Escape-at-sink mirroring `Asset::getImageUrl`. See
-        // `Accessory::getImageUrl` for the rationale.
         if ($this->image) {
             return Storage::disk('public')->url(FileStorage::Models->publicPath().e($this->image));
         }

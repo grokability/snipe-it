@@ -90,21 +90,23 @@ class ImageUploadService
         // Keep the old image intact unless we confirm the new one is there.
         $wroteNewFile = self::writeToDisk($file, $prefix.$file_name, $w, $form_fieldname);
 
-        if ($wroteNewFile) {
-            // Only touch the existing image and the model reference AFTER
-            // confirming the new file is on disk. deleteExisting
-            // itself refuses to null the model when the delete fails,
-            // so a partial cleanup does not leave the model pointing
-            // at a phantom file.
-            $item = self::deleteExisting($item, $path, $db_fieldname);
-            $item->{$db_fieldname} = $file_name;
-        } else {
+        if (! $wroteNewFile) {
             Log::warning('Image upload failed to write to disk, keeping existing image reference intact.', [
                 'item_type' => $type,
                 'item_id' => $item->getKey(),
                 'target_path' => $prefix.$file_name,
             ]);
+
+            return $item;
         }
+
+        // Only touch the existing image and the model reference AFTER
+        // confirming the new file is on disk. deleteExisting itself
+        // refuses to null the model when the delete fails, so a
+        // partial cleanup does not leave the model pointing at a
+        // phantom file.
+        $item = self::deleteExisting($item, $path, $db_fieldname);
+        $item->{$db_fieldname} = $file_name;
 
         return $item;
     }
