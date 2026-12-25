@@ -11,6 +11,11 @@ use App\Services\ImageUploadService;
  * `setAttribute` and the `saving` event on `ValidatesImageColumn`. This
  * override checks the `$values` array for any image column key and
  * rejects unsafe shapes before sending it up to the parent.
+ *
+ * Out of scope: raw `DB::table('x')->update(['image' => $x])` sits below
+ * the Eloquent builder entirely and is not caught at runtime by this
+ * trait. CI covers that gap via the `ImageColumnDirectDbWriteGuardRule`
+ * PHPStan rule in `tools/phpstan/Rules/`.
  */
 trait GuardsImageColumn
 {

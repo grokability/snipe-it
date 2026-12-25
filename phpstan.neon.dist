@@ -85,3 +85,6 @@ services:
         tags: [phpstan.rules.rule]
         arguments:
             modelsPath: %currentWorkingDirectory%/app/Models
+    -
+        class: SnipeIt\PhpStan\Rules\ImageColumnDirectDbWriteGuardRule
+        tags: [phpstan.rules.rule]
