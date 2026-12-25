@@ -117,7 +117,7 @@ RUN \
 ############## DEPENDENCIES via COMPOSER ###################
 
 #global install of composer
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 # Get dependencies
 USER docker
@@ -142,6 +142,9 @@ VOLUME ["/var/lib/snipeit"]
 COPY docker/startup.sh docker/supervisord.conf /
 COPY docker/supervisor-exit-event-listener /usr/bin/supervisor-exit-event-listener
 RUN chmod +x /startup.sh /usr/bin/supervisor-exit-event-listener
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD curl -f http://localhost:80/health || exit 1
 
 CMD ["/startup.sh"]
 
