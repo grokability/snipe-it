@@ -124,7 +124,13 @@ class ImageUploadRequestFailurePathsTest extends TestCase
         $publicDisk->put('barcodes/target.png', 'attacker target');
         $publicDisk->put('avatars/legitimate.png', 'the caller owns this');
 
-        $user = User::factory()->create(['avatar' => '../barcodes/target.png']);
+        // Simulates a legacy row whose avatar was written before the
+        // ValidatesImageColumn / GuardsImageColumn invariants existed.
+        // DB::table() is the only writer below the Eloquent model +
+        // builder layers that enforce the shape.
+        $user = User::factory()->create();
+        \DB::table('users')->where('id', $user->id)->update(['avatar' => '../barcodes/target.png']);
+        $user->refresh();
 
         $request = app(\App\Http\Requests\ImageUploadRequest::class);
         $request->deleteExistingImage($user, 'avatars', 'avatar');
