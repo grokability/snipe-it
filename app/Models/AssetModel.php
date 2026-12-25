@@ -82,7 +82,11 @@ class AssetModel extends SnipeModel implements Importable
      *
      * @var list<string>
      */
-    // `image` is intentionally NOT fillable as it needs to go through ImageUploadService.
+    // `image` is fillable so legitimate URL imports from CSV work.
+    // `ValidatesImageColumn` is the single enforcement point: nulls
+    // pass, `http(s)://` and `data:` URIs pass, and strings matching
+    // `ImageUploadService::CREATED_FILENAME_PATTERN` pass. Anything
+    // else throws at setter / save / bulk-update time.
     protected $fillable = [
         'category_id',
         'depreciation_id',
@@ -289,7 +293,7 @@ class AssetModel extends SnipeModel implements Importable
             // and-when survives even after the parent is gone.
             if ($assetModel->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Models->publicPath() . basename($assetModel->image));
+                    Storage::disk('public')->delete(FileStorage::Models->publicPath().basename($assetModel->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }
@@ -490,7 +494,7 @@ class AssetModel extends SnipeModel implements Importable
         // Escape-at-sink mirroring `Asset::getImageUrl`. See
         // `Accessory::getImageUrl` for the rationale.
         if ($this->image) {
-            return Storage::disk('public')->url(FileStorage::Models->publicPath() . e($this->image));
+            return Storage::disk('public')->url(FileStorage::Models->publicPath().e($this->image));
         }
 
         return false;

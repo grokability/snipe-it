@@ -55,6 +55,11 @@ class ImageUploadService
      *
      * Pass `$file = null` for a no-op. The `deleteExisting()` method
      * is the "remove without replacing" helper.
+     *
+     * @template T of Model
+     *
+     * @param  T  $item
+     * @return T
      */
     public static function handle(
         ?UploadedFile $file,
@@ -78,7 +83,7 @@ class ImageUploadService
         $prefix = $path === '' ? '' : $path.'/';
 
         $ext = $file->guessExtension();
-        $file_name = $type.'-'.$form_fieldname.($item->id ?? '-'.$item->id).'-'.str_random(10).'.'.$ext;
+        $file_name = $type.'-'.$form_fieldname.($item->getKey() ?? '-'.$item->getKey()).'-'.str_random(10).'.'.$ext;
 
         // Track whether the new file actually ended up on disk.
         // Storage::put can return false without throwing (disks default to non-throwing mode).
@@ -96,7 +101,7 @@ class ImageUploadService
         } else {
             Log::warning('Image upload failed to write to disk, keeping existing image reference intact.', [
                 'item_type' => $type,
-                'item_id' => $item->id ?? null,
+                'item_id' => $item->getKey(),
                 'target_path' => $prefix.$file_name,
             ]);
         }
@@ -107,6 +112,11 @@ class ImageUploadService
     /**
      * Remove the stored image file (if any) from the public disk and
      * null the model's reference. Does not save the model.
+     *
+     * @template T of Model
+     *
+     * @param  T  $item
+     * @return T
      */
     public static function deleteExisting(Model $item, ?string $path = null, string $db_fieldname = 'image'): Model
     {
@@ -137,7 +147,7 @@ class ImageUploadService
             } else {
                 Log::warning('Storage delete returned false, keeping model reference so operators can retry.', [
                     'item_type' => class_basename(get_class($item)),
-                    'item_id' => $item->id ?? null,
+                    'item_id' => $item->getKey(),
                     'key' => $key,
                 ]);
             }

@@ -21,17 +21,19 @@ trait GuardsImageColumn
     {
         $model = $this->getModel();
 
-        if (method_exists($model, 'imageColumns')) {
-            $columns = (new \ReflectionMethod($model, 'imageColumns'));
-            $columns->setAccessible(true);
-            $imageColumns = $columns->invoke($model);
+        // The trait only mounts on builders whose model uses
+        // `ValidatesImageColumn`, so `imageColumns()` is always
+        // defined on `$model`. Reflection is needed only because
+        // `imageColumns()` is `protected` on the model trait.
+        $columns = new \ReflectionMethod($model, 'imageColumns');
+        $columns->setAccessible(true);
+        $imageColumns = $columns->invoke($model);
 
-            foreach ($imageColumns as $column) {
-                if (!array_key_exists($column, $values)) {
-                    continue;
-                }
-                self::assertSafeImageValueForBulkUpdate(class_basename($model), $column, $values[$column]);
+        foreach ($imageColumns as $column) {
+            if (! array_key_exists($column, $values)) {
+                continue;
             }
+            self::assertSafeImageValueForBulkUpdate(class_basename($model), $column, $values[$column]);
         }
 
         return parent::update($values);
@@ -45,9 +47,9 @@ trait GuardsImageColumn
         if (preg_match('#^https?://#i', (string) $value) === 1) {
             return;
         }
-        if (!preg_match(ImageUploadService::CREATED_FILENAME_PATTERN, (string) $value)) {
+        if (! preg_match(ImageUploadService::CREATED_FILENAME_PATTERN, (string) $value)) {
             throw new \RuntimeException(
-                'Refusing bulk update of ' . $modelLabel . '::' . $column . ' with value ' . var_export($value, true) .
+                'Refusing bulk update of '.$modelLabel.'::'.$column.' with value '.var_export($value, true).
                 '. Image columns must be written via App\Services\ImageUploadService.'
             );
         }

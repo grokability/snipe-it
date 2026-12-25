@@ -76,8 +76,7 @@ class Location extends SnipeModel implements Importable
      *
      * @var list<string>
      */
-    // `image` is intentionally NOT fillable. See Accessory::$fillable
-    // for the rationale.
+    // `image` is fillable with ValidatesImageColumn enforcement
     protected $fillable = [
         'name',
         'parent_id',
