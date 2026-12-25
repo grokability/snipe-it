@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\Consumable;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ConsumableCheckoutTest extends TestCase
@@ -69,6 +70,67 @@ class ConsumableCheckoutTest extends TestCase
             'target_id' => $user->id,
             'action_type' => 'checkout',
             'quantity' => 2,
+        ]);
+    }
+
+    public static function invalidCheckoutQuantities(): array
+    {
+        return [
+            'zero' => [0],
+            'negative' => [-5],
+            'fractional' => ['1.5'],
+        ];
+    }
+
+    #[DataProvider('invalidCheckoutQuantities')]
+    public function test_checkout_rejects_invalid_quantities(int|string $quantity)
+    {
+        $consumable = Consumable::factory()->create(['qty' => 10]);
+        $user = User::factory()->create();
+
+        $this->actingAsForApi(User::factory()->checkoutConsumables()->create())
+            ->postJson(route('api.consumables.checkout', $consumable), [
+                'assigned_to' => $user->id,
+                'checkout_qty' => $quantity,
+            ])
+            ->assertStatusMessageIs('error')
+            ->assertMessagesContains('checkout_qty');
+
+        $this->assertDatabaseMissing('consumables_users', [
+            'consumable_id' => $consumable->id,
+            'assigned_to' => $user->id,
+        ]);
+
+        $this->assertDatabaseMissing('action_logs', [
+            'item_type' => Consumable::class,
+            'item_id' => $consumable->id,
+            'target_type' => User::class,
+            'target_id' => $user->id,
+            'action_type' => 'checkout',
+        ]);
+    }
+
+    public function test_checkout_with_null_quantity_checks_out_one_unit()
+    {
+        $consumable = Consumable::factory()->create(['qty' => 10]);
+        $user = User::factory()->create();
+
+        $this->actingAsForApi(User::factory()->checkoutConsumables()->create())
+            ->postJson(route('api.consumables.checkout', $consumable), [
+                'assigned_to' => $user->id,
+                'checkout_qty' => null,
+            ])
+            ->assertStatusMessageIs('success');
+
+        $this->assertSame(1, $consumable->users()->count());
+
+        $this->assertDatabaseHas('action_logs', [
+            'item_type' => Consumable::class,
+            'item_id' => $consumable->id,
+            'target_type' => User::class,
+            'target_id' => $user->id,
+            'action_type' => 'checkout',
+            'quantity' => 1,
         ]);
     }
 

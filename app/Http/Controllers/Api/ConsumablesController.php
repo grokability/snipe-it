@@ -8,6 +8,7 @@ use App\Helpers\Helper;
 use App\Http\Controllers\Consumables\BulkConsumablesController;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AdjustQuantityRequest;
+use App\Http\Requests\ConsumableCheckoutRequest;
 use App\Http\Requests\FilterRequest;
 use App\Http\Requests\ImageUploadRequest;
 use App\Http\Requests\StoreConsumableRequest;
@@ -519,7 +520,7 @@ class ConsumablesController extends Controller
      *
      * @since [v4.9.5]
      */
-    public function checkout(Request $request, $id): JsonResponse
+    public function checkout(ConsumableCheckoutRequest $request, $id): JsonResponse
     {
         // Check if the consumable exists
         if (! $consumable = Consumable::with('users')->find($id)) {
@@ -528,7 +529,7 @@ class ConsumablesController extends Controller
 
         $this->authorize('checkout', $consumable);
 
-        $consumable->checkout_qty = $request->input('checkout_qty', 1);
+        $consumable->checkout_qty = (int) ($request->input('checkout_qty') ?? 1);
 
         // Make sure there is at least one available to checkout
         if ($consumable->numRemaining() <= 0) {
