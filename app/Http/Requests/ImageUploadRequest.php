@@ -4,8 +4,8 @@ namespace App\Http\Requests;
 
 use App\Helpers\Helper;
 use App\Http\Traits\ConvertsBase64ToFiles;
-use Illuminate\Database\Eloquent\Model;
 use App\Services\ImageUploadService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 
 class ImageUploadRequest extends Request
@@ -106,9 +106,12 @@ class ImageUploadRequest extends Request
      * for free. Every non-web caller (MCP tools, importers, Livewire)
      * should talk to `ImageUploadService::handle()` directly.
      *
-     * @param  Model  $item  Item the image is associated with.
+     * @template T of Model
+     *
+     * @param  T  $item  Item the image is associated with.
      * @param  string  $path  Location for uploaded images, defaults to
      *                        uploads/plural of item type.
+     * @return T
      */
     public function handleImages($item, $w = 600, $form_fieldname = 'image', $path = null, $db_fieldname = 'image'): Model
     {
@@ -133,6 +136,11 @@ class ImageUploadRequest extends Request
     /**
      * Legacy delete path. Prefer `ImageUploadService::deleteExisting`
      * for new callers.
+     *
+     * @template T of Model
+     *
+     * @param  T  $item
+     * @return T
      */
     public function deleteExistingImage($item, $path = null, $db_fieldname = 'image'): Model
     {

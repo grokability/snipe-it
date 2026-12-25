@@ -253,7 +253,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
     /**
      * The attributes that are mass assignable.
      *
-     * `image` is intentionally NOT fillable as it needs to go through ImageUploadService.
+     * `image` is fillable with the ValidatesImageColumn trait enforcing the invariant at setter / save / bulk-update.
      *
      * @var list<string>
      */

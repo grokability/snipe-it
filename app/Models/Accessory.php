@@ -118,7 +118,6 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
                 'field' => 'manufacturer',
                 'type' => 'fk',
                 'column' => 'manufacturer_id',
-                'image',
                 'endpoint' => 'manufacturers',
                 'label' => trans('general.manufacturer'),
             ],
@@ -458,7 +457,11 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
     // items with no order history yet. See lastOrderDefaults() on the
     // HasOrders trait for the merge behavior.
     //
-    // `image` is intentionally NOT fillable as it needs to go through ImageUploadService.
+    // `image` is fillable so legitimate URL imports from CSV work.
+    // `ValidatesImageColumn` is the single enforcement point: nulls
+    // pass, `http(s)://` and `data:` URIs pass, and strings matching
+    // `ImageUploadService::CREATED_FILENAME_PATTERN` pass. Anything
+    // else throws at setter / save / bulk-update time.
     protected $fillable = [
         'category_id',
         'company_id',
@@ -495,7 +498,7 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
         static::forceDeleted(function (self $accessory) {
             if ($accessory->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Accessories->publicPath() . basename($accessory->image));
+                    Storage::disk('public')->delete(FileStorage::Accessories->publicPath().basename($accessory->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }
@@ -676,7 +679,7 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
         // write path that lands an unsafe value in the column
         // renders harmlessly as encoded text.
         if ($this->image) {
-            return Storage::disk('public')->url(FileStorage::Accessories->publicPath() . e($this->image));
+            return Storage::disk('public')->url(FileStorage::Accessories->publicPath().e($this->image));
         }
 
         return false;
