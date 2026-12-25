@@ -404,7 +404,6 @@ final class Company extends SnipeModel
                 : $prefix.' › '.$company->name;
 
             $company->use_text = $breadcrumb;
-            // Escape-at-sink mirroring `Asset::getImageUrl`.
             $company->use_image = ($company->image)
                 ? Storage::disk('public')->url(FileStorage::Companies->publicPath() . e($company->image))
                 : null;

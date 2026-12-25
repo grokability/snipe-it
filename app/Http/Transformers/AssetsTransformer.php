@@ -27,6 +27,12 @@ class AssetsTransformer
     {
         $attributes = $asset->toArray();
 
+        // Put the image URL into the response without mutating the
+        // model's `image` column, which stores a bare filename (not a
+        // URL). `transformAsset` below does the same thing via
+        // `getImageUrl()` for *read* responses.
+        $attributes['image'] = $asset->getImageUrl() ?: null;
+
         // `$asset->toArray()` serializes loaded relations. When the
         // write request also checked the asset out (e.g. `assigned_asset`),
         // `Asset::checkOut()` populates the `assigned` morphTo relation
