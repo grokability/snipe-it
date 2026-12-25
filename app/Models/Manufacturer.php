@@ -9,6 +9,7 @@ use App\Models\Traits\Searchable;
 use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\ManufacturerPresenter;
 use App\Presenters\Presentable;
+use App\Services\ImageUploadService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Gate;
@@ -136,7 +137,7 @@ class Manufacturer extends SnipeModel implements Importable
         static::forceDeleted(function (self $manufacturer) {
             if ($manufacturer->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Manufacturers->publicPath().basename($manufacturer->image));
+                    Storage::disk('public')->delete(FileStorage::Manufacturers->publicPath().ImageUploadService::safeFilename($manufacturer->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }

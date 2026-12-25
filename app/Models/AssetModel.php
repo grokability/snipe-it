@@ -15,6 +15,7 @@ use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\AssetModelPresenter;
 use App\Presenters\Presentable;
 use App\Services\CustomFieldsetCache;
+use App\Services\ImageUploadService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -293,7 +294,7 @@ class AssetModel extends SnipeModel implements Importable
             // and-when survives even after the parent is gone.
             if ($assetModel->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Models->publicPath().basename($assetModel->image));
+                    Storage::disk('public')->delete(FileStorage::Models->publicPath().ImageUploadService::safeFilename($assetModel->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }

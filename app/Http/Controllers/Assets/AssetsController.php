@@ -21,6 +21,7 @@ use App\Models\Location;
 use App\Models\Setting;
 use App\Models\Statuslabel;
 use App\Models\User;
+use App\Services\ImageUploadService;
 use App\View\Label;
 use Carbon\Carbon;
 use Com\Tecnick\Barcode\Barcode;
@@ -502,7 +503,7 @@ class AssetsController extends Controller
 
         if ($request->filled('image_delete')) {
             try {
-                Storage::disk('public')->delete(FileStorage::Assets->publicPath().basename($asset->image));
+                Storage::disk('public')->delete(FileStorage::Assets->publicPath().ImageUploadService::safeFilename($asset->image));
                 $asset->image = '';
             } catch (\Exception $e) {
                 Log::info($e);

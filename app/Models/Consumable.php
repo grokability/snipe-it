@@ -18,6 +18,7 @@ use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\ConsumablePresenter;
 use App\Presenters\Presentable;
 use App\Rules\RequestableArchivedMutex;
+use App\Services\ImageUploadService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -423,7 +424,7 @@ class Consumable extends SnipeModel implements Checkoutable, Importable
 
             if ($consumable->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Consumables->publicPath().basename($consumable->image));
+                    Storage::disk('public')->delete(FileStorage::Consumables->publicPath().ImageUploadService::safeFilename($consumable->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }

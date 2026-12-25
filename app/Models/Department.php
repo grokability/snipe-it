@@ -12,6 +12,7 @@ use App\Models\Traits\Searchable;
 use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\DepartmentPresenter;
 use App\Presenters\Presentable;
+use App\Services\ImageUploadService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -165,7 +166,7 @@ class Department extends SnipeModel
         static::forceDeleted(function (self $department) {
             if ($department->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Departments->publicPath().basename($department->image));
+                    Storage::disk('public')->delete(FileStorage::Departments->publicPath().ImageUploadService::safeFilename($department->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }

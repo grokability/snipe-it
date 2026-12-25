@@ -13,6 +13,7 @@ use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\CompanyPresenter;
 use App\Presenters\Presentable;
 use App\Rules\ExternalUrl;
+use App\Services\ImageUploadService;
 use Exception;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -405,7 +406,7 @@ final class Company extends SnipeModel
 
             $company->use_text = $breadcrumb;
             $company->use_image = ($company->image)
-                ? Storage::disk('public')->url(FileStorage::Companies->publicPath() . e($company->image))
+                ? Storage::disk('public')->url(FileStorage::Companies->publicPath().e($company->image))
                 : null;
             $results[] = $company;
 
@@ -620,7 +621,7 @@ final class Company extends SnipeModel
         self::forceDeleted(function (self $company) {
             if ($company->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Companies->publicPath() . basename($company->image));
+                    Storage::disk('public')->delete(FileStorage::Companies->publicPath().ImageUploadService::safeFilename($company->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }

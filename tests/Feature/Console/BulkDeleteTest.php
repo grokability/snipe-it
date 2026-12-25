@@ -639,6 +639,59 @@ class BulkDeleteTest extends TestCase
         ];
     }
 
+    /**
+     * Linux `basename()` does not treat `\` as a separator, so a stored
+     * value like `..\barcodes\victim.png` passes unchanged. Flysystem's
+     * path normalizer then rewrites the backslashes to forward slashes
+     * and resolves the `..`, which composes a cross-directory key.
+     * `ImageUploadService::safeFilename` normalizes separators before
+     * `basename()` so both shapes collapse to the leaf name.
+     *
+     * @dataProvider imageTraversalItemProvider
+     */
+    public function test_item_delete_cannot_escape_item_prefix_via_backslash(string $type, string $prefix, string $itemFactoryCall, string $table): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('barcodes/target.png', 'legitimate barcode asset');
+        Storage::disk('public')->put($prefix.'target.png', 'legitimate image file for this type');
+
+        $admin = User::factory()->superuser()->create();
+        $company = Company::factory()->create();
+
+        $item = $itemFactoryCall::factory()->for($company)->create();
+        DB::table($table)->where('id', $item->id)->update(['image' => '..\\barcodes\\target.png']);
+
+        $this->runCommand($admin, [$company->id], [$type], deleteFiles: true)
+            ->assertExitCode(0);
+
+        Storage::disk('public')->assertExists('barcodes/target.png');
+    }
+
+    /**
+     * Backslash-traversal defense on the user-avatar delete branch. The
+     * sink for avatars lives in BulkDelete's user loop and composes
+     * `avatars/` with the stored value.
+     */
+    public function test_user_avatar_delete_cannot_escape_via_backslash(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('barcodes/target.png', 'legitimate barcode asset');
+        Storage::disk('public')->put('avatars/target.png', 'legitimate avatar file');
+
+        $admin = User::factory()->superuser()->create();
+        $company = Company::factory()->create();
+        User::factory()->forCompany($company->id)->create(['activated' => 1]);
+
+        DB::table('users')
+            ->where('company_id', $company->id)
+            ->update(['avatar' => '..\\barcodes\\target.png']);
+
+        $this->runCommand($admin, [$company->id], ['users'], deleteFiles: true)
+            ->assertExitCode(0);
+
+        Storage::disk('public')->assertExists('barcodes/target.png');
+    }
+
     // ---------------------------------------------------------------------------
     // Action log clearing
     // ---------------------------------------------------------------------------

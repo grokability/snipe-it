@@ -18,6 +18,7 @@ use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\AccessoryPresenter;
 use App\Presenters\Presentable;
 use App\Rules\RequestableArchivedMutex;
+use App\Services\ImageUploadService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -498,7 +499,7 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
         static::forceDeleted(function (self $accessory) {
             if ($accessory->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Accessories->publicPath().basename($accessory->image));
+                    Storage::disk('public')->delete(FileStorage::Accessories->publicPath().ImageUploadService::safeFilename($accessory->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }

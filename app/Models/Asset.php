@@ -26,6 +26,7 @@ use App\Models\Traits\Searchable;
 use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\AssetPresenter;
 use App\Presenters\Presentable;
+use App\Services\ImageUploadService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -643,7 +644,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
             // and-when survives even after the parent is gone.
             if ($asset->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Assets->publicPath().$asset->image);
+                    Storage::disk('public')->delete(FileStorage::Assets->publicPath().ImageUploadService::safeFilename($asset->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }
