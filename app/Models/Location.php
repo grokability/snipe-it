@@ -13,6 +13,7 @@ use App\Models\Traits\Searchable;
 use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\LocationPresenter;
 use App\Presenters\Presentable;
+use App\Services\ImageUploadService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -191,7 +192,7 @@ class Location extends SnipeModel implements Importable
         static::forceDeleted(function (self $location) {
             if ($location->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Locations->publicPath().basename($location->image));
+                    Storage::disk('public')->delete(FileStorage::Locations->publicPath().ImageUploadService::safeFilename($location->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }

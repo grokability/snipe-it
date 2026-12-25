@@ -22,6 +22,7 @@ use App\Models\Maintenance;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\User;
+use App\Services\ImageUploadService;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -609,10 +610,10 @@ class BulkDelete extends Command
     protected function deleteAssetFiles(Asset $asset, array $maintenanceImages, array $actionLogPaths): void
     {
         if ($asset->image) {
-            $this->deleteStorageFile('public', FileStorage::Assets->publicPath().$asset->image);
+            $this->deleteStorageFile('public', FileStorage::Assets->publicPath().ImageUploadService::safeFilename($asset->image));
         }
         foreach ($maintenanceImages as $img) {
-            $this->deleteStorageFile('public', FileStorage::Maintenances->publicPath().$img);
+            $this->deleteStorageFile('public', FileStorage::Maintenances->publicPath().ImageUploadService::safeFilename($img));
         }
         foreach ($actionLogPaths as $path) {
             $this->deleteStorageFile('local', $path);
@@ -787,7 +788,7 @@ class BulkDelete extends Command
 
                 if ($deleteFiles) {
                     if ($accessory->image) {
-                        $this->deleteStorageFile('public', FileStorage::Accessories->publicPath().$accessory->image);
+                        $this->deleteStorageFile('public', FileStorage::Accessories->publicPath().ImageUploadService::safeFilename($accessory->image));
                     }
                     foreach ($actionLogPaths as $path) {
                         $this->deleteStorageFile('local', $path);
@@ -871,7 +872,7 @@ class BulkDelete extends Command
 
                 if ($deleteFiles) {
                     if ($component->image) {
-                        $this->deleteStorageFile('public', FileStorage::Components->publicPath().$component->image);
+                        $this->deleteStorageFile('public', FileStorage::Components->publicPath().ImageUploadService::safeFilename($component->image));
                     }
                     foreach ($actionLogPaths as $path) {
                         $this->deleteStorageFile('local', $path);
@@ -941,7 +942,7 @@ class BulkDelete extends Command
 
                 if ($deleteFiles) {
                     if ($consumable->image) {
-                        $this->deleteStorageFile('public', FileStorage::Consumables->publicPath().$consumable->image);
+                        $this->deleteStorageFile('public', FileStorage::Consumables->publicPath().ImageUploadService::safeFilename($consumable->image));
                     }
                     foreach ($actionLogPaths as $path) {
                         $this->deleteStorageFile('local', $path);
@@ -1065,8 +1066,8 @@ class BulkDelete extends Command
                     // Avatar values can be absolute OAuth URLs (Google /
                     // Microsoft / Gravatar), which do not point at anything
                     // on this disk.
-                    if ($user->avatar && !$user->isAvatarExternal()) {
-                        $this->deleteStorageFile('public', FileStorage::Avatars->publicPath() . basename($user->avatar));
+                    if ($user->avatar && ! $user->isAvatarExternal()) {
+                        $this->deleteStorageFile('public', FileStorage::Avatars->publicPath().ImageUploadService::safeFilename($user->avatar));
                     }
                     $acceptancesToDelete->each(fn (CheckoutAcceptance $ca) => $this->deleteAcceptanceFiles($ca));
                     foreach ($actionLogPaths as $path) {

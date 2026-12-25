@@ -88,3 +88,6 @@ services:
     -
         class: SnipeIt\PhpStan\Rules\ImageColumnDirectDbWriteGuardRule
         tags: [phpstan.rules.rule]
+    -
+        class: SnipeIt\PhpStan\Rules\ImageSinkSafeFilenameGuardRule
+        tags: [phpstan.rules.rule]

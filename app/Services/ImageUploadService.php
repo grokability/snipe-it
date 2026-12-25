@@ -139,8 +139,11 @@ class ImageUploadService
             // a leading-slash key on S3.
             $path = trim((string) $path, '/');
 
-            // Prevent path traversal (e.g. `../barcodes/target.png`).
-            $filename = basename((string) $item->{$db_fieldname});
+            // Prevent path traversal. safeFilename handles both `/`
+            // and `\` separators so a legacy row carrying
+            // `..\barcodes\victim.png` does not escape the disk root
+            // after Flysystem normalizes the backslashes.
+            $filename = self::safeFilename((string) $item->{$db_fieldname});
             $key = $path === '' ? $filename : $path.'/'.$filename;
             $deleted = Storage::disk('public')->delete($key);
 
@@ -158,6 +161,22 @@ class ImageUploadService
         }
 
         return $item;
+    }
+
+    /**
+     * Reduce a stored filename to a name that cannot escape its
+     * directory when composed into a storage key. PHP's `basename()`
+     * alone treats only `/` as a separator on Linux, so a value like
+     * `..\barcodes\victim.png` passes through unchanged. Flysystem's
+     * own path normalizer then rewrites the backslashes to forward
+     * slashes and resolves the `..`, which lets the composed key
+     * escape the model's upload directory. Normalize separators
+     * ourselves before `basename()` so both shapes collapse to the
+     * base name only.
+     */
+    public static function safeFilename(string $value): string
+    {
+        return basename(str_replace('\\', '/', $value));
     }
 
     private static function defaultPathFor(string $type): string

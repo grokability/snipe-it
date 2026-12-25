@@ -18,6 +18,7 @@ use App\Models\Location;
 use App\Models\Manufacturer;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Services\ImageUploadService;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -358,7 +359,7 @@ class Purge extends Command
                         && preg_match('#^https?://#i', (string) $filename) === 1) {
                         continue;
                     }
-                    $key = $case->publicPath().basename($filename);
+                    $key = $case->publicPath().ImageUploadService::safeFilename($filename);
                     if (Storage::disk('public')->exists($key)) {
                         Storage::disk('public')->delete($key);
                     }

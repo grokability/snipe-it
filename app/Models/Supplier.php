@@ -12,6 +12,7 @@ use App\Models\Traits\Searchable;
 use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\Presentable;
 use App\Presenters\SupplierPresenter;
+use App\Services\ImageUploadService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -191,7 +192,7 @@ class Supplier extends SnipeModel implements Importable
         static::forceDeleted(function (self $supplier) {
             if ($supplier->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Suppliers->publicPath().basename($supplier->image));
+                    Storage::disk('public')->delete(FileStorage::Suppliers->publicPath().ImageUploadService::safeFilename($supplier->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }

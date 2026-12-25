@@ -10,6 +10,7 @@ use App\Models\Traits\Searchable;
 use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\CategoryPresenter;
 use App\Presenters\Presentable;
+use App\Services\ImageUploadService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -232,7 +233,7 @@ class Category extends SnipeModel implements Importable
         static::forceDeleted(function (self $category) {
             if ($category->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Categories->publicPath() . basename($category->image));
+                    Storage::disk('public')->delete(FileStorage::Categories->publicPath().ImageUploadService::safeFilename($category->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }

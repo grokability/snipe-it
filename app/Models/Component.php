@@ -18,6 +18,7 @@ use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\ComponentPresenter;
 use App\Presenters\Presentable;
 use App\Rules\RequestableArchivedMutex;
+use App\Services\ImageUploadService;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -415,7 +416,7 @@ class Component extends SnipeModel implements Checkoutable, Importable
         static::forceDeleted(function (self $component) {
             if ($component->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Components->publicPath().basename($component->image));
+                    Storage::disk('public')->delete(FileStorage::Components->publicPath().ImageUploadService::safeFilename($component->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }
