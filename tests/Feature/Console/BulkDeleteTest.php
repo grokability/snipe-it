@@ -526,7 +526,6 @@ class BulkDeleteTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $admin->id, 'deleted_at' => null]);
     }
 
-    
     public function test_user_avatar_delete_cannot_escape_avatars_prefix(): void
     {
         Storage::fake('public');
@@ -592,6 +591,52 @@ class BulkDeleteTest extends TestCase
             ->assertExitCode(0);
 
         Storage::disk('public')->assertMissing('avatars/user-42.png');
+    }
+
+    /**
+     * A legacy row carrying a traversal-shaped `image` value (planted
+     * on a prior version via a write path that no longer exists) must
+     * not escape the item's own prefix when the row is deleted with
+     * `deleteFiles=true`. The sink joins `$model->image` to the
+     * storage prefix, so basename() keeps the delete key inside the
+     * directory for that item type. Legacy rows reach this sink
+     * because the model-side ValidatesImageColumn trait only governs
+     * new writes.
+     *
+     * @dataProvider imageTraversalItemProvider
+     */
+    public function test_item_delete_cannot_escape_item_prefix(string $type, string $prefix, string $itemFactoryCall, string $table): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('barcodes/target.png', 'legitimate barcode asset');
+        Storage::disk('public')->put($prefix.'target.png', 'legitimate image file for this type');
+
+        $admin = User::factory()->superuser()->create();
+        $company = Company::factory()->create();
+
+        // Factory produces a row whose image passes ValidatesImageColumn.
+        // DB::table()->update() plants the traversal value without
+        // tripping the setAttribute / saving / builder gates.
+        $item = $itemFactoryCall::factory()->for($company)->create();
+        DB::table($table)->where('id', $item->id)->update(['image' => '../barcodes/target.png']);
+
+        $this->runCommand($admin, [$company->id], [$type], deleteFiles: true)
+            ->assertExitCode(0);
+
+        Storage::disk('public')->assertExists('barcodes/target.png');
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string, 2: class-string, 3: string}>
+     */
+    public static function imageTraversalItemProvider(): array
+    {
+        return [
+            'asset' => ['assets', 'assets/', Asset::class, 'assets'],
+            'accessory' => ['accessories', 'accessories/', Accessory::class, 'accessories'],
+            'component' => ['components', 'components/', Component::class, 'components'],
+            'consumable' => ['consumables', 'consumables/', Consumable::class, 'consumables'],
+        ];
     }
 
     // ---------------------------------------------------------------------------
