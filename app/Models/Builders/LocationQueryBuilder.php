@@ -2,6 +2,7 @@
 
 namespace App\Models\Builders;
 
+use App\Models\Builders\Traits\GuardsImageColumn;
 use App\Models\Location;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class LocationQueryBuilder extends Builder
 {
+    use GuardsImageColumn;
+
     public function orderParent(string $order): self
     {
         // Left join here, or it will only return results with parents

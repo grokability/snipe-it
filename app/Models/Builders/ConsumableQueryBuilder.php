@@ -2,6 +2,7 @@
 
 namespace App\Models\Builders;
 
+use App\Models\Builders\Traits\GuardsImageColumn;
 use App\Models\Consumable;
 use App\Models\Setting;
 use Illuminate\Database\Eloquent\Builder;
@@ -13,6 +14,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class ConsumableQueryBuilder extends Builder
 {
+    use GuardsImageColumn;
+
     public function requestable(): self
     {
         return $this->notArchived()->where('consumables.requestable', '1');

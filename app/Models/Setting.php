@@ -6,6 +6,7 @@ use App\Exceptions\SetupStateUnknown;
 use App\Helpers\Helper;
 use App\Models\Labels\CustomUserLabel;
 use App\Models\Labels\Label;
+use App\Models\Traits\ValidatesImageColumn;
 use App\Rules\CssColor;
 use App\Rules\SafeBrandingCss;
 use Carbon\Carbon;
@@ -29,6 +30,7 @@ class Setting extends Model
 {
     use HasFactory;
     use Notifiable, ValidatingTrait;
+    use ValidatesImageColumn;
 
     /**
      * The cache property so that multiple invocations of this will only load the Settings record from disk only once
@@ -543,5 +545,13 @@ class Setting extends Model
         } catch (\Throwable $e) {
             return $value;
         }
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected function imageColumns(): array
+    {
+        return ['logo', 'email_logo', 'label_logo', 'acceptance_pdf_logo', 'favicon', 'default_avatar'];
     }
 }

@@ -6,6 +6,7 @@ use App\Enums\FileStorage;
 use App\Models\Builders\ManufacturerQueryBuilder;
 use App\Models\Contracts\Importable;
 use App\Models\Traits\Searchable;
+use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\ManufacturerPresenter;
 use App\Presenters\Presentable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -21,6 +22,7 @@ use Watson\Validating\ValidatingTrait;
 class Manufacturer extends SnipeModel implements Importable
 {
     use HasFactory;
+    use ValidatesImageColumn;
 
     protected $presenter = ManufacturerPresenter::class;
 
@@ -57,6 +59,8 @@ class Manufacturer extends SnipeModel implements Importable
      *
      * @var list<string>
      */
+    // `image` is intentionally NOT fillable. See Accessory::$fillable
+    // for the rationale.
     protected $fillable = [
         'name',
         'image',
@@ -133,7 +137,7 @@ class Manufacturer extends SnipeModel implements Importable
         static::forceDeleted(function (self $manufacturer) {
             if ($manufacturer->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Manufacturers->publicPath().$manufacturer->image);
+                    Storage::disk('public')->delete(FileStorage::Manufacturers->publicPath().basename($manufacturer->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }

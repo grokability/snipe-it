@@ -23,6 +23,7 @@ use App\Models\Traits\Loggable;
 use App\Models\Traits\NormalizesPolymorphicAssignee;
 use App\Models\Traits\Requestable;
 use App\Models\Traits\Searchable;
+use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\AssetPresenter;
 use App\Presenters\Presentable;
 use Carbon\Carbon;
@@ -46,6 +47,7 @@ use Illuminate\Validation\Validator;
  * Model for Assets.
  *
  * @version v1.0
+ *
  * @property ?int $location_id
  * @property \Carbon\Carbon|string|null $next_audit_date
  * @property \Carbon\Carbon|string|null $last_audit_date
@@ -55,10 +57,13 @@ use Illuminate\Validation\Validator;
  * @property bool $requestable
  * @property Asset|Location|User|null $assigned Current checkout target. morphTo relation named `assigned` (declared on method `assignedTo()`). Eloquent resolves the dynamic property by the morphTo name arg, not the method name, so this `@property` is distinct from `@property ... $assignedTo` written by ide-helper.
  * @property Asset|Location|User|null $assignedTo Current checkout target. morphTo relation named `assigned` (declared on method `assignedTo()`). Eloquent resolves the dynamic property by the morphTo name arg, not the method name, so this `@property` is distinct from `@property ... $assigned` written by ide-helper.
+ *
  * @mixin IdeHelperAsset
  */
 class Asset extends Depreciable implements Checkoutable, HasCustomFields, Importable
 {
+    use ValidatesImageColumn;
+
     protected $presenter = AssetPresenter::class;
 
     public static function allowedCheckoutTargetTypes(): array
@@ -247,6 +252,8 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
 
     /**
      * The attributes that are mass assignable.
+     *
+     * `image` is intentionally NOT fillable as it needs to go through ImageUploadService.
      *
      * @var list<string>
      */

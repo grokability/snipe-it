@@ -11,6 +11,7 @@ use App\Models\Traits\HasUploads;
 use App\Models\Traits\Loggable;
 use App\Models\Traits\Requestable;
 use App\Models\Traits\Searchable;
+use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\AssetModelPresenter;
 use App\Presenters\Presentable;
 use App\Services\CustomFieldsetCache;
@@ -29,6 +30,7 @@ use Watson\Validating\ValidatingTrait;
  * attributes that are common among the same type of asset.
  *
  * @version v1.0
+ *
  * @mixin IdeHelperAssetModel
  */
 class AssetModel extends SnipeModel implements Importable
@@ -39,6 +41,7 @@ class AssetModel extends SnipeModel implements Importable
     use Loggable, Presentable, Requestable;
     use SoftDeletes;
     use TwoColumnUniqueUndeletedTrait;
+    use ValidatesImageColumn;
 
     public static function fileStorage(): FileStorage
     {
@@ -79,13 +82,14 @@ class AssetModel extends SnipeModel implements Importable
      *
      * @var list<string>
      */
+    // `image` is intentionally NOT fillable as it needs to go through ImageUploadService.
     protected $fillable = [
         'category_id',
         'depreciation_id',
         'eol',
         'fieldset_id',
-        'image',
         'manufacturer_id',
+        'image',
         'mfg_discontinued_date',
         'mfg_marketing_name',
         'mfg_release_date',
@@ -285,7 +289,7 @@ class AssetModel extends SnipeModel implements Importable
             // and-when survives even after the parent is gone.
             if ($assetModel->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Models->publicPath().$assetModel->image);
+                    Storage::disk('public')->delete(FileStorage::Models->publicPath() . basename($assetModel->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }
@@ -483,8 +487,10 @@ class AssetModel extends SnipeModel implements Importable
      */
     public function getImageUrl($path = null)
     {
+        // Escape-at-sink mirroring `Asset::getImageUrl`. See
+        // `Accessory::getImageUrl` for the rationale.
         if ($this->image) {
-            return Storage::disk('public')->url(FileStorage::Models->publicPath().$this->image);
+            return Storage::disk('public')->url(FileStorage::Models->publicPath() . e($this->image));
         }
 
         return false;

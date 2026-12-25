@@ -2,6 +2,7 @@
 
 namespace App\Models\Builders;
 
+use App\Models\Builders\Traits\GuardsImageColumn;
 use App\Models\Component;
 use App\Models\Setting;
 use Illuminate\Database\Eloquent\Builder;
@@ -13,6 +14,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class ComponentQueryBuilder extends Builder
 {
+    use GuardsImageColumn;
+
     public function requestable(): self
     {
         return $this->where('components.requestable', '1')

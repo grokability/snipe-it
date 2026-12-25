@@ -9,6 +9,7 @@ use App\Models\Traits\CompanyableTrait;
 use App\Models\Traits\HasUploads;
 use App\Models\Traits\Loggable;
 use App\Models\Traits\Searchable;
+use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\DepartmentPresenter;
 use App\Presenters\Presentable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -29,6 +30,7 @@ class Department extends SnipeModel
     use HasUploads;
     use Loggable;
     use SoftDeletes;
+    use ValidatesImageColumn;
 
     /**
      * Whether the model should inject it's identifier to the unique
@@ -163,7 +165,7 @@ class Department extends SnipeModel
         static::forceDeleted(function (self $department) {
             if ($department->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Departments->publicPath().$department->image);
+                    Storage::disk('public')->delete(FileStorage::Departments->publicPath().basename($department->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }

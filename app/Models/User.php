@@ -12,6 +12,7 @@ use App\Models\Traits\HasImageUpload;
 use App\Models\Traits\HasUploads;
 use App\Models\Traits\Loggable;
 use App\Models\Traits\Searchable;
+use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\Presentable;
 use App\Presenters\UserPresenter;
 use App\Rules\CssColor;
@@ -50,6 +51,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
     use HasFactory;
     use HasImageUpload;
     use HasUploads;
+    use ValidatesImageColumn;
 
     public static function fileStorage(): FileStorage
     {
@@ -2391,5 +2393,13 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
         }
 
         return false;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected function imageColumns(): array
+    {
+        return ['avatar'];
     }
 }

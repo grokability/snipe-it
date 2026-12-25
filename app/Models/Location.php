@@ -10,6 +10,7 @@ use App\Models\Traits\CompanyableTrait;
 use App\Models\Traits\HasUploads;
 use App\Models\Traits\Loggable;
 use App\Models\Traits\Searchable;
+use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\LocationPresenter;
 use App\Presenters\Presentable;
 use Illuminate\Database\Eloquent\Collection;
@@ -34,6 +35,7 @@ class Location extends SnipeModel implements Importable
     use Searchable;
     use SoftDeletes;
     use UniqueUndeletedTrait;
+    use ValidatesImageColumn;
     use ValidatingTrait;
 
     protected $presenter = LocationPresenter::class;
@@ -74,6 +76,8 @@ class Location extends SnipeModel implements Importable
      *
      * @var list<string>
      */
+    // `image` is intentionally NOT fillable. See Accessory::$fillable
+    // for the rationale.
     protected $fillable = [
         'name',
         'parent_id',
@@ -188,7 +192,7 @@ class Location extends SnipeModel implements Importable
         static::forceDeleted(function (self $location) {
             if ($location->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Locations->publicPath().$location->image);
+                    Storage::disk('public')->delete(FileStorage::Locations->publicPath().basename($location->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }
@@ -500,7 +504,8 @@ class Location extends SnipeModel implements Importable
             $location->use_text = $prefix === ''
                 ? $location->name
                 : $prefix.' '.$location->name;
-            $location->use_image = ($location->image) ? Storage::disk('public')->url(FileStorage::Locations->publicPath().$location->image) : null;
+            // Escape-at-sink mirroring `Asset::getImageUrl`.
+            $location->use_image = ($location->image) ? Storage::disk('public')->url(FileStorage::Locations->publicPath().e($location->image)) : null;
             $results[] = $location;
             if (array_key_exists($location->id, $locations_with_children)) {
                 $results = array_merge($results, self::indenter($locations_with_children, $location->id, $prefix.'--'));
