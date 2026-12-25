@@ -2,6 +2,7 @@
 
 namespace App\Models\Builders;
 
+use App\Models\Builders\Traits\GuardsImageColumn;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,8 @@ use Illuminate\Support\Facades\DB;
  */
 class UserQueryBuilder extends Builder
 {
+    use GuardsImageColumn;
+
     public function getNotDeleted(): self
     {
         return $this->whereNull('deleted_at');

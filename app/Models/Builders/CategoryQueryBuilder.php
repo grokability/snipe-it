@@ -2,6 +2,7 @@
 
 namespace App\Models\Builders;
 
+use App\Models\Builders\Traits\GuardsImageColumn;
 use App\Models\Category;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class CategoryQueryBuilder extends Builder
 {
+    use GuardsImageColumn;
+
     public function requiresAcceptance(): self
     {
         return $this->where('require_acceptance', '=', true);

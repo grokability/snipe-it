@@ -2,6 +2,7 @@
 
 namespace App\Models\Builders;
 
+use App\Models\Builders\Traits\GuardsImageColumn;
 use App\Models\Supplier;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class SupplierQueryBuilder extends Builder
 {
+    use GuardsImageColumn;
+
     public function orderByCreatedByName(string $order): self
     {
         return $this

@@ -9,6 +9,7 @@ use App\Models\Contracts\Importable;
 use App\Models\Traits\HasUploads;
 use App\Models\Traits\Loggable;
 use App\Models\Traits\Searchable;
+use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\Presentable;
 use App\Presenters\SupplierPresenter;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -28,6 +29,7 @@ class Supplier extends SnipeModel implements Importable
     use HasUploads;
     use Presentable;
     use SoftDeletes;
+    use ValidatesImageColumn;
 
     protected $presenter = SupplierPresenter::class;
 
@@ -189,7 +191,7 @@ class Supplier extends SnipeModel implements Importable
         static::forceDeleted(function (self $supplier) {
             if ($supplier->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Suppliers->publicPath().$supplier->image);
+                    Storage::disk('public')->delete(FileStorage::Suppliers->publicPath().basename($supplier->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }

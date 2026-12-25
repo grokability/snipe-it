@@ -9,6 +9,7 @@ use App\Models\Traits\CompanyableTrait;
 use App\Models\Traits\HasUploads;
 use App\Models\Traits\Loggable;
 use App\Models\Traits\Searchable;
+use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\CompanyPresenter;
 use App\Presenters\Presentable;
 use App\Rules\ExternalUrl;
@@ -40,6 +41,7 @@ final class Company extends SnipeModel
     use Loggable;
     use SoftDeletes;
     use UniqueUndeletedTrait;
+    use ValidatesImageColumn;
 
     protected $table = 'companies';
 
@@ -189,6 +191,7 @@ final class Company extends SnipeModel
      *
      * @var list<string>
      */
+    // `image` is intentionally NOT fillable as it needs to go through ImageUploadService.
     protected $fillable = [
         'name',
         'parent_id',
@@ -402,7 +405,7 @@ final class Company extends SnipeModel
 
             $company->use_text = $breadcrumb;
             $company->use_image = ($company->image)
-                ? Storage::disk('public')->url(FileStorage::Companies->publicPath().$company->image)
+                ? Storage::disk('public')->url(FileStorage::Companies->publicPath() . e($company->image))
                 : null;
             $results[] = $company;
 
@@ -617,7 +620,7 @@ final class Company extends SnipeModel
         self::forceDeleted(function (self $company) {
             if ($company->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Companies->publicPath().$company->image);
+                    Storage::disk('public')->delete(FileStorage::Companies->publicPath() . basename($company->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }

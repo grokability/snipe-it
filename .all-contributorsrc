@@ -6522,6 +6522,33 @@
       "contributions": [
         "security"
       ]
+    },
+    {
+      "login": "amir-benamor",
+      "name": "amir-benamor",
+      "avatar_url": "https://avatars.githubusercontent.com/u/188474579?v=4",
+      "profile": "https://github.com/amir-benamor",
+      "contributions": [
+        "security"
+      ]
+    },
+    {
+      "login": "Cignify-sa",
+      "name": "Cignify Cybersecurity",
+      "avatar_url": "https://avatars.githubusercontent.com/u/372756595?v=4",
+      "profile": "https://cignify.sa/",
+      "contributions": [
+        "security"
+      ]
+    },
+    {
+      "login": "1x0f8",
+      "name": "1x0F | Brav0",
+      "avatar_url": "https://avatars.githubusercontent.com/u/102483167?v=4",
+      "profile": "https://github.com/1x0f8",
+      "contributions": [
+        "security"
+      ]
     }
   ]
 }

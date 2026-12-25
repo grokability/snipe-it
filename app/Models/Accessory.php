@@ -14,6 +14,7 @@ use App\Models\Traits\HasUploads;
 use App\Models\Traits\Loggable;
 use App\Models\Traits\Requestable;
 use App\Models\Traits\Searchable;
+use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\AccessoryPresenter;
 use App\Presenters\Presentable;
 use App\Rules\RequestableArchivedMutex;
@@ -32,10 +33,13 @@ use Watson\Validating\ValidatingTrait;
  * Model for Accessories.
  *
  * @version v1.0
+ *
  * @mixin IdeHelperAccessory
  */
 class Accessory extends SnipeModel implements Checkoutable, Importable
 {
+    use ValidatesImageColumn;
+
     /**
      * Passthrough to the child (AccessoryCheckout)
      */
@@ -452,6 +456,12 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
     // "template" values that pre-populate the adjust-quantity modal for
     // items with no order history yet. See lastOrderDefaults() on the
     // HasOrders trait for the merge behavior.
+    //
+    // `image` is fillable so legitimate URL imports from CSV work.
+    // `ValidatesImageColumn` is the single enforcement point: nulls
+    // pass, `http(s)://` and `data:` URIs pass, and strings matching
+    // `ImageUploadService::CREATED_FILENAME_PATTERN` pass. Anything
+    // else throws at setter / save / bulk-update time.
     protected $fillable = [
         'category_id',
         'company_id',
@@ -488,7 +498,7 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
         static::forceDeleted(function (self $accessory) {
             if ($accessory->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Accessories->publicPath().$accessory->image);
+                    Storage::disk('public')->delete(FileStorage::Accessories->publicPath().basename($accessory->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }
@@ -663,7 +673,7 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
     public function getImageUrl($path = null)
     {
         if ($this->image) {
-            return Storage::disk('public')->url(FileStorage::Accessories->publicPath().$this->image);
+            return Storage::disk('public')->url(FileStorage::Accessories->publicPath().e($this->image));
         }
 
         return false;

@@ -244,7 +244,7 @@ class Saml
      *
      * @return void
      */
-    private function loadDataFromSession()
+    public function loadDataFromSession()
     {
         $samlData = collect(session(self::DATA_SESSION_KEY));
         $this->_authenticated = ! $samlData->isEmpty();

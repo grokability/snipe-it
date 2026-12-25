@@ -3,6 +3,7 @@
 namespace App\Models\Builders;
 
 use App\Models\AssetModel;
+use App\Models\Builders\Traits\GuardsImageColumn;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class AssetModelQueryBuilder extends Builder
 {
+    use GuardsImageColumn;
+
     /**
      * @param  array<int, int>  $categoryIdListing
      */

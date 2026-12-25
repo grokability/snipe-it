@@ -60,9 +60,14 @@ class AccessoryImporter extends ItemImporter
         $this->setItemFromCsvIfPresent($row, 'requestable');
         $this->setItemFromCsvIfPresent($row, 'archived');
 
+        // CSV rows can carry external image URLs that point at
+        // the operator's existing image hosting. The
+        // `ValidatesImageColumn` trait on the model is the single
+        // enforcement point here: nulls pass, http(s) URLs pass,
+        // anything else (HTML, path traversal) throws at save.
         if ($this->csvRowHas($row, 'image')) {
             $raw = $this->findCsvMatch($row, 'image');
-            $this->item['image'] = ($raw !== '') ? basename($raw) : null;
+            $this->item['image'] = ($raw !== '') ? $raw : null;
         }
 
         if ($this->csvRowHas($row, 'purchase_date')) {

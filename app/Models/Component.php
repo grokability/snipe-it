@@ -14,6 +14,7 @@ use App\Models\Traits\HasUploads;
 use App\Models\Traits\Loggable;
 use App\Models\Traits\Requestable;
 use App\Models\Traits\Searchable;
+use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\ComponentPresenter;
 use App\Presenters\Presentable;
 use App\Rules\RequestableArchivedMutex;
@@ -32,10 +33,13 @@ use Watson\Validating\ValidatingTrait;
  * Model for Components.
  *
  * @version v1.0
+ *
  * @mixin IdeHelperComponent
  */
 class Component extends SnipeModel implements Checkoutable, Importable
 {
+    use ValidatesImageColumn;
+
     /**
      * Passthrough to the child.
      */
@@ -70,7 +74,7 @@ class Component extends SnipeModel implements Checkoutable, Importable
      */
     public $rules = [
         'name' => 'required|max:191',
-        'qty' => 'required|integer|min:1',
+        'qty' => 'required|integer|min:0',
         'category_id' => 'required|integer|exists:categories,id',
         'supplier_id' => 'nullable|integer|exists:suppliers,id',
         'company_id' => 'integer|nullable|exists:companies,id|fmcs_company',
@@ -411,7 +415,7 @@ class Component extends SnipeModel implements Checkoutable, Importable
         static::forceDeleted(function (self $component) {
             if ($component->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Components->publicPath().$component->image);
+                    Storage::disk('public')->delete(FileStorage::Components->publicPath().basename($component->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }

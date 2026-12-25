@@ -524,6 +524,8 @@ class LoginController extends Controller
         }
 
         if ($saml->isEnabled()) {
+            // Saml is built before StartSession runs, so re-read the session data here
+            $saml->loadDataFromSession();
             $auth = $saml->getAuth();
             // SamlController::sls sanitizes the SLO
             // RelayState through sameOriginUrl at write time, but any

@@ -116,8 +116,10 @@ RUN \
 
 ############## DEPENDENCIES via COMPOSER ###################
 
-#global install of composer
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+#global install of composer (pinned to major version 2.x for reproducible builds;
+# note: composer:2 follows minor updates within the 2.x line; for strict reproducibility
+# pin an exact version such as composer:2.8.x or use an image digest)
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 # Get dependencies
 USER docker
@@ -142,6 +144,17 @@ VOLUME ["/var/lib/snipeit"]
 COPY docker/startup.sh docker/supervisord.conf /
 COPY docker/supervisor-exit-event-listener /usr/bin/supervisor-exit-event-listener
 RUN chmod +x /startup.sh /usr/bin/supervisor-exit-event-listener
+
+# Docker HEALTHCHECK – does NOT automatically become a Kubernetes liveness/readiness probe.
+# Configure probes in your Helm chart/Deployment separately, e.g.:
+#   readinessProbe: httpGet path=/health port=80 initialDelaySeconds=15 periodSeconds=10
+#   livenessProbe:   httpGet path=/health port=80 initialDelaySeconds=30 periodSeconds=30
+# Important: if /health checks DB availability, using it for liveness may cause
+# unnecessary container restarts during DB outages. Readiness should check dependencies,
+# liveness should check the application is functioning.
+# Docker health status alone does NOT auto-restart containers under standard restart policies.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD curl -f http://localhost:80/health || exit 1
 
 CMD ["/startup.sh"]
 

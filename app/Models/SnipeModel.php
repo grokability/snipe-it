@@ -293,9 +293,8 @@ class SnipeModel extends Model
 
     public function getImageUrl($path = null)
     {
-        // If there is a consumable image, use that
         if ($this->image) {
-            return Storage::disk('public')->url($path.$this->image);
+            return Storage::disk('public')->url($path.e($this->image));
         }
 
         return false;
