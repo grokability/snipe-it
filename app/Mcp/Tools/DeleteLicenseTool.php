@@ -65,8 +65,7 @@ class DeleteLicenseTool extends Tool
             return $denied;
         }
 
-        // See DeleteAccessoryTool for rationale on gating the preview.
-        if (! Gate::allows('index', License::class) && ! Gate::allows('delete', License::class)) {
+        if (! Gate::allows('delete', License::class)) {
             return Response::make(Response::error(trans('mcp.unauthorized')));
         }
 
@@ -115,6 +114,8 @@ class DeleteLicenseTool extends Tool
             ? $this->resolveByArray($request)
             : $this->resolveByFilter($request);
 
+        $targets = $targets->filter(fn (License $l) => Gate::allows('delete', $l));
+
         $dryRun = $request->boolean('dry_run', true);
 
         if ($dryRun) {
@@ -133,7 +134,7 @@ class DeleteLicenseTool extends Tool
             }
         }
 
-        [$deletable, $undeletable] = $targets->partition(fn (License $l) => $l->isDeletable());
+        [$deletable, $undeletable] = $targets->partition(fn (License $l) => Gate::allows('delete', $l) && $l->isDeletable());
 
         if ($undeletable->isNotEmpty() && ! $request->boolean('skip_undeletable', false)) {
             return Response::make(Response::error(trans('mcp.bulk_batch_has_undeletable', [
@@ -181,7 +182,7 @@ class DeleteLicenseTool extends Tool
     {
         $license = $this->resolveSingle($request);
 
-        if (! $license) {
+        if (! $license || ! Gate::allows('delete', $license)) {
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.license')])));
         }
 

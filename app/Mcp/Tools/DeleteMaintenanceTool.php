@@ -4,8 +4,10 @@ namespace App\Mcp\Tools;
 
 use App\Enums\McpScope;
 use App\Mcp\Traits\SnipeMcpTool;
+use App\Models\Asset;
 use App\Models\Maintenance;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\Gate;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -29,13 +31,17 @@ class DeleteMaintenanceTool extends Tool
             return $denied;
         }
 
+        if (! Gate::allows('update', Asset::class)) {
+            return Response::make(Response::error(trans('mcp.unauthorized')));
+        }
+
         $request->validate([
             'id' => 'required|integer',
         ]);
 
         $maintenance = Maintenance::find($request->get('id'));
 
-        if (! $maintenance || ! $maintenance->isDeletable()) {
+        if (! $maintenance || ! Gate::allows('delete', $maintenance)) {
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('admin/maintenances/general.maintenance')])));
         }
 

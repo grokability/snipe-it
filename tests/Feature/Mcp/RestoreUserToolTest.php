@@ -74,18 +74,19 @@ class RestoreUserToolTest extends TestCase
         $this->assertSoftDeleted('users', ['id' => $user->id]);
     }
 
-    public function test_non_admin_with_users_delete_cannot_restore()
+    public function test_non_admin_with_users_delete_can_restore()
     {
-        // Policy's delete() returns false when the target is trashed,
-        // so a non-admin holding users.delete must not be able to
-        // undo another admin's delete decision.
+        // `restore` policy reduces to the acting user holding
+        // `users.delete` plus FMCS access to the item (via policy
+        // `before()`), matching the web + API path. The MCP tool
+        // must not tighten that semantic.
         $this->actingAs(User::factory()->deleteUsers()->create());
         $user = User::factory()->create();
         $user->delete();
 
         $response = $this->handle(['id' => $user->id]);
 
-        $this->assertTrue($response->responses()->first()->isError());
-        $this->assertSoftDeleted('users', ['id' => $user->id]);
+        $this->assertFalse($response->responses()->first()->isError());
+        $this->assertNotSoftDeleted('users', ['id' => $user->id]);
     }
 }

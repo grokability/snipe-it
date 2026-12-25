@@ -61,10 +61,7 @@ class DeleteAccessoryTool extends Tool
             return $denied;
         }
 
-        // Gate the preview: the dry-run shape returns record names,
-        // ids and a total_matched count, so a caller without view OR
-        // delete would otherwise be able to enumerate records.
-        if (! Gate::allows('index', Accessory::class) && ! Gate::allows('delete', Accessory::class)) {
+        if (! Gate::allows('delete', Accessory::class)) {
             return Response::make(Response::error(trans('mcp.unauthorized')));
         }
 
@@ -113,6 +110,8 @@ class DeleteAccessoryTool extends Tool
             ? $this->resolveByArray($request)
             : $this->resolveByFilter($request);
 
+        $targets = $targets->filter(fn (Accessory $a) => Gate::allows('delete', $a));
+
         $dryRun = $request->boolean('dry_run', true);
 
         if ($dryRun) {
@@ -131,7 +130,7 @@ class DeleteAccessoryTool extends Tool
             }
         }
 
-        [$deletable, $undeletable] = $targets->partition(fn (Accessory $a) => $a->isDeletable());
+        [$deletable, $undeletable] = $targets->partition(fn (Accessory $a) => Gate::allows('delete', $a) && $a->isDeletable());
 
         if ($undeletable->isNotEmpty() && ! $request->boolean('skip_undeletable', false)) {
             return Response::make(Response::error(trans('mcp.bulk_batch_has_undeletable', [
@@ -179,7 +178,7 @@ class DeleteAccessoryTool extends Tool
     {
         $accessory = $this->resolveSingle($request);
 
-        if (! $accessory) {
+        if (! $accessory || ! Gate::allows('delete', $accessory)) {
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.accessory')])));
         }
 

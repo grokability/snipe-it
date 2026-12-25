@@ -34,7 +34,7 @@ class RestoreUserTool extends Tool
 
         $user = User::withTrashed()->find($request->get('id'));
 
-        if (! $user) {
+        if (! $user || ! Gate::allows('restore', $user) || ! Gate::allows('canEditAuthFields', $user)) {
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.user')])));
         }
 
@@ -42,18 +42,6 @@ class RestoreUserTool extends Tool
             return Response::make(Response::error(trans('mcp.user_not_deleted')));
         }
 
-        // Instance-level delete gate. The policy's delete() returns
-        // false when deleted_at is set unless the caller is a
-        // superuser. Passing the class instead of the instance here
-        // skipped that conditional. canEditAuthFields merges with the
-        // probe-safe denial for the same reason the delete tool does.
-        if (! Gate::allows('delete', $user) || ! Gate::allows('canEditAuthFields', $user)) {
-            return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.user')])));
-        }
-
-        // Caller has the normal perms, so no information-disclosure risk
-        // in telling them specifically that the demo lock is what's
-        // blocking the restore.
         if (! Gate::allows('editableOnDemo')) {
             return Response::make(Response::error(trans('general.feature_disabled')));
         }

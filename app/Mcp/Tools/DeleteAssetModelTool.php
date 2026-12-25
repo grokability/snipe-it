@@ -6,6 +6,7 @@ use App\Enums\McpScope;
 use App\Mcp\Traits\SnipeMcpTool;
 use App\Models\AssetModel;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\Gate;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -29,6 +30,10 @@ class DeleteAssetModelTool extends Tool
             return $denied;
         }
 
+        if (! Gate::allows('delete', AssetModel::class)) {
+            return Response::make(Response::error(trans('mcp.unauthorized')));
+        }
+
         $request->validate([
             'id' => 'nullable|integer',
             'name' => 'nullable|string|max:255',
@@ -36,7 +41,7 @@ class DeleteAssetModelTool extends Tool
 
         $model = $this->resolveModel($request);
 
-        if (! $model) {
+        if (! $model || ! Gate::allows('delete', $model)) {
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.asset_model')])));
         }
 

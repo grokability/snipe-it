@@ -91,3 +91,6 @@ services:
     -
         class: SnipeIt\PhpStan\Rules\ImageSinkSafeFilenameGuardRule
         tags: [phpstan.rules.rule]
+    -
+        class: SnipeIt\PhpStan\Rules\McpDeleteToolGateGuardRule
+        tags: [phpstan.rules.rule]

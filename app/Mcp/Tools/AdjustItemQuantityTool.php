@@ -69,14 +69,10 @@ class AdjustItemQuantityTool extends Tool
         }
 
         $item = $modelClass::find($request->get('item_id'));
-        if (! $item) {
+        if (! $item || ! Gate::allows('update', $item)) {
             return Response::make(Response::error(trans('general.generic_model_not_found', [
                 'model' => trans('general.'.$itemType),
             ])));
-        }
-
-        if (! Gate::allows('update', $item)) {
-            return Response::make(Response::error(trans('mcp.unauthorized')));
         }
 
         $resolvedFks = $this->resolveForeignKeys($request);

@@ -680,10 +680,15 @@ class BulkDeleteTest extends TestCase
 
         $admin = User::factory()->superuser()->create();
         $company = Company::factory()->create();
-        User::factory()->forCompany($company->id)->create(['activated' => 1]);
+        $user = User::factory()->forCompany($company->id)->create(['activated' => 1]);
 
+        // Plant the backslash-shaped avatar via raw DB write so the
+        // ValidatesImageColumn trait's setAttribute / saving / builder
+        // gates don't intercept. Filter by id rather than the
+        // (renamed) legacy_company_id column so the write targets
+        // exactly the seeded user.
         DB::table('users')
-            ->where('company_id', $company->id)
+            ->where('id', $user->id)
             ->update(['avatar' => '..\\barcodes\\target.png']);
 
         $this->runCommand($admin, [$company->id], ['users'], deleteFiles: true)

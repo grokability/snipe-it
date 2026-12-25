@@ -72,8 +72,7 @@ class DeleteAssetTool extends Tool
             return $denied;
         }
 
-        // See DeleteAccessoryTool for rationale on gating the preview.
-        if (! Gate::allows('index', Asset::class) && ! Gate::allows('delete', Asset::class)) {
+        if (! Gate::allows('delete', Asset::class)) {
             return Response::make(Response::error(trans('mcp.unauthorized')));
         }
 
@@ -128,6 +127,8 @@ class DeleteAssetTool extends Tool
             ? $this->resolveByArray($request)
             : $this->resolveByFilter($request);
 
+        $targets = $targets->filter(fn (Asset $a) => Gate::allows('delete', $a));
+
         $dryRun = $request->boolean('dry_run', true);
 
         if ($dryRun) {
@@ -146,7 +147,7 @@ class DeleteAssetTool extends Tool
             }
         }
 
-        [$deletable, $undeletable] = $targets->partition(fn (Asset $a) => $a->isDeletable());
+        [$deletable, $undeletable] = $targets->partition(fn (Asset $a) => Gate::allows('delete', $a) && $a->isDeletable());
 
         if ($undeletable->isNotEmpty() && ! $request->boolean('skip_undeletable', false)) {
             return Response::make(Response::error(trans('mcp.bulk_batch_has_undeletable', [
@@ -195,7 +196,7 @@ class DeleteAssetTool extends Tool
     {
         $asset = $this->resolveSingle($request);
 
-        if (! $asset) {
+        if (! $asset || ! Gate::allows('delete', $asset)) {
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.asset')])));
         }
 
