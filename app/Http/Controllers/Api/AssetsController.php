@@ -1488,12 +1488,14 @@ class AssetsController extends Controller
                 return ['status' => 'already_checked_in', 'asset' => $locked];
             }
 
+            $checkin_at = $request->filled('checkin_at') ? $request->input('checkin_at').' '.date('H:i:s') : date('Y-m-d H:i:s');
+
             // Checkout-clearing housekeeping only when there is actually
             // a checkout to clear. The status / location / name / notes
             // writes below run in both branches.
             if (! $alreadyCheckedIn) {
                 $locked->expected_checkin = null;
-                $locked->last_checkin = now();
+                $locked->last_checkin = $checkin_at;
                 $locked->assignedTo()->disassociate($locked);
                 $locked->accepted = null;
             }
@@ -1526,8 +1528,6 @@ class AssetsController extends Controller
             if ($request->filled('status_id')) {
                 $locked->status_id = $request->input('status_id');
             }
-
-            $checkin_at = $request->filled('checkin_at') ? $request->input('checkin_at').' '.date('H:i:s') : date('Y-m-d H:i:s');
 
             // License-seat release and pending-Acceptance cleanup only
             // on a real checkin. An already-checked-in asset has no
