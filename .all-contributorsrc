@@ -6540,6 +6540,15 @@
       "contributions": [
         "security"
       ]
+    },
+    {
+      "login": "1x0f8",
+      "name": "1x0F | Brav0",
+      "avatar_url": "https://avatars.githubusercontent.com/u/102483167?v=4",
+      "profile": "https://github.com/1x0f8",
+      "contributions": [
+        "security"
+      ]
     }
   ]
 }
