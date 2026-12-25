@@ -59,8 +59,7 @@ class DeleteConsumableTool extends Tool
             return $denied;
         }
 
-        // See DeleteAccessoryTool for rationale on gating the preview.
-        if (! Gate::allows('index', Consumable::class) && ! Gate::allows('delete', Consumable::class)) {
+        if (! Gate::allows('delete', Consumable::class)) {
             return Response::make(Response::error(trans('mcp.unauthorized')));
         }
 
@@ -107,6 +106,8 @@ class DeleteConsumableTool extends Tool
             ? $this->resolveByArray($request)
             : $this->resolveByFilter($request);
 
+        $targets = $targets->filter(fn (Consumable $c) => Gate::allows('delete', $c));
+
         $dryRun = $request->boolean('dry_run', true);
 
         if ($dryRun) {
@@ -125,7 +126,7 @@ class DeleteConsumableTool extends Tool
             }
         }
 
-        [$deletable, $undeletable] = $targets->partition(fn (Consumable $c) => $c->isDeletable());
+        [$deletable, $undeletable] = $targets->partition(fn (Consumable $c) => Gate::allows('delete', $c) && $c->isDeletable());
 
         if ($undeletable->isNotEmpty() && ! $request->boolean('skip_undeletable', false)) {
             return Response::make(Response::error(trans('mcp.bulk_batch_has_undeletable', [
@@ -172,7 +173,7 @@ class DeleteConsumableTool extends Tool
     {
         $consumable = $this->resolveSingle($request);
 
-        if (! $consumable) {
+        if (! $consumable || ! Gate::allows('delete', $consumable)) {
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.consumable')])));
         }
 

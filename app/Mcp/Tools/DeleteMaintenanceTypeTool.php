@@ -48,7 +48,7 @@ class DeleteMaintenanceTypeTool extends Tool
             return Response::make(Response::error(trans('mcp.id_or_name_required')));
         }
 
-        if (! $type) {
+        if (! $type || ! Gate::allows('delete', $type)) {
             return Response::make(Response::error(trans('admin/maintenance_types/message.not_found')));
         }
 

@@ -6,6 +6,7 @@ use App\Enums\McpScope;
 use App\Mcp\Traits\SnipeMcpTool;
 use App\Models\Category;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\Gate;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -29,6 +30,10 @@ class DeleteCategoryTool extends Tool
             return $denied;
         }
 
+        if (! Gate::allows('delete', Category::class)) {
+            return Response::make(Response::error(trans('mcp.unauthorized')));
+        }
+
         $request->validate([
             'id' => 'nullable|integer',
             'name' => 'nullable|string|max:255',
@@ -36,7 +41,7 @@ class DeleteCategoryTool extends Tool
 
         $category = $this->resolveCategory($request);
 
-        if (! $category) {
+        if (! $category || ! Gate::allows('delete', $category)) {
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.category')])));
         }
 
