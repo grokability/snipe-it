@@ -40,19 +40,19 @@ return [
 
     'bulkdelete' => [
         'error' => '沒有型號被選擇，因此沒有更新任何內容。',
-        'nothing_deletable' => 'None of the selected models can be deleted because they still have assets associated with them.',
+        'nothing_deletable' => '所選型號均無法刪除，因為仍有資產與其關聯。',
         'success' => '已刪除型號！|已刪除 :success_count 個型號！',
         'success_partial' => ':success_count 個型號被刪除, 但是 :fail_count 無法被刪除, 因為它們仍有與之關聯的資產。',
     ],
 
     'merge' => [
-        'min_two' => 'Select at least two models to merge.',
-        'no_target' => 'Select which model to keep before merging.',
-        'not_found' => 'One or more of the selected models could not be loaded. Refresh the models list and try again.',
-        'information' => 'You are about to merge :count models. Pick the model you want to keep. Every asset attached to the other models will be reassigned to the model you pick, then the source models will be deleted.',
-        'warning' => 'This cannot be undone. Reassigned assets will inherit the surviving model\'s category, fieldset, and depreciation settings.',
-        'pick_target' => 'Which model do you want to keep?',
-        'success' => 'Merged :source_count model(s) into ":target". :asset_count asset(s) were reassigned.',
+        'min_two' => '請至少選取兩個型號進行合併。',
+        'no_target' => '合併前請選取要保留的型號。',
+        'not_found' => '無法載入一或多個所選型號。請重新整理型號清單並再試一次。',
+        'information' => '您即將合併 :count 個型號。請選取要保留的型號。附加至其他型號的每一項資產都將重新指派至您選取的型號，來源型號隨後將被刪除。',
+        'warning' => '此操作無法復原。重新指派的資產將繼承保留型號的類別、欄位集與折舊設定。',
+        'pick_target' => '您要保留哪一個型號？',
+        'success' => '已將 :source_count 個型號合併至「:target」。已重新指派 :asset_count 項資產。',
     ],
 
 ];

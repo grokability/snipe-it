@@ -43,8 +43,8 @@ return [
     ],
 
     'delete_with_checkin' => [
-        'bulk_success' => ':count licenses were deleted successfully after checking in :seats seats.',
-        'partial_success' => ':count licenses were deleted successfully after checking in :seats seats. See additional information below.',
+        'bulk_success' => '已繳回 :seats 個席位，並成功刪除 :count 項授權。',
+        'partial_success' => '已繳回 :seats 個席位，並成功刪除 :count 項授權。請參閱下方其他資訊。',
     ],
 
     'checkout' => [
@@ -63,7 +63,7 @@ return [
     ],
 
     'import' => [
-        'no_free_seats' => 'License ":license" has no free seats. ":target" was not assigned to a seat.',
+        'no_free_seats' => '授權「:license」沒有可用席位。「:target」未指派至任何席位。',
     ],
 
 ];

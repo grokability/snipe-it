@@ -70,7 +70,7 @@ return [
     ],
 
     'select_country' => '選擇一個國家或地區',
-    'select_currency' => 'Select a currency',
+    'select_currency' => '選擇貨幣',
 
     'countries' => [
         'AC' => '阿森松島',

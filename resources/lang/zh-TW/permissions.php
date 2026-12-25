@@ -36,12 +36,12 @@ return [
 
     'assets' => [
         'name' => '資產',
-        'note' => 'Grants access to the Assets section of the application. ',
+        'note' => '授予存取應用程式資產區段的權限。 ',
     ],
 
     'assetsview' => [
         'name' => '檢視資產',
-        'note' => 'Note that users with this permission will also be able to see (not modify or delete) files uploaded to the asset model as well. This is to make it easier to share common documents like user manuals across assets without having to upload them to every asset, and to avoid having to grant the user permission to modify asset files. Users with this permission will also be able to view edit and checkin history.',
+        'note' => '請注意，擁有此權限的使用者也能查看（但不能修改或刪除）上傳至資產型號的檔案。這是為了方便在各資產之間共用使用者手冊等常見文件，無需將文件上傳至每一項資產，也避免必須授予使用者修改資產檔案的權限。擁有此權限的使用者也能查看編輯與繳回歷史記錄。',
     ],
 
     'assetscreate' => [
@@ -58,12 +58,12 @@ return [
 
     'assetscheckin' => [
         'name' => '繳回',
-        'note' => 'Check assets back into inventory that are currently checked out. If the asset has license seats attached, those seats are released back to the free pool as part of the check-in, even if the user does not have the Check In license permission.',
+        'note' => '將目前已借出的資產繳回至庫存。如果資產附有授權席位，這些席位會在繳回時釋出回可用席位池，即使使用者沒有繳回授權的權限亦然。',
     ],
 
     'assetscheckout' => [
         'name' => '借出',
-        'note' => 'Assign assets in inventory by checking them out. If the asset has license seats attached, those seats follow the asset to the new assignee, even if the user does not have the Check Out license permission.',
+        'note' => '透過借出庫存中的資產來指派資產。如果資產附有授權席位，這些席位會隨資產移轉給新的受指派者，即使使用者沒有借出授權的權限亦然。',
     ],
 
     'assetsaudit' => [
@@ -72,8 +72,8 @@ return [
     ],
 
     'assetsviewrequestable' => [
-        'name' => 'View Requestable Items',
-        'note' => 'Allows the user to view items that are marked as requestable.',
+        'name' => '查看可申請項目',
+        'note' => '允許使用者查看標記為可申請的項目。',
     ],
 
     'assetsviewencrypted-custom-fields' => [
@@ -256,7 +256,7 @@ return [
     ],
     'usersview' => [
         'name' => '檢視使用者',
-        'note' => 'Users with this permission will also be able to view edit and checkin history. Access to files uploaded to a user is gated separately by the Manage User Files permission.',
+        'note' => '擁有此權限的使用者也能查看編輯與繳回歷史記錄。上傳至使用者的檔案存取權限，另由「管理使用者檔案」權限控管。',
     ],
     'userscreate' => [
         'name' => '新增使用者',

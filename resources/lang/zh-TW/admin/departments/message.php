@@ -17,8 +17,8 @@ return [
         'confirm' => '您確定要刪除此部門嗎？',
         'error' => '刪除部門時發生問題，請重試。',
         'success' => '刪除部門成功。',
-        'bulk_success' => 'Department deleted successfully.|:count departments were deleted successfully.',
-        'partial_success' => 'Department deleted successfully. See additional information below. | :count departments were deleted successfully. See additional information below.',
+        'bulk_success' => '部門已成功刪除。|:count 個部門已成功刪除。',
+        'partial_success' => '部門已成功刪除。詳情請見下方。 | :count 個部門已成功刪除。詳情請見下方。',
     ],
 
 ];

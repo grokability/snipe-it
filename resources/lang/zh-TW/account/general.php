@@ -14,8 +14,8 @@ return [
     'no_tokens' => '您還沒有創建任何個人存取權杖。',
     'enable_sounds' => '啟用音效',
     'enable_confetti' => '啟用彩帶效果',
-    'pat_scopes_column' => 'MCP Scopes',
-    'pat_no_scopes' => 'REST API only',
-    'pat_no_scopes_tooltip' => 'No MCP scopes are granted on this token. It works for every REST API endpoint but cannot call MCP tools.',
-    'mcp_url' => 'MCP URL: ',
+    'pat_scopes_column' => 'MCP 範圍',
+    'pat_no_scopes' => '僅限 REST API',
+    'pat_no_scopes_tooltip' => '此權杖未獲授予任何 MCP 範圍。它可使用所有 REST API 端點，但無法呼叫 MCP 工具。',
+    'mcp_url' => 'MCP URL： ',
 ];
