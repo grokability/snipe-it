@@ -3,6 +3,7 @@
 namespace App\Models\Builders;
 
 use App\Models\Asset;
+use App\Models\Builders\Traits\GuardsImageColumn;
 use App\Models\Company;
 use App\Models\Location;
 use App\Models\Setting;
@@ -19,6 +20,8 @@ use Illuminate\Support\Facades\DB;
  */
 class AssetQueryBuilder extends Builder
 {
+    use GuardsImageColumn;
+
     public function hardware(): self
     {
         return $this->where('assets.physical', '=', '1');

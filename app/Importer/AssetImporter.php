@@ -96,9 +96,13 @@ class AssetImporter extends ItemImporter
         $this->setItemFromCsvIfPresent($row, 'purchase_cost');
         $this->setItemFromCsvIfPresent($row, 'serial');
 
+        // CSV rows commonly carry external image URLs. The
+        // `ValidatesImageColumn` trait on the model is the single
+        // enforcement point: nulls pass, http(s) URLs pass, anything
+        // else throws at save.
         if ($this->csvRowHas($row, 'image')) {
             $raw = $this->findCsvMatch($row, 'image');
-            $this->item['image'] = ($raw !== '') ? basename($raw) : null;
+            $this->item['image'] = ($raw !== '') ? $raw : null;
         }
 
         if ($this->csvRowHas($row, 'warranty_months')) {

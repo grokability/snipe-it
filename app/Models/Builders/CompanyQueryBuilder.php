@@ -2,6 +2,7 @@
 
 namespace App\Models\Builders;
 
+use App\Models\Builders\Traits\GuardsImageColumn;
 use App\Models\Company;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class CompanyQueryBuilder extends Builder
 {
+    use GuardsImageColumn;
+
     public function orderParent(string $order): self
     {
         return $this

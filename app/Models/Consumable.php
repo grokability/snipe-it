@@ -14,6 +14,7 @@ use App\Models\Traits\HasUploads;
 use App\Models\Traits\Loggable;
 use App\Models\Traits\Requestable;
 use App\Models\Traits\Searchable;
+use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\ConsumablePresenter;
 use App\Presenters\Presentable;
 use App\Rules\RequestableArchivedMutex;
@@ -32,6 +33,8 @@ use Watson\Validating\ValidatingTrait;
  */
 class Consumable extends SnipeModel implements Checkoutable, Importable
 {
+    use ValidatesImageColumn;
+
     /**
      * Passthrough to the child.
      */
@@ -303,7 +306,7 @@ class Consumable extends SnipeModel implements Checkoutable, Importable
     protected function applyCustomFilter(\Illuminate\Database\Eloquent\Builder $query, string $filterKey, string $filterValue, string $boolean = 'and'): ?\Illuminate\Database\Eloquent\Builder
     {
         if ($filterKey === 'purchase_date') {
-            if (!preg_match('/^(\d{4}-\d{2}-\d{2})?\.\.(\d{4}-\d{2}-\d{2})?$/', trim($filterValue), $m)) {
+            if (! preg_match('/^(\d{4}-\d{2}-\d{2})?\.\.(\d{4}-\d{2}-\d{2})?$/', trim($filterValue), $m)) {
                 return null;
             }
             $start = $m[1] !== '' ? $m[1] : null;
@@ -420,7 +423,7 @@ class Consumable extends SnipeModel implements Checkoutable, Importable
 
             if ($consumable->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Consumables->publicPath().$consumable->image);
+                    Storage::disk('public')->delete(FileStorage::Consumables->publicPath().basename($consumable->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }
@@ -603,9 +606,10 @@ class Consumable extends SnipeModel implements Checkoutable, Importable
      */
     public function getImageUrl($path = null)
     {
-        // If there is a consumable image, use that
+        // If there is a consumable image, use that. Escape-at-sink
+        // mirroring `Asset::getImageUrl` and the category branch below.
         if ($this->image) {
-            return Storage::disk('public')->url(FileStorage::Consumables->publicPath().$this->image);
+            return Storage::disk('public')->url(FileStorage::Consumables->publicPath().e($this->image));
 
             // Otherwise check for a category image
         } elseif (($this->category) && ($this->category->image)) {

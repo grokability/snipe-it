@@ -7,6 +7,7 @@ use App\Http\Traits\TwoColumnUniqueUndeletedTrait;
 use App\Models\Builders\CategoryQueryBuilder;
 use App\Models\Contracts\Importable;
 use App\Models\Traits\Searchable;
+use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\CategoryPresenter;
 use App\Presenters\Presentable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -31,6 +32,7 @@ use Watson\Validating\ValidatingTrait;
 class Category extends SnipeModel implements Importable
 {
     use HasFactory;
+    use ValidatesImageColumn;
 
     protected $presenter = CategoryPresenter::class;
 
@@ -230,7 +232,7 @@ class Category extends SnipeModel implements Importable
         static::forceDeleted(function (self $category) {
             if ($category->image) {
                 try {
-                    Storage::disk('public')->delete(FileStorage::Categories->publicPath().$category->image);
+                    Storage::disk('public')->delete(FileStorage::Categories->publicPath() . basename($category->image));
                 } catch (\Exception $e) {
                     Log::info($e->getMessage());
                 }
