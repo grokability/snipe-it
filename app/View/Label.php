@@ -55,29 +55,22 @@ class Label implements View
         $offset = $this->data->get('offset');
         $template = $this->data->get('template');
 
-        if ($template === null) {
-            $templateSetting = $settings->label2_template ?? 'DefaultLabel';
+        // Callers may pass a ready-made template object (settings previews).
+        // Anything else is treated as an optional template *name* override
+        // (e.g. ?template=Tapes/Brother/TZe_24mm_A or custom:7); when it is
+        // absent, empty or not a string, the configured default is used.
+        if (! is_object($template)) {
+            $requested = is_string($template) ? trim($template) : '';
+            $template = null;
 
-            if (str_starts_with((string) $templateSetting, 'custom:')) {
-                $customLabel = CustomUserLabel::find((int) str_replace('custom:', '', $templateSetting));
+            if ($requested !== '') {
+                $template = $this->resolveTemplate(str_replace('/', '\\', $requested));
 
-                if ($customLabel) {
-                    $baseLabel = CustomUserLabel::makeBaseLabel(
-                        data_get($customLabel->config_snapshot, 'template', $customLabel->base_label)
-                    );
-
-                    $template = data_get($customLabel->config_snapshot, 'type') === 'tape'
-                        ? new PreviewTapeLabel
-                        : new PreviewSheetLabel;
-
-                    if ($baseLabel) {
-                        $template->seedFromTemplate($baseLabel);
-                    }
-
-                    $template->applyEditorConfig($customLabel->config_snapshot ?? []);
+                if ($template === null && $settings->label2_enable) {
+                    abort(404, trans('admin/labels/message.template_not_found', ['template' => $requested]));
                 }
             } else {
-                $template = LabelModel::find($templateSetting);
+                $template = $this->resolveTemplate($settings->label2_template ?? 'DefaultLabel');
             }
         }
         // If disabled, pass to legacy view
@@ -294,8 +287,51 @@ class Label implements View
         }
         $template->writeAll($pdf, $data);
 
+        // API callers pass a callback to capture the PDF themselves
+        // (e.g. $pdf->Output('', 'S')); without one, stream it inline.
+        if ($callback) {
+            return $callback($pdf);
+        }
+
         $filename = $assets->count() > 1 ? 'assets.pdf' : $assets->first()->asset_tag.'.pdf';
         $pdf->Output($filename, $this->destination);
+    }
+
+    /**
+     * Resolve a template name (built-in class name relative to App\Models\Labels,
+     * or "custom:{id}") to a template instance, or null if it does not exist.
+     */
+    private function resolveTemplate(?string $templateName)
+    {
+        if ($templateName === null || $templateName === '') {
+            return null;
+        }
+
+        if (str_starts_with($templateName, 'custom:')) {
+            $customLabel = CustomUserLabel::find((int) str_replace('custom:', '', $templateName));
+
+            if (! $customLabel) {
+                return null;
+            }
+
+            $baseLabel = CustomUserLabel::makeBaseLabel(
+                data_get($customLabel->config_snapshot, 'template', $customLabel->base_label)
+            );
+
+            $template = data_get($customLabel->config_snapshot, 'type') === 'tape'
+                ? new PreviewTapeLabel
+                : new PreviewSheetLabel;
+
+            if ($baseLabel) {
+                $template->seedFromTemplate($baseLabel);
+            }
+
+            $template->applyEditorConfig($customLabel->config_snapshot ?? []);
+
+            return $template;
+        }
+
+        return LabelModel::find($templateName);
     }
 
     /**
