@@ -277,7 +277,7 @@ class LicenseSeatsController extends Controller
                 if ($licenseSeat->isDirty('assigned_to')) {
                     $target = $is_checkin ? $oldUser : $targetUser;
                 }
-                if ($licenseSeat->isDirty('asset_id')) {
+                if ($licenseSeat->isDirty('asset_id') && is_null($targetUser)) {
                     $target = $is_checkin ? $oldAsset : $targetAsset;
                 }
 
