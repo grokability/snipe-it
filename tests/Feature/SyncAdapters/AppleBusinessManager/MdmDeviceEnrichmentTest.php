@@ -9,6 +9,8 @@ use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\AppleBusinessManager\AppleBusinessManagerAdapter;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Mockery;
 use Tests\TestCase;
 
 class MdmDeviceEnrichmentTest extends TestCase
@@ -209,6 +211,44 @@ class MdmDeviceEnrichmentTest extends TestCase
         $record = iterator_to_array($adapter->pull())[0];
         $this->assertNull($record->hostname);
         $this->assertNull($record->os);
+    }
+
+    public function test_mdm_list_fetch_failure_logs_the_vendor_error_untruncated()
+    {
+        $adapter = $this->configuredAdapter();
+        $errorBody = [
+            'errors' => [[
+                'id' => 'error-id',
+                'status' => '403',
+                'code' => 'FORBIDDEN_ERROR',
+                'title' => 'This request is forbidden for security reasons',
+                'detail' => 'The API key in use does not allow this request',
+            ]],
+        ];
+
+        Http::fake([
+            'account.apple.com/*' => Http::response(['access_token' => 'stub-bearer']),
+            'api-business.apple.com/v1/mdmServers' => Http::response(['data' => []]),
+            'api-business.apple.com/v1/mdmDevices?*' => Http::response($errorBody, 403),
+            'api-business.apple.com/v1/orgDevices*' => Http::response([
+                'data' => [$this->minimalAbmDevice('abm-guid-a', 'SN-abm-guid-a')],
+            ]),
+        ]);
+
+        $captured = [];
+        $channel = Mockery::mock();
+        $channel->shouldReceive('warning')->andReturnUsing(function ($msg, $context = []) use (&$captured) {
+            $captured[] = ['message' => $msg, 'context' => $context];
+        });
+        $channel->shouldReceive('info');
+        Log::shouldReceive('channel')->with('sync-adapters')->andReturn($channel);
+
+        iterator_to_array($adapter->pull());
+
+        $warning = collect($captured)->first(fn ($w) => str_contains($w['message'], 'mdmDevices list fetch failed'));
+        $this->assertNotNull($warning, 'Captured: '.json_encode($captured));
+        $this->assertStringContainsString('HTTP 403: The API key in use does not allow this request', $warning['message']);
+        $this->assertSame(json_encode($errorBody), $warning['context']['response_body'] ?? null);
     }
 
     private function configuredAdapter(): AppleBusinessManagerAdapter
