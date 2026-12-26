@@ -49,7 +49,9 @@ class LicenseSeatsController extends Controller
 
             $order = $request->input('order') === 'asc' ? 'asc' : 'desc';
 
-            if ($request->input('sort') == 'assigned_user.department') {
+            if ($request->input('sort') === 'assigned_user') {
+                $seats->orderByAssignedUser($order);
+            } elseif ($request->input('sort') == 'assigned_user.department') {
                 $seats->OrderDepartments($order);
             } elseif ($request->input('sort') == 'assigned_user.company') {
                 $seats->OrderCompany($order);
