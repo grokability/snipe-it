@@ -15,6 +15,68 @@ test('format', function () {
     expect($customfield->format)->toEqual('IP');
 });
 
+test('link for value replaces placeholder with value', function () {
+    $customfield = CustomField::factory()->make(['link_template' => 'anydesk:{VALUE}']);
+
+    expect($customfield->linkForValue('123456789'))->toEqual('anydesk:123456789');
+});
+
+test('link for value strips whitespace from value', function () {
+    $customfield = CustomField::factory()->make(['link_template' => 'anydesk:{VALUE}']);
+
+    expect($customfield->linkForValue(' 1 234 567 890 '))->toEqual('anydesk:1234567890');
+});
+
+test('link for value returns null for whitespace only value', function () {
+    $customfield = CustomField::factory()->make(['link_template' => 'anydesk:{VALUE}']);
+
+    expect($customfield->linkForValue('   '))->toBeNull();
+});
+
+test('link for value url encodes value but keeps at sign', function () {
+    $customfield = CustomField::factory()->make(['link_template' => 'rustdesk://{VALUE}']);
+
+    expect($customfield->linkForValue('config/abc?x=1'))->toEqual('rustdesk://config%2Fabc%3Fx%3D1');
+    expect($customfield->linkForValue('pc@server'))->toEqual('rustdesk://pc@server');
+});
+
+test('link for value returns null without template or value', function () {
+    expect(CustomField::factory()->make()->linkForValue('123456789'))->toBeNull();
+    expect(CustomField::factory()->make(['link_template' => 'anydesk:{VALUE}'])->linkForValue(''))->toBeNull();
+    expect(CustomField::factory()->make(['link_template' => 'anydesk:{VALUE}'])->linkForValue(null))->toBeNull();
+});
+
+test('link for value returns null for unsupported element', function () {
+    $customfield = CustomField::factory()->make([
+        'element' => 'textarea',
+        'link_template' => 'anydesk:{VALUE}',
+    ]);
+
+    expect($customfield->linkForValue('123456789'))->toBeNull();
+});
+
+test('link for value returns null for unsafe template', function () {
+    // Validation rejects this on save; guard the render path anyway for
+    // values written to the database by other means.
+    $customfield = CustomField::factory()->make(['link_template' => 'javascript:alert({VALUE})']);
+
+    expect($customfield->linkForValue('1'))->toBeNull();
+});
+
+test('link template validity', function () {
+    expect(CustomField::isValidLinkTemplate('anydesk:{VALUE}'))->toBeTrue();
+    expect(CustomField::isValidLinkTemplate('rustdesk://{VALUE}'))->toBeTrue();
+    expect(CustomField::isValidLinkTemplate('https://intranet.example.com/pc/{VALUE}'))->toBeTrue();
+
+    expect(CustomField::isValidLinkTemplate('anydesk:'))->toBeFalse();
+    expect(CustomField::isValidLinkTemplate('{VALUE}'))->toBeFalse();
+    expect(CustomField::isValidLinkTemplate(' anydesk:{VALUE}'))->toBeFalse();
+    expect(CustomField::isValidLinkTemplate('JavaScript:alert({VALUE})'))->toBeFalse();
+    expect(CustomField::isValidLinkTemplate("java\tscript:alert({VALUE})"))->toBeFalse();
+    expect(CustomField::isValidLinkTemplate('data:text/html,{VALUE}'))->toBeFalse();
+    expect(CustomField::isValidLinkTemplate('vbscript:{VALUE}'))->toBeFalse();
+});
+
 test('db name ascii', function () {
     $customfield = new CustomField;
     $customfield->name = 'My hovercraft is full of eels';
