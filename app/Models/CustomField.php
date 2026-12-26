@@ -9,7 +9,6 @@ use App\Services\CustomFieldsetCache;
 use EasySlugger\Utf8Slugger;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
@@ -90,10 +89,16 @@ class CustomField extends Model
         'show_in_requestable_list' => 'boolean',
         'show_in_email' => 'boolean',
         'format' => 'nullable|string',
+        'action_enabled' => 'boolean',
+        'action_label' => 'nullable|required_if:action_enabled,1|string|max:255',
+        'action_url_template' => 'nullable|required_if:action_enabled,1|string|max:2048',
+        'action_new_tab' => 'boolean',
     ];
 
     protected $casts = [
         'show_in_requestable_list' => 'boolean',
+        'action_enabled' => 'boolean',
+        'action_new_tab' => 'boolean',
     ];
 
     /**
@@ -110,6 +115,10 @@ class CustomField extends Model
         'help_text',
         'show_in_email',
         'is_unique',
+        'action_enabled',
+        'action_label',
+        'action_url_template',
+        'action_new_tab',
         'display_in_user_view',
         'auto_add_to_fieldsets',
         'show_in_listview',
@@ -542,7 +551,7 @@ class CustomField extends Model
                 'type' => 'enum',
                 'label' => trans('admin/custom_fields/general.field_element'),
                 'options' => collect(self::ELEMENT_KEYS)
-                    ->map(fn($k) => ['value' => $k, 'label' => trans('admin/custom_fields/general.types.' . $k)])
+                    ->map(fn ($k) => ['value' => $k, 'label' => trans('admin/custom_fields/general.types.'.$k)])
                     ->toArray(),
             ],
             [
@@ -802,6 +811,24 @@ class CustomField extends Model
             'format' => [
                 Rule::in(array_merge(array_keys(self::PREDEFINED_FORMATS), self::PREDEFINED_FORMATS, [$regex_format])),
             ],
+
+            'action_enabled' => 'sometimes|boolean',
+
+            'action_label' => [
+                'nullable',
+                'string',
+                'max:255',
+                'required_if:action_enabled,1',
+            ],
+
+            'action_url_template' => [
+                'nullable',
+                'string',
+                'max:2048',
+                'required_if:action_enabled,1',
+            ],
+
+            'action_new_tab' => 'sometimes|boolean',
         ];
     }
 

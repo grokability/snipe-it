@@ -273,6 +273,68 @@
                         />
                     </fieldset>
 
+                    {{-- Asset Actions --}}
+                    <fieldset>
+                        <x-form.legend>
+                            {{ trans('admin/custom_fields/general.section_asset_action') }}
+                        </x-form.legend>
+
+                        <x-form.checkbox-row
+                            name="action_enabled"
+                            :label="trans('admin/custom_fields/general.action_enabled')"
+                            :checked="$action_enabled"
+                            wire:model.live="action_enabled"
+                        />
+
+                        @if ($action_enabled)
+
+                            <x-form.row
+                                :label="trans('admin/custom_fields/general.action_label')"
+                                name="action_label"
+                                required
+                            >
+                                <x-slot:input>
+                                    <input
+                                        type="text"
+                                        id="action_label"
+                                        class="form-control"
+                                        maxlength="255"
+                                        wire:model.live="action_label"
+                                        required
+                                    >
+                                </x-slot:input>
+                            </x-form.row>
+
+                            <x-form.row
+                                :label="trans('admin/custom_fields/general.action_url_template')"
+                                name="action_url_template"
+                                required
+                            >
+                                <x-slot:input>
+                                    <input
+                                        type="text"
+                                        id="action_url_template"
+                                        class="form-control"
+                                        wire:model.live="action_url_template"
+                                        required
+                                    >
+
+                                    <x-form.help name="action_url_template">
+                                        {{ trans('admin/custom_fields/general.action_url_template_help') }}
+                                    </x-form.help>
+                                </x-slot:input>
+                            </x-form.row>
+
+                            <x-form.checkbox-row
+                                name="action_new_tab"
+                                :label="trans('admin/custom_fields/general.action_new_tab')"
+                                :checked="$action_new_tab"
+                                wire:model.live="action_new_tab"
+                            />
+
+                        @endif
+                    </fieldset>
+
                 </x-box>
 
             </x-page-column>

@@ -503,6 +503,41 @@
                         <x-button.label :item="$asset" :route="route('hardware.bulkedit.show')"/>
                         <x-button.delete :item="$asset"/>
                         <x-button.restore :item="$asset" :route="route('restore/hardware', ['asset' => $asset->id])"/>
+                        {{-- Custom Field Actions --}}
+                        @if ($asset->custom_fieldset)
+                            @foreach ($asset->custom_fieldset->fields as $field)
+                                @if ($field->action_enabled && ! $field->field_encrypted)
+
+                                    @php
+                                        $value = $asset->{$field->db_column} ?? null;
+
+                                        $url = $asset->present()->customFieldActionUrl(
+                                            (string) $field->action_url_template,
+                                            $value
+                                        );
+                                    @endphp
+
+                                    @if ($url)
+                                    <a
+                                        href="{{ $url }}"
+                                        class="btn btn-info btn-sm hidden-print"
+                                        title="{{ $field->action_label }}"
+                                        aria-label="{{ $field->action_label }}"
+                                        data-tooltip="true"
+                                        data-placement="top"
+                                        @if ($field->action_new_tab)
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        @endif
+                                    >
+                                        <x-icon type="external-link" class="fa-fw"/>
+                                        <span class="sr-only">{{ $field->action_label }}</span>
+                                    </a>
+                                @endif
+
+                                @endif
+                            @endforeach
+                        @endif
                     </x-slot:buttons>
                 </x-info-panel>
             </x-box>
