@@ -1203,7 +1203,7 @@ class AppleBusinessManagerAdapter extends SyncAdapter
                 'abm_purchase_source_type' => Arr::get($attrs, 'purchaseSourceType'),
                 'abm_purchase_source_id' => Arr::get($attrs, 'purchaseSourceId'),
                 'abm_mdm_server' => $deviceToServer[$id] ?? null,
-                'abm_device_capacity' => Arr::get($attrs, 'deviceCapacity'),
+                'abm_device_capacity' => self::unknownToNull(Arr::get($attrs, 'deviceCapacity')),
                 'abm_wifi_mac' => self::normalizeMacAddress(Arr::get($attrs, 'wifiMacAddress')),
                 'abm_bluetooth_mac' => self::normalizeMacAddress(Arr::get($attrs, 'bluetoothMacAddress')),
                 // ethernetMacAddress is a two-element array on dual-NIC
@@ -1264,6 +1264,19 @@ class AppleBusinessManagerAdapter extends SyncAdapter
         }
 
         return ucwords(strtolower($value));
+    }
+
+    /**
+     * ABM sends "Unknown" for a capacity it doesn't have. Fold that and
+     * "" to null so a sync doesn't overwrite an existing value.
+     */
+    private static function unknownToNull(mixed $value): mixed
+    {
+        if (is_string($value) && in_array(strtolower(trim($value)), ['', 'unknown'], true)) {
+            return null;
+        }
+
+        return $value;
     }
 
     /**
