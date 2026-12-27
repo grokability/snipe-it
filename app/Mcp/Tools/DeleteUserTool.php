@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Enums\McpScope;
+use App\Mcp\Traits\AppliesBulkDeleteFilter;
 use App\Mcp\Traits\ResolvesForeignKeyByName;
 use App\Mcp\Traits\SnipeMcpTool;
 use App\Models\Company;
@@ -44,6 +45,7 @@ use Throwable;
 #[IsDestructive]
 class DeleteUserTool extends Tool
 {
+    use AppliesBulkDeleteFilter;
     use ResolvesForeignKeyByName;
     use SnipeMcpTool;
 
@@ -282,7 +284,7 @@ class DeleteUserTool extends Tool
         }
 
         if ($request->filled('filter')) {
-            $query->TextSearch($request->get('filter'));
+            $this->applyBulkDeleteFilter($query, $request->get('filter'));
         } elseif ($request->filled('search')) {
             $query->TextSearch($request->get('search'));
         }
