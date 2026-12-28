@@ -3,6 +3,7 @@
 namespace App\SyncAdapters\AppleBusinessManager;
 
 use App\Models\AssetModel;
+use App\Models\SyncAdapterConfig;
 use App\SyncAdapters\HostInventoryRecord;
 use App\SyncAdapters\SyncAdapter;
 use App\SyncAdapters\Traits\UsesAppleDbEnrichment;
@@ -99,6 +100,26 @@ class AppleBusinessManagerAdapter extends SyncAdapter
     public function usesConfigurableUrl(): bool
     {
         return false;
+    }
+
+    /**
+     * ABM is a purchase roster, not live inventory: hostname is null
+     * until optional Apple MDM list enrichment runs. Defaulting hostname
+     * mapping to skip keeps shell-asset placeholders and peer adapters
+     * (Mosyle, Kandji, etc.) authoritative for asset.name. Admins who
+     * want deviceName to flow in can still map hostname to native:name.
+     */
+    public function mappingFor(string $field): string
+    {
+        if ($field === 'hostname') {
+            return SyncAdapterConfig::get(
+                $this->instance->id,
+                'mapping.hostname',
+                'skip',
+            );
+        }
+
+        return parent::mappingFor($field);
     }
 
     public function settingsSchema(): array
