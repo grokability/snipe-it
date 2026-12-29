@@ -14741,6 +14741,9 @@ function fetchHtml(destination, callback, errorCallback) {
 }
 function performFetch(uri, callback, errorCallback) {
   sendNavigateRequest(uri, (html, destination, status, headers) => {
+    let contentType = (headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+    if (contentType !== "text/html")
+      return callback(null, destination, status);
     html = replaceNoncesInHtml(html, getNoncesFromCspHeaders(headers));
     callback(html, destination, status);
   }, errorCallback).catch(() => {
@@ -15615,7 +15618,7 @@ function navigate_default(Alpine27) {
     }
     showProgressBar && showAndStartProgressBar();
     fetchHtmlOrUsePrefetchedHtml(destination, (html, finalDestination) => {
-      if (!isSameOrigin(finalDestination)) {
+      if (html === null || !isSameOrigin(finalDestination)) {
         navigation.ready();
         navigation.finish();
         return visitNatively(finalDestination);
