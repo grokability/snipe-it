@@ -78,8 +78,12 @@ class CreateMaintenanceTool extends Tool
         // The maintenances table went polymorphic so maintenances can
         // attach to any checkoutable item type. Pinning item_type to
         // Asset here matches the tool's current surface, which is
-        // asset-scoped.
-        $input = array_merge($request->all(), $resolvedFks, [
+        // asset-scoped. `asset_id` + `asset_tag` are stripped so the
+        // caller's input cannot re-point the maintenance at a different
+        // asset via Maintenance::setAssetIdAttribute() during fill().
+        $raw = $request->all();
+        unset($raw['asset_id'], $raw['asset_tag']);
+        $input = array_merge($raw, $resolvedFks, [
             'item_id' => $asset->id,
             'item_type' => Asset::class,
             // `title` is the MCP-facing name for `name`. `completion_date`
@@ -101,6 +105,11 @@ class CreateMaintenanceTool extends Tool
         }
 
         $maintenance->fill(array_merge($input, $validated));
+        // Authoritative assignment after fill so even if an unsafe key
+        // ever slips through the strip above and sets a hostile
+        // item_id via a mutator, the correct asset wins.
+        $maintenance->item_id = $asset->id;
+        $maintenance->item_type = Asset::class;
         $maintenance->created_by = auth()->id();
 
         // Actual completion marks the maintenance as done. Both
