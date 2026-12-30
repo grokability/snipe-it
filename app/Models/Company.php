@@ -77,7 +77,7 @@ final class Company extends SnipeModel
         'fax' => 'min:7|max:35|nullable',
         'phone' => 'min:7|max:35|nullable',
         'email' => 'email|max:150|nullable',
-        'parent_id' => 'nullable|integer|exists:companies,id|parent_must_be_top_level:companies,id|must_have_no_children:companies,id|parent_within_scope',
+        'parent_id' => 'nullable|integer|exists_undeleted:companies,id|parent_must_be_top_level:companies,id|must_have_no_children:companies,id|parent_within_scope',
         'webhook_selected' => 'nullable|string|in:slack,general,google,microsoft',
         'webhook_channel' => 'nullable|string',
         'webhook_botname' => 'nullable|string|max:255',
@@ -301,6 +301,7 @@ final class Company extends SnipeModel
 
         $childIds = DB::table('companies')
             ->whereIn('parent_id', $directIds)
+            ->whereNull('deleted_at')
             ->pluck('id')
             ->toArray();
 
@@ -357,7 +358,7 @@ final class Company extends SnipeModel
             return [];
         }
 
-        $row = DB::table('companies')->where('id', $companyId)->first(['id', 'parent_id']);
+        $row = DB::table('companies')->where('id', $companyId)->whereNull('deleted_at')->first(['id', 'parent_id']);
         if (! $row) {
             return [$companyId];
         }
@@ -369,6 +370,7 @@ final class Company extends SnipeModel
 
         $childIds = DB::table('companies')
             ->where('parent_id', $companyId)
+            ->whereNull('deleted_at')
             ->pluck('id')
             ->map(fn ($v) => (int) $v)
             ->all();
@@ -391,7 +393,7 @@ final class Company extends SnipeModel
      * `Parent › Child` visual style, unified with the parent-chain
      * breadcrumb rendered by the location info-panel.
      */
-    public static function indenter(array $companies_by_parent, int $parent_id = 0, string $prefix = ''): array
+    public static function indenter(array $companies_by_parent, int $parent_id = 0, string $prefix = '', array &$visited = []): array
     {
         $results = [];
 
@@ -400,6 +402,10 @@ final class Company extends SnipeModel
         }
 
         foreach ($companies_by_parent[$parent_id] as $company) {
+            if (in_array((int) $company->id, $visited, true)) {
+                continue;
+            }
+            $visited[] = (int) $company->id;
             $breadcrumb = $prefix === ''
                 ? $company->name
                 : $prefix.' › '.$company->name;
@@ -413,7 +419,7 @@ final class Company extends SnipeModel
             if (array_key_exists($company->id, $companies_by_parent)) {
                 $results = array_merge(
                     $results,
-                    self::indenter($companies_by_parent, $company->id, $breadcrumb),
+                    self::indenter($companies_by_parent, $company->id, $breadcrumb, $visited),
                 );
             }
         }
@@ -618,6 +624,14 @@ final class Company extends SnipeModel
      */
     protected static function booted(): void
     {
+        $flush = static function (): void {
+            self::flushCompanyIdsCache();
+            self::flushUserVisibilityCache();
+        };
+        self::saved($flush);
+        self::deleted($flush);
+        self::restored($flush);
+
         self::forceDeleted(function (self $company) {
             if ($company->image) {
                 try {

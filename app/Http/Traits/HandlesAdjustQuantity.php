@@ -46,16 +46,22 @@ trait HandlesAdjustQuantity
         }
 
         $delta = (int) $request->input('amount');
-        $orderItemId = $this->resolveOrderForAdjustment($request, $model, $delta);
 
         try {
-            $model->adjustQuantity(
-                $delta,
-                $request->input('note'),
-                $orderItemId,
-                $filename,
-            );
+            \Illuminate\Support\Facades\DB::transaction(function () use ($request, $model, $delta, $filename): void {
+                $orderItemId = $this->resolveOrderForAdjustment($request, $model, $delta);
+                $model->adjustQuantity(
+                    $delta,
+                    $request->input('note'),
+                    $orderItemId,
+                    $filename,
+                );
+            });
         } catch (DomainException) {
+            if ($filename !== null) {
+                \Illuminate\Support\Facades\Storage::disk('private')->delete(Controller::getMapStoragePath()[$storageKey].$filename);
+            }
+
             return trans('general.adjust_quantity_below_zero');
         }
 
@@ -195,24 +201,26 @@ trait HandlesAdjustQuantity
                 'notes' => $payload['notes'],
             ]);
             $order->created_by = auth()->id();
-            $order->save();
+            $order->saveOrFail();
         } else {
-            $order = Order::firstOrNew(
-                [
+            $order = Order::where([
+                'order_number' => $payload['order_number'],
+                'supplier_id' => $payload['supplier_id'],
+                'company_id' => $companyId,
+                'purchase_date' => $payload['purchase_date'],
+            ])->lockForUpdate()->first();
+
+            if (! $order) {
+                $order = new Order([
                     'order_number' => $payload['order_number'],
                     'supplier_id' => $payload['supplier_id'],
                     'company_id' => $companyId,
                     'purchase_date' => $payload['purchase_date'],
-                ],
-                [
                     'currency' => $payload['currency'],
                     'notes' => $payload['notes'],
-                ],
-            );
-
-            if (! $order->exists) {
+                ]);
                 $order->created_by = auth()->id();
-                $order->save();
+                $order->saveOrFail();
             }
         }
 
@@ -226,7 +234,7 @@ trait HandlesAdjustQuantity
             'price' => $payload['unit_cost'],
         ]);
         $orderItem->created_by = auth()->id();
-        $orderItem->save();
+        $orderItem->saveOrFail();
 
         return $orderItem->id;
     }
