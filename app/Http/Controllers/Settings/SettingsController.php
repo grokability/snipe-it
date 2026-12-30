@@ -1120,6 +1120,8 @@ class SettingsController extends Controller
      * @author [A. Gianotto] [<snipe@snipe.net>]
      *
      * @since [v6.0]
+     *
+     * @SuppressWarnings("PHPMD.UnusedFormalParameter")
      */
     public function postRestore(Request $request, $filename = null): RedirectResponse
     {
