@@ -283,11 +283,11 @@ class CustomFieldsController extends Controller
                 $field = CustomField::lockForUpdate()->findOrFail($field_id);
                 $fieldset = CustomFieldset::lockForUpdate()->findOrFail($fieldset_id);
 
-                if ($fieldset->fields()->whereKey($field->id)->exists()) {
+                if ($fieldset->fields()->reorder()->whereKey($field->id)->exists()) {
                     return $fieldset;
                 }
 
-                $order = $request->input('order') ?? $fieldset->fields()->count();
+                $order = $request->input('order') ?? $fieldset->fields()->reorder()->count();
                 $fieldset->fields()->attach($field->id, [
                     'required' => ($request->input('required') == 'on'),
                     'order' => $order,
@@ -312,7 +312,7 @@ class CustomFieldsController extends Controller
             $fieldset_id = $request->input('fieldset_id');
             $fieldset = CustomFieldset::lockForUpdate()->findOrFail($fieldset_id);
 
-            if ($fieldset->fields()->whereKey($field->id)->exists()) {
+            if ($fieldset->fields()->reorder()->whereKey($field->id)->exists()) {
                 $fieldset->fields()->detach($field->id);
             }
 

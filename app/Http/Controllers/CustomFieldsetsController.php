@@ -248,7 +248,7 @@ class CustomFieldsetsController extends Controller
 
                 $this->authorize('update', $set);
 
-                if ($set->fields()->whereKey($fieldId)->exists()) {
+                if ($set->fields()->reorder()->whereKey($fieldId)->exists()) {
                     return redirect()->route('fieldsets.show', [$id])->withInput()->withErrors(['field_id' => trans('admin/custom_fields/message.field.already_added')]);
                 }
 
@@ -276,7 +276,7 @@ class CustomFieldsetsController extends Controller
             $field = CustomField::lockForUpdate()->findOrFail($field_id);
             $fieldset = CustomFieldset::lockForUpdate()->findOrFail($fieldset_id);
 
-            if (! $fieldset->fields()->whereKey($field->id)->exists()) {
+            if (! $fieldset->fields()->reorder()->whereKey($field->id)->exists()) {
                 return ['attached' => false, 'updated' => 0];
             }
 
@@ -313,7 +313,7 @@ class CustomFieldsetsController extends Controller
             $field = CustomField::lockForUpdate()->findOrFail($field_id);
             $fieldset = CustomFieldset::lockForUpdate()->findOrFail($fieldset_id);
 
-            if (! $fieldset->fields()->whereKey($field->id)->exists()) {
+            if (! $fieldset->fields()->reorder()->whereKey($field->id)->exists()) {
                 return ['attached' => false, 'updated' => 0];
             }
 
