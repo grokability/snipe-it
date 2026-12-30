@@ -48,9 +48,22 @@ class MarkConsumableOutstandingConsumedTool extends Tool
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.consumable')])));
         }
 
-        $stamped = ConsumableAssignment::where('consumable_id', $consumable->id)
-            ->whereNull('consumed_at')
-            ->update(['consumed_at' => now()]);
+        $stamped = \Illuminate\Support\Facades\DB::transaction(function () use ($consumable): int {
+            $count = ConsumableAssignment::where('consumable_id', $consumable->id)
+                ->whereNull('consumed_at')
+                ->update(['consumed_at' => now()]);
+
+            if ($count > 0) {
+                $log = new Actionlog;
+                $log->item_type = Consumable::class;
+                $log->item_id = $consumable->id;
+                $log->created_by = auth()->id();
+                $log->quantity = $count;
+                $log->logaction('consumed');
+            }
+
+            return $count;
+        });
 
         if ($stamped === 0) {
             return $this->structuredResponse(
@@ -64,13 +77,6 @@ class MarkConsumableOutstandingConsumedTool extends Tool
                 ]
             );
         }
-
-        $log = new Actionlog;
-        $log->item_type = Consumable::class;
-        $log->item_id = $consumable->id;
-        $log->created_by = auth()->id();
-        $log->quantity = $stamped;
-        $log->logaction('consumed');
 
         return $this->structuredResponse(
             trans('mcp.consumable_outstanding_consumed', ['name' => $consumable->name, 'count' => $stamped]),

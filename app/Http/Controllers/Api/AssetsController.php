@@ -1155,11 +1155,11 @@ class AssetsController extends Controller
                 // against the locked snapshot before invoking checkOut.
                 $locked = Asset::whereKey($asset->id)->lockForUpdate()->first();
                 if (! $locked || ! $locked->availableForCheckout()) {
-                    return false;
+                    throw new \RuntimeException('Asset unavailable for checkout under lock.');
                 }
 
                 // Preserve the asset name if the name wasn't in the payload.
-                $asset_name = $request->has('name') ? $request->input('name') : $asset->name;
+                $asset_name = $request->has('name') ? $request->input('name') : $locked->name;
 
                 $location = null;
                 if ($request->filled('assigned_user')) {
@@ -1170,13 +1170,14 @@ class AssetsController extends Controller
                     $location = $target->id;
                 }
 
-                if (! $asset->checkOut($target, auth()->user(), date('Y-m-d H:i:s'), '', 'Checked out on asset update', $asset_name, $location)) {
-                    return false;
+                if (! $locked->checkOut($target, auth()->user(), date('Y-m-d H:i:s'), '', 'Checked out on asset update', $asset_name, $location)) {
+                    $asset->setErrors($locked->getErrors());
+                    throw new \RuntimeException('Asset checkout failed under lock.');
                 }
 
                 if ($request->filled('assigned_asset')) {
                     Asset::where('assigned_type', Asset::class)
-                        ->where('assigned_to', $asset->id)
+                        ->where('assigned_to', $locked->id)
                         ->update(['location_id' => $target->location_id]);
                 }
             }
