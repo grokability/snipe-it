@@ -75,10 +75,11 @@ class BulkLicensesController extends Controller
 
             if (isset($result['error'])) {
                 $errors[] = $result['error'];
-            } else {
-                $success_count++;
-                $checked_in_count += $result['checked_in'];
+
+                continue;
             }
+            $success_count++;
+            $checked_in_count += $result['checked_in'];
         }
 
         if (count($errors) > 0) {

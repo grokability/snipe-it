@@ -55,14 +55,18 @@ class BulkMaintenanceTypesController extends Controller
 
                 if ($outcome === 'not_found') {
                     $errors[] = trans('admin/maintenance_types/message.not_found');
-                } elseif (str_starts_with($outcome, 'blocked:')) {
+
+                    continue;
+                }
+                if (str_starts_with($outcome, 'blocked:')) {
                     $errors[] = trans('general.bulk_delete_associations.assoc_maintenances_no_count', [
                         'item_name' => substr($outcome, 8),
                         'item' => trans('admin/maintenance_types/general.maintenance_type'),
                     ]);
-                } else {
-                    $success_count++;
+
+                    continue;
                 }
+                $success_count++;
             } catch (\Exception $e) {
                 report($e);
                 $errors[] = trans('general.something_went_wrong');
