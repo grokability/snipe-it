@@ -6,7 +6,6 @@ use App\Livewire\LdapSettings;
 use App\Models\Group;
 use App\Models\Setting;
 use App\Models\User;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Livewire;
@@ -123,7 +122,7 @@ class LdapWizardTest extends TestCase
     {
         $this->actAsSuperuser();
         $this->ensureSetting([
-            'ldap_pword' => Crypt::encrypt('supersecret'),
+            'ldap_pword' => 'supersecret',
             'ldap_uname' => 'cn=admin,dc=example,dc=com',
         ]);
 
@@ -242,7 +241,7 @@ class LdapWizardTest extends TestCase
         $user = $this->actAsSuperuser();
         $this->ensureSetting(['ldap_enabled' => 0, 'ldap_server' => '']);
 
-        session()->put('ldap_wizard_highest_step:' . $user->id, 4);
+        session()->put('ldap_wizard_highest_step:'.$user->id, 4);
 
         Livewire::test(LdapSettings::class)
             ->assertSet('currentStep', 1)
@@ -254,7 +253,7 @@ class LdapWizardTest extends TestCase
         $user = $this->actAsSuperuser();
         $this->ensureSetting(['ldap_enabled' => 0, 'ldap_server' => 'ldaps://ldap.example.com', 'ldap_basedn' => '']);
 
-        session()->put('ldap_wizard_highest_step:' . $user->id, 4);
+        session()->put('ldap_wizard_highest_step:'.$user->id, 4);
 
         Livewire::test(LdapSettings::class)
             ->assertSet('highestStepReached', 2);
@@ -428,7 +427,7 @@ class LdapWizardTest extends TestCase
         $this->actAsSuperuser();
         $this->ensureSetting([
             'ldap_uname' => 'cn=admin,dc=example,dc=com',
-            'ldap_pword' => Crypt::encrypt('persistedsecret'),
+            'ldap_pword' => 'persistedsecret',
         ]);
 
         // Uname matches persisted, pword left blank on the form. The
@@ -449,7 +448,7 @@ class LdapWizardTest extends TestCase
         $this->actAsSuperuser();
         $this->ensureSetting([
             'ldap_uname' => 'cn=oldadmin,dc=example,dc=com',
-            'ldap_pword' => Crypt::encrypt('persistedsecret'),
+            'ldap_pword' => 'persistedsecret',
         ]);
 
         Livewire::test(LdapSettings::class)
@@ -503,7 +502,7 @@ class LdapWizardTest extends TestCase
         $this->actAsSuperuser();
         $this->ensureSetting([
             'ldap_uname' => 'cn=admin,dc=example,dc=com',
-            'ldap_pword' => Crypt::encrypt('persistedsecret'),
+            'ldap_pword' => 'persistedsecret',
         ]);
 
         // The normal, correct relationship: bind DN lives under the base
@@ -524,7 +523,7 @@ class LdapWizardTest extends TestCase
         $this->actAsSuperuser();
         $this->ensureSetting([
             'ldap_uname' => 'cn=admin,dc=example,dc=com',
-            'ldap_pword' => Crypt::encrypt('persistedsecret'),
+            'ldap_pword' => 'persistedsecret',
         ]);
 
         Livewire::test(LdapSettings::class)
@@ -624,7 +623,7 @@ class LdapWizardTest extends TestCase
             'ldap_active_flag',
         ];
         foreach ($optionalMappings as $field) {
-            $this->assertNull($saved->{$field}, "Expected blank {$field} to persist as null, got " . var_export($saved->{$field}, true));
+            $this->assertNull($saved->{$field}, "Expected blank {$field} to persist as null, got ".var_export($saved->{$field}, true));
         }
     }
 

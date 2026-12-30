@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\SyncAdapters\AppleBusinessManager;
 
+use App\Casts\SnipeCrypt;
 use App\Models\AssetModel;
 use App\Models\Category;
 use App\Models\Statuslabel;
@@ -10,7 +11,6 @@ use App\Models\SyncAdapterInstance;
 use App\Services\AppleDb\AppleDbEnrichment;
 use App\SyncAdapters\AppleBusinessManager\AppleBusinessManagerAdapter;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -421,7 +421,7 @@ class ModelImageEnrichmentTest extends TestCase
         SyncAdapterConfig::put($instance->id, 'mode', 'business');
         SyncAdapterConfig::put($instance->id, 'client_id', 'stub-client-id');
         SyncAdapterConfig::put($instance->id, 'key_id', 'stub-key-id');
-        SyncAdapterConfig::put($instance->id, 'private_key', Crypt::encrypt($this->privateKeyPem));
+        SyncAdapterConfig::put($instance->id, 'private_key', SnipeCrypt::encrypt($this->privateKeyPem));
         SyncAdapterConfig::put($instance->id, 'pull_model_images', $pullImages ? '1' : '');
         // Route the marketing name to native:model so the framework
         // uses it as the AssetModel::name (which the pre-created

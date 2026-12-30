@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\SyncAdapters\Kandji;
 
+use App\Casts\SnipeCrypt;
 use App\Models\AssetExternalSource;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
@@ -9,7 +10,6 @@ use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\Kandji\KandjiAdapter;
 use App\SyncAdapters\PushableSyncAdapter;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -123,7 +123,7 @@ class KandjiPushTest extends TestCase
     {
         $instance = SyncAdapterInstance::where('slug', 'kandji')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://example.com/kandji');
-        SyncAdapterConfig::put($instance->id, 'token', Crypt::encrypt('fake-kandji-token'));
+        SyncAdapterConfig::put($instance->id, 'token', SnipeCrypt::encrypt('fake-kandji-token'));
 
         return new KandjiAdapter($instance->fresh());
     }

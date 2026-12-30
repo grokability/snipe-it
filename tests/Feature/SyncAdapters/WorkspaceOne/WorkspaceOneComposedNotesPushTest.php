@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\SyncAdapters\WorkspaceOne;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Asset;
 use App\Models\AssetExternalSource;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\WorkspaceOne\WorkspaceOneAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -32,7 +32,7 @@ class WorkspaceOneComposedNotesPushTest extends TestCase
         SyncAdapterConfig::put($instance->id, 'url', 'https://example.com/ws1');
         SyncAdapterConfig::put($instance->id, 'tenant_code', 'stub');
         SyncAdapterConfig::put($instance->id, 'client_id', 'stub');
-        SyncAdapterConfig::put($instance->id, 'client_secret', Crypt::encrypt('secret'));
+        SyncAdapterConfig::put($instance->id, 'client_secret', SnipeCrypt::encrypt('secret'));
         SyncAdapterConfig::put($instance->id, 'direction.asset_tag', 'push');
         SyncAdapterConfig::put($instance->id, 'push_notes_template', 'Tag: {asset_tag}');
         SyncAdapterConfig::put($instance->id, 'push_notes_target', 'SnipeInfo');
@@ -86,7 +86,7 @@ class WorkspaceOneComposedNotesPushTest extends TestCase
         SyncAdapterConfig::put($instance->id, 'url', 'https://example.com/ws1');
         SyncAdapterConfig::put($instance->id, 'tenant_code', 'stub');
         SyncAdapterConfig::put($instance->id, 'client_id', 'stub');
-        SyncAdapterConfig::put($instance->id, 'client_secret', Crypt::encrypt('secret'));
+        SyncAdapterConfig::put($instance->id, 'client_secret', SnipeCrypt::encrypt('secret'));
         // No direction.asset_tag = 'push' -> AssetNumber not pushed
         SyncAdapterConfig::put($instance->id, 'push_notes_template', 'Just notes');
         SyncAdapterConfig::put($instance->id, 'push_notes_target', 'SnipeInfo');

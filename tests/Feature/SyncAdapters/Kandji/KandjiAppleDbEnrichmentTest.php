@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\SyncAdapters\Kandji;
 
+use App\Casts\SnipeCrypt;
 use App\Models\AssetModel;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
@@ -9,7 +10,6 @@ use App\Models\SyncAdapterInstance;
 use App\Services\AppleDb\AppleDbEnrichment;
 use App\SyncAdapters\Kandji\KandjiAdapter;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -138,7 +138,7 @@ class KandjiAppleDbEnrichmentTest extends TestCase
     {
         $instance = SyncAdapterInstance::where('slug', 'kandji')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://example.api.kandji.io');
-        SyncAdapterConfig::put($instance->id, 'token', Crypt::encrypt('fake-kandji-token'));
+        SyncAdapterConfig::put($instance->id, 'token', SnipeCrypt::encrypt('fake-kandji-token'));
         SyncAdapterConfig::put($instance->id, 'use_appledb_enrichment', $enrichmentEnabled ? '1' : '');
 
         return new KandjiAdapter($instance->fresh());

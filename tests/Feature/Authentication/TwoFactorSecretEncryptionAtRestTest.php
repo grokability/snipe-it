@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\User;
-use Illuminate\Support\Facades\Crypt;
+use App\Casts\SnipeCrypt;
 use Illuminate\Support\Facades\DB;
 
 function runTwoFactorBackfillMigration(): void

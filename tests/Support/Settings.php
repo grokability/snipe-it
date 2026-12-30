@@ -3,7 +3,6 @@
 namespace Tests\Support;
 
 use App\Models\Setting;
-use Illuminate\Support\Facades\Crypt;
 
 class Settings
 {
@@ -202,7 +201,7 @@ class Settings
             'ldap_enabled' => 1,
             'ldap_server' => 'ldaps://ldap.example.com',
             'ldap_uname' => 'fake_username',
-            'ldap_pword' => Crypt::encrypt('fake_password'),
+            'ldap_pword' => 'fake_password',
             'ldap_basedn' => 'CN=Users,DC=ad,DC=example,Dc=com',
         ]);
     }
@@ -213,20 +212,31 @@ class Settings
             'ldap_enabled' => 1,
             'ldap_server' => 'ldaps://ldap.example.com',
             //            'ldap_uname' => 'fake_username',
-            'ldap_pword' => Crypt::encrypt('fake_password'),
+            'ldap_pword' => 'fake_password',
             'ldap_basedn' => 'CN=Users,DC=ad,DC=example,Dc=com',
         ]);
     }
 
     public function enableBadPasswordLdap(): Settings
     {
-        return $this->update([
+        $this->update([
             'ldap_enabled' => 1,
             'ldap_server' => 'ldaps://ldap.example.com',
             'ldap_uname' => 'fake_username',
-            'ldap_pword' => 'badly_encrypted_password!',
             'ldap_basedn' => 'CN=Users,DC=ad,DC=example,Dc=com',
         ]);
+
+        // Bypass the SnipeCrypt cast so the column keeps the deliberately
+        // unparseable value this helper exists to simulate (install came
+        // from a backup whose APP_KEY no longer matches). A plain
+        // $this->update(['ldap_pword' => ...]) would route through the
+        // cast and encrypt a ciphertext the LDAP code could then decrypt.
+        \DB::table('settings')
+            ->where('id', $this->setting->id)
+            ->update(['ldap_pword' => 'badly_encrypted_password!']);
+        Setting::$_cache = null;
+
+        return $this;
     }
 
     public function setEula($text = 'Default EULA text')

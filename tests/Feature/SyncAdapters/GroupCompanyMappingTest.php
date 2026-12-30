@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\SyncAdapters;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Asset;
 use App\Models\Category;
 use App\Models\Company;
@@ -10,7 +11,6 @@ use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\HostInventoryRecord;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Tests\TestCase;
 
 /**
@@ -158,7 +158,7 @@ class GroupCompanyMappingTest extends TestCase
         // so its refresh-groups endpoint is not reachable.
         $zentral = SyncAdapterInstance::where('slug', 'zentral')->firstOrFail();
         SyncAdapterConfig::put($zentral->id, 'url', 'https://zentral.example.test');
-        SyncAdapterConfig::put($zentral->id, 'token', Crypt::encrypt('t'));
+        SyncAdapterConfig::put($zentral->id, 'token', SnipeCrypt::encrypt('t'));
         $zentral->active = true;
         $zentral->save();
 
@@ -213,7 +213,7 @@ class GroupCompanyMappingTest extends TestCase
         $instance->active = true;
         $instance->save();
         SyncAdapterConfig::put($instance->id, 'url', 'https://example.com/fleet');
-        SyncAdapterConfig::put($instance->id, 'token', Crypt::encrypt('fake-token'));
+        SyncAdapterConfig::put($instance->id, 'token', SnipeCrypt::encrypt('fake-token'));
 
         return $instance->fresh();
     }

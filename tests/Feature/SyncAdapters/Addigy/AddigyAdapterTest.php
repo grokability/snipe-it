@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\Addigy;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\Addigy\AddigyAdapter;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -442,7 +442,7 @@ class AddigyAdapterTest extends TestCase
     private function configuredAddigyAdapter(): AddigyAdapter
     {
         $instance = SyncAdapterInstance::where('slug', 'addigy')->firstOrFail();
-        SyncAdapterConfig::put($instance->id, 'api_key', Crypt::encrypt('fake-addigy-api-key'));
+        SyncAdapterConfig::put($instance->id, 'api_key', SnipeCrypt::encrypt('fake-addigy-api-key'));
 
         return new AddigyAdapter($instance->fresh());
     }

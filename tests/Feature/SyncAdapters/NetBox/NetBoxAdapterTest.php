@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\NetBox;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\NetBox\NetBoxAdapter;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -198,7 +198,7 @@ class NetBoxAdapterTest extends TestCase
     private function seedCredentials(SyncAdapterInstance $instance): void
     {
         SyncAdapterConfig::put($instance->id, 'url', 'https://netbox.example.com');
-        SyncAdapterConfig::put($instance->id, 'api_token', Crypt::encrypt('fake-netbox-token'));
+        SyncAdapterConfig::put($instance->id, 'api_token', SnipeCrypt::encrypt('fake-netbox-token'));
     }
 
     /**

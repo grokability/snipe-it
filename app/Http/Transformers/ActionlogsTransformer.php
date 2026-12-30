@@ -2,6 +2,7 @@
 
 namespace App\Http\Transformers;
 
+use App\Casts\SnipeCrypt;
 use App\Enums\ActionType;
 use App\Enums\FileStorage;
 use App\Helpers\Helper;
@@ -17,7 +18,6 @@ use App\Models\Setting;
 use App\Models\Statuslabel;
 use App\Models\Supplier;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -113,7 +113,7 @@ class ActionlogsTransformer
 
                                     if ($this->clean_field($fieldata->old != '')) {
                                         try {
-                                            $enc_old = Crypt::decryptString($this->clean_field($fieldata->old));
+                                            $enc_old = SnipeCrypt::decrypt($this->clean_field($fieldata->old));
                                         } catch (\Exception $e) {
                                             Log::debug('Could not decrypt old field value - maybe the key changed?');
                                         }
@@ -121,7 +121,7 @@ class ActionlogsTransformer
 
                                     if ($this->clean_field($fieldata->new != '')) {
                                         try {
-                                            $enc_new = Crypt::decryptString($this->clean_field($fieldata->new));
+                                            $enc_new = SnipeCrypt::decrypt($this->clean_field($fieldata->new));
                                         } catch (\Exception $e) {
                                             Log::debug('Could not decrypt new field value - maybe the key changed?');
                                         }
@@ -131,10 +131,12 @@ class ActionlogsTransformer
                                         $clean_meta[$fieldname]['old'] = '************';
                                         $clean_meta[$fieldname]['new'] = '************';
 
-                                        // Display the changes if the user has permission to view encrypted custom fields
+                                        // Display the changes if the user has permission to view encrypted custom fields.
+                                        // SnipeCrypt::decrypt already unwraps the legacy serialized-string shape,
+                                        // so no extra unserialize() step is needed here.
                                         if (Gate::allows('assets.view.encrypted_custom_fields')) {
-                                            $clean_meta[$fieldname]['old'] = ($enc_old) ? e(unserialize($enc_old, ['allowed_classes' => false])) : '';
-                                            $clean_meta[$fieldname]['new'] = ($enc_new) ? e(unserialize($enc_new, ['allowed_classes' => false])) : '';
+                                            $clean_meta[$fieldname]['old'] = $enc_old === '' ? '' : e($enc_old);
+                                            $clean_meta[$fieldname]['new'] = $enc_new === '' ? '' : e($enc_new);
                                         }
 
                                     }
@@ -246,7 +248,7 @@ class ActionlogsTransformer
                 if ($field && $field->field_encrypted == '1') {
                     if (Gate::allows('assets.view.encrypted_custom_fields')) {
                         try {
-                            $array[$fieldname] = e(Crypt::decryptString($value));
+                            $array[$fieldname] = e(SnipeCrypt::decrypt($value));
                         } catch (\Exception $e) {
                             $array[$fieldname] = '************';
                         }

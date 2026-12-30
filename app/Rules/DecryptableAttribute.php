@@ -2,11 +2,11 @@
 
 namespace App\Rules;
 
+use App\Casts\SnipeCrypt;
 use Closure;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Translation\PotentiallyTranslatedString;
 
 class DecryptableAttribute implements ValidationRule
@@ -30,7 +30,7 @@ class DecryptableAttribute implements ValidationRule
         }
 
         try {
-            Crypt::decrypt($ciphertext);
+            SnipeCrypt::decrypt($ciphertext);
         } catch (DecryptException) {
             $fail(trans('general.something_went_wrong'));
         }

@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\Intune;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Category;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\Models\User;
-use Illuminate\Support\Facades\Crypt;
 use Tests\TestCase;
 
 /**
@@ -56,7 +56,7 @@ class IntuneSettingsPageTest extends TestCase
         // stored it plain would surface here.
         $storedSecret = SyncAdapterConfig::get($intune->id, 'client_secret');
         $this->assertNotSame('plaintext-client-secret', $storedSecret);
-        $this->assertSame('plaintext-client-secret', Crypt::decrypt($storedSecret));
+        $this->assertSame('plaintext-client-secret', SnipeCrypt::decrypt($storedSecret));
     }
 
     public function test_unchecking_create_snipeit_assets_on_pull_persists_as_off()
@@ -110,7 +110,7 @@ class IntuneSettingsPageTest extends TestCase
         $intune = SyncAdapterInstance::where('slug', 'intune')->firstOrFail();
         SyncAdapterConfig::put($intune->id, 'tenant_id', 'existing-tenant');
         SyncAdapterConfig::put($intune->id, 'client_id', 'existing-client-id');
-        SyncAdapterConfig::put($intune->id, 'client_secret', Crypt::encrypt('existing-client-secret'));
+        SyncAdapterConfig::put($intune->id, 'client_secret', SnipeCrypt::encrypt('existing-client-secret'));
 
         $this->actingAs(User::factory()->superuser()->create())
             ->from(route('settings.adapters.index', ['adapter' => $intune->slug]))
@@ -128,7 +128,7 @@ class IntuneSettingsPageTest extends TestCase
         // Nothing persisted since the whole save was rejected.
         $this->assertSame('existing-tenant', SyncAdapterConfig::get($intune->id, 'tenant_id'));
         $this->assertSame('existing-client-id', SyncAdapterConfig::get($intune->id, 'client_id'));
-        $this->assertSame('existing-client-secret', Crypt::decrypt(SyncAdapterConfig::get($intune->id, 'client_secret')));
+        $this->assertSame('existing-client-secret', SnipeCrypt::decrypt(SyncAdapterConfig::get($intune->id, 'client_secret')));
     }
 
     public function test_save_rejects_non_microsoft_graph_base_url_with_a_listed_error()

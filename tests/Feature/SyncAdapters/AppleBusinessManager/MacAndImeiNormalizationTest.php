@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\SyncAdapters\AppleBusinessManager;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\AppleBusinessManager\AppleBusinessManagerAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -287,7 +287,7 @@ class MacAndImeiNormalizationTest extends TestCase
         SyncAdapterConfig::put($instance->id, 'mode', 'business');
         SyncAdapterConfig::put($instance->id, 'client_id', 'stub-client-id');
         SyncAdapterConfig::put($instance->id, 'key_id', 'stub-key-id');
-        SyncAdapterConfig::put($instance->id, 'private_key', Crypt::encrypt($this->privateKeyPem));
+        SyncAdapterConfig::put($instance->id, 'private_key', SnipeCrypt::encrypt($this->privateKeyPem));
 
         return new AppleBusinessManagerAdapter($instance->fresh());
     }

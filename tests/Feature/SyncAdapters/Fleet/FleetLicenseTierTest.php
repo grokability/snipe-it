@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\Fleet;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Category;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\Models\User;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -100,7 +100,7 @@ class FleetLicenseTierTest extends TestCase
         $fleet = SyncAdapterInstance::where('slug', 'fleet')->firstOrFail();
         SyncAdapterConfig::put($fleet->id, 'fleet_license_tier', 'free');
         SyncAdapterConfig::put($fleet->id, 'url', 'https://example.com/free-fleet');
-        SyncAdapterConfig::put($fleet->id, 'token', Crypt::encrypt('t'));
+        SyncAdapterConfig::put($fleet->id, 'token', SnipeCrypt::encrypt('t'));
 
         $this->assertFalse($fleet->fresh()->adapter()->supportsGroupScoping());
 

@@ -2,11 +2,11 @@
 
 namespace App\Importer;
 
+use App\Casts\SnipeCrypt;
 use App\Events\CheckoutableCheckedIn;
 use App\Models\Asset;
 use App\Models\Statuslabel;
 use App\Models\User;
-use Illuminate\Support\Facades\Crypt;
 
 class AssetImporter extends ItemImporter
 {
@@ -312,7 +312,7 @@ class AssetImporter extends ItemImporter
 
             foreach ($this->item['custom_fields'] as $custom_field => $val) {
                 if (isset($encryptedCustomFields[$custom_field]) && ! isset($casts[$custom_field]) && $val !== null && $val !== '') {
-                    $val = Crypt::encrypt($val);
+                    $val = SnipeCrypt::encrypt((string) $val);
                 }
 
                 $asset->{$custom_field} = $val;

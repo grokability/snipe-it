@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\Action1;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\Action1\Action1Adapter;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -190,7 +190,7 @@ class Action1AdapterTest extends TestCase
         SyncAdapterConfig::put($instance->id, 'region', $region);
         SyncAdapterConfig::put($instance->id, 'org_id', '00000000-0000-0000-0000-000000000001');
         SyncAdapterConfig::put($instance->id, 'client_id', 'fake-client-id');
-        SyncAdapterConfig::put($instance->id, 'client_secret', Crypt::encrypt('fake-client-secret'));
+        SyncAdapterConfig::put($instance->id, 'client_secret', SnipeCrypt::encrypt('fake-client-secret'));
 
         return new Action1Adapter($instance->fresh());
     }

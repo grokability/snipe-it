@@ -487,6 +487,9 @@ class RestoreFromBackup extends Command
             escapeshellarg($connectionConfig['host']).
             ' --batch '.
             ' --binary-mode '.
+            // No legitimate Spatie-generated backup ever needs this, so turn
+            // it off at the client regardless of what the server allows.
+            ' --local-infile=0 '.
             ' -u '.escapeshellarg($connectionConfig['username']).' '.
             (empty($connectionConfig['unix_socket'])
                 ? ' -P '.escapeshellarg($connectionConfig['port'])

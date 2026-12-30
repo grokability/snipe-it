@@ -29,7 +29,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -765,7 +764,9 @@ class SettingsController extends Controller
             $setting->ldap_server_cert_ignore = $request->input('ldap_server_cert_ignore', false);
             $setting->ldap_uname = $request->input('ldap_uname');
             if ($request->filled('ldap_pword')) {
-                $setting->ldap_pword = Crypt::encrypt($request->input('ldap_pword'));
+                // Even though it looks like we're storing the plaintext, the Setting model
+                // casts this field through SnipeCrypt so it is encrypted before hitting the DB.
+                $setting->ldap_pword = $request->input('ldap_pword');
             }
             $setting->ldap_basedn = $request->input('ldap_basedn');
             $setting->ldap_default_group = $request->input('ldap_default_group');
@@ -1241,24 +1242,31 @@ class SettingsController extends Controller
 
             Log::warning('User '.auth()->user()->username.' is attempting to restore from: '.$absolutePath.' (pre-restore backup at '.$preBackupHint.')');
 
+            // Guess the dump's table prefix and run the restore through the
+            // SQL sanitizer regardless of what the caller requested. The
+            // sanitizer allowlists DROP / CREATE / INSERT / LOCK / UNLOCK on
+            // tables and the handful of session-setup comments Spatie emits,
+            // and drops everything else (LOAD DATA, UPDATE/DELETE outside
+            // INSERT bodies, stored-procedure DDL, trigger creation). The
+            // CLI still exposes an unfiltered path for operator-driven
+            // recovery, but the web surface is not where that should be
+            // reachable.
+            Log::debug('Guessing dump prefix for web-triggered restore...');
+            Artisan::call('snipeit:restore', [
+                '--sanitize-guess-prefix' => true,
+                'filename' => $absolutePath,
+            ]);
+            $guess_prefix_output = Artisan::output();
+            Log::debug("Sanitize guess output: $guess_prefix_output");
+            $prefix = explode("\n", $guess_prefix_output, 2)[0];
+            Log::debug("Prefix is: '$prefix'");
+
             $restore_params = [
                 '--force' => true,
                 '--no-progress' => true,
+                '--sanitize-with-prefix' => $prefix,
                 'filename' => $absolutePath,
             ];
-
-            if ($request->input('clean')) {
-                Log::debug("Attempting 'clean' - first, guessing prefix...");
-                Artisan::call('snipeit:restore', [
-                    '--sanitize-guess-prefix' => true,
-                    'filename' => $absolutePath,
-                ]);
-                $guess_prefix_output = Artisan::output();
-                Log::debug("Sanitize output is: $guess_prefix_output");
-                $prefix = explode("\n", $guess_prefix_output, 2)[0];
-                Log::debug("prefix is: '$prefix'");
-                $restore_params['--sanitize-with-prefix'] = $prefix;
-            }
 
             Artisan::call('db:wipe', ['--force' => true]);
 

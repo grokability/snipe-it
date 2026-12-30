@@ -2,11 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Ldap;
 use App\Models\Setting;
 use Exception;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Crypt;
 
 /**
  * Check if a given ip is in a network
@@ -186,7 +186,7 @@ class LdapTroubleshooter extends Command
                 $output[] = '-D '.escapeshellarg($settings->ldap_uname);
 
                 try {
-                    $w = Crypt::decrypt($settings->ldap_pword);
+                    $w = SnipeCrypt::decrypt((string) ($settings->getRawOriginal('ldap_pword') ?? ''));
                 } catch (Exception $e) {
                     $this->warn('Could not decrypt password. This usually means an LDAP password was not set or the APP_KEY was changed since the LDAP pasword was last saved.  Aborting.');
                     exit(0);
@@ -424,7 +424,7 @@ class LdapTroubleshooter extends Command
                 continue;
             }
             try {
-                $w = Crypt::decrypt($settings->ldap_pword);
+                $w = SnipeCrypt::decrypt((string) ($settings->getRawOriginal('ldap_pword') ?? ''));
             } catch (Exception $e) {
                 $this->warn('Could not decrypt password. This usually means an LDAP password was not set or the APP_KEY was changed since the LDAP pasword was last saved.  Aborting.');
                 exit(0);
@@ -453,7 +453,7 @@ class LdapTroubleshooter extends Command
                 $uname = null;
             } else {
                 try {
-                    $w = Crypt::decrypt($settings->ldap_pword);
+                    $w = SnipeCrypt::decrypt((string) ($settings->getRawOriginal('ldap_pword') ?? ''));
                 } catch (Exception $e) {
                     $this->warn('Could not decrypt password. This usually means an LDAP password was not set or the APP_KEY was changed since the LDAP pasword was last saved.  Aborting.');
                     exit(0);
