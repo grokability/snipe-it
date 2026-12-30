@@ -42,7 +42,7 @@ class ListAssetModelsTool extends Tool
             return $denied;
         }
 
-        if (! Gate::allows('view', AssetModel::class)) {
+        if (! Gate::allows('index', AssetModel::class)) {
             return Response::make(Response::error(trans('mcp.unauthorized')));
         }
 

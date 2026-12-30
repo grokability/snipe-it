@@ -30,7 +30,7 @@ class ListManufacturersTool extends Tool
             return $denied;
         }
 
-        if (! Gate::allows('view', Manufacturer::class)) {
+        if (! Gate::allows('index', Manufacturer::class)) {
             return Response::make(Response::error(trans('mcp.unauthorized')));
         }
 
