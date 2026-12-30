@@ -91,6 +91,8 @@ class OffboardUserTool extends Tool
             return Response::make(Response::error(trans('mcp.offboard_identifier_required')));
         }
 
+        $matches = $matches->filter(fn (User $u) => Gate::allows('delete', $u) && Gate::allows('canEditAuthFields', $u));
+
         if ($matches->count() > 1) {
             return $this->structuredResponse(
                 trans('mcp.offboard_ambiguous_user'),
@@ -103,17 +105,14 @@ class OffboardUserTool extends Tool
                         'username' => $u->username,
                         'full_name' => $u->full_name,
                         'email' => $u->email,
-                    ])->all(),
+                    ])->values()->all(),
                 ]
             );
         }
 
         $user = $matches->first();
 
-        // Single error path for not-found and every denial case so the
-        // response cannot be used to probe which usernames exist or
-        // which ones belong to admins / superusers.
-        if (! $user || ! Gate::allows('delete', $user) || ! Gate::allows('canEditAuthFields', $user)) {
+        if (! $user) {
             return Response::make(Response::error(trans('mcp.user_not_found')));
         }
 

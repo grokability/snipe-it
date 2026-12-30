@@ -65,8 +65,8 @@ class FindSimilarModelsTool extends Tool
             ? AssetModel::with('category', 'manufacturer')->find($request->get('model_id'))
             : AssetModel::with('category', 'manufacturer')->where('name', $request->get('model_name'))->first();
 
-        if (! $source) {
-            return Response::make(Response::error(trans('mcp.asset_model_not_found')));
+        if (! $source || ! Gate::allows('view', $source)) {
+            return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.asset_model')])));
         }
 
         $sourceTokens = $this->tokenize($source->name);

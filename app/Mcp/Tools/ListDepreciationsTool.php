@@ -30,7 +30,7 @@ class ListDepreciationsTool extends Tool
             return $denied;
         }
 
-        if (! Gate::allows('view', Depreciation::class)) {
+        if (! Gate::allows('index', Depreciation::class)) {
             return Response::make(Response::error(trans('mcp.unauthorized')));
         }
 

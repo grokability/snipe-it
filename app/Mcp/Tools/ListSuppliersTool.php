@@ -30,7 +30,7 @@ class ListSuppliersTool extends Tool
             return $denied;
         }
 
-        if (! Gate::allows('view', Supplier::class)) {
+        if (! Gate::allows('index', Supplier::class)) {
             return Response::make(Response::error(trans('mcp.unauthorized')));
         }
 

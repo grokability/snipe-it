@@ -70,17 +70,12 @@ class CheckoutLicenseTool extends Tool
 
             if ($request->filled('assigned_to')) {
                 $target = User::find($request->get('assigned_to'));
-                if (! $target) {
+
+                if (! $target
+                    || ! in_array($target::class, License::allowedCheckoutTargetTypes(), true)
+                    || ! $license->canCheckoutTo($target)
+                ) {
                     return Response::make(Response::error(trans('mcp.user_not_found')));
-                }
-
-                if (! in_array($target::class, License::allowedCheckoutTargetTypes(), true)) {
-                    return Response::make(Response::error(trans('mcp.checkout_target_not_found', ['type' => 'user'])));
-                }
-
-                // FMCS target-side gate. Mirrors the REST / web paths.
-                if (! $license->canCheckoutTo($target)) {
-                    return Response::make(Response::error(trans('general.error_user_company')));
                 }
 
                 $seat->assigned_to = $target->id;
@@ -108,16 +103,12 @@ class CheckoutLicenseTool extends Tool
                 }
             } elseif ($request->filled('asset_id')) {
                 $target = Asset::find($request->get('asset_id'));
-                if (! $target) {
-                    return Response::make(Response::error(trans('mcp.asset_not_found')));
-                }
-                if (! in_array($target::class, License::allowedCheckoutTargetTypes(), true)) {
-                    return Response::make(Response::error(trans('mcp.checkout_target_not_found', ['type' => 'asset'])));
-                }
 
-                // FMCS target-side gate. Mirrors the REST / web paths.
-                if (! $license->canCheckoutTo($target)) {
-                    return Response::make(Response::error(trans('general.error_user_company')));
+                if (! $target
+                    || ! in_array($target::class, License::allowedCheckoutTargetTypes(), true)
+                    || ! $license->canCheckoutTo($target)
+                ) {
+                    return Response::make(Response::error(trans('mcp.asset_not_found')));
                 }
 
                 $seat->asset_id = $target->id;

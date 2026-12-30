@@ -76,19 +76,11 @@ class CheckoutAccessoryTool extends Tool
             default => null,
         };
 
-        if (! $target) {
+        if (! $target
+            || ! in_array($target::class, Accessory::allowedCheckoutTargetTypes(), true)
+            || ! $accessory->canCheckoutTo($target)
+        ) {
             return Response::make(Response::error(trans('mcp.checkout_target_not_found', ['type' => $checkoutType])));
-        }
-
-        // Reject any resolved target class that isn't in the Checkoutable
-        // contract.
-        if (! in_array($target::class, Accessory::allowedCheckoutTargetTypes(), true)) {
-            return Response::make(Response::error(trans('mcp.checkout_target_not_found', ['type' => $checkoutType])));
-        }
-
-        // FMCS target-side gate. Mirrors the REST / web paths.
-        if (! $accessory->canCheckoutTo($target)) {
-            return Response::make(Response::error(trans('general.error_user_company')));
         }
 
         // Re-fetch the parent row under lockForUpdate inside a

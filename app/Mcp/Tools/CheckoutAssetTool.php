@@ -72,17 +72,11 @@ class CheckoutAssetTool extends Tool
             default => null,
         };
 
-        if (! $target) {
+        if (! $target
+            || ! in_array($target::class, Asset::allowedCheckoutTargetTypes(), true)
+            || ! $asset->canCheckoutTo($target)
+        ) {
             return Response::make(Response::error(trans('mcp.checkout_target_not_found', ['type' => $checkoutType])));
-        }
-
-        if (! in_array($target::class, Asset::allowedCheckoutTargetTypes(), true)) {
-            return Response::make(Response::error(trans('mcp.checkout_target_not_found', ['type' => $checkoutType])));
-        }
-
-        // FMCS target-side gate. Mirrors the REST / web paths.
-        if (! $asset->canCheckoutTo($target)) {
-            return Response::make(Response::error(trans('general.error_user_company')));
         }
 
         // AssetCheckoutService throws CheckoutNotAllowed when an attached
