@@ -10,7 +10,7 @@ use App\Models\Location;
 use App\Models\Statuslabel;
 use App\Models\Supplier;
 use App\Models\User;
-use Illuminate\Support\Facades\Crypt;
+use App\Casts\SnipeCrypt;
 use Tests\TestCase;
 
 class BulkEditAssetsTest extends TestCase
@@ -384,7 +384,7 @@ class BulkEditAssetsTest extends TestCase
             'null'.$field->db_column => '1',
         ])->assertRedirect()->assertSessionMissing('bulk_asset_errors');
 
-        $this->assertSame('original', Crypt::decrypt($asset->fresh()->getRawOriginal($field->db_column)));
+        $this->assertSame('original', SnipeCrypt::decrypt($asset->fresh()->getRawOriginal($field->db_column)));
     }
 
     public function test_bulk_edit_assets_accepts_and_updates_encrypted_custom_fields()
@@ -407,7 +407,7 @@ class BulkEditAssetsTest extends TestCase
         ])->assertStatus(302);
 
         Asset::findMany($id_array)->each(function (Asset $asset) use ($encrypted) {
-            $this->assertEquals('New Encrypted Text', Crypt::decrypt($asset->getRawOriginal($encrypted->db_column)));
+            $this->assertEquals('New Encrypted Text', SnipeCrypt::decrypt($asset->getRawOriginal($encrypted->db_column)));
         });
     }
 
@@ -444,11 +444,11 @@ class BulkEditAssetsTest extends TestCase
         ])->assertStatus(302);
 
         Asset::findMany($admin_id_array)->each(function (Asset $asset) use ($encrypted) {
-            $this->assertEquals('New Encrypted Text', Crypt::decrypt($asset->getRawOriginal($encrypted->db_column)));
+            $this->assertEquals('New Encrypted Text', SnipeCrypt::decrypt($asset->getRawOriginal($encrypted->db_column)));
         });
 
         Asset::findMany($standard_id_array)->each(function (Asset $asset) use ($encrypted) {
-            $this->assertEquals('Original Encrypted Text', Crypt::decrypt($asset->getRawOriginal($encrypted->db_column)));
+            $this->assertEquals('Original Encrypted Text', SnipeCrypt::decrypt($asset->getRawOriginal($encrypted->db_column)));
         });
     }
 

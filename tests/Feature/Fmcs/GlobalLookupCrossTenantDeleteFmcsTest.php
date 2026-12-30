@@ -8,6 +8,7 @@ use App\Models\AssetModel;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Department;
+use App\Models\Location;
 use App\Models\Manufacturer;
 use App\Models\Statuslabel;
 use App\Models\Supplier;
@@ -147,5 +148,67 @@ class GlobalLookupCrossTenantDeleteFmcsTest extends TestCase
             ->assertRedirect(route('departments.index'));
 
         $this->assertNotSoftDeleted($department);
+    }
+
+    public function test_company_a_cannot_bulk_delete_asset_model_referenced_by_company_b_asset(): void
+    {
+        $this->settings->enableMultipleFullCompanySupport();
+
+        $model = AssetModel::factory()->create();
+        Asset::factory()->for($this->companyB)->create(['model_id' => $model->id]);
+
+        $actorInA = User::factory()->forCompany($this->companyA)->deleteAssetModels()->create();
+
+        $this->actingAs($actorInA)
+            ->from(route('models.index'))
+            ->post(route('models.bulkdelete.store'), ['ids' => [$model->id]])
+            ->assertRedirect(route('models.index'));
+
+        $this->assertNotSoftDeleted($model);
+    }
+
+    public function test_company_a_cannot_bulk_merge_asset_model_referenced_by_company_b_asset(): void
+    {
+        $this->settings->enableMultipleFullCompanySupport();
+
+        $sourceModel = AssetModel::factory()->create();
+        $targetModel = AssetModel::factory()->create();
+        $companyBAsset = Asset::factory()->for($this->companyB)->create(['model_id' => $sourceModel->id]);
+
+        $actorInA = User::factory()->forCompany($this->companyA)->deleteAssetModels()->create();
+
+        $this->actingAs($actorInA)
+            ->from(route('models.index'))
+            ->post(route('models.merge.save'), [
+                'merge_into_id' => $targetModel->id,
+                'ids_to_merge' => [$sourceModel->id],
+            ])
+            ->assertRedirect(route('models.index'));
+
+        $this->assertNotSoftDeleted($sourceModel);
+        // Company B's asset must still reference the source model, not the target.
+        $this->assertSame($sourceModel->id, $companyBAsset->fresh()->model_id);
+    }
+
+    public function test_company_a_cannot_bulk_delete_location_referenced_by_company_b_asset(): void
+    {
+        $this->settings->enableMultipleFullCompanySupport();
+
+        // The location belongs to company A so the acting user can
+        // reach it. `rtd_location_id` is a plain `hasMany` on
+        // Location::rtd_assets and reliably triggers the
+        // rtd_assets_count guard without the status-label and
+        // polymorphic conditions the other relations layer on.
+        $location = Location::factory()->create(['company_id' => $this->companyA->id]);
+        Asset::factory()->for($this->companyB)->create(['rtd_location_id' => $location->id]);
+
+        $actorInA = User::factory()->forCompany($this->companyA)->deleteLocations()->create();
+
+        $this->actingAs($actorInA)
+            ->from(route('locations.index'))
+            ->post(route('locations.bulkdelete.store'), ['ids' => [$location->id]])
+            ->assertRedirect(route('locations.index'));
+
+        $this->assertNotSoftDeleted($location);
     }
 }

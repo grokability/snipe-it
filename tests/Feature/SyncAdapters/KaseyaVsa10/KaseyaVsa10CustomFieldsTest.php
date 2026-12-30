@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\SyncAdapters\KaseyaVsa10;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\Models\User;
 use App\SyncAdapters\KaseyaVsa10\KaseyaVsa10Adapter;
 use App\SyncAdapters\MappingTargets;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -230,8 +230,8 @@ class KaseyaVsa10CustomFieldsTest extends TestCase
     {
         $instance = SyncAdapterInstance::where('slug', 'kaseya_vsa10')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://acme.vsax.net');
-        SyncAdapterConfig::put($instance->id, 'token_id', Crypt::encrypt('stub-token-id'));
-        SyncAdapterConfig::put($instance->id, 'token_secret', Crypt::encrypt('fake-token-secret'));
+        SyncAdapterConfig::put($instance->id, 'token_id', SnipeCrypt::encrypt('stub-token-id'));
+        SyncAdapterConfig::put($instance->id, 'token_secret', SnipeCrypt::encrypt('fake-token-secret'));
 
         return new KaseyaVsa10Adapter($instance->fresh());
     }

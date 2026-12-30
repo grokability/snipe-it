@@ -30,7 +30,7 @@ class ListCompaniesTool extends Tool
             return $denied;
         }
 
-        if (! Gate::allows('view', Company::class)) {
+        if (! Gate::allows('index', Company::class)) {
             return Response::make(Response::error(trans('mcp.unauthorized')));
         }
 

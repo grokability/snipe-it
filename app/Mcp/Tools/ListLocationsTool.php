@@ -39,7 +39,7 @@ class ListLocationsTool extends Tool
             return $denied;
         }
 
-        if (! Gate::allows('view', Location::class)) {
+        if (! Gate::allows('index', Location::class)) {
             return Response::make(Response::error(trans('mcp.unauthorized')));
         }
 

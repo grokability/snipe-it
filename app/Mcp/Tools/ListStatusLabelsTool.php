@@ -30,7 +30,7 @@ class ListStatusLabelsTool extends Tool
             return $denied;
         }
 
-        if (! Gate::allows('view', Statuslabel::class)) {
+        if (! Gate::allows('index', Statuslabel::class)) {
             return Response::make(Response::error(trans('mcp.unauthorized')));
         }
 

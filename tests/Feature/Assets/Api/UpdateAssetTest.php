@@ -10,7 +10,7 @@ use App\Models\Location;
 use App\Models\Statuslabel;
 use App\Models\Supplier;
 use App\Models\User;
-use Illuminate\Support\Facades\Crypt;
+use App\Casts\SnipeCrypt;
 use Tests\TestCase;
 
 class UpdateAssetTest extends TestCase
@@ -383,7 +383,7 @@ class UpdateAssetTest extends TestCase
             ->assertOk();
 
         $asset->refresh();
-        $this->assertEquals('This is encrypted field', Crypt::decrypt($asset->getRawOriginal($field->db_column_name())));
+        $this->assertEquals('This is encrypted field', SnipeCrypt::decrypt($asset->getRawOriginal($field->db_column_name())));
     }
 
     public function test_permission_needed_to_update_encrypted_field()
@@ -409,7 +409,7 @@ class UpdateAssetTest extends TestCase
             ->assertDontSee('encrypted value should not change', false);
 
         $asset->refresh();
-        $this->assertEquals('encrypted value should not change', Crypt::decrypt($asset->getRawOriginal($field->db_column_name())));
+        $this->assertEquals('encrypted value should not change', SnipeCrypt::decrypt($asset->getRawOriginal($field->db_column_name())));
     }
 
     public function test_updating_an_unrelated_attribute_does_not_disclose_encrypted_fields(): void
@@ -851,5 +851,29 @@ class UpdateAssetTest extends TestCase
             ->assertMessagesAre(trans('admin/hardware/message.checkout.not_available'));
 
         $this->assertNull($asset->fresh()->assigned_to);
+    }
+
+    public function test_body_asset_field_cannot_bypass_update_authorization(): void
+    {
+        // `UpdateAssetRequest::authorize()` previously called
+        // `Gate::allows('update', $this->asset)`. Laravel resolves
+        // `$this->asset` against request INPUT before the route
+        // parameter, so a caller holding `accessories.edit` but not
+        // `assets.edit` could put `"asset": "App\\Models\\Accessory"`
+        // in the body and have the gate resolve
+        // `AccessoryPolicy::update` instead of `AssetPolicy::update`.
+        // Then the controller's route-bound Asset $asset got the
+        // writes with no second check.
+        $asset = Asset::factory()->create(['name' => 'original-name']);
+        $accessoryEditorOnly = User::factory()->editAccessories()->create();
+
+        $this->actingAsForApi($accessoryEditorOnly)
+            ->patchJson(route('api.assets.update', $asset->id), [
+                'asset' => 'App\\Models\\Accessory',
+                'name' => 'smuggled-update',
+            ])
+            ->assertForbidden();
+
+        $this->assertSame('original-name', $asset->fresh()->name);
     }
 }

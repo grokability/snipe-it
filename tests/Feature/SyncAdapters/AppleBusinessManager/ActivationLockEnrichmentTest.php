@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\SyncAdapters\AppleBusinessManager;
 
+use App\Casts\SnipeCrypt;
 use App\Models\CustomField;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\AppleBusinessManager\AppleBusinessManagerAdapter;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -107,7 +107,7 @@ class ActivationLockEnrichmentTest extends TestCase
         $customField = CustomField::factory()->create(['element' => 'checkbox', 'name' => 'Activation Lock']);
         $adapter = $this->configuredAdapter();
         $instance = SyncAdapterInstance::where('slug', 'abm')->firstOrFail();
-        SyncAdapterConfig::put($instance->id, 'mapping.abm_activation_lock_enabled', 'custom:' . $customField->id);
+        SyncAdapterConfig::put($instance->id, 'mapping.abm_activation_lock_enabled', 'custom:'.$customField->id);
 
         Http::fake([
             'account.apple.com/*' => Http::response(['access_token' => 'stub-bearer']),
@@ -219,7 +219,7 @@ class ActivationLockEnrichmentTest extends TestCase
         SyncAdapterConfig::put($instance->id, 'mode', 'business');
         SyncAdapterConfig::put($instance->id, 'client_id', 'stub-client-id');
         SyncAdapterConfig::put($instance->id, 'key_id', 'stub-key-id');
-        SyncAdapterConfig::put($instance->id, 'private_key', Crypt::encrypt($this->privateKeyPem));
+        SyncAdapterConfig::put($instance->id, 'private_key', SnipeCrypt::encrypt($this->privateKeyPem));
 
         return new AppleBusinessManagerAdapter($instance->fresh());
     }

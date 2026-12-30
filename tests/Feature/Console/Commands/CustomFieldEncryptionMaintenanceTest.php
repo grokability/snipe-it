@@ -5,7 +5,7 @@ namespace Tests\Feature\Console\Commands;
 use App\Models\Asset;
 use App\Models\CustomField;
 use Illuminate\Encryption\Encrypter;
-use Illuminate\Support\Facades\Crypt;
+use App\Casts\SnipeCrypt;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -22,7 +22,7 @@ class CustomFieldEncryptionMaintenanceTest extends TestCase
         $this->artisan('snipeit:rotate-key', ['previous_key' => 'base64:'.base64_encode($oldKey), '--force' => true])->assertExitCode(0);
 
         $asset->refresh();
-        $this->assertSame('secret', Crypt::decrypt($asset->getRawOriginal($field->db_column)));
+        $this->assertSame('secret', SnipeCrypt::decrypt($asset->getRawOriginal($field->db_column)));
         $this->assertSame('secret', $asset->{$field->db_column});
     }
 
@@ -47,7 +47,7 @@ class CustomFieldEncryptionMaintenanceTest extends TestCase
         $this->artisan('snipeit:customfield-encryption', ['fieldname' => $field->db_column])->assertExitCode(0);
 
         $this->assertTrue((bool) $field->fresh()->field_encrypted);
-        $this->assertSame('secret', Crypt::decrypt($asset->fresh()->getRawOriginal($field->db_column)));
+        $this->assertSame('secret', SnipeCrypt::decrypt($asset->fresh()->getRawOriginal($field->db_column)));
         $this->assertNull($empty->fresh()->getRawOriginal($field->db_column));
     }
 }

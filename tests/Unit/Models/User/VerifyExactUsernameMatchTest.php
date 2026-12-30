@@ -133,3 +133,17 @@ test('cyrillic lookalike variant is rejected', function () {
     // First 'а' is Cyrillic U+0430, not Latin U+0061.
     expect(User::verifyExactUsernameMatch($user, 'аdmin'))->toBeNull();
 });
+
+/**
+ * Some uppercase Unicode characters lowercase to an ASCII letter but
+ * leave themselves alone when uppercased, so a single-direction case
+ * fold lets them impersonate the ASCII target. The double-direction
+ * check rejects the lookalike while still accepting real case
+ * differences from the IdP (covered by the case/uppercase tests above).
+ */
+test('kelvin sign variant is rejected', function () {
+    $user = new User(['username' => 'mark']);
+
+    // Final character is U+212A (KELVIN SIGN), not ASCII 'K'.
+    expect(User::verifyExactUsernameMatch($user, "mar\u{212A}"))->toBeNull();
+});

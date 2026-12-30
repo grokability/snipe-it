@@ -13,7 +13,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Crypt;
+use App\Casts\SnipeCrypt;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Test;
@@ -832,7 +832,7 @@ class ImportAssetsTest extends ImportDataTestCase implements TestsPermissionsReq
         $encryptedMacAddress = $asset->getRawOriginal($customField->db_column);
 
         $this->assertNotEquals($encryptedMacAddress, $macAddress);
-        $this->assertSame($macAddress, Crypt::decrypt($encryptedMacAddress));
+        $this->assertSame($macAddress, SnipeCrypt::decrypt($encryptedMacAddress));
     }
 
     #[Test]
@@ -867,7 +867,7 @@ class ImportAssetsTest extends ImportDataTestCase implements TestsPermissionsReq
         $encryptedMacAddress = $asset->getRawOriginal($customField->db_column);
         $this->assertNotEmpty($encryptedMacAddress);
         $this->assertNotEquals($macAddress, $encryptedMacAddress);
-        $this->assertSame($macAddress, Crypt::decrypt($encryptedMacAddress));
+        $this->assertSame($macAddress, SnipeCrypt::decrypt($encryptedMacAddress));
     }
 
     #[Test]

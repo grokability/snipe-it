@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\Levelio;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\Levelio\LevelioAdapter;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -280,7 +280,7 @@ class LevelioAdapterTest extends TestCase
     {
         $instance = SyncAdapterInstance::where('slug', 'levelio')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://api.level.io');
-        SyncAdapterConfig::put($instance->id, 'api_key', Crypt::encrypt('fake-level-api-key'));
+        SyncAdapterConfig::put($instance->id, 'api_key', SnipeCrypt::encrypt('fake-level-api-key'));
 
         return new LevelioAdapter($instance->fresh());
     }

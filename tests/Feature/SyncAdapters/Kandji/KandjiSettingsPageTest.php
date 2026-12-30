@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\Kandji;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Category;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\Models\User;
-use Illuminate\Support\Facades\Crypt;
 use Tests\TestCase;
 
 /**
@@ -49,6 +49,6 @@ class KandjiSettingsPageTest extends TestCase
 
         $storedToken = SyncAdapterConfig::get($kandji->id, 'token');
         $this->assertNotSame('plaintext-kandji-token', $storedToken);
-        $this->assertSame('plaintext-kandji-token', Crypt::decrypt($storedToken));
+        $this->assertSame('plaintext-kandji-token', SnipeCrypt::decrypt($storedToken));
     }
 }

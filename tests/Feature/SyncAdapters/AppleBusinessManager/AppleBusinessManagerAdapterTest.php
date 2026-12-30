@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\SyncAdapters\AppleBusinessManager;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\AppleBusinessManager\AppleBusinessManagerAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -369,7 +369,6 @@ class AppleBusinessManagerAdapterTest extends TestCase
         $this->assertSame(1, \App\Models\Asset::query()->count());
     }
 
-
     public function test_retries_on_429_and_honors_retry_after_header()
     {
         $adapter = $this->configuredAdapter();
@@ -393,7 +392,7 @@ class AppleBusinessManagerAdapterTest extends TestCase
 
         $mdmServerHits = 0;
         Http::assertSent(function ($request) use (&$mdmServerHits) {
-            if (str_contains($request->url(), '/v1/mdmServers') && !str_contains($request->url(), 'relationships')) {
+            if (str_contains($request->url(), '/v1/mdmServers') && ! str_contains($request->url(), 'relationships')) {
                 $mdmServerHits++;
             }
 
@@ -411,7 +410,7 @@ class AppleBusinessManagerAdapterTest extends TestCase
         SyncAdapterConfig::put($instance->id, 'mode', $mode);
         SyncAdapterConfig::put($instance->id, 'client_id', 'stub-client-id');
         SyncAdapterConfig::put($instance->id, 'key_id', 'stub-key-id');
-        SyncAdapterConfig::put($instance->id, 'private_key', Crypt::encrypt($this->privateKeyPem));
+        SyncAdapterConfig::put($instance->id, 'private_key', SnipeCrypt::encrypt($this->privateKeyPem));
         if ($productFamilies !== null) {
             SyncAdapterConfig::put($instance->id, 'product_family_filter', json_encode($productFamilies));
         }

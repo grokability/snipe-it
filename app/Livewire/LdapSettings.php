@@ -2,9 +2,9 @@
 
 namespace App\Livewire;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Ldap;
 use App\Models\Setting;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
@@ -242,7 +242,7 @@ class LdapSettings extends Component
         // Clamp against total step count in case a session pointer
         // was seeded when the wizard had a different step layout.
         $this->highestStepReached = min($this->highestStepReached, 5);
-        
+
         if (!$this->ldap_enabled && !$this->isReadOnly) {
             $this->highestStepReached = min($this->highestStepReached, $this->highestReachableByPersistedData());
         }
@@ -667,7 +667,10 @@ class LdapSettings extends Component
             // Only overwrite the persisted encrypted password when the user
             // provided a new value. Blank pword = keep-what's-in-DB.
             if ($this->ldap_pword !== '') {
-                $setting->ldap_pword = Crypt::encrypt($this->ldap_pword);
+
+                // Even though it looks like we're storing the plaintext, the Setting model
+                // casts this field through SnipeCrypt so it is encrypted before hitting the DB.
+                $setting->ldap_pword = $this->ldap_pword;
             }
         }
         $setting->ldap_basedn = $this->ldap_basedn;
@@ -818,9 +821,9 @@ class LdapSettings extends Component
         } else {
             $uname = trim($this->ldap_uname);
             $pword = $this->ldap_pword;
-            if ($pword === '' && $uname === trim((string) $settings->ldap_uname) && $settings->ldap_pword) {
+            if ($pword === '' && $uname === trim((string) $settings->ldap_uname) && $settings->getRawOriginal('ldap_pword')) {
                 try {
-                    $pword = Crypt::decrypt($settings->ldap_pword);
+                    $pword = SnipeCrypt::decrypt((string) $settings->getRawOriginal('ldap_pword'));
                 } catch (\Exception $e) {
                     @ldap_unbind($conn);
                     $this->recordTestResult(
@@ -1389,7 +1392,8 @@ class LdapSettings extends Component
 
         $uname = (string) $settings->ldap_uname;
         try {
-            $pword = $settings->ldap_pword ? Crypt::decrypt($settings->ldap_pword) : '';
+            $rawPword = (string) ($settings->getRawOriginal('ldap_pword') ?? '');
+            $pword = $rawPword === '' ? '' : SnipeCrypt::decrypt($rawPword);
         } catch (\Exception $e) {
             @ldap_unbind($conn);
             $this->recordTestResult(

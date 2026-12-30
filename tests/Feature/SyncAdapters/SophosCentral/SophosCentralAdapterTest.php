@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\SyncAdapters\SophosCentral;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Asset;
 use App\Models\CustomField;
 use App\Models\Statuslabel;
@@ -11,7 +12,6 @@ use App\Models\User;
 use App\SyncAdapters\SophosCentral\SophosCentralAdapter;
 use App\SyncAdapters\SyncAdapter;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Tests\TestCase;
@@ -400,7 +400,7 @@ class SophosCentralAdapterTest extends TestCase
     {
         $instance = SyncAdapterInstance::where('slug', 'sophos_central')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'client_id', 'stub-client');
-        SyncAdapterConfig::put($instance->id, 'client_secret', Crypt::encrypt('fake-secret'));
+        SyncAdapterConfig::put($instance->id, 'client_secret', SnipeCrypt::encrypt('fake-secret'));
         if ($endpointTypes !== []) {
             SyncAdapterConfig::put($instance->id, 'endpoint_types', json_encode($endpointTypes));
         }

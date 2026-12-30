@@ -2,6 +2,7 @@
 
 namespace App\SyncAdapters;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Actionlog;
 use App\Models\Asset;
 use App\Models\AssetExternalSource;
@@ -10,7 +11,6 @@ use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\Rules\ExternalUrl;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -892,7 +892,7 @@ abstract class SyncAdapter
 
             $value = $request->input($fieldName);
             if ($isSecret) {
-                $value = Crypt::encrypt($value);
+                $value = SnipeCrypt::encrypt((string) $value);
             }
             SyncAdapterConfig::put($this->instance->id, $field['key'], $value);
         }
@@ -2081,7 +2081,7 @@ abstract class SyncAdapter
             }
 
             try {
-                return Crypt::decrypt($stored);
+                return SnipeCrypt::decrypt((string) $stored);
             } catch (\Throwable $e) {
                 throw new \RuntimeException(
                     'Unable to decrypt '.$key.' for '.$this->instance->label.'. Re-enter it on the adapters settings page.',

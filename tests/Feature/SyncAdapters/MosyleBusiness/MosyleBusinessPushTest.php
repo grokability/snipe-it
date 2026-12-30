@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\SyncAdapters\MosyleBusiness;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Asset;
 use App\Models\AssetExternalSource;
 use App\Models\Statuslabel;
@@ -9,7 +10,6 @@ use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\MosyleBusiness\MosyleBusinessAdapter;
 use App\SyncAdapters\PushableSyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -118,9 +118,9 @@ class MosyleBusinessPushTest extends TestCase
     {
         $instance = SyncAdapterInstance::where('slug', 'mosyle_business')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://example.com/mosyle-business');
-        SyncAdapterConfig::put($instance->id, 'access_token', Crypt::encrypt('fake-access-token'));
+        SyncAdapterConfig::put($instance->id, 'access_token', SnipeCrypt::encrypt('fake-access-token'));
         SyncAdapterConfig::put($instance->id, 'email', 'sync-service@example.com');
-        SyncAdapterConfig::put($instance->id, 'password', Crypt::encrypt('fake-password'));
+        SyncAdapterConfig::put($instance->id, 'password', SnipeCrypt::encrypt('fake-password'));
 
         return new MosyleBusinessAdapter($instance->fresh());
     }

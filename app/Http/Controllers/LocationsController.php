@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Locations\DestroyLocationAction;
 use App\Enums\FileStorage;
+use App\Exceptions\ItemStillHasChildren;
 use App\Helpers\Helper;
 use App\Http\Requests\ImageUploadRequest;
 use App\Models\Accessory;
 use App\Models\Actionlog;
 use App\Models\Asset;
 use App\Models\Company;
-use App\Models\CompanyableChildScope;
 use App\Models\CompanyableScope;
 use App\Models\Component;
 use App\Models\Consumable;
@@ -241,39 +242,19 @@ class LocationsController extends Controller
     {
         $this->authorize('delete', Location::class);
 
-        $withoutCompanyScope = static fn ($query) => $query->withoutGlobalScope(CompanyableScope::class);
-        $withoutCompanyChildScope = static fn ($query) => $query->withoutGlobalScope(CompanyableChildScope::class);
-
-        $location = Location::withCount([
-            'assignedAssets as assigned_assets_count' => $withoutCompanyScope,
-            'assets as assets_count' => $withoutCompanyScope,
-            'assignedAccessories as assigned_accessories_count' => $withoutCompanyChildScope,
-            'accessories as accessories_count' => $withoutCompanyScope,
-            'rtd_assets as rtd_assets_count' => $withoutCompanyScope,
-            'children as children_count' => $withoutCompanyScope,
-            'users as users_count' => $withoutCompanyScope,
-            'consumables as consumables_count' => $withoutCompanyScope,
-            'components as components_count' => $withoutCompanyScope,
-        ])->find($locationId);
+        $location = Location::find($locationId);
 
         if (! $location) {
             return redirect()->to(route('locations.index'))->with('error', trans('admin/locations/message.does_not_exist'));
         }
 
-        if ($location->isDeletable()) {
-
-            // Note: the image file is deliberately preserved across this
-            // soft-delete. Snipe-IT's `snipeit:purge` command permanently
-            // removes it later when the row is force-deleted. Keeping
-            // the file here means a restored soft-deleted row still has
-            // its image.
-            $location->delete();
-
-            return redirect()->to(route('locations.index'))->with('success', trans('admin/locations/message.delete.success'));
-        } else {
+        try {
+            DestroyLocationAction::run($location);
+        } catch (ItemStillHasChildren) {
             return redirect()->to(route('locations.index'))->with('error', trans('admin/locations/message.assoc_users'));
         }
 
+        return redirect()->to(route('locations.index'))->with('success', trans('admin/locations/message.delete.success'));
     }
 
     /**

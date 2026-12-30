@@ -30,7 +30,7 @@ class ListCategoriesTool extends Tool
             return $denied;
         }
 
-        if (! Gate::allows('view', Category::class)) {
+        if (! Gate::allows('index', Category::class)) {
             return Response::make(Response::error(trans('mcp.unauthorized')));
         }
 

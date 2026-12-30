@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\SyncAdapters\Jamf;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Asset;
 use App\Models\AssetExternalSource;
 use App\Models\Statuslabel;
@@ -9,7 +10,6 @@ use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\Jamf\JamfAdapter;
 use App\SyncAdapters\PushableSyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -111,8 +111,8 @@ class JamfPushTest extends TestCase
     {
         $instance = SyncAdapterInstance::where('slug', 'jamf')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://example.com/jamf');
-        SyncAdapterConfig::put($instance->id, 'client_id', Crypt::encrypt('fake-jamf-client-id'));
-        SyncAdapterConfig::put($instance->id, 'client_secret', Crypt::encrypt('fake-jamf-client-secret'));
+        SyncAdapterConfig::put($instance->id, 'client_id', SnipeCrypt::encrypt('fake-jamf-client-id'));
+        SyncAdapterConfig::put($instance->id, 'client_secret', SnipeCrypt::encrypt('fake-jamf-client-secret'));
 
         return new JamfAdapter($instance->fresh());
     }

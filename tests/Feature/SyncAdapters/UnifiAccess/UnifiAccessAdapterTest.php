@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\UnifiAccess;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\SyncAdapter;
 use App\SyncAdapters\UnifiAccess\UnifiAccessAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -158,7 +158,7 @@ class UnifiAccessAdapterTest extends TestCase
     {
         $instance = SyncAdapterInstance::where('slug', 'unifi-access')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://access.example.test');
-        SyncAdapterConfig::put($instance->id, 'api_token', Crypt::encrypt('fake-unifi-access-token'));
+        SyncAdapterConfig::put($instance->id, 'api_token', SnipeCrypt::encrypt('fake-unifi-access-token'));
 
         return new UnifiAccessAdapter($instance->fresh());
     }

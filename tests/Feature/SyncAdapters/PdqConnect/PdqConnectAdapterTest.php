@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\PdqConnect;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\PdqConnect\PdqConnectAdapter;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -419,7 +419,7 @@ class PdqConnectAdapterTest extends TestCase
     private function seedCredentials(SyncAdapterInstance $instance): void
     {
         SyncAdapterConfig::put($instance->id, 'url', 'https://app.pdq.com/api');
-        SyncAdapterConfig::put($instance->id, 'api_token', Crypt::encrypt('fake-pdq-token'));
+        SyncAdapterConfig::put($instance->id, 'api_token', SnipeCrypt::encrypt('fake-pdq-token'));
     }
 
     private function seedGroupMapping(string $groupId, int $companyId): void
