@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Models\SamlNonce;
+use App\Services\Saml\SamlNonceStore;
 use Illuminate\Console\Command;
 
 class SamlClearExpiredNonces extends Command
@@ -21,12 +21,7 @@ class SamlClearExpiredNonces extends Command
      */
     protected $description = 'Clears out expired SAML assertions from the saml_nonces table';
 
-    /**
-     * Create a new command instance.
-     *
-     * @return void
-     */
-    public function __construct()
+    public function __construct(protected SamlNonceStore $nonceStore)
     {
         parent::__construct();
     }
@@ -38,7 +33,7 @@ class SamlClearExpiredNonces extends Command
      */
     public function handle()
     {
-        SamlNonce::where('not_valid_after', '<=', now())->delete();
+        $this->nonceStore->clearExpired();
 
         return 0;
     }
