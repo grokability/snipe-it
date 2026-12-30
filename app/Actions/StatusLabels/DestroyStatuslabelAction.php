@@ -5,6 +5,7 @@ namespace App\Actions\StatusLabels;
 use App\Exceptions\ItemStillHasAssets;
 use App\Models\CompanyableScope;
 use App\Models\Statuslabel;
+use Illuminate\Support\Facades\DB;
 
 class DestroyStatuslabelAction
 {
@@ -13,16 +14,23 @@ class DestroyStatuslabelAction
      */
     public static function run(Statuslabel $statuslabel): bool
     {
-        // Status labels are global, so the still-in-use count must
-        // walk every tenant's assets.
-        $statuslabel->loadCount(['assets as assets_count' => fn($q) => $q->withoutGlobalScope(CompanyableScope::class)]);
+        return DB::transaction(function () use ($statuslabel): bool {
+            $locked = Statuslabel::whereKey($statuslabel->getKey())->lockForUpdate()->first();
+            if (! $locked || $locked->trashed()) {
+                return false;
+            }
 
-        if ($statuslabel->assets_count > 0) {
-            throw new ItemStillHasAssets($statuslabel);
-        }
+            $locked->loadCount(['assets as assets_count' => fn ($q) => $q->withoutGlobalScope(CompanyableScope::class)]);
 
-        $statuslabel->delete();
+            if ($locked->assets_count > 0) {
+                throw new ItemStillHasAssets($locked);
+            }
 
-        return true;
+            if ($locked->delete() !== true) {
+                throw new \RuntimeException('Failed to delete statuslabel '.$locked->id);
+            }
+
+            return true;
+        });
     }
 }

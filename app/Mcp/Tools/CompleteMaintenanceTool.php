@@ -6,6 +6,7 @@ use App\Enums\McpScope;
 use App\Mcp\Traits\SnipeMcpTool;
 use App\Models\Maintenance;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -36,61 +37,69 @@ class CompleteMaintenanceTool extends Tool
             'notes' => 'nullable|string',
         ]);
 
-        $maintenance = Maintenance::find($request->get('id'));
-
-        if (! $maintenance || ! Gate::allows('update', $maintenance)) {
-            return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('admin/maintenances/general.maintenance')])));
-        }
-
-        if ($maintenance->completed_at !== null) {
-            return Response::make(Response::error(trans('mcp.maintenance_already_completed', [
-                'name' => $maintenance->name,
-                'completed_at' => $maintenance->completed_at->toDateTimeString(),
-            ])));
-        }
-
         $completedAt = $request->filled('completed_at')
             ? $request->get('completed_at')
             : now()->toDateTimeString();
 
-        $input = [
-            'completed_at' => $completedAt,
-        ];
-        if ($request->filled('notes')) {
-            $input['notes'] = $request->get('notes');
-        }
+        $result = DB::transaction(function () use ($request, $completedAt): array {
+            $maintenance = Maintenance::whereKey($request->get('id'))->lockForUpdate()->first();
 
-        $rules = array_intersect_key($maintenance->getPreparedRules(), $input);
-        try {
-            $validated = Validator::make($input, $rules)->validate();
-        } catch (ValidationException $e) {
-            return Response::make(Response::error($e->validator->errors()->first()));
-        }
+            if (! $maintenance || ! Gate::allows('update', $maintenance)) {
+                return ['error' => trans('general.generic_model_not_found', ['model' => trans('admin/maintenances/general.maintenance')])];
+            }
 
-        $maintenance->fill(array_merge($input, $validated));
-        // completed_at / completed_by are not fillable. Set by
-        // direct assignment so attribution is always auth()->id().
-        $maintenance->completed_at = $completedAt;
-        $maintenance->completed_by = auth()->id();
-
-        if ($maintenance->save()) {
-            $maintenance->refresh();
-
-            return $this->structuredResponse(
-                trans('admin/maintenances/message.complete.success'),
-                [
-                    'success' => true,
-                    'message' => trans('admin/maintenances/message.complete.success'),
-                    'id' => $maintenance->id,
+            if ($maintenance->completed_at !== null) {
+                return ['error' => trans('mcp.maintenance_already_completed', [
                     'name' => $maintenance->name,
                     'completed_at' => $maintenance->completed_at->toDateTimeString(),
-                    'completed_by_id' => $maintenance->completed_by,
-                    'asset_tag' => $maintenance->asset?->asset_tag,
-                ]
-            );
+                ])];
+            }
+
+            $input = [
+                'completed_at' => $completedAt,
+            ];
+            if ($request->filled('notes')) {
+                $input['notes'] = $request->get('notes');
+            }
+
+            $rules = array_intersect_key($maintenance->getPreparedRules(), $input);
+            try {
+                $validated = Validator::make($input, $rules)->validate();
+            } catch (ValidationException $e) {
+                return ['error' => $e->validator->errors()->first()];
+            }
+
+            $maintenance->fill(array_merge($input, $validated));
+            $maintenance->completed_at = $completedAt;
+            $maintenance->completed_by = auth()->id();
+
+            if (! $maintenance->save()) {
+                return ['error' => trans('mcp.update_failed', ['error' => $maintenance->getErrors()->first()])];
+            }
+
+            $maintenance->refresh();
+
+            return ['maintenance' => $maintenance];
+        });
+
+        if (isset($result['error'])) {
+            return Response::make(Response::error($result['error']));
         }
 
-        return Response::make(Response::error(trans('mcp.update_failed', ['error' => $maintenance->getErrors()->first()])));
+        $maintenance = $result['maintenance'];
+
+        return $this->structuredResponse(
+            trans('admin/maintenances/message.complete.success'),
+            [
+                'success' => true,
+                'message' => trans('admin/maintenances/message.complete.success'),
+                'id' => $maintenance->id,
+                'name' => $maintenance->name,
+                'completed_at' => $maintenance->completed_at->toDateTimeString(),
+                'completed_by_id' => $maintenance->completed_by,
+                'asset_tag' => $maintenance->asset?->asset_tag,
+            ]
+        );
     }
 
     public function schema(JsonSchema $schema): array

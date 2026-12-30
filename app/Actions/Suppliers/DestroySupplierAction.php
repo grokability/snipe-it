@@ -11,6 +11,7 @@ use App\Exceptions\ItemStillHasMaintenances;
 use App\Models\CompanyableChildScope;
 use App\Models\CompanyableScope;
 use App\Models\Supplier;
+use Illuminate\Support\Facades\DB;
 
 class DestroySupplierAction
 {
@@ -24,47 +25,52 @@ class DestroySupplierAction
      */
     public static function run(Supplier $supplier): bool
     {
-        // Suppliers are global lookup records, so reference counts must span
-        // every company under FMCS rather than only the caller's tenant.
-        $withoutCompanyScope = static fn ($query) => $query->withoutGlobalScope(CompanyableScope::class);
-        $withoutCompanyChildScope = static fn ($query) => $query->withoutGlobalScope(CompanyableChildScope::class);
+        return DB::transaction(function () use ($supplier): bool {
+            $locked = Supplier::whereKey($supplier->getKey())->lockForUpdate()->first();
+            if (! $locked || $locked->trashed()) {
+                return false;
+            }
 
-        $supplier->loadCount([
-            'maintenances as maintenances_count' => $withoutCompanyChildScope,
-            'assets as assets_count' => $withoutCompanyScope,
-            'licenses as licenses_count' => $withoutCompanyScope,
-            'accessories as accessories_count' => $withoutCompanyScope,
-            'consumables as consumables_count' => $withoutCompanyScope,
-            'components as components_count' => $withoutCompanyScope,
-        ]);
-        if ($supplier->assets_count > 0) {
-            throw new ItemStillHasAssets($supplier);
-        }
+            $withoutCompanyScope = static fn ($query) => $query->withoutGlobalScope(CompanyableScope::class);
+            $withoutCompanyChildScope = static fn ($query) => $query->withoutGlobalScope(CompanyableChildScope::class);
 
-        if ($supplier->maintenances_count > 0) {
-            throw new ItemStillHasMaintenances($supplier);
-        }
+            $locked->loadCount([
+                'maintenances as maintenances_count' => $withoutCompanyChildScope,
+                'assets as assets_count' => $withoutCompanyScope,
+                'licenses as licenses_count' => $withoutCompanyScope,
+                'accessories as accessories_count' => $withoutCompanyScope,
+                'consumables as consumables_count' => $withoutCompanyScope,
+                'components as components_count' => $withoutCompanyScope,
+            ]);
+            if ($locked->assets_count > 0) {
+                throw new ItemStillHasAssets($locked);
+            }
 
-        if ($supplier->licenses_count > 0) {
-            throw new ItemStillHasLicenses($supplier);
-        }
+            if ($locked->maintenances_count > 0) {
+                throw new ItemStillHasMaintenances($locked);
+            }
 
-        if ($supplier->accessories_count > 0) {
-            throw new ItemStillHasAccessories($supplier);
-        }
+            if ($locked->licenses_count > 0) {
+                throw new ItemStillHasLicenses($locked);
+            }
 
-        if ($supplier->consumables_count > 0) {
-            throw new ItemStillHasConsumables($supplier);
-        }
+            if ($locked->accessories_count > 0) {
+                throw new ItemStillHasAccessories($locked);
+            }
 
-        if ($supplier->components_count > 0) {
-            throw new ItemStillHasComponents($supplier);
-        }
+            if ($locked->consumables_count > 0) {
+                throw new ItemStillHasConsumables($locked);
+            }
 
-        // Image file cleanup lives on the model's forceDeleted hook so
-        // soft-delete + restore preserves the image reference.
-        $supplier->delete();
+            if ($locked->components_count > 0) {
+                throw new ItemStillHasComponents($locked);
+            }
 
-        return true;
+            if ($locked->delete() !== true) {
+                throw new \RuntimeException('Failed to delete supplier '.$locked->id);
+            }
+
+            return true;
+        });
     }
 }
