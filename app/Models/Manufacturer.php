@@ -196,6 +196,7 @@ class Manufacturer extends SnipeModel implements Importable
         }
 
         return ! $this->assets()->withoutGlobalScope(CompanyableScope::class)->exists()
+            && ! $this->models()->exists()
             && ! $this->licenses()->withoutGlobalScope(CompanyableScope::class)->exists()
             && ! $this->consumables()->withoutGlobalScope(CompanyableScope::class)->exists()
             && ! $this->accessories()->withoutGlobalScope(CompanyableScope::class)->exists()

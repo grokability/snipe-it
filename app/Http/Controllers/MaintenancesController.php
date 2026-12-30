@@ -14,6 +14,7 @@ use App\Models\MaintenanceType;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 /**
@@ -354,24 +355,47 @@ class MaintenancesController extends Controller
     {
         $this->authorize('update', $maintenance->asset);
 
-        if ($maintenance->completed_at) {
+        $alreadyComplete = false;
+        $saveFailed = false;
+
+        DB::transaction(function () use ($request, $maintenance, &$alreadyComplete, &$saveFailed): void {
+            $locked = Maintenance::whereKey($maintenance->id)->lockForUpdate()->first();
+            if (! $locked || $locked->completed_at) {
+                $alreadyComplete = true;
+
+                return;
+            }
+
+            $locked->completed_at = now();
+            $locked->completed_by = auth()->id();
+            $locked->asset_maintenance_time = (int) $locked->created_at->diffInDays(now(), true);
+            if (! $locked->saveQuietly()) {
+                $saveFailed = true;
+
+                return;
+            }
+
+            DB::afterCommit(function () use ($locked, $request): void {
+                $logAction = new Actionlog;
+                $logAction->item_type = Maintenance::class;
+                $logAction->item_id = $locked->id;
+                $logAction->target_type = Asset::class;
+                $logAction->target_id = $locked->asset_id;
+                $logAction->created_by = auth()->id();
+                $logAction->note = $request->input('note');
+                $logAction->logaction(ActionType::MaintenanceComplete);
+            });
+        });
+
+        if ($alreadyComplete) {
             return redirect()->back()
                 ->with('warning', trans('admin/maintenances/form.already_complete'));
         }
 
-        $maintenance->completed_at = now();
-        $maintenance->completed_by = auth()->id();
-        $maintenance->asset_maintenance_time = (int) $maintenance->created_at->diffInDays(now(), true);
-        $maintenance->saveQuietly();
-
-        $logAction = new Actionlog;
-        $logAction->item_type = Maintenance::class;
-        $logAction->item_id = $maintenance->id;
-        $logAction->target_type = Asset::class;
-        $logAction->target_id = $maintenance->asset_id;
-        $logAction->created_by = auth()->id();
-        $logAction->note = $request->input('note');
-        $logAction->logaction(ActionType::MaintenanceComplete);
+        if ($saveFailed) {
+            return redirect()->back()
+                ->with('error', trans('admin/maintenances/message.complete.error'));
+        }
 
         return redirect()->back()
             ->with('success', trans('admin/maintenances/message.complete.success'));

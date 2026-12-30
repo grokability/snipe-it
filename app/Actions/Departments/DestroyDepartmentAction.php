@@ -5,6 +5,7 @@ namespace App\Actions\Departments;
 use App\Exceptions\ItemStillHasUsers;
 use App\Models\CompanyableScope;
 use App\Models\Department;
+use Illuminate\Support\Facades\DB;
 
 class DestroyDepartmentAction
 {
@@ -13,19 +14,26 @@ class DestroyDepartmentAction
      */
     public static function run(Department $department): bool
     {
-        // Departments can be shared across tenants (floater or
-        // cross-company references), so the still-in-use count must
-        // walk every tenant's users.
-        $department->loadCount(['users as users_count' => fn($q) => $q->withoutGlobalScope(CompanyableScope::class)]);
+        return DB::transaction(function () use ($department): bool {
+            $locked = Department::withoutGlobalScope(CompanyableScope::class)
+                ->whereKey($department->getKey())
+                ->lockForUpdate()
+                ->first();
+            if (! $locked || $locked->trashed()) {
+                return false;
+            }
 
-        if ($department->users_count > 0) {
-            throw new ItemStillHasUsers($department);
-        }
+            $locked->loadCount(['users as users_count' => fn ($q) => $q->withoutGlobalScope(CompanyableScope::class)]);
 
-        // Image file cleanup lives on the model's forceDeleted hook so
-        // soft-delete + restore preserves the image reference.
-        $department->delete();
+            if ($locked->users_count > 0) {
+                throw new ItemStillHasUsers($locked);
+            }
 
-        return true;
+            if ($locked->delete() !== true) {
+                throw new \RuntimeException('Failed to delete department '.$locked->id);
+            }
+
+            return true;
+        });
     }
 }

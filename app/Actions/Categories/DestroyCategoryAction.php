@@ -10,6 +10,7 @@ use App\Exceptions\ItemStillHasConsumables;
 use App\Exceptions\ItemStillHasLicenses;
 use App\Models\Category;
 use App\Models\CompanyableScope;
+use Illuminate\Support\Facades\DB;
 
 class DestroyCategoryAction
 {
@@ -23,42 +24,47 @@ class DestroyCategoryAction
      */
     public static function run(Category $category): bool
     {
-        // Categories are global lookup records, so reference counts must span
-        // every company under FMCS rather than only the caller's tenant.
-        $withoutCompanyScope = static fn ($query) => $query->withoutGlobalScope(CompanyableScope::class);
+        return DB::transaction(function () use ($category): bool {
+            $locked = Category::whereKey($category->getKey())->lockForUpdate()->first();
+            if (! $locked || $locked->trashed()) {
+                return false;
+            }
 
-        $category->loadCount([
-            'assets as assets_count' => $withoutCompanyScope,
-            'accessories as accessories_count' => $withoutCompanyScope,
-            'consumables as consumables_count' => $withoutCompanyScope,
-            'components as components_count' => $withoutCompanyScope,
-            'licenses as licenses_count' => $withoutCompanyScope,
-            'models as models_count',
-        ]);
+            $withoutCompanyScope = static fn ($query) => $query->withoutGlobalScope(CompanyableScope::class);
 
-        if ($category->assets_count > 0) {
-            throw new ItemStillHasAssets($category);
-        }
-        if ($category->accessories_count > 0) {
-            throw new ItemStillHasAccessories($category);
-        }
-        if ($category->consumables_count > 0) {
-            throw new ItemStillHasConsumables($category);
-        }
-        if ($category->components_count > 0) {
-            throw new ItemStillHasComponents($category);
-        }
-        if ($category->licenses_count > 0) {
-            throw new ItemStillHasLicenses($category);
-        }
-        if ($category->models_count > 0) {
-            throw new ItemStillHasAssetModels($category);
-        }
+            $locked->loadCount([
+                'assets as assets_count' => $withoutCompanyScope,
+                'accessories as accessories_count' => $withoutCompanyScope,
+                'consumables as consumables_count' => $withoutCompanyScope,
+                'components as components_count' => $withoutCompanyScope,
+                'licenses as licenses_count' => $withoutCompanyScope,
+                'models as models_count',
+            ]);
 
-        // Image file cleanup lives on the model's forceDeleted hook so
-        // soft-delete + restore preserves the image reference.
-        $category->delete();
+            if ($locked->assets_count > 0) {
+                throw new ItemStillHasAssets($locked);
+            }
+            if ($locked->accessories_count > 0) {
+                throw new ItemStillHasAccessories($locked);
+            }
+            if ($locked->consumables_count > 0) {
+                throw new ItemStillHasConsumables($locked);
+            }
+            if ($locked->components_count > 0) {
+                throw new ItemStillHasComponents($locked);
+            }
+            if ($locked->licenses_count > 0) {
+                throw new ItemStillHasLicenses($locked);
+            }
+            if ($locked->models_count > 0) {
+                throw new ItemStillHasAssetModels($locked);
+            }
 
-        return true;
+            if ($locked->delete() !== true) {
+                throw new \RuntimeException('Failed to delete category '.$locked->id);
+            }
+
+            return true;
+        });
     }
 }

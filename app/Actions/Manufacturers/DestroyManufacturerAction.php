@@ -3,17 +3,20 @@
 namespace App\Actions\Manufacturers;
 
 use App\Exceptions\ItemStillHasAccessories;
+use App\Exceptions\ItemStillHasAssetModels;
 use App\Exceptions\ItemStillHasAssets;
 use App\Exceptions\ItemStillHasComponents;
 use App\Exceptions\ItemStillHasConsumables;
 use App\Exceptions\ItemStillHasLicenses;
 use App\Models\CompanyableScope;
 use App\Models\Manufacturer;
+use Illuminate\Support\Facades\DB;
 
 class DestroyManufacturerAction
 {
     /**
      * @throws ItemStillHasAssets
+     * @throws ItemStillHasAssetModels
      * @throws ItemStillHasComponents
      * @throws ItemStillHasAccessories
      * @throws ItemStillHasLicenses
@@ -21,38 +24,47 @@ class DestroyManufacturerAction
      */
     public static function run(Manufacturer $manufacturer): bool
     {
-        // Manufacturers are global lookup records, so reference counts must
-        // span every company under FMCS rather than only the caller's tenant.
-        $withoutCompanyScope = static fn ($query) => $query->withoutGlobalScope(CompanyableScope::class);
+        return DB::transaction(function () use ($manufacturer): bool {
+            $locked = Manufacturer::whereKey($manufacturer->getKey())->lockForUpdate()->first();
+            if (! $locked || $locked->trashed()) {
+                return false;
+            }
 
-        $manufacturer->loadCount([
-            'assets as assets_count' => $withoutCompanyScope,
-            'accessories as accessories_count' => $withoutCompanyScope,
-            'consumables as consumables_count' => $withoutCompanyScope,
-            'components as components_count' => $withoutCompanyScope,
-            'licenses as licenses_count' => $withoutCompanyScope,
-        ]);
+            $withoutCompanyScope = static fn ($query) => $query->withoutGlobalScope(CompanyableScope::class);
 
-        if ($manufacturer->assets_count > 0) {
-            throw new ItemStillHasAssets($manufacturer);
-        }
-        if ($manufacturer->accessories_count > 0) {
-            throw new ItemStillHasAccessories($manufacturer);
-        }
-        if ($manufacturer->consumables_count > 0) {
-            throw new ItemStillHasConsumables($manufacturer);
-        }
-        if ($manufacturer->components_count > 0) {
-            throw new ItemStillHasComponents($manufacturer);
-        }
-        if ($manufacturer->licenses_count > 0) {
-            throw new ItemStillHasLicenses($manufacturer);
-        }
+            $locked->loadCount([
+                'assets as assets_count' => $withoutCompanyScope,
+                'models as models_count',
+                'accessories as accessories_count' => $withoutCompanyScope,
+                'consumables as consumables_count' => $withoutCompanyScope,
+                'components as components_count' => $withoutCompanyScope,
+                'licenses as licenses_count' => $withoutCompanyScope,
+            ]);
 
-        // Image file cleanup lives on the model's forceDeleted hook so
-        // soft-delete + restore preserves the image reference.
-        $manufacturer->delete();
+            if ($locked->assets_count > 0) {
+                throw new ItemStillHasAssets($locked);
+            }
+            if ($locked->models_count > 0) {
+                throw new ItemStillHasAssetModels($locked);
+            }
+            if ($locked->accessories_count > 0) {
+                throw new ItemStillHasAccessories($locked);
+            }
+            if ($locked->consumables_count > 0) {
+                throw new ItemStillHasConsumables($locked);
+            }
+            if ($locked->components_count > 0) {
+                throw new ItemStillHasComponents($locked);
+            }
+            if ($locked->licenses_count > 0) {
+                throw new ItemStillHasLicenses($locked);
+            }
 
-        return true;
+            if ($locked->delete() !== true) {
+                throw new \RuntimeException('Failed to delete manufacturer '.$locked->id);
+            }
+
+            return true;
+        });
     }
 }
