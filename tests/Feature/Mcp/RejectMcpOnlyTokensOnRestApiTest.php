@@ -83,20 +83,47 @@ class RejectMcpOnlyTokensOnRestApiTest extends TestCase
             ->assertJsonPath('status', 'error');
     }
 
-    public function test_empty_scope_first_party_oauth_token_is_allowed(): void
+    public function test_empty_scope_token_from_dcr_registered_trusted_scheme_client_is_refused(): void
     {
-        // The Snipe-IT mobile app does authorization_code with no
-        // scope parameter and lands at /api/v1/* with an empty-scope
-        // bearer. Its com.grokability.snipeitmobile:// redirect is in
-        // the hardcoded trusted schemes list, so the middleware
-        // recognizes it as first-party and lets the token through.
-        $user = User::factory()->superuser()->create();
+        // Dynamic Client Registration (POST /oauth/register) is
+        // unauthenticated and auto-approves any client whose redirect
+        // URI matches a trusted scheme such as
+        // com.grokability.snipeitmobile. Pre-fix, the middleware then
+        // treated any token from that client as first-party, so a
+        // self.api-denied user could register their own client with
+        // the shipped scheme and mint an empty-scope bearer that
+        // bypassed the REST fence. First-party trust now requires the
+        // client row to carry a user_id (admin-provisioned), so DCR
+        // clients can't inherit the trust regardless of scheme.
+        $user = User::factory()->create();
         $client = $this->seedOauthClient(
             personalAccess: false,
             redirect: 'com.grokability.snipeitmobile://oauth/callback',
         );
 
         Passport::actingAs($user, [], 'api', $client);
+
+        $this->getJson(route('api.users.me'))
+            ->assertForbidden()
+            ->assertJsonPath('status', 'error');
+    }
+
+    public function test_empty_scope_token_from_admin_provisioned_trusted_scheme_client_is_allowed(): void
+    {
+        // A client created through the OAuth Clients settings page by
+        // an authenticated superuser carries that superuser's id on
+        // the row, matching the first-party trust requirement.
+        // Combined with a trusted redirect scheme, its empty-scope
+        // tokens are the shape the real Snipe-IT mobile app is
+        // expected to produce once an admin has set up the client.
+        $superuser = User::factory()->superuser()->create();
+        $client = $this->seedOauthClient(
+            personalAccess: false,
+            redirect: 'com.grokability.snipeitmobile://oauth/callback',
+            userId: $superuser->id,
+        );
+
+        Passport::actingAs($superuser, [], 'api', $client);
 
         $this->getJson(route('api.users.me'))->assertOk();
     }
@@ -211,13 +238,13 @@ class RejectMcpOnlyTokensOnRestApiTest extends TestCase
         return Passport::client()->newQuery()->findOrFail($id);
     }
 
-    private function seedOauthClient(bool $personalAccess, string $redirect = 'http://localhost/callback'): Client
+    private function seedOauthClient(bool $personalAccess, string $redirect = 'http://localhost/callback', ?int $userId = null): Client
     {
         $id = (string) Str::uuid();
 
         DB::table('oauth_clients')->insert([
             'id' => $id,
-            'user_id' => null,
+            'user_id' => $userId,
             'name' => $personalAccess ? 'PAT Client' : 'OAuth Client',
             'secret' => 'secret',
             'redirect' => $redirect,
