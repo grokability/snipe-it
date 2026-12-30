@@ -3104,23 +3104,6 @@ namespace App\Models{
 
 namespace App\Models{
 /**
- * @property int $id
- * @property string $nonce
- * @property string $not_valid_after
- * @method static \Illuminate\Database\Eloquent\Builder<static>|SamlNonce newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|SamlNonce newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|SamlNonce query()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|SamlNonce whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|SamlNonce whereNonce($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|SamlNonce whereNotValidAfter($value)
- * @mixin \Eloquent
- */
-	#[\AllowDynamicProperties]
-	class IdeHelperSamlNonce {}
-}
-
-namespace App\Models{
-/**
  * Named filter-preset for a listing page's advanced-search. Each
  * record stores a URL query string captured from the advanced-search
  * modal. Private to the creator for v1 (no sharing/default yet).
