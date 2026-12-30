@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\AssetModels\DestroyAssetModelAction;
 use App\Actions\AssetModels\MergeAssetModelsAction;
+use App\Exceptions\CrossCompanyMergeBlocked;
+use App\Exceptions\ItemStillHasAssets;
 use App\Helpers\Helper;
 use App\Models\AssetModel;
 use App\Models\CustomFieldset;
@@ -152,17 +155,17 @@ class BulkAssetModelsController extends Controller
         $models_raw_array = $request->input('ids');
 
         if ((is_array($models_raw_array)) && (count($models_raw_array) > 0)) {
-            $models = AssetModel::whereIn('id', $models_raw_array)->withCount('assets as assets_count')->get();
+            $models = AssetModel::whereIn('id', $models_raw_array)->get();
 
             $del_error_count = 0;
             $del_count = 0;
 
             foreach ($models as $model) {
-                if ($model->assets_count > 0) {
-                    $del_error_count++;
-                } else {
-                    $model->delete();
+                try {
+                    DestroyAssetModelAction::run($model);
                     $del_count++;
+                } catch (ItemStillHasAssets) {
+                    $del_error_count++;
                 }
             }
 
@@ -210,11 +213,16 @@ class BulkAssetModelsController extends Controller
                 ->with('error', trans('admin/models/message.merge.not_found'));
         }
 
-        $moved_assets = MergeAssetModelsAction::run(
-            target: $target,
-            sources: $sources,
-            admin: User::find(auth()->id()),
-        );
+        try {
+            $moved_assets = MergeAssetModelsAction::run(
+                target: $target,
+                sources: $sources,
+                admin: User::find(auth()->id()),
+            );
+        } catch (CrossCompanyMergeBlocked $e) {
+            return redirect()->route('models.index')
+                ->with('error', trans('admin/models/message.merge.cross_company_blocked', ['model' => $e->source->name]));
+        }
 
         return redirect()->route('models.index')
             ->with('success', trans('admin/models/message.merge.success', [

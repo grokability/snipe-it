@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Locations\DestroyLocationAction;
+use App\Exceptions\ItemStillHasChildren;
 use App\Helpers\Helper;
+use App\Models\CompanyableScope;
 use App\Models\Location;
 use App\Models\Setting;
 use App\Models\User;
@@ -210,25 +213,16 @@ class BulkLocationsController extends Controller
                 ->with('error', trans('general.bulk.nothing_selected', ['object_type' => trans('general.locations')]));
         }
 
-        $locations = Location::whereIn('id', $ids)
-            ->withCount('assignedAssets as assigned_assets_count')
-            ->withCount('assets as assets_count')
-            ->withCount('assignedAccessories as assigned_accessories_count')
-            ->withCount('accessories as accessories_count')
-            ->withCount('rtd_assets as rtd_assets_count')
-            ->withCount('children as children_count')
-            ->withCount('users as users_count')
-            ->withCount('consumables as consumables_count')
-            ->withCount('components as components_count')->get();
+        $locations = Location::whereIn('id', $ids)->get();
 
         $success_count = 0;
         $error_count = 0;
 
         foreach ($locations as $location) {
-            if ($location->isDeletable()) {
-                $location->delete();
+            try {
+                DestroyLocationAction::run($location);
                 $success_count++;
-            } else {
+            } catch (ItemStillHasChildren) {
                 $error_count++;
             }
         }

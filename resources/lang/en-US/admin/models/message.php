@@ -53,6 +53,7 @@ return [
         'warning' => 'This cannot be undone. Reassigned assets will inherit the surviving model\'s category, fieldset, and depreciation settings.',
         'pick_target' => 'Which model do you want to keep?',
         'success' => 'Merged :source_count model(s) into ":target". :asset_count asset(s) were reassigned.',
+        'cross_company_blocked' => 'Model ":model" has assets in other companies that you cannot see. Merge was not performed.',
     ],
 
 ];

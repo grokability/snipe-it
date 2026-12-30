@@ -3,9 +3,11 @@
 namespace App\Actions\AssetModels;
 
 use App\Enums\ActionType;
+use App\Exceptions\CrossCompanyMergeBlocked;
 use App\Models\Actionlog;
 use App\Models\Asset;
 use App\Models\AssetModel;
+use App\Models\CompanyableScope;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -23,11 +25,27 @@ class MergeAssetModelsAction
      * back, so admins never end up with half-moved assets and a
      * half-deleted source list.
      *
+     * Throws CrossCompanyMergeBlocked if any source model has assets
+     * owned by a company the caller cannot see under FMCS. The inner
+     * `Asset::where('model_id', ...)` update is Companyable-scoped,
+     * so without this guard cross-tenant assets would be stranded
+     * pointing at the now-deleted source.
+     *
      * @param  Collection<int, AssetModel>  $sources
      * @return int Number of assets reassigned across all sources.
+     *
+     * @throws CrossCompanyMergeBlocked
      */
     public static function run(AssetModel $target, Collection $sources, ?User $admin): int
     {
+        foreach ($sources as $source) {
+            $totalAssets = $source->assets()->withoutGlobalScope(CompanyableScope::class)->count();
+            $scopedAssets = $source->assets()->count();
+            if ($totalAssets !== $scopedAssets) {
+                throw new CrossCompanyMergeBlocked($source);
+            }
+        }
+
         return DB::transaction(function () use ($target, $sources, $admin) {
             $moved = 0;
             foreach ($sources as $source) {

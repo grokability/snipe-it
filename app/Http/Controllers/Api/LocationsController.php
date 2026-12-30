@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Locations\DestroyLocationAction;
+use App\Exceptions\ItemStillHasChildren;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FilterRequest;
@@ -14,7 +16,6 @@ use App\Models\Accessory;
 use App\Models\AccessoryCheckout;
 use App\Models\Asset;
 use App\Models\Company;
-use App\Models\CompanyableChildScope;
 use App\Models\CompanyableScope;
 use App\Models\Location;
 use App\Models\Setting;
@@ -415,27 +416,15 @@ class LocationsController extends Controller
     public function destroy($id): JsonResponse
     {
         $this->authorize('delete', Location::class);
-        $withoutCompanyScope = static fn ($query) => $query->withoutGlobalScope(CompanyableScope::class);
-        $withoutCompanyChildScope = static fn ($query) => $query->withoutGlobalScope(CompanyableChildScope::class);
+        $location = Location::findOrFail($id);
+        $this->authorize('delete', $location);
 
-        $location = Location::withCount([
-            'assignedAssets as assigned_assets_count' => $withoutCompanyScope,
-            'assets as assets_count' => $withoutCompanyScope,
-            'assignedAccessories as assigned_accessories_count' => $withoutCompanyChildScope,
-            'accessories as accessories_count' => $withoutCompanyScope,
-            'rtd_assets as rtd_assets_count' => $withoutCompanyScope,
-            'children as children_count' => $withoutCompanyScope,
-            'users as users_count' => $withoutCompanyScope,
-            'consumables as consumables_count' => $withoutCompanyScope,
-            'components as components_count' => $withoutCompanyScope,
-        ])->findOrFail($id);
-
-        if (! $location->isDeletable()) {
+        try {
+            DestroyLocationAction::run($location);
+        } catch (ItemStillHasChildren) {
             return response()
                 ->json(Helper::formatStandardApiResponse('error', null, trans('admin/locations/message.assoc_users')));
         }
-        $this->authorize('delete', $location);
-        $location->delete();
 
         return response()->json(Helper::formatStandardApiResponse('success', null, trans('admin/locations/message.delete.success')));
     }
