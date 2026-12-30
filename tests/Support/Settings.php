@@ -102,6 +102,20 @@ class Settings
         return $this;
     }
 
+    public function enableGoogleLogin(): Settings
+    {
+        return $this->update([
+            'google_login' => 1,
+            'google_client_id' => '123456789012-abcdef.apps.googleusercontent.com',
+            'google_client_secret' => 'test-google-secret',
+        ]);
+    }
+
+    public function disableGoogleLogin(): Settings
+    {
+        return $this->update(['google_login' => 0]);
+    }
+
     public function enableFloaterMode(): Settings
     {
         return $this->update([

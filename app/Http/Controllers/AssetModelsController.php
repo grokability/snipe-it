@@ -2,15 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\AssetModels\DestroyAssetModelAction;
 use App\Actions\CheckoutRequests\FulfillCheckoutRequestAction;
 use App\Enums\FileStorage;
+use App\Exceptions\ItemStillHasAssets;
 use App\Helpers\Helper;
 use App\Http\Requests\ImageUploadRequest;
 use App\Http\Requests\StoreAssetModelRequest;
 use App\Models\Asset;
 use App\Models\AssetModel;
 use App\Models\CheckoutRequest;
-use App\Models\CompanyableScope;
 use App\Models\CustomFieldDefault;
 use App\Models\CustomFieldset;
 use App\Models\User;
@@ -215,15 +216,12 @@ class AssetModelsController extends Controller
     {
         $this->authorize('delete', AssetModel::class);
 
-        if ($model->assets()->withoutGlobalScope(CompanyableScope::class)->count() > 0) {
-            // Throw an error that this model is associated with assets
+        try {
+            DestroyAssetModelAction::run($model);
+        } catch (ItemStillHasAssets) {
             return redirect()->route('models.index')->with('error', trans('admin/models/message.assoc_users'));
         }
 
-        // Delete the model
-        $model->delete();
-
-        // Redirect to the models management page
         return redirect()->route('models.index')->with('success', trans('admin/models/message.delete.success'));
     }
 

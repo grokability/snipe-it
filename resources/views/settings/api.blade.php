@@ -192,7 +192,11 @@
                                         @foreach ($pendingMcpClients as $mcpClient)
                                             <tr>
                                                 <td>{{ $mcpClient->name }}</td>
-                                                <td><code>{{ $mcpClient->primary_redirect_uri }}</code></td>
+                                                <td>
+                                                    @foreach ($mcpClient->redirect_uris ?? [] as $uri)
+                                                        <code>{{ $uri }}</code>@if (! $loop->last)<br>@endif
+                                                    @endforeach
+                                                </td>
                                                 <td>{{ $mcpClient->registered_ip ?? '-' }}</td>
                                                 <td>{{ $mcpClient->created_at ? Helper::getFormattedDateObject($mcpClient->created_at, 'datetime', false) : '-' }}</td>
                                                 <td>
@@ -215,7 +219,7 @@
                                                         data-target="#rejectOauthClientModal"
                                                         data-client-id="{{ $mcpClient->id }}"
                                                         data-client-name="{{ $mcpClient->name }}"
-                                                        data-client-redirect="{{ $mcpClient->primary_redirect_uri }}"
+                                                        data-client-redirect-uris="{{ json_encode($mcpClient->redirect_uris ?? []) }}"
                                                         data-tooltip="true"
                                                         title="{{ trans('admin/settings/mcp.pending_action_reject') }}"
                                                         aria-label="{{ trans('admin/settings/mcp.pending_action_reject') }}"
@@ -250,7 +254,7 @@
                                                     </p>
                                                     <p class="text-muted">
                                                         <strong>{{ trans('admin/settings/mcp.pending_col_redirect') }}</strong>
-                                                        <code data-reject-client-redirect></code>
+                                                        <span data-reject-client-redirect></span>
                                                     </p>
                                                     <div class="form-group">
                                                         <label for="reject_rejected_reason">{{ trans('admin/settings/mcp.reject_modal_reason_label') }}</label>
@@ -309,11 +313,17 @@
                 var trigger = $(event.relatedTarget);
                 var clientId = trigger.data('client-id');
                 var clientName = trigger.data('client-name') || '';
-                var clientRedirect = trigger.data('client-redirect') || '';
+                var redirectUris = trigger.data('client-redirect-uris') || [];
 
                 var modal = $(this);
                 modal.find('[data-reject-client-name]').text(clientName);
-                modal.find('[data-reject-client-redirect]').text(clientRedirect);
+                var $redirectHolder = modal.find('[data-reject-client-redirect]').empty();
+                $.each(redirectUris, function (idx, uri) {
+                    $redirectHolder.append($('<code>').text(uri));
+                    if (idx < redirectUris.length - 1) {
+                        $redirectHolder.append($('<br>'));
+                    }
+                });
                 modal.find('#rejectOauthClientForm').attr(
                     'action',
                     rejectRouteTemplate.replace('__CLIENT_ID__', encodeURIComponent(clientId)),

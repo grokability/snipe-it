@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\AssetModels\DestroyAssetModelAction;
 use App\Enums\FileStorage;
+use App\Exceptions\ItemStillHasAssets;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ImageUploadRequest;
@@ -13,7 +15,6 @@ use App\Http\Transformers\AssetsTransformer;
 use App\Http\Transformers\SelectlistTransformer;
 use App\Models\Asset;
 use App\Models\AssetModel;
-use App\Models\CompanyableScope;
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -313,7 +314,9 @@ class AssetModelsController extends Controller
         $assetmodel = AssetModel::findOrFail($id);
         $this->authorize('delete', $assetmodel);
 
-        if ($assetmodel->assets()->withoutGlobalScope(CompanyableScope::class)->count() > 0) {
+        try {
+            DestroyAssetModelAction::run($assetmodel);
+        } catch (ItemStillHasAssets) {
             return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/models/message.assoc_users')));
         }
 
@@ -321,11 +324,7 @@ class AssetModelsController extends Controller
         // soft-delete. Snipe-IT's `snipeit:purge` command permanently
         // removes it later when the row is force-deleted. Keeping the
         // file here means a restored soft-deleted row still has its
-        // image. Also fixes a latent path bug: the old delete used
-        // `assetmodels/` but handleImages stores under `models/`, so
-        // the unlink here was silently missing the file anyway.
-        $assetmodel->delete();
-
+        // image.
         return response()->json(Helper::formatStandardApiResponse('success', null, trans('admin/models/message.delete.success')));
     }
 

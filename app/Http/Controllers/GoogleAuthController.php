@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Setting;
-use App\Models\User;
+use App\Services\Google\GoogleUserResolver;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -27,11 +27,26 @@ class GoogleAuthController extends Controller
 
     public function redirectToGoogle()
     {
+        if (! $this->googleLoginEnabled()) {
+            return redirect()->route('login')
+                ->withErrors(['username' => [trans('auth/general.google_login_failed')]]);
+        }
+
         return Socialite::driver('google')->redirect();
     }
 
-    public function handleGoogleCallback(): RedirectResponse
+    public function handleGoogleCallback(GoogleUserResolver $resolver): RedirectResponse
     {
+        // Fail closed when the admin toggle is off. The login page
+        // hides the button but the callback route stays live, so
+        // leftover client credentials must not let the flow proceed.
+        if (! $this->googleLoginEnabled()) {
+            Log::debug('Google callback reached while google_login is disabled');
+
+            return redirect()->route('login')
+                ->withErrors(['username' => [trans('auth/general.google_login_failed')]]);
+        }
+
         // Bail before Socialite hits the token endpoint when the callback
         // was reached without a fresh code: user hit Deny, browser back-button
         // replay, bookmarked callback URL, or Google returned an OAuth error.
@@ -46,7 +61,6 @@ class GoogleAuthController extends Controller
 
         try {
             $socialUser = Socialite::driver('google')->user();
-            Log::debug('Google user found in Google Workspace');
         } catch (InvalidStateException|ClientException $exception) {
             Log::debug('Google callback error: '.$exception->getMessage());
 
@@ -54,40 +68,35 @@ class GoogleAuthController extends Controller
                 ->withErrors(['username' => [trans('auth/general.google_login_failed')]]);
         }
 
-        $user = User::where('username', $socialUser->getEmail())
-            ->whereNull('deleted_at')
-            ->first();
+        $user = $resolver->resolve($socialUser);
 
-        $user = User::verifyExactUsernameMatch($user, (string) $socialUser->getEmail());
-
-        if ($user) {
-            if (! $user->activated) {
-                Log::debug('Google user '.$socialUser->getEmail().' is deactivated in Snipe-IT');
-
-                return redirect()->route('login')
-                    ->withErrors(['username' => [trans('auth/message.account_not_activated')]]);
-            }
-
-            Log::debug('Google user '.$socialUser->getEmail().' found in Snipe-IT');
-
-            $user->avatar = $socialUser->avatar;
-            $user->last_login = \Carbon::now();
-            $user->save();
-
-            Auth::login($user, true);
-
-            return redirect()->route('home');
+        if ($user === null) {
+            return redirect()->route('login')
+                ->withErrors(['username' => [trans('auth/general.google_login_failed')]]);
         }
 
-        Log::debug('Google user '.$socialUser->getEmail().' NOT found in Snipe-IT');
+        if (! $user->activated) {
+            Log::debug('Google user is deactivated in Snipe-IT', ['username' => $user->username]);
 
-        return redirect()->route('login')
-            ->withErrors(
-                [
-                    'username' => [
-                        trans('auth/general.google_login_failed'),
-                    ],
-                ]
-            );
+            return redirect()->route('login')
+                ->withErrors(['username' => [trans('auth/message.account_not_activated')]]);
+        }
+
+        $user->avatar = $socialUser->avatar;
+        $user->last_login = \Carbon::now();
+        $user->save();
+
+        Auth::login($user, true);
+
+        return redirect()->route('home');
+    }
+
+    protected function googleLoginEnabled(): bool
+    {
+        $setting = Setting::getSettings();
+
+        return (bool) $setting->google_login
+            && ! empty($setting->google_client_id)
+            && ! empty($setting->google_client_secret);
     }
 }

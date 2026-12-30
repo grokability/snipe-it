@@ -127,6 +127,15 @@ class McpOAuthRegisterController extends OAuthRegisterController
      */
     protected function isWellFormedRedirectUri(string $value): bool
     {
+        // Passport's legacy `redirect` column concatenates multiple URIs
+        // with `,` and splits on `,` at read time. A single registered
+        // URI containing a comma then becomes two redirect URIs
+        // at use-time. Reject commas here so that a comma-smuggling
+        // vector cannot exist.
+        if (str_contains($value, ',')) {
+            return false;
+        }
+
         $scheme = parse_url($value, PHP_URL_SCHEME);
         if (! is_string($scheme) || $scheme === '') {
             return false;

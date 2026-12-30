@@ -852,4 +852,28 @@ class UpdateAssetTest extends TestCase
 
         $this->assertNull($asset->fresh()->assigned_to);
     }
+
+    public function test_body_asset_field_cannot_bypass_update_authorization(): void
+    {
+        // `UpdateAssetRequest::authorize()` previously called
+        // `Gate::allows('update', $this->asset)`. Laravel resolves
+        // `$this->asset` against request INPUT before the route
+        // parameter, so a caller holding `accessories.edit` but not
+        // `assets.edit` could put `"asset": "App\\Models\\Accessory"`
+        // in the body and have the gate resolve
+        // `AccessoryPolicy::update` instead of `AssetPolicy::update`.
+        // Then the controller's route-bound Asset $asset got the
+        // writes with no second check.
+        $asset = Asset::factory()->create(['name' => 'original-name']);
+        $accessoryEditorOnly = User::factory()->editAccessories()->create();
+
+        $this->actingAsForApi($accessoryEditorOnly)
+            ->patchJson(route('api.assets.update', $asset->id), [
+                'asset' => 'App\\Models\\Accessory',
+                'name' => 'smuggled-update',
+            ])
+            ->assertForbidden();
+
+        $this->assertSame('original-name', $asset->fresh()->name);
+    }
 }
