@@ -221,7 +221,11 @@ class LocationsController extends Controller
         $location->fill($request->all());
         $location = $request->handleImages($location);
 
-        if (Setting::getSettings()->scope_locations_fmcs) {
+        // `exists()` not `filled()`: an explicit JSON `company_id: null` would
+        // otherwise skip this branch while `fill()` has already written null,
+        // which non-superusers could use to detach records from the tenant
+        // scope under floater mode.
+        if ($request->exists('company_id')) {
             $location->company_id = Company::getIdForCurrentUser($request->input('company_id'));
         }
 
@@ -321,7 +325,11 @@ class LocationsController extends Controller
         $location->fill($request->all());
         $location = $request->handleImages($location);
 
-        if ($request->filled('company_id')) {
+        // `exists()` not `filled()`: an explicit JSON `company_id: null` would
+        // otherwise skip this branch while `fill()` has already written null,
+        // which non-superusers could use to detach records from the tenant
+        // scope under floater mode.
+        if ($request->exists('company_id')) {
             if (Setting::getSettings()->scope_locations_fmcs) {
                 $location->company_id = Company::getIdForCurrentUser($request->input('company_id'));
                 // check if there are related objects with different company
@@ -335,7 +343,7 @@ class LocationsController extends Controller
                     ])));
                 }
             } else {
-                $location->company_id = $request->input('company_id');
+                $location->company_id = Company::getIdForCurrentUser($request->input('company_id'));
             }
         }
 

@@ -30,7 +30,13 @@ class StoreAssetRequest extends ImageUploadRequest
         // If the company_id is not an integer then we simply use what was
         // provided to be caught by model level validation later.
         // The use of is_numeric accounts for 1 and '1'.
-        $idForCurrentUser = is_numeric($this->company_id)
+        //
+        // `null` must also route through `getIdForCurrentUser` so an
+        // explicit JSON `company_id: null` on an API create cannot
+        // detach the record from the tenant scope under floater mode.
+        // `getIdForCurrentUser(null)` coerces to the actor's own
+        // company for non-superusers and preserves null for superusers.
+        $idForCurrentUser = (is_numeric($this->company_id) || is_null($this->company_id))
             ? Company::getIdForCurrentUser($this->company_id)
             : $this->company_id;
 

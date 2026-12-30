@@ -54,7 +54,13 @@ class DepartmentsController extends Controller
         $department->created_by = auth()->id();
         $department->manager_id = ($request->filled('manager_id') ? $request->input('manager_id') : null);
         $department->location_id = ($request->filled('location_id') ? $request->input('location_id') : null);
-        $department->company_id = ($request->filled('company_id') ? Company::getIdForCurrentUser($request->input('company_id')) : null);
+        // `exists()` not `filled()`: an explicit `company_id: null` on
+        // input must route through `getIdForCurrentUser` (which coerces
+        // to the actor's own company for non-superusers) rather than
+        // write null directly and detach the record from tenant scope.
+        $department->company_id = $request->exists('company_id')
+            ? Company::getIdForCurrentUser($request->input('company_id'))
+            : null;
         $department->tag_color = $request->input('tag_color');
         $department->notes = $request->input('notes');
         $department = $request->handleImages($department);
@@ -147,7 +153,13 @@ class DepartmentsController extends Controller
         $department->fill($request->all());
         $department->manager_id = ($request->filled('manager_id') ? $request->input('manager_id') : null);
         $department->location_id = ($request->filled('location_id') ? $request->input('location_id') : null);
-        $department->company_id = ($request->filled('company_id') ? Company::getIdForCurrentUser($request->input('company_id')) : null);
+        // `exists()` not `filled()`: an explicit `company_id: null` on
+        // input must route through `getIdForCurrentUser` (which coerces
+        // to the actor's own company for non-superusers) rather than
+        // write null directly and detach the record from tenant scope.
+        $department->company_id = $request->exists('company_id')
+            ? Company::getIdForCurrentUser($request->input('company_id'))
+            : null;
         $department->phone = $request->input('phone');
         $department->fax = $request->input('fax');
         $department->tag_color = $request->input('tag_color');
