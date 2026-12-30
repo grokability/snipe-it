@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\SyncAdapters\MerakiSystemsManager;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
@@ -9,7 +10,6 @@ use App\SyncAdapters\MerakiSystemsManager\MerakiClient;
 use App\SyncAdapters\MerakiSystemsManager\MerakiSystemsManagerAdapter;
 use App\SyncAdapters\SyncAdapter;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -121,7 +121,7 @@ class MerakiSystemsManagerAdapterTest extends TestCase
     {
         $instance = SyncAdapterInstance::where('slug', 'meraki_sm')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://api.meraki.com/api/v1');
-        SyncAdapterConfig::put($instance->id, 'api_key', Crypt::encrypt('fake-key'));
+        SyncAdapterConfig::put($instance->id, 'api_key', SnipeCrypt::encrypt('fake-key'));
         SyncAdapterConfig::put($instance->id, 'organization_id', '111111');
 
         return new MerakiSystemsManagerAdapter($instance->fresh());

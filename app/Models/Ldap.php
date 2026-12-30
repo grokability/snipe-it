@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use App\Casts\SnipeCrypt;
 use Exception;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 
 /***********************************************
@@ -234,11 +234,17 @@ class Ldap extends Model
 
         if (! $ldapbind = @ldap_bind($connection, $userDn, $password)) {
             Log::channel('ldap')->debug("Status of binding user: $userDn to directory: (directly!) ".($ldapbind ? 'success' : 'FAILURE'));
-            // replicate the old bad-decryption-key detection behavior here
-            try {
-                Crypt::decrypt(Setting::getSettings()->ldap_pword);
-            } catch (Exception $e) {
-                throw new Exception('Your app key has changed! Could not decrypt LDAP password using your current app key, so LDAP authentication has been disabled. Login with a local account, update the LDAP password and re-enable it in Admin > Settings.');
+            // Check the raw ciphertext to distinguish "bad user password"
+            // from "APP_KEY changed and the stored LDAP bind password no
+            // longer decrypts". Go through getRawOriginal so the cast
+            // doesn't swallow a DecryptException.
+            $rawCiphertext = (string) (Setting::getSettings()->getRawOriginal('ldap_pword') ?? '');
+            if ($rawCiphertext !== '') {
+                try {
+                    SnipeCrypt::decrypt($rawCiphertext);
+                } catch (Exception $e) {
+                    throw new Exception('Your app key has changed! Could not decrypt LDAP password using your current app key, so LDAP authentication has been disabled. Login with a local account, update the LDAP password and re-enable it in Admin > Settings.');
+                }
             }
 
             // regardless of anything else; stuff isn't working. Return false.
@@ -334,9 +340,13 @@ class Ldap extends Model
                 throw new Exception('Could not bind to LDAP via SASL EXTERNAL: '.self::bindError($connection));
             }
         } elseif ($ldap_username) {
-            // Lets return some nicer messages for users who donked their app key, and disable LDAP
+            // Nicer messages for users who donked their app key, and disable LDAP. Probe
+            // the raw ciphertext via getRawOriginal so the SnipeCrypt cast on this
+            // column doesn't absorb a DecryptException into a sentinel string that
+            // would then pass through to ldap_bind as the password.
+            $rawCiphertext = (string) ($settings->getRawOriginal('ldap_pword') ?? '');
             try {
-                $ldap_pass = Crypt::decrypt($settings->ldap_pword);
+                $ldap_pass = $rawCiphertext === '' ? '' : SnipeCrypt::decrypt($rawCiphertext);
             } catch (Exception $e) {
                 throw new Exception('Your app key has changed! Could not decrypt LDAP password using your current app key, so LDAP authentication has been disabled. Login with a local account, update the LDAP password and re-enable it in Admin > Settings.');
             }

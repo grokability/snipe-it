@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\JamfSchool;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\JamfSchool\JamfSchoolAdapter;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -192,7 +192,7 @@ class JamfSchoolAdapterTest extends TestCase
         // Non-secret field stored as plain text (matches Intune's
         // tenant_id / client_id shape).
         SyncAdapterConfig::put($instance->id, 'network_id', 'school-network-id');
-        SyncAdapterConfig::put($instance->id, 'api_key', Crypt::encrypt('fake-jamf-school-key'));
+        SyncAdapterConfig::put($instance->id, 'api_key', SnipeCrypt::encrypt('fake-jamf-school-key'));
 
         return new JamfSchoolAdapter($instance->fresh());
     }

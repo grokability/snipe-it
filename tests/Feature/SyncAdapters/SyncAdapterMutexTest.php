@@ -2,13 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters;
 
+use App\Casts\SnipeCrypt;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Crypt;
 use Tests\TestCase;
-
 
 class SyncAdapterMutexTest extends TestCase
 {
@@ -37,7 +36,7 @@ class SyncAdapterMutexTest extends TestCase
         $instance->active = true;
         $instance->save();
         SyncAdapterConfig::put($instance->id, 'url', 'https://example.com/fleet');
-        SyncAdapterConfig::put($instance->id, 'token', Crypt::encrypt('fake-token'));
+        SyncAdapterConfig::put($instance->id, 'token', SnipeCrypt::encrypt('fake-token'));
 
         return $instance->fresh();
     }

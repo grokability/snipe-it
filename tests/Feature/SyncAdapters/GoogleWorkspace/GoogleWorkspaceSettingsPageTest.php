@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\GoogleWorkspace;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Category;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\Models\User;
-use Illuminate\Support\Facades\Crypt;
 use Tests\TestCase;
 
 /**
@@ -61,7 +61,7 @@ class GoogleWorkspaceSettingsPageTest extends TestCase
         // stored the private key plain would surface here.
         $storedKey = SyncAdapterConfig::get($instance->id, 'private_key');
         $this->assertStringNotContainsString('fake-key-material', $storedKey);
-        $this->assertStringContainsString('fake-key-material', Crypt::decrypt($storedKey));
+        $this->assertStringContainsString('fake-key-material', SnipeCrypt::decrypt($storedKey));
     }
 
     public function test_blank_credentials_on_save_fail_validation()
@@ -69,7 +69,7 @@ class GoogleWorkspaceSettingsPageTest extends TestCase
         $instance = SyncAdapterInstance::where('slug', 'google_workspace')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'service_account_email', 'existing-sa@example.test');
         SyncAdapterConfig::put($instance->id, 'impersonate_email', 'existing-admin@example.test');
-        SyncAdapterConfig::put($instance->id, 'private_key', Crypt::encrypt('existing-key-material'));
+        SyncAdapterConfig::put($instance->id, 'private_key', SnipeCrypt::encrypt('existing-key-material'));
 
         $this->actingAs(User::factory()->superuser()->create())
             ->from(route('settings.adapters.index', ['adapter' => $instance->slug]))
@@ -91,6 +91,6 @@ class GoogleWorkspaceSettingsPageTest extends TestCase
         // stay intact.
         $this->assertSame('existing-sa@example.test', SyncAdapterConfig::get($instance->id, 'service_account_email'));
         $this->assertSame('existing-admin@example.test', SyncAdapterConfig::get($instance->id, 'impersonate_email'));
-        $this->assertSame('existing-key-material', Crypt::decrypt(SyncAdapterConfig::get($instance->id, 'private_key')));
+        $this->assertSame('existing-key-material', SnipeCrypt::decrypt(SyncAdapterConfig::get($instance->id, 'private_key')));
     }
 }

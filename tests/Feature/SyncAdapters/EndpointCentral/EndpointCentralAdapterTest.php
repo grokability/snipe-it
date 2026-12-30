@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\SyncAdapters\EndpointCentral;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\EndpointCentral\EndpointCentralAdapter;
 use App\SyncAdapters\EndpointCentral\EndpointCentralClient;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -116,8 +116,8 @@ class EndpointCentralAdapterTest extends TestCase
         SyncAdapterConfig::put($instance->id, 'mode', EndpointCentralClient::MODE_CLOUD);
         SyncAdapterConfig::put($instance->id, 'data_center', 'eu');
         SyncAdapterConfig::put($instance->id, 'client_id', 'fake-client-id');
-        SyncAdapterConfig::put($instance->id, 'client_secret', Crypt::encrypt('fake-client-secret'));
-        SyncAdapterConfig::put($instance->id, 'refresh_token', Crypt::encrypt('fake-refresh-token'));
+        SyncAdapterConfig::put($instance->id, 'client_secret', SnipeCrypt::encrypt('fake-client-secret'));
+        SyncAdapterConfig::put($instance->id, 'refresh_token', SnipeCrypt::encrypt('fake-refresh-token'));
 
         $adapter = new EndpointCentralAdapter($instance->fresh());
 
@@ -140,7 +140,7 @@ class EndpointCentralAdapterTest extends TestCase
         $instance = SyncAdapterInstance::where('slug', 'endpoint_central')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://desktopcentral.example.com');
         SyncAdapterConfig::put($instance->id, 'mode', EndpointCentralClient::MODE_ONPREM);
-        SyncAdapterConfig::put($instance->id, 'auth_token', Crypt::encrypt('fake-onprem-token'));
+        SyncAdapterConfig::put($instance->id, 'auth_token', SnipeCrypt::encrypt('fake-onprem-token'));
 
         $adapter = new EndpointCentralAdapter($instance->fresh());
 
@@ -266,8 +266,8 @@ class EndpointCentralAdapterTest extends TestCase
         SyncAdapterConfig::put($instance->id, 'mode', EndpointCentralClient::MODE_CLOUD);
         SyncAdapterConfig::put($instance->id, 'data_center', 'us');
         SyncAdapterConfig::put($instance->id, 'client_id', 'fake-client-id');
-        SyncAdapterConfig::put($instance->id, 'client_secret', Crypt::encrypt('fake-client-secret'));
-        SyncAdapterConfig::put($instance->id, 'refresh_token', Crypt::encrypt('fake-refresh-token'));
+        SyncAdapterConfig::put($instance->id, 'client_secret', SnipeCrypt::encrypt('fake-client-secret'));
+        SyncAdapterConfig::put($instance->id, 'refresh_token', SnipeCrypt::encrypt('fake-refresh-token'));
     }
 
     /**

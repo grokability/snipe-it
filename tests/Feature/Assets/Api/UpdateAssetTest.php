@@ -10,7 +10,7 @@ use App\Models\Location;
 use App\Models\Statuslabel;
 use App\Models\Supplier;
 use App\Models\User;
-use Illuminate\Support\Facades\Crypt;
+use App\Casts\SnipeCrypt;
 use Tests\TestCase;
 
 class UpdateAssetTest extends TestCase
@@ -383,7 +383,7 @@ class UpdateAssetTest extends TestCase
             ->assertOk();
 
         $asset->refresh();
-        $this->assertEquals('This is encrypted field', Crypt::decrypt($asset->getRawOriginal($field->db_column_name())));
+        $this->assertEquals('This is encrypted field', SnipeCrypt::decrypt($asset->getRawOriginal($field->db_column_name())));
     }
 
     public function test_permission_needed_to_update_encrypted_field()
@@ -409,7 +409,7 @@ class UpdateAssetTest extends TestCase
             ->assertDontSee('encrypted value should not change', false);
 
         $asset->refresh();
-        $this->assertEquals('encrypted value should not change', Crypt::decrypt($asset->getRawOriginal($field->db_column_name())));
+        $this->assertEquals('encrypted value should not change', SnipeCrypt::decrypt($asset->getRawOriginal($field->db_column_name())));
     }
 
     public function test_updating_an_unrelated_attribute_does_not_disclose_encrypted_fields(): void

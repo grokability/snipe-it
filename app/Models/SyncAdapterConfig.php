@@ -20,9 +20,10 @@ namespace App\Models;
  *   - forget(id, key) removes the key from the blob entirely.
  *
  * Adapters that store secrets (Fleet API tokens, Jamf passwords,
- * Intune client secrets, etc.) are responsible for Crypt::encrypt-ing
- * the value before calling put(). This class treats every value as an
- * opaque scalar and stores it verbatim inside the JSON blob.
+ * Intune client secrets, etc.) are responsible for encrypting the
+ * value via SnipeCrypt::encrypt() before calling put(). This class
+ * treats every value as an opaque scalar and stores it verbatim inside
+ * the JSON blob.
  */
 class SyncAdapterConfig
 {

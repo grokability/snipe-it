@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\SyncAdapters;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Asset;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\HostInventoryRecord;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -150,7 +150,7 @@ class ReenrollmentReadoptTest extends TestCase
         $instance = SyncAdapterInstance::where('slug', 'intune')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'tenant_id', 'fake-tenant-id');
         SyncAdapterConfig::put($instance->id, 'client_id', 'fake-client-id');
-        SyncAdapterConfig::put($instance->id, 'client_secret', Crypt::encrypt('fake-client-secret'));
+        SyncAdapterConfig::put($instance->id, 'client_secret', SnipeCrypt::encrypt('fake-client-secret'));
 
         return $instance->fresh();
     }

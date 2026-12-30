@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\CustomFields;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Asset;
 use App\Models\AssetModel;
 use App\Models\CustomField;
@@ -49,7 +50,7 @@ class EncryptedCustomFieldValidationTest extends TestCase
         $this->assertTrue($asset->save(), (string) $asset->getErrors());
         $ciphertext = $asset->getRawOriginal($column);
         $this->assertNotSame($valid, $ciphertext);
-        $this->assertSame($valid, Crypt::decrypt($ciphertext));
+        $this->assertSame($valid, SnipeCrypt::decrypt($ciphertext));
 
         $asset->{$column} = $invalid;
         $this->assertFalse($asset->save());
@@ -62,9 +63,12 @@ class EncryptedCustomFieldValidationTest extends TestCase
         $field = CustomField::factory()->encrypt()->create();
         $asset = Asset::factory()->hasEncryptedCustomField($field)->create([$field->db_column => 'secret']);
         $ciphertext = $asset->getRawOriginal($field->db_column);
+        // SnipeCrypt::decrypt routes through Crypt::decryptString, so
+        // that is the method the cast's single-invocation guarantee
+        // shows up on.
         $encrypter = Crypt::getFacadeRoot();
-        Crypt::shouldReceive('decrypt')->once()->with($ciphertext)
-            ->andReturnUsing(fn (string $value): mixed => $encrypter->decrypt($value));
+        Crypt::shouldReceive('decryptString')->once()->with($ciphertext)
+            ->andReturnUsing(fn (string $value): string => $encrypter->decryptString($value));
 
         $this->assertSame('secret', $asset->getModelAttributes()[$field->db_column]);
     }
@@ -129,7 +133,7 @@ class EncryptedCustomFieldValidationTest extends TestCase
 
         $asset->{$field->db_column} = 'repaired';
         $this->assertTrue($asset->save(), (string) $asset->getErrors());
-        $this->assertSame('repaired', Crypt::decrypt($asset->getRawOriginal($field->db_column)));
+        $this->assertSame('repaired', SnipeCrypt::decrypt($asset->getRawOriginal($field->db_column)));
     }
 
     public function test_integrity_rules_check_current_ciphertext_when_reused(): void
@@ -189,7 +193,7 @@ class EncryptedCustomFieldValidationTest extends TestCase
         $asset = Asset::factory()->create(['model_id' => $model->id]);
         $asset->custom_fill([], with_defaults: true);
         $this->assertTrue($asset->save(), (string) $asset->getErrors());
-        $this->assertSame('default@example.org', Crypt::decrypt($asset->getRawOriginal($field->db_column)));
+        $this->assertSame('default@example.org', SnipeCrypt::decrypt($asset->getRawOriginal($field->db_column)));
     }
 
     /** @return array<string, array{mixed}> */

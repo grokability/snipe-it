@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\Action1;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Category;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\Models\User;
-use Illuminate\Support\Facades\Crypt;
 use Tests\TestCase;
 
 /**
@@ -51,7 +51,7 @@ class Action1SettingsPageTest extends TestCase
 
         $storedSecret = SyncAdapterConfig::get($action1->id, 'client_secret');
         $this->assertNotSame('plaintext-client-secret', $storedSecret);
-        $this->assertSame('plaintext-client-secret', Crypt::decrypt($storedSecret));
+        $this->assertSame('plaintext-client-secret', SnipeCrypt::decrypt($storedSecret));
     }
 
     public function test_blank_credentials_on_save_fail_validation()
@@ -59,7 +59,7 @@ class Action1SettingsPageTest extends TestCase
         $action1 = SyncAdapterInstance::where('slug', 'action1')->firstOrFail();
         SyncAdapterConfig::put($action1->id, 'org_id', 'existing-org');
         SyncAdapterConfig::put($action1->id, 'client_id', 'existing-client-id');
-        SyncAdapterConfig::put($action1->id, 'client_secret', Crypt::encrypt('existing-client-secret'));
+        SyncAdapterConfig::put($action1->id, 'client_secret', SnipeCrypt::encrypt('existing-client-secret'));
 
         $this->actingAs(User::factory()->superuser()->create())
             ->from(route('settings.adapters.index', ['adapter' => $action1->slug]))
@@ -77,6 +77,6 @@ class Action1SettingsPageTest extends TestCase
         // Rejected save keeps the previously stored credentials intact.
         $this->assertSame('existing-org', SyncAdapterConfig::get($action1->id, 'org_id'));
         $this->assertSame('existing-client-id', SyncAdapterConfig::get($action1->id, 'client_id'));
-        $this->assertSame('existing-client-secret', Crypt::decrypt(SyncAdapterConfig::get($action1->id, 'client_secret')));
+        $this->assertSame('existing-client-secret', SnipeCrypt::decrypt(SyncAdapterConfig::get($action1->id, 'client_secret')));
     }
 }

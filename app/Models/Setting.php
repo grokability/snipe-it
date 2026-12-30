@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\SnipeCrypt;
 use App\Exceptions\SetupStateUnknown;
 use App\Helpers\Helper;
 use App\Models\Labels\CustomUserLabel;
@@ -16,7 +17,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Watson\Validating\ValidatingTrait;
@@ -83,16 +83,13 @@ class Setting extends Model
     ];
 
     protected $casts = [
+        'ldap_pword' => SnipeCrypt::class,
         'label2_asset_logo' => 'boolean',
         'require_checkinout_notes' => 'boolean',
         'require_adjust_quantity_notes' => 'boolean',
         'manager_view_enabled' => 'boolean',
         'block_api_user_agents' => 'boolean',
         'block_blank_api_user_agents' => 'boolean',
-        // tinyInteger with no cast was leaking 0 (int) into call sites that
-        // use loose-equality string checks like `== '1'` and `== ''`. Under
-        // PHP 8 `0 == ''` is false, so checks expecting "disabled" misfired.
-        // Normalize on read so every consumer sees a consistent string mode.
         'two_factor_enabled' => 'string',
     ];
 

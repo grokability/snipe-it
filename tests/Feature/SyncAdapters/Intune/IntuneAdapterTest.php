@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\SyncAdapters\Intune;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Asset;
 use App\Models\AssetModel;
 use App\Models\Statuslabel;
@@ -9,7 +10,6 @@ use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\Intune\IntuneAdapter;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -349,7 +349,7 @@ class IntuneAdapterTest extends TestCase
         SyncAdapterConfig::put($instance->id, 'url', $url);
         SyncAdapterConfig::put($instance->id, 'tenant_id', 'stub-tenant');
         SyncAdapterConfig::put($instance->id, 'client_id', 'stub-client');
-        SyncAdapterConfig::put($instance->id, 'client_secret', Crypt::encrypt('fake-secret'));
+        SyncAdapterConfig::put($instance->id, 'client_secret', SnipeCrypt::encrypt('fake-secret'));
         if ($scopeTagFilter !== null) {
             SyncAdapterConfig::put($instance->id, 'scope_tag_filter', $scopeTagFilter);
         }

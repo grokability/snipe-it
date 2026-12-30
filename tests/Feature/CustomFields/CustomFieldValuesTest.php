@@ -16,7 +16,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Crypt;
+use App\Casts\SnipeCrypt;
 use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -207,7 +207,7 @@ class CustomFieldValuesTest extends TestCase
         $metadata = json_decode($log->log_meta, true);
         $this->assertSame(GenericCustomFieldItem::class, $log->item_type);
         $this->assertSame([$field->db_column => $asset->getRawOriginal($field->db_column)], $metadata['_audit_snapshot']);
-        $this->assertSame('secret', Crypt::decrypt($metadata['_audit_snapshot'][$field->db_column]));
+        $this->assertSame('secret', SnipeCrypt::decrypt($metadata['_audit_snapshot'][$field->db_column]));
     }
 
     public function test_checkin_and_checkout_logs_extract_raw_changes_for_an_implementer_that_is_not_an_asset(): void
@@ -229,8 +229,8 @@ class CustomFieldValuesTest extends TestCase
 
         foreach ([$checkout, $checkin] as $log) {
             $metadata = json_decode($log->log_meta, true);
-            $this->assertSame('before', Crypt::decrypt($metadata[$field->db_column]['old']));
-            $this->assertSame('after', Crypt::decrypt($metadata[$field->db_column]['new']));
+            $this->assertSame('before', SnipeCrypt::decrypt($metadata[$field->db_column]['old']));
+            $this->assertSame('after', SnipeCrypt::decrypt($metadata[$field->db_column]['new']));
         }
     }
 }

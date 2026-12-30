@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\SyncAdapters\Fleet;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Asset;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\Fleet\FleetAdapter;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -250,7 +250,7 @@ class FleetAdapterTest extends TestCase
             'company_id' => $company->id,
         ]);
         SyncAdapterConfig::put($instance->id, 'url', 'https://fleet.example.test');
-        SyncAdapterConfig::put($instance->id, 'token', Crypt::encrypt('fake-token'));
+        SyncAdapterConfig::put($instance->id, 'token', SnipeCrypt::encrypt('fake-token'));
 
         Http::fake([
             '*/api/latest/fleet/hosts*' => Http::sequence()
@@ -273,7 +273,7 @@ class FleetAdapterTest extends TestCase
     {
         $instance = SyncAdapterInstance::where('slug', 'fleet')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://fleet.example.test');
-        SyncAdapterConfig::put($instance->id, 'token', Crypt::encrypt('fake-token'));
+        SyncAdapterConfig::put($instance->id, 'token', SnipeCrypt::encrypt('fake-token'));
 
         return new FleetAdapter($instance->fresh());
     }

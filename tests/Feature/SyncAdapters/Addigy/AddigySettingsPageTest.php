@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\Addigy;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Category;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\Models\User;
-use Illuminate\Support\Facades\Crypt;
 use Tests\TestCase;
 
 /**
@@ -41,13 +41,13 @@ class AddigySettingsPageTest extends TestCase
 
         $storedApiKey = SyncAdapterConfig::get($addigy->id, 'api_key');
         $this->assertNotSame('plaintext-addigy-api-key', $storedApiKey);
-        $this->assertSame('plaintext-addigy-api-key', Crypt::decrypt($storedApiKey));
+        $this->assertSame('plaintext-addigy-api-key', SnipeCrypt::decrypt($storedApiKey));
     }
 
     public function test_blank_api_key_on_save_fails_validation()
     {
         $addigy = SyncAdapterInstance::where('slug', 'addigy')->firstOrFail();
-        SyncAdapterConfig::put($addigy->id, 'api_key', Crypt::encrypt('existing-api-key'));
+        SyncAdapterConfig::put($addigy->id, 'api_key', SnipeCrypt::encrypt('existing-api-key'));
 
         $this->actingAs(User::factory()->superuser()->create())
             ->from(route('settings.adapters.index', ['adapter' => $addigy->slug]))
@@ -60,6 +60,6 @@ class AddigySettingsPageTest extends TestCase
             ->assertSessionHasErrors(['addigy_api_key']);
 
         // Stored value stays put because the save was rejected.
-        $this->assertSame('existing-api-key', Crypt::decrypt(SyncAdapterConfig::get($addigy->id, 'api_key')));
+        $this->assertSame('existing-api-key', SnipeCrypt::decrypt(SyncAdapterConfig::get($addigy->id, 'api_key')));
     }
 }

@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\GoogleWorkspace;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\GoogleWorkspace\GoogleWorkspaceAdapter;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -215,7 +215,7 @@ class GoogleWorkspaceAdapterTest extends TestCase
         $instance = SyncAdapterInstance::where('slug', 'google_workspace')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'service_account_email', 'sa@example.iam.gserviceaccount.com');
         SyncAdapterConfig::put($instance->id, 'impersonate_email', 'admin@example.test');
-        SyncAdapterConfig::put($instance->id, 'private_key', Crypt::encrypt($this->privateKeyPem));
+        SyncAdapterConfig::put($instance->id, 'private_key', SnipeCrypt::encrypt($this->privateKeyPem));
         // Note the deliberate absence of customer_id.
         $adapter = new GoogleWorkspaceAdapter($instance->fresh());
 
@@ -240,7 +240,7 @@ class GoogleWorkspaceAdapterTest extends TestCase
         SyncAdapterConfig::put($instance->id, 'service_account_email', 'sa@example.iam.gserviceaccount.com');
         SyncAdapterConfig::put($instance->id, 'impersonate_email', 'admin@example.test');
         SyncAdapterConfig::put($instance->id, 'customer_id', 'my_customer');
-        SyncAdapterConfig::put($instance->id, 'private_key', Crypt::encrypt($this->privateKeyPem));
+        SyncAdapterConfig::put($instance->id, 'private_key', SnipeCrypt::encrypt($this->privateKeyPem));
 
         return new GoogleWorkspaceAdapter($instance->fresh());
     }

@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\SyncAdapters;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Asset;
 use App\Models\AssetExternalSource;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\Models\User;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
@@ -22,7 +22,7 @@ function configureFleetWithArchiveMissing(): SyncAdapterInstance
     $fleet->save();
 
     SyncAdapterConfig::put($fleet->id, 'url', 'https://fleet.example.test');
-    SyncAdapterConfig::put($fleet->id, 'token', Crypt::encrypt('fake-token'));
+    SyncAdapterConfig::put($fleet->id, 'token', SnipeCrypt::encrypt('fake-token'));
 
     $archiveStatus = Statuslabel::factory()->archived()->create(['name' => 'Archived Reconcile '.uniqid('', true)]);
     SyncAdapterConfig::put($fleet->id, 'archive_missing_enabled', '1');

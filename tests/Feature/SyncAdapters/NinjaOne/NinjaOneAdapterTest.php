@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\NinjaOne;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\NinjaOne\NinjaOneAdapter;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -188,7 +188,7 @@ class NinjaOneAdapterTest extends TestCase
         $instance = SyncAdapterInstance::where('slug', 'ninjaone')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://app.ninjarmm.com');
         SyncAdapterConfig::put($instance->id, 'client_id', 'stub-client');
-        SyncAdapterConfig::put($instance->id, 'client_secret', Crypt::encrypt('fake-secret'));
+        SyncAdapterConfig::put($instance->id, 'client_secret', SnipeCrypt::encrypt('fake-secret'));
 
         return new NinjaOneAdapter($instance->fresh());
     }

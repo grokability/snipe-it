@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\SyncAdapters\NinjaOne;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Asset;
 use App\Models\AssetExternalSource;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\NinjaOne\NinjaOneAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -32,7 +32,7 @@ class NinjaOneComposedNotesPushTest extends TestCase
         $instance = SyncAdapterInstance::where('slug', 'ninjaone')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://example.com/ninja');
         SyncAdapterConfig::put($instance->id, 'client_id', 'stub');
-        SyncAdapterConfig::put($instance->id, 'client_secret', Crypt::encrypt('secret'));
+        SyncAdapterConfig::put($instance->id, 'client_secret', SnipeCrypt::encrypt('secret'));
         SyncAdapterConfig::put($instance->id, 'asset_tag_custom_field', 'snipeAssetTag');
         SyncAdapterConfig::put($instance->id, 'direction.asset_tag', 'push');
         SyncAdapterConfig::put($instance->id, 'push_notes_template', 'Tag: {asset_tag}');
@@ -77,7 +77,7 @@ class NinjaOneComposedNotesPushTest extends TestCase
         $instance = SyncAdapterInstance::where('slug', 'ninjaone')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://example.com/ninja');
         SyncAdapterConfig::put($instance->id, 'client_id', 'stub');
-        SyncAdapterConfig::put($instance->id, 'client_secret', Crypt::encrypt('secret'));
+        SyncAdapterConfig::put($instance->id, 'client_secret', SnipeCrypt::encrypt('secret'));
         SyncAdapterConfig::put($instance->id, 'asset_tag_custom_field', 'snipeAssetTag');
         SyncAdapterConfig::put($instance->id, 'direction.asset_tag', 'push');
         SyncAdapterConfig::put($instance->id, 'push_notes_template', 'Tag: {asset_tag}');

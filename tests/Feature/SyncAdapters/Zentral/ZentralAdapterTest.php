@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\Zentral;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\SyncAdapter;
 use App\SyncAdapters\Zentral\ZentralAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -90,7 +90,7 @@ class ZentralAdapterTest extends TestCase
     {
         $instance = SyncAdapterInstance::where('slug', 'zentral')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://zentral.example.test');
-        SyncAdapterConfig::put($instance->id, 'token', Crypt::encrypt('fake-token'));
+        SyncAdapterConfig::put($instance->id, 'token', SnipeCrypt::encrypt('fake-token'));
 
         return new ZentralAdapter($instance->fresh());
     }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\SyncAdapters\Intune;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Asset;
 use App\Models\AssetExternalSource;
 use App\Models\Statuslabel;
@@ -9,7 +10,6 @@ use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\Intune\IntuneAdapter;
 use App\SyncAdapters\PushableSyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -136,7 +136,7 @@ class IntunePushTest extends TestCase
         SyncAdapterConfig::put($instance->id, 'url', 'https://graph.microsoft.com');
         SyncAdapterConfig::put($instance->id, 'tenant_id', 'stub-tenant');
         SyncAdapterConfig::put($instance->id, 'client_id', 'stub-client');
-        SyncAdapterConfig::put($instance->id, 'client_secret', Crypt::encrypt('fake-secret'));
+        SyncAdapterConfig::put($instance->id, 'client_secret', SnipeCrypt::encrypt('fake-secret'));
         if ($template !== null) {
             SyncAdapterConfig::put($instance->id, 'push_notes_template', $template);
         }

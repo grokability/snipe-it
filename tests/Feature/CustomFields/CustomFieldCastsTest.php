@@ -8,11 +8,10 @@ use App\Models\Asset;
 use App\Models\AssetModel;
 use App\Models\CustomField;
 use App\Models\CustomFieldset;
-use App\Services\CustomFieldsetCache;
 use App\Models\User;
+use App\Services\CustomFieldsetCache;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -38,9 +37,9 @@ class CustomFieldCastsTest extends TestCase
         $this->assertTrue($asset->save());
 
         $this->assertSame('one, two', $asset->fresh()->{$column});
-        $this->assertSame('one, two', Crypt::decrypt($asset->getRawOriginal($column)));
+        $this->assertSame('one, two', SnipeCrypt::decrypt($asset->getRawOriginal($column)));
 
-        DB::table('assets')->where('id', $asset->id)->update([$column => Crypt::encrypt('legacy value')]);
+        DB::table('assets')->where('id', $asset->id)->update([$column => SnipeCrypt::encrypt('legacy value')]);
         $this->assertSame('legacy value', $asset->fresh()->{$column});
 
         $asset = $asset->fresh();
@@ -132,7 +131,7 @@ class CustomFieldCastsTest extends TestCase
         $asset->{$field->db_column_name()} = 'new value';
 
         $this->assertSame('new value', $asset->{$field->db_column_name()});
-        $this->assertSame('new value', Crypt::decrypt($asset->getAttributes()[$field->db_column_name()]));
+        $this->assertSame('new value', SnipeCrypt::decrypt($asset->getAttributes()[$field->db_column_name()]));
     }
 
     public function test_repeated_cast_lookups_do_not_query_and_preserve_merged_casts(): void

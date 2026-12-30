@@ -11,7 +11,7 @@ use App\Models\Location;
 use App\Models\Statuslabel;
 use App\Models\Supplier;
 use App\Models\User;
-use Illuminate\Support\Facades\Crypt;
+use App\Casts\SnipeCrypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\Fluent\AssertableJson;
@@ -858,7 +858,7 @@ class StoreAssetTest extends TestCase
             ->json();
 
         $asset = Asset::findOrFail($response['payload']['id']);
-        $this->assertEquals('This is encrypted field', Crypt::decrypt($asset->getRawOriginal($field->db_column_name())));
+        $this->assertEquals('This is encrypted field', SnipeCrypt::decrypt($asset->getRawOriginal($field->db_column_name())));
     }
 
     public function test_encrypted_custom_field_validation_passes()
@@ -887,9 +887,9 @@ class StoreAssetTest extends TestCase
             ->json();
 
         $asset = Asset::findOrFail($response['payload']['id']);
-        $this->assertEquals('Thisisencryptedfield', Crypt::decrypt($asset->getRawOriginal($alphaField->db_column_name())));
-        $this->assertEquals('1234567890', Crypt::decrypt($asset->getRawOriginal($numericField->db_column_name())));
-        $this->assertEquals('poop@poop.com', Crypt::decrypt($asset->getRawOriginal($emailField->db_column_name())));
+        $this->assertEquals('Thisisencryptedfield', SnipeCrypt::decrypt($asset->getRawOriginal($alphaField->db_column_name())));
+        $this->assertEquals('1234567890', SnipeCrypt::decrypt($asset->getRawOriginal($numericField->db_column_name())));
+        $this->assertEquals('poop@poop.com', SnipeCrypt::decrypt($asset->getRawOriginal($emailField->db_column_name())));
     }
 
     public function test_encrypted_custom_field_validation_fails()
@@ -941,7 +941,7 @@ class StoreAssetTest extends TestCase
             ->json();
 
         $asset = Asset::findOrFail($response['payload']['id']);
-        $this->assertEquals('This is encrypted field', Crypt::decrypt($asset->getRawOriginal($field->db_column_name())));
+        $this->assertEquals('This is encrypted field', SnipeCrypt::decrypt($asset->getRawOriginal($field->db_column_name())));
     }
 
     public function test_base64_asset_images()

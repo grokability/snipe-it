@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\SyncAdapters\WorkspaceOne;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Asset;
 use App\Models\AssetExternalSource;
 use App\Models\Statuslabel;
@@ -9,7 +10,6 @@ use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\PushableSyncAdapter;
 use App\SyncAdapters\WorkspaceOne\WorkspaceOneAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -70,7 +70,7 @@ class WorkspaceOnePushTest extends TestCase
         SyncAdapterConfig::put($instance->id, 'url', 'https://example.com/ws1');
         SyncAdapterConfig::put($instance->id, 'tenant_code', 'stub-tenant');
         SyncAdapterConfig::put($instance->id, 'client_id', 'stub-client');
-        SyncAdapterConfig::put($instance->id, 'client_secret', Crypt::encrypt('fake-ws1-secret'));
+        SyncAdapterConfig::put($instance->id, 'client_secret', SnipeCrypt::encrypt('fake-ws1-secret'));
 
         return new WorkspaceOneAdapter($instance->fresh());
     }

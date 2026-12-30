@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\Fleet;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Category;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\Models\User;
-use Illuminate\Support\Facades\Crypt;
 use Tests\TestCase;
 
 /**
@@ -67,14 +67,14 @@ class FleetSettingsPageTest extends TestCase
 
         $storedToken = SyncAdapterConfig::get($fleet->id, 'token');
         $this->assertNotSame('plaintext-token-value', $storedToken);
-        $this->assertSame('plaintext-token-value', Crypt::decrypt($storedToken));
+        $this->assertSame('plaintext-token-value', SnipeCrypt::decrypt($storedToken));
     }
 
     public function test_blank_token_on_save_fails_validation()
     {
         $fleet = SyncAdapterInstance::where('slug', 'fleet')->firstOrFail();
         SyncAdapterConfig::put($fleet->id, 'url', 'https://example.com/fleet-old');
-        SyncAdapterConfig::put($fleet->id, 'token', Crypt::encrypt('previously-saved-token'));
+        SyncAdapterConfig::put($fleet->id, 'token', SnipeCrypt::encrypt('previously-saved-token'));
 
         $this->actingAs(User::factory()->superuser()->create())
             ->from(route('settings.adapters.index', ['adapter' => $fleet->slug]))
@@ -88,7 +88,7 @@ class FleetSettingsPageTest extends TestCase
         // URL didn't persist because the whole save was rejected.
         // Stored token stays put too.
         $this->assertSame('https://example.com/fleet-old', SyncAdapterConfig::get($fleet->id, 'url'));
-        $this->assertSame('previously-saved-token', Crypt::decrypt(SyncAdapterConfig::get($fleet->id, 'token')));
+        $this->assertSame('previously-saved-token', SnipeCrypt::decrypt(SyncAdapterConfig::get($fleet->id, 'token')));
     }
 
     public function test_unknown_instance_on_save_returns_404()

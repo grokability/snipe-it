@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\SyncAdapters;
 
+use App\Casts\SnipeCrypt;
 use App\Models\AssetModel;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
@@ -9,7 +10,6 @@ use App\Models\SyncAdapterInstance;
 use App\Services\AppleDb\AppleDbEnrichment;
 use App\SyncAdapters\Fleet\FleetAdapter;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -163,7 +163,7 @@ class CrossAdapterIdentityTest extends TestCase
     {
         $instance = SyncAdapterInstance::where('slug', 'fleet')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://fleet.example.test');
-        SyncAdapterConfig::put($instance->id, 'token', Crypt::encrypt('fake-token'));
+        SyncAdapterConfig::put($instance->id, 'token', SnipeCrypt::encrypt('fake-token'));
         SyncAdapterConfig::put($instance->id, 'use_appledb_enrichment', $enrichmentEnabled ? '1' : '');
         SyncAdapterConfig::put($instance->id, 'mapping.fleet_model_marketing_name', 'native:model');
 
