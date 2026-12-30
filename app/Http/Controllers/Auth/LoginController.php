@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Auth;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Models\Ldap;
-use App\Models\SamlNonce;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Saml;
+use App\Services\Saml\SamlNonceStore;
 use Com\Tecnick\Barcode\Barcode;
 use Exception;
 use Google2FA;
@@ -118,17 +118,17 @@ class LoginController extends Controller
 
             try {
 
-                $notValidAfter = new \Carbon\Carbon(@$samlData['assertionNotOnOrAfter']);
+                // Reject assertions that arrive without the fields the
+                // replay-protection relies on. 
+                if (empty($samlData['nonce']) || empty($samlData['assertionNotOnOrAfter'])) {
+                    abort(400, 'SAML assertion missing required nonce or expiration');
+                }
+
+                $notValidAfter = new \Carbon\Carbon($samlData['assertionNotOnOrAfter']);
                 if (\Carbon::now()->greaterThanOrEqualTo($notValidAfter)) {
                     abort(400, 'Expired SAML Assertion');
                 }
-                try {
-                    SamlNonce::create([
-                        'nonce' => $samlData['nonce'],
-                        'not_valid_after' => $notValidAfter,
-                    ]);
-                } catch (\Exception $e) {
-                    \Log::error($e);
+                if (!app(SamlNonceStore::class)->recordAsUsed($samlData['nonce'], $notValidAfter)) {
                     abort(400, 'Assertion has already been used.');
                 }
                 // Look up (or auto-create) the user only once the assertion is known fresh and unused.

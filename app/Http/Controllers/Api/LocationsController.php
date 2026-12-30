@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Locations\DestroyLocationAction;
+use App\Exceptions\ItemStillHasChildren;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FilterRequest;
@@ -14,7 +16,6 @@ use App\Models\Accessory;
 use App\Models\AccessoryCheckout;
 use App\Models\Asset;
 use App\Models\Company;
-use App\Models\CompanyableChildScope;
 use App\Models\CompanyableScope;
 use App\Models\Location;
 use App\Models\Setting;
@@ -220,7 +221,11 @@ class LocationsController extends Controller
         $location->fill($request->all());
         $location = $request->handleImages($location);
 
-        if (Setting::getSettings()->scope_locations_fmcs) {
+        // `exists()` not `filled()`: an explicit JSON `company_id: null` would
+        // otherwise skip this branch while `fill()` has already written null,
+        // which non-superusers could use to detach records from the tenant
+        // scope under floater mode.
+        if ($request->exists('company_id')) {
             $location->company_id = Company::getIdForCurrentUser($request->input('company_id'));
         }
 
@@ -320,7 +325,11 @@ class LocationsController extends Controller
         $location->fill($request->all());
         $location = $request->handleImages($location);
 
-        if ($request->filled('company_id')) {
+        // `exists()` not `filled()`: an explicit JSON `company_id: null` would
+        // otherwise skip this branch while `fill()` has already written null,
+        // which non-superusers could use to detach records from the tenant
+        // scope under floater mode.
+        if ($request->exists('company_id')) {
             if (Setting::getSettings()->scope_locations_fmcs) {
                 $location->company_id = Company::getIdForCurrentUser($request->input('company_id'));
                 // check if there are related objects with different company
@@ -334,7 +343,7 @@ class LocationsController extends Controller
                     ])));
                 }
             } else {
-                $location->company_id = $request->input('company_id');
+                $location->company_id = Company::getIdForCurrentUser($request->input('company_id'));
             }
         }
 
@@ -415,27 +424,15 @@ class LocationsController extends Controller
     public function destroy($id): JsonResponse
     {
         $this->authorize('delete', Location::class);
-        $withoutCompanyScope = static fn ($query) => $query->withoutGlobalScope(CompanyableScope::class);
-        $withoutCompanyChildScope = static fn ($query) => $query->withoutGlobalScope(CompanyableChildScope::class);
+        $location = Location::findOrFail($id);
+        $this->authorize('delete', $location);
 
-        $location = Location::withCount([
-            'assignedAssets as assigned_assets_count' => $withoutCompanyScope,
-            'assets as assets_count' => $withoutCompanyScope,
-            'assignedAccessories as assigned_accessories_count' => $withoutCompanyChildScope,
-            'accessories as accessories_count' => $withoutCompanyScope,
-            'rtd_assets as rtd_assets_count' => $withoutCompanyScope,
-            'children as children_count' => $withoutCompanyScope,
-            'users as users_count' => $withoutCompanyScope,
-            'consumables as consumables_count' => $withoutCompanyScope,
-            'components as components_count' => $withoutCompanyScope,
-        ])->findOrFail($id);
-
-        if (! $location->isDeletable()) {
+        try {
+            DestroyLocationAction::run($location);
+        } catch (ItemStillHasChildren) {
             return response()
                 ->json(Helper::formatStandardApiResponse('error', null, trans('admin/locations/message.assoc_users')));
         }
-        $this->authorize('delete', $location);
-        $location->delete();
 
         return response()->json(Helper::formatStandardApiResponse('success', null, trans('admin/locations/message.delete.success')));
     }

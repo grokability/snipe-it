@@ -45,7 +45,7 @@ class GetUserAssetsTool extends Tool
 
         $user = User::find($request->get('id'));
 
-        if (! $user) {
+        if (! $user || ! Gate::allows('view', $user)) {
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.user')])));
         }
 

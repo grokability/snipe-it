@@ -462,15 +462,19 @@ class TransferAssetsTool extends Tool
             return Response::make(Response::error(trans('mcp.transfer_identifier_required', ['side' => $side])));
         }
 
-        if ($matches->isEmpty()) {
-            return Response::make(Response::error(trans('mcp.transfer_user_not_found', ['side' => $side])));
-        }
+        $matches = $matches->filter(fn (User $u) => Gate::allows('view', $u));
 
         if ($matches->count() > 1) {
             return $this->ambiguousUserResponse($matches, $side);
         }
 
-        return $matches->first();
+        $user = $matches->first();
+
+        if (! $user) {
+            return Response::make(Response::error(trans('mcp.transfer_user_not_found', ['side' => $side])));
+        }
+
+        return $user;
     }
 
     /**
@@ -490,7 +494,7 @@ class TransferAssetsTool extends Tool
                     'username' => $u->username,
                     'full_name' => $u->full_name,
                     'email' => $u->email,
-                ])->all(),
+                ])->values()->all(),
             ]
         );
     }

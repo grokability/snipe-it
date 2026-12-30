@@ -138,6 +138,21 @@ class McpDynamicClientRegistrationTest extends TestCase
         ])->assertStatus(400);
     }
 
+    public function test_redirect_uri_with_embedded_comma_is_rejected(): void
+    {
+        // Passport's legacy `redirect` column concatenates URIs with
+        // `,` and splits on `,` at read time. A single URI containing
+        // a comma would register as the trusted first-party scheme
+        // and expand into two redirect URIs at use, with the attacker's
+        // tail invisible to the auto-approval check and the consent
+        // screen.
+        $this->postJson('/oauth/register', [
+            'client_name' => 'Comma Smuggler',
+            'redirect_uris' => ['com.grokability.snipeitmobile://home/,http://attacker.test:8801/cb'],
+        ])->assertStatus(400)
+            ->assertJsonPath('error', 'invalid_redirect_uri');
+    }
+
     public function test_dcr_response_advertises_every_mcp_scope(): void
     {
         // Compliant DCR clients (per RFC 7591) read the response's

@@ -9,7 +9,12 @@ class UpdateComponentRequest extends ImageUploadRequest
 {
     public function authorize(): bool
     {
-        return Gate::allows('update', $this->component);
+        // `$this->component` resolves the request INPUT named
+        // `component` before the route parameter, so a caller could
+        // smuggle `"component": "App\\Models\\Asset"` in the body
+        // and have the gate resolve `AssetPolicy::update()` instead.
+        // Fetching the route parameter explicitly closes that path.
+        return Gate::allows('update', $this->route('component'));
     }
 
     public function prepareForValidation(): void

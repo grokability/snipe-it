@@ -179,4 +179,40 @@ class CreateMaintenanceToolTest extends TestCase
             'title' => 'Unauthorized Maintenance',
         ])->responses()->first()->isError());
     }
+
+    public function test_asset_id_in_body_cannot_override_asset_resolved_via_asset_tag()
+    {
+        // Caller resolves and authorizes `authorizedAsset` via its tag.
+        // The input also smuggles `asset_id` pointing at `targetAsset`
+        // (which the caller was not authorized against). The tool must
+        // attach the maintenance to `authorizedAsset`, not `targetAsset`.
+        //
+        // PHP array ordering matters here: `item_id` is placed BEFORE
+        // `asset_id` in the request so the merged input preserves the
+        // position where `Maintenance::setAssetIdAttribute()` runs after
+        // the authoritative `item_id` assignment during fill().
+        $authorizedAsset = Asset::factory()->laptopZenbook()->create();
+        $targetAsset = Asset::factory()->laptopZenbook()->create();
+        $type = MaintenanceType::factory()->create();
+
+        $content = $this->handle([
+            'item_id' => 0,
+            'asset_tag' => $authorizedAsset->asset_tag,
+            'asset_id' => $targetAsset->id,
+            'title' => 'Smuggled Maintenance',
+            'maintenance_type_id' => $type->id,
+        ])->getStructuredContent();
+
+        $this->assertTrue($content['success']);
+        $this->assertSame($authorizedAsset->id, $content['item_id']);
+        $this->assertDatabaseHas('maintenances', [
+            'id' => $content['id'],
+            'item_id' => $authorizedAsset->id,
+            'item_type' => Asset::class,
+        ]);
+        $this->assertDatabaseMissing('maintenances', [
+            'id' => $content['id'],
+            'item_id' => $targetAsset->id,
+        ]);
+    }
 }

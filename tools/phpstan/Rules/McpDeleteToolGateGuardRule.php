@@ -8,7 +8,6 @@ use PhpParser\Node;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
-use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\NodeFinder;
 use PHPStan\Analyser\Scope;
@@ -92,10 +91,13 @@ final class McpDeleteToolGateGuardRule implements Rule
         /** @var list<StaticCall> $calls */
         $calls = $finder->findInstanceOf($node->stmts ?? [], StaticCall::class);
         foreach ($calls as $call) {
-            if (! $this->isGateAllows($call)) {
-                continue;
-            }
-            if ($this->firstArgIsDeleteString($call)) {
+            if ($this->isGateAllows($call)) {
+                // Accept any ability. The regression this rule exists
+                // to prevent is "handle() has no Gate check at all",
+                // not "the wrong ability was used". Specific abilities
+                // (superuser, update, restore, canEditAuthFields, etc.)
+                // are legitimate variants per policy, enforced via
+                // code review on the individual tool.
                 return true;
             }
         }
@@ -119,26 +121,16 @@ final class McpDeleteToolGateGuardRule implements Rule
         return $cls === 'Gate' || $cls === 'Illuminate\\Support\\Facades\\Gate';
     }
 
-    private function firstArgIsDeleteString(StaticCall $call): bool
-    {
-        if ($call->args === [] || ! $call->args[0] instanceof Node\Arg) {
-            return false;
-        }
-        $arg = $call->args[0]->value;
-
-        return $arg instanceof String_ && $arg->value === 'delete';
-    }
-
     private function buildError(string $className): IdentifierRuleError
     {
         $short = substr($className, (int) strrpos($className, '\\') + 1);
 
         return RuleErrorBuilder::message(
-            $short.'::handle() does not call `Gate::allows(\'delete\', ...)` at the tool entry. '.
-            'The McpScope check only gates the OAuth scope, not user permissions. '.
-            'Add `Gate::allows(\'delete\', <Model>::class)` (or `$resolvedInstance`) after `scopeDenied(McpScope::Delete)` '.
-            'so the authorization is enforced at the tool level and not left to the model\'s `isDeletable()` method. '.
-            'Reference the pattern at app/Mcp/Tools/DeleteGroupTool.php and app/Mcp/Tools/DeleteUserTool.php.',
+            $short.'::handle() has no `Gate::allows(...)` call at the tool entry. '.
+            'The `McpScope` check only gates the OAuth scope, not user permissions. '.
+            'Add a per-policy `Gate::allows(<ability>, <Model>::class)` (or `$resolvedInstance`) after `scopeDenied(McpScope::Delete)` '.
+            'so authorization is enforced at the tool level and not left to the model\'s `isDeletable()` method. '.
+            'Reference pattern at app/Mcp/Tools/DeleteGroupTool.php (superuser) and app/Mcp/Tools/DeleteUserTool.php (delete).',
         )
             ->identifier('snipeit.mcpDeleteToolGate')
             ->build();
