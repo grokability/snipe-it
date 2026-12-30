@@ -45,11 +45,15 @@ class BulkCustomFieldsController extends Controller
 
                 if ($result['status'] === 'missing') {
                     $errors[] = trans('admin/custom_fields/message.field.invalid');
-                } elseif ($result['status'] === 'in_use') {
-                    $errors[] = trans('admin/custom_fields/message.field.delete.in_use_named', ['name' => $result['name']]);
-                } else {
-                    $success_count++;
+
+                    continue;
                 }
+                if ($result['status'] === 'in_use') {
+                    $errors[] = trans('admin/custom_fields/message.field.delete.in_use_named', ['name' => $result['name']]);
+
+                    continue;
+                }
+                $success_count++;
             } catch (\Throwable $e) {
                 Handler::reportOrRethrow($e);
                 $errors[] = trans('general.something_went_wrong');
