@@ -20,7 +20,13 @@ class UpdateAssetRequest extends ImageUploadRequest
      */
     public function authorize()
     {
-        return Gate::allows('update', $this->asset);
+        // `$this->asset` resolves the request INPUT named `asset`
+        // before falling back to the route parameter, so a caller
+        // could put `"asset": "App\\Models\\Accessory"` in the body
+        // and have the gate resolve `AccessoryPolicy::update()`
+        // instead of the actual Asset policy. Fetching the route
+        // parameter explicitly closes that smuggling path.
+        return Gate::allows('update', $this->route('asset'));
     }
 
     public function prepareForValidation(): void
@@ -102,6 +108,12 @@ class UpdateAssetRequest extends ImageUploadRequest
      */
     protected function ignoreIdForUnique(): ?int
     {
-        return $this->asset instanceof Asset ? $this->asset->id : null;
+        // Explicit route lookup for the same reason as `authorize()`.
+        // A body field named `asset` would otherwise shadow the
+        // route-bound Asset and this method would misreport the
+        // ignore id for the unique validation.
+        $asset = $this->route('asset');
+
+        return $asset instanceof Asset ? $asset->id : null;
     }
 }

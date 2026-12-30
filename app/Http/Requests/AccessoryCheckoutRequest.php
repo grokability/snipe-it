@@ -25,13 +25,18 @@ class AccessoryCheckoutRequest extends ImageUploadRequest
 
         $this->inferCheckoutToType();
 
-        if ($this->accessory) {
+        // Explicit route lookup because `$this->accessory` would
+        // resolve to request INPUT first and let a caller shadow the
+        // route-bound Accessory with a body field.
+        $accessory = $this->route('accessory');
 
-            $this->diff = ($this->accessory->numRemaining() - $this->checkout_qty);
+        if ($accessory instanceof Accessory) {
+
+            $this->diff = ($accessory->numRemaining() - $this->checkout_qty);
             $this->merge([
                 'checkout_qty' => $this->checkout_qty ?? 1,
-                'number_remaining_after_checkout' => (int) ($this->accessory->numRemaining() - $this->checkout_qty),
-                'number_currently_remaining' => (int) $this->accessory->numRemaining(),
+                'number_remaining_after_checkout' => (int) ($accessory->numRemaining() - $this->checkout_qty),
+                'number_currently_remaining' => (int) $accessory->numRemaining(),
                 'checkout_difference' => (int) $this->diff,
             ]);
 
