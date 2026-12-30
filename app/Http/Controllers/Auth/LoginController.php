@@ -260,26 +260,26 @@ class LoginController extends Controller
         if (Setting::getSettings()->login_remote_user_enabled == '1' && isset($remote_user) && ! empty($remote_user)) {
             Log::debug("Authenticating via HTTP header $header_name.");
 
+            // Strip only prefixes that sit at the START of REMOTE_USER.
+            // The pre-fix code used strpos(), which matched anywhere in
+            // the string, so a crafted value like
+            // `mallory accounts.google.com:admin` or `x\admin` could
+            // impersonate any active user including a superuser.
+            //
+            // Admins running Snipe-IT behind IIS or a Kerberos frontend should
+            // strip the domain prefix in the webserver layer before
+            // passing REMOTE_USER through.
             $strip_prefixes = [
-                // IIS/AD
-                // https://github.com/grokability/snipe-it/pull/5862
-                '\\',
-
                 // Google Cloud IAP
-                // https://cloud.google.com/iap/docs/identity-howto#getting_the_users_identity_with_signed_headers
+                // https://cloud.google.com/iap/docs/identity-howto
                 'accounts.google.com:',
             ];
 
-            $pos = 0;
             foreach ($strip_prefixes as $needle) {
-                if (($pos = strpos($remote_user, $needle)) !== false) {
-                    $pos += strlen($needle);
+                if (str_starts_with($remote_user, $needle)) {
+                    $remote_user = substr($remote_user, strlen($needle));
                     break;
                 }
-            }
-
-            if ($pos > 0) {
-                $remote_user = substr($remote_user, $pos);
             }
 
             try {
