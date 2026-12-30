@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\SyncAdapters\CustomHttp;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Asset;
 use App\Models\AssetExternalSource;
 use App\Models\Statuslabel;
@@ -9,7 +10,6 @@ use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\CustomHttp\CustomHttpAdapter;
 use App\SyncAdapters\PushableSyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Mockery;
@@ -1127,7 +1127,7 @@ class CustomHttpAdapterTest extends TestCase
         }
 
         foreach ($config as $key => $value) {
-            $stored = in_array($key, $secretKeys, true) ? Crypt::encrypt((string) $value) : (string) $value;
+            $stored = in_array($key, $secretKeys, true) ? SnipeCrypt::encrypt((string) $value) : (string) $value;
             SyncAdapterConfig::put($instance->id, $key, $stored);
         }
 

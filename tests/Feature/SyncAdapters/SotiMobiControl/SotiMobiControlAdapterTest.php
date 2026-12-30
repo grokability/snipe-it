@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\SotiMobiControl;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\SotiMobiControl\SotiMobiControlAdapter;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -246,9 +246,9 @@ class SotiMobiControlAdapterTest extends TestCase
     {
         SyncAdapterConfig::put($instance->id, 'url', 'https://tenant.mobicontrolcloud.com');
         SyncAdapterConfig::put($instance->id, 'client_id', 'fake-client-id');
-        SyncAdapterConfig::put($instance->id, 'client_secret', Crypt::encrypt('fake-client-secret'));
+        SyncAdapterConfig::put($instance->id, 'client_secret', SnipeCrypt::encrypt('fake-client-secret'));
         SyncAdapterConfig::put($instance->id, 'service_account_username', 'svc-snipeit');
-        SyncAdapterConfig::put($instance->id, 'service_account_password', Crypt::encrypt('svc-password'));
+        SyncAdapterConfig::put($instance->id, 'service_account_password', SnipeCrypt::encrypt('svc-password'));
     }
 
     /**

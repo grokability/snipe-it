@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\JumpCloud;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\JumpCloud\JumpCloudAdapter;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -222,7 +222,7 @@ class JumpCloudAdapterTest extends TestCase
     {
         $instance = SyncAdapterInstance::where('slug', 'jumpcloud')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://console.jumpcloud.com/api');
-        SyncAdapterConfig::put($instance->id, 'token', Crypt::encrypt('fake-jumpcloud-key'));
+        SyncAdapterConfig::put($instance->id, 'token', SnipeCrypt::encrypt('fake-jumpcloud-key'));
 
         return new JumpCloudAdapter($instance->fresh());
     }

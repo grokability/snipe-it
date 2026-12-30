@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\Osctrl;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\Osctrl\OsctrlAdapter;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -69,7 +69,7 @@ class OsctrlAdapterTest extends TestCase
     {
         $instance = SyncAdapterInstance::where('slug', 'osctrl')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://osctrl.example.test');
-        SyncAdapterConfig::put($instance->id, 'token', Crypt::encrypt('t'));
+        SyncAdapterConfig::put($instance->id, 'token', SnipeCrypt::encrypt('t'));
         $instance->active = true;
         $instance->save();
 
@@ -125,7 +125,7 @@ class OsctrlAdapterTest extends TestCase
     {
         $instance = SyncAdapterInstance::where('slug', 'osctrl')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://osctrl.example.test');
-        SyncAdapterConfig::put($instance->id, 'token', Crypt::encrypt('fake-osctrl-token'));
+        SyncAdapterConfig::put($instance->id, 'token', SnipeCrypt::encrypt('fake-osctrl-token'));
         SyncAdapterConfig::put($instance->id, 'environment', $environment);
 
         return new OsctrlAdapter($instance->fresh());

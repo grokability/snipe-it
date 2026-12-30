@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\Kandji;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\Kandji\KandjiAdapter;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -125,7 +125,7 @@ class KandjiAdapterTest extends TestCase
         // SyncsHostFromRecord case-branch for 'purchase_date' fires.
         $instance = SyncAdapterInstance::where('slug', 'kandji')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://example.api.kandji.io');
-        SyncAdapterConfig::put($instance->id, 'token', Crypt::encrypt('fake-kandji-token'));
+        SyncAdapterConfig::put($instance->id, 'token', SnipeCrypt::encrypt('fake-kandji-token'));
 
         // Vendor sends 03:00:00 UTC on 2026-07-23. That is 20:00:00 Pacific
         // on 2026-07-22. Pre-fix, Carbon::parse keeps UTC, and format('Y-m-d')
@@ -201,7 +201,7 @@ class KandjiAdapterTest extends TestCase
     {
         $instance = SyncAdapterInstance::where('slug', 'kandji')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://example.api.kandji.io');
-        SyncAdapterConfig::put($instance->id, 'token', Crypt::encrypt('fake-kandji-token'));
+        SyncAdapterConfig::put($instance->id, 'token', SnipeCrypt::encrypt('fake-kandji-token'));
 
         return new KandjiAdapter($instance->fresh());
     }

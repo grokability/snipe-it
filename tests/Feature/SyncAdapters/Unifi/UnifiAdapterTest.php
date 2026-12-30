@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\Unifi;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\SyncAdapter;
 use App\SyncAdapters\Unifi\UnifiAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -239,7 +239,7 @@ class UnifiAdapterTest extends TestCase
         // /proxy/network/integration/v1/sites path must not be hit.
         $instance = SyncAdapterInstance::where('slug', 'unifi')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://api.ui.com');
-        SyncAdapterConfig::put($instance->id, 'api_key', Crypt::encrypt('fake-unifi-api-key'));
+        SyncAdapterConfig::put($instance->id, 'api_key', SnipeCrypt::encrypt('fake-unifi-api-key'));
         $adapter = new UnifiAdapter($instance->fresh());
 
         Http::fake([
@@ -270,7 +270,7 @@ class UnifiAdapterTest extends TestCase
     ): UnifiAdapter {
         $instance = SyncAdapterInstance::where('slug', 'unifi')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', $url);
-        SyncAdapterConfig::put($instance->id, 'api_key', Crypt::encrypt('fake-unifi-api-key'));
+        SyncAdapterConfig::put($instance->id, 'api_key', SnipeCrypt::encrypt('fake-unifi-api-key'));
         SyncAdapterConfig::put($instance->id, 'site_id', $siteId);
 
         return new UnifiAdapter($instance->fresh());

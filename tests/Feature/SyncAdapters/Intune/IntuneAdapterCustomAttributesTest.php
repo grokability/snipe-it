@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\SyncAdapters\Intune;
 
+use App\Casts\SnipeCrypt;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\Intune\IntuneAdapter;
 use App\SyncAdapters\SyncAdapter;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Request as FormRequest;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use ReflectionClass;
 use ReflectionProperty;
@@ -39,7 +39,7 @@ class IntuneAdapterCustomAttributesTest extends TestCase
         SyncAdapterConfig::put($id, 'url', self::GRAPH);
         SyncAdapterConfig::put($id, 'tenant_id', 'test-tenant');
         SyncAdapterConfig::put($id, 'client_id', 'test-client');
-        SyncAdapterConfig::put($id, 'client_secret', Crypt::encrypt('test-secret'));
+        SyncAdapterConfig::put($id, 'client_secret', SnipeCrypt::encrypt('test-secret'));
         SyncAdapterConfig::put($id, 'fetch_custom_attributes', '1');
         SyncAdapterConfig::put($id, 'field_paths', json_encode([
             'custom:42' => 'customAttributes.Inventory Reference',

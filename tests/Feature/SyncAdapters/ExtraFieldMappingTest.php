@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\SyncAdapters;
 
+use App\Casts\SnipeCrypt;
 use App\Models\CustomField;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
@@ -9,7 +10,6 @@ use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\Fleet\FleetAdapter;
 use App\SyncAdapters\MappingTargets;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -548,7 +548,7 @@ class ExtraFieldMappingTest extends TestCase
     {
         $instance = SyncAdapterInstance::where('slug', 'fleet')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://example.com/fleet');
-        SyncAdapterConfig::put($instance->id, 'token', Crypt::encrypt('fake-token'));
+        SyncAdapterConfig::put($instance->id, 'token', SnipeCrypt::encrypt('fake-token'));
 
         return $instance->fresh();
     }

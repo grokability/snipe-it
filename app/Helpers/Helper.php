@@ -971,6 +971,11 @@ class Helper
         return $randomString;
     }
 
+    public static function isDeprecatedTeamsWebhook(?string $provider, ?string $endpoint): bool
+    {
+        return $provider === 'microsoft' && filled($endpoint) && ! Str::contains($endpoint, 'workflows');
+    }
+
     /**
      * A method to be used to handle deprecations notifications, currently handling MS Teams. more can be added when needed.
      *
@@ -981,16 +986,16 @@ class Helper
      */
     public static function deprecationCheck(): array
     {
-        // The check and message that the user is still using the deprecated version
+        $settings = Setting::getSettings();
         $deprecations = [
             'ms_teams_deprecated' => [
-                'check' => ! Str::contains(Setting::getSettings()->webhook_endpoint, 'workflows') && (Setting::getSettings()->webhook_selected === 'microsoft'),
+                'check' => self::isDeprecatedTeamsWebhook($settings->webhook_selected, $settings->webhook_endpoint),
                 'message' => 'The Microsoft Teams webhook URL being used will be deprecated Dec 31st, 2025. <a class="btn btn-primary" href="'.route('settings.integrations.index').'">Change webhook endpoint</a>',
             ],
         ];
 
         // if item of concern is being used and its being used with the deprecated values return the notification array.
-        if (Setting::getSettings()->webhook_selected === 'microsoft' && $deprecations['ms_teams_deprecated']['check']) {
+        if ($deprecations['ms_teams_deprecated']['check']) {
             return $deprecations;
         }
 

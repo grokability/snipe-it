@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\SyncAdapters\WorkspaceOne;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\SyncAdapter;
 use App\SyncAdapters\WorkspaceOne\WorkspaceOneAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -146,7 +146,7 @@ class WorkspaceOneAdapterTest extends TestCase
         SyncAdapterConfig::put($instance->id, 'url', 'https://'.$apiHost);
         SyncAdapterConfig::put($instance->id, 'tenant_code', 'stub-tenant');
         SyncAdapterConfig::put($instance->id, 'client_id', 'stub-client');
-        SyncAdapterConfig::put($instance->id, 'client_secret', Crypt::encrypt('fake-secret'));
+        SyncAdapterConfig::put($instance->id, 'client_secret', SnipeCrypt::encrypt('fake-secret'));
         $adapter = new WorkspaceOneAdapter($instance->fresh());
 
         Http::fake([
@@ -166,7 +166,7 @@ class WorkspaceOneAdapterTest extends TestCase
         SyncAdapterConfig::put($instance->id, 'url', 'https://as123.awmdm.com');
         SyncAdapterConfig::put($instance->id, 'tenant_code', 'stub-tenant');
         SyncAdapterConfig::put($instance->id, 'client_id', 'stub-client');
-        SyncAdapterConfig::put($instance->id, 'client_secret', Crypt::encrypt('fake-secret'));
+        SyncAdapterConfig::put($instance->id, 'client_secret', SnipeCrypt::encrypt('fake-secret'));
 
         return new WorkspaceOneAdapter($instance->fresh());
     }

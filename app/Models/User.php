@@ -2019,6 +2019,10 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
      * Returns the user when the strings match byte-for-byte after lowercasing,
      * null otherwise. (This was previously just bite-for-bite, but most IdPs are
      * case-insensitive, so we normalize to lowercase before comparing.)
+     *
+     * Equality runs through both mb_strtolower and mb_strtoupper because
+     * some Unicode characters have asymmetric case mappings that can
+     * collide into an ASCII target one direction but not the other.
      */
     public static function verifyExactUsernameMatch(?self $user, string $expected): ?self
     {
@@ -2026,7 +2030,12 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
             return null;
         }
 
-        return hash_equals(mb_strtolower((string) $user->username), mb_strtolower($expected)) ? $user : null;
+        $username = (string) $user->username;
+
+        return hash_equals(mb_strtolower($username), mb_strtolower($expected))
+            && hash_equals(mb_strtoupper($username), mb_strtoupper($expected))
+                ? $user
+                : null;
     }
 
     public static function generateEmailFromFullName($name)

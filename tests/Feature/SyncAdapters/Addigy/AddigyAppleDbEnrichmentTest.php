@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\SyncAdapters\Addigy;
 
+use App\Casts\SnipeCrypt;
 use App\Models\AssetModel;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
@@ -9,7 +10,6 @@ use App\Models\SyncAdapterInstance;
 use App\Services\AppleDb\AppleDbEnrichment;
 use App\SyncAdapters\Addigy\AddigyAdapter;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -140,7 +140,7 @@ class AddigyAppleDbEnrichmentTest extends TestCase
     private function configuredAdapter(bool $enrichmentEnabled): AddigyAdapter
     {
         $instance = SyncAdapterInstance::where('slug', 'addigy')->firstOrFail();
-        SyncAdapterConfig::put($instance->id, 'api_key', Crypt::encrypt('fake-addigy-api-key'));
+        SyncAdapterConfig::put($instance->id, 'api_key', SnipeCrypt::encrypt('fake-addigy-api-key'));
         SyncAdapterConfig::put($instance->id, 'use_appledb_enrichment', $enrichmentEnabled ? '1' : '');
 
         return new AddigyAdapter($instance->fresh());

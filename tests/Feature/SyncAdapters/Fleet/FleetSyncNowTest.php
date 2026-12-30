@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\SyncAdapters\Fleet;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -265,7 +265,7 @@ class FleetSyncNowTest extends TestCase
         $fleet->save();
 
         SyncAdapterConfig::put($fleet->id, 'url', 'https://fleet.example.test');
-        SyncAdapterConfig::put($fleet->id, 'token', Crypt::encrypt('fake-token'));
+        SyncAdapterConfig::put($fleet->id, 'token', SnipeCrypt::encrypt('fake-token'));
 
         return $fleet->fresh();
     }

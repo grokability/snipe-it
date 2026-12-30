@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 use Livewire\Component;
 use Osama\LaravelTeamsNotification\TeamsNotification;
 
@@ -55,6 +54,7 @@ class IntegrationSettingsForm extends Component
     protected function rules(): array
     {
         return [
+            'webhook_selected' => 'required|in:slack,general,google,microsoft',
             'webhook_endpoint' => [
                 'nullable',
                 'required_with:webhook_channel',
@@ -119,13 +119,8 @@ class IntegrationSettingsForm extends Component
 
         $this->save_button = trans('general.save');
 
-        $this->teams_webhook_deprecated = ! Str::contains($this->webhook_endpoint, 'workflows'); // consider moving this to webhook_link updated? (updatedWebhookLink?)
-
         if ($this->webhook_endpoint != null && $this->webhook_channel != null) {
             $this->isDisabled = '';
-        }
-        if ($this->webhook_selected === 'microsoft' && $this->teams_webhook_deprecated) { // since this is URL-aware, maybe also move this?
-            $this->warning = trans('admin/settings/message.webhook.ms_teams_deprecation');
         }
     }
 
@@ -138,8 +133,12 @@ class IntegrationSettingsForm extends Component
 
     }
 
-    public function updatedWebhookSelected()
+    public function updatedWebhookSelected(): void
     {
+        if (! is_string($this->webhook_selected) || ! isset($this->webhook_text[$this->webhook_selected])) {
+            return;
+        }
+
         $this->webhook_name = $this->webhook_text[$this->webhook_selected]['name'];
         $this->webhook_icon = $this->webhook_text[$this->webhook_selected]['icon'];
         $this->webhook_placeholder = $this->webhook_text[$this->webhook_selected]['placeholder'];
@@ -153,29 +152,25 @@ class IntegrationSettingsForm extends Component
             $this->webhook_endpoint = null;
             $this->webhook_channel = null;
             $this->webhook_botname = null;
-
-            if (in_array($this->webhook_selected, ['microsoft', 'google'])) {
-                $this->webhook_channel = '#NA';
-            }
         }
+
+        $this->updatedWebhookEndpoint();
+
         if ($this->webhook_selected != 'slack') { // TODO: hrm. Wouldn't we want to test all of them? Or at least some of them? Maybe not "generic webhook"?
             $this->isDisabled = '';
             $this->save_button = trans('general.save');
         }
     }
 
-    public function updatedWebhookEndpoint()
+    public function updatedWebhookEndpoint(): void
     {
-        if ($this->webhook_selected !== 'microsoft') {
-            $this->teams_webhook_deprecated = false;
-            $this->warning = null;
-
-            return;
+        if (in_array($this->webhook_selected, ['microsoft', 'google'], true)
+            && filled($this->webhook_endpoint)
+            && blank($this->webhook_channel)) {
+            $this->webhook_channel = '#NA';
         }
 
-        $this->teams_webhook_deprecated = filled($this->webhook_endpoint)
-            && ! Str::contains($this->webhook_endpoint, 'workflows');
-
+        $this->teams_webhook_deprecated = Helper::isDeprecatedTeamsWebhook($this->webhook_selected, $this->webhook_endpoint);
         $this->warning = $this->teams_webhook_deprecated
             ? trans('admin/settings/message.webhook.ms_teams_deprecation')
             : null;
@@ -192,52 +187,49 @@ class IntegrationSettingsForm extends Component
 
     }
 
-    public function clearSettings()
+    public function clearSettings(): void
     {
+        $this->saveWebhook(clear: true);
+    }
 
+    public function submit(): void
+    {
+        $this->saveWebhook(clear: false);
+    }
+
+    private function saveWebhook(bool $clear): void
+    {
         if (Helper::isDemoMode()) {
             $this->error = trans('general.feature_disabled');
-        } else {
+
+            return;
+        }
+
+        if ($clear) {
             $this->webhook_endpoint = '';
             $this->webhook_channel = '';
             $this->webhook_botname = '';
-
-            $source = $this->webhookSource();
-
-            $source->webhook_endpoint = '';
-            $source->webhook_channel = '';
-            $source->webhook_botname = '';
-
-            $source->save();
-
-            $this->success = trans('admin/settings/message.update.success');
-        }
-    }
-
-    public function submit()
-    {
-        if (Helper::isDemoMode()) {
-            $this->error = trans('general.feature_disabled');
-        } else {
-            $this->validate();
-            $source = $this->webhookSource();
-
-            $source->webhook_selected = $this->webhook_selected;
-            $source->webhook_endpoint = $this->webhook_endpoint;
-            $source->webhook_channel = $this->webhook_channel;
-            $source->webhook_botname = $this->webhook_botname;
-            $source->save();
-
-            $this->savedWebhook = [
-                'selected' => $this->webhook_selected,
-                'endpoint' => $this->webhook_endpoint,
-                'channel' => $this->webhook_channel,
-                'botname' => $this->webhook_botname,
-            ];
-
-            $this->success = trans('admin/settings/message.update.success');
+            $this->updatedWebhookEndpoint();
         }
 
+        $this->validate();
+        $source = $this->webhookSource();
+        $source->webhook_selected = $this->webhook_selected;
+        $source->webhook_endpoint = $this->webhook_endpoint;
+        $source->webhook_channel = $this->webhook_channel;
+        $source->webhook_botname = $this->webhook_botname;
+
+        if (! $source->save()) {
+            $source->refresh();
+            $this->success = null;
+            $this->error = trans('admin/settings/message.update.error');
+
+            return;
+        }
+
+        $this->loadWebhookSettings();
+        $this->error = null;
+        $this->success = trans('admin/settings/message.update.success');
     }
 
     public function universalWebhookTest()

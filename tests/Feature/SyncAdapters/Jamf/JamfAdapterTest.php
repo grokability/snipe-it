@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\SyncAdapters\Jamf;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\Jamf\JamfAdapter;
 use App\SyncAdapters\SyncAdapter;
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Tests\TestCase;
@@ -660,8 +660,8 @@ class JamfAdapterTest extends TestCase
     {
         $instance = SyncAdapterInstance::where('slug', 'jamf')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://example.jamfcloud.com');
-        SyncAdapterConfig::put($instance->id, 'client_id', Crypt::encrypt('fake-jamf-client-id'));
-        SyncAdapterConfig::put($instance->id, 'client_secret', Crypt::encrypt('fake-jamf-client-secret'));
+        SyncAdapterConfig::put($instance->id, 'client_id', SnipeCrypt::encrypt('fake-jamf-client-id'));
+        SyncAdapterConfig::put($instance->id, 'client_secret', SnipeCrypt::encrypt('fake-jamf-client-secret'));
         SyncAdapterConfig::put($instance->id, 'include_mobile_devices', $includeMobile ? '1' : '0');
         SyncAdapterConfig::put($instance->id, 'group_filter', $groupFilter);
 

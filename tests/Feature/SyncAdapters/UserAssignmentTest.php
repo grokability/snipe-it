@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\SyncAdapters;
 
+use App\Casts\SnipeCrypt;
 use App\Events\CheckoutableCheckedOut;
 use App\Mail\CheckoutAssetMail;
 use App\Models\Actionlog;
@@ -14,7 +15,6 @@ use App\Models\User;
 use App\Notifications\CheckoutAssetNotification;
 use App\SyncAdapters\HostInventoryRecord;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -233,7 +233,7 @@ class UserAssignmentTest extends TestCase
     {
         $instance = SyncAdapterInstance::where('slug', 'fleet')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://example.com/fleet');
-        SyncAdapterConfig::put($instance->id, 'token', Crypt::encrypt('fake-token'));
+        SyncAdapterConfig::put($instance->id, 'token', SnipeCrypt::encrypt('fake-token'));
 
         return $instance->fresh();
     }

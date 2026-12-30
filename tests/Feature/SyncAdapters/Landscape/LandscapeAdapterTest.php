@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\SyncAdapters\Landscape;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Asset;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\Landscape\LandscapeAdapter;
 use App\SyncAdapters\SyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -240,7 +240,7 @@ class LandscapeAdapterTest extends TestCase
 
     public function test_does_not_adopt_when_toggle_is_off()
     {
-        
+
         $adapter = $this->configuredLandscapeAdapter();
         $instance = SyncAdapterInstance::where('slug', 'landscape')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'adopt_by_serial', '0');
@@ -340,7 +340,7 @@ class LandscapeAdapterTest extends TestCase
     {
         $instance = SyncAdapterInstance::where('slug', 'landscape')->firstOrFail();
         SyncAdapterConfig::put($instance->id, 'url', 'https://landscape.example.test');
-        SyncAdapterConfig::put($instance->id, 'token', Crypt::encrypt('fake-token'));
+        SyncAdapterConfig::put($instance->id, 'token', SnipeCrypt::encrypt('fake-token'));
 
         return new LandscapeAdapter($instance->fresh());
     }

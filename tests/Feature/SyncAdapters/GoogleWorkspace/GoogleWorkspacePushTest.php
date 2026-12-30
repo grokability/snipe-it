@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\SyncAdapters\GoogleWorkspace;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Asset;
 use App\Models\AssetExternalSource;
 use App\Models\Statuslabel;
@@ -9,7 +10,6 @@ use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\GoogleWorkspace\GoogleWorkspaceAdapter;
 use App\SyncAdapters\PushableSyncAdapter;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -317,7 +317,7 @@ class GoogleWorkspacePushTest extends TestCase
         SyncAdapterConfig::put($instance->id, 'service_account_email', 'sa@example.iam.gserviceaccount.com');
         SyncAdapterConfig::put($instance->id, 'impersonate_email', 'admin@example.test');
         SyncAdapterConfig::put($instance->id, 'customer_id', 'my_customer');
-        SyncAdapterConfig::put($instance->id, 'private_key', Crypt::encrypt($this->privateKeyPem));
+        SyncAdapterConfig::put($instance->id, 'private_key', SnipeCrypt::encrypt($this->privateKeyPem));
         if ($template !== null) {
             SyncAdapterConfig::put($instance->id, 'push_notes_template', $template);
         }

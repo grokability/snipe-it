@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\SyncAdapters;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Asset;
 use App\Models\AssetModel;
 use App\Models\Category;
@@ -11,7 +12,6 @@ use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\Jamf\JamfAdapter;
-use Illuminate\Support\Facades\Crypt;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -200,11 +200,11 @@ class ComposedNotesForPushTest extends TestCase
     {
         $instance = SyncAdapterInstance::create([
             'adapter_type' => 'jamf',
-            'label' => 'Test Jamf ' . uniqid(),
+            'label' => 'Test Jamf '.uniqid(),
             'active' => true,
         ]);
         SyncAdapterConfig::put($instance->id, 'url', 'https://jamf.example.test');
-        SyncAdapterConfig::put($instance->id, 'token', Crypt::encrypt('fake-token'));
+        SyncAdapterConfig::put($instance->id, 'token', SnipeCrypt::encrypt('fake-token'));
 
         // Jamf *does* ship a notesFieldTarget default, so we need to disable it
         return new class($instance) extends JamfAdapter
