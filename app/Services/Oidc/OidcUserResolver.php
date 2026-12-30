@@ -36,11 +36,20 @@ class OidcUserResolver
 
     protected function findByIssuerAndSubject(string $issuer, string $subject): ?User
     {
+        // MySQL/MariaDB default collation utf8mb4_unicode_ci folds accents
+        // and case, so WHERE oidc_subject = ? can return the row set to
+        // 'admin' when the token's sub is 'admín', or the row pinned to
+        // 'repo:.../heads/main' when the sub is 'repo:.../heads/Main'.
+        // Re-check both values byte-for-byte in PHP via hash_equals so the
+        // comparison does not leak timing information and no collation
+        // folding gets a second chance at the match.
         return User::where('oidc_issuer', '=', $issuer)
             ->where('oidc_subject', '=', $subject)
             ->whereNull('deleted_at')
             ->where('activated', '=', '1')
-            ->first();
+            ->get()
+            ->first(fn (User $user) => hash_equals((string) $user->oidc_issuer, $issuer)
+                && hash_equals((string) $user->oidc_subject, $subject));
     }
 
     /*
