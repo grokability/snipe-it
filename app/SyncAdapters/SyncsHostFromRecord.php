@@ -1472,7 +1472,7 @@ trait SyncsHostFromRecord
         // under scheduler / CLI / superuser contexts, so a vendor-
         // reported email or username can resolve to a user in a
         // different tenant and strand the asset from its owning
-        // company. 
+        // company.
         if (!$asset->canCheckoutTo($user)) {
             Log::channel('sync-adapters')->warning(sprintf(
                 '%s sync: refused to assign asset %d (company %s) to user %d (cross-company under FMCS)',

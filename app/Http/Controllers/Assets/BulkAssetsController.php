@@ -691,24 +691,26 @@ class BulkAssetsController extends Controller
             }
 
             // Prevent checking out assets across companies if FMCS enabled.
+            // Two gates:
+            //   1. If the selected assets span more than one distinct
+            //      company, reject outright. A bulk can't satisfy both.
+            //   2. Run canCheckoutTo on EVERY selected asset, not just
+            //      the first. Previously, we plucked company_ids and
+            //      only checked $assets->first(), so a mixed [null,
+            //      companyB] selection ordered by pk used the null
+            //      row's permissive answer and the companyB asset
+            //      slipped through. An all-null selection with
+            //      isNotEmpty() false skipped the check entirely. :(
             if (Setting::getSettings()->full_multiple_companies_support) {
-                $company_ids = $assets->pluck('company_id')->filter()->unique();
+                $distinctCompanies = $assets->pluck('company_id')->filter()->unique();
+                $mismatch = $distinctCompanies->count() > 1
+                    || $assets->contains(fn($asset) => !$asset->canCheckoutTo($target));
 
-                if ($company_ids->isNotEmpty()) {
-                    if ($company_ids->count() > 1) {
-                        // Selected assets span multiple companies; bulk checkout can't satisfy all of them.
-                        $mismatch = true;
-                    } else {
-                        // All assets share the same company; let the model enforce the checkout rules.
-                        $mismatch = ! $assets->first()->canCheckoutTo($target);
-                    }
+                if ($mismatch) {
+                    $request->session()->flashInput(['selected_assets' => $asset_ids]);
 
-                    if ($mismatch) {
-                        $request->session()->flashInput(['selected_assets' => $asset_ids]);
-
-                        return redirect(route('hardware.bulkcheckout.show'))
-                            ->with('error', trans('general.error_user_company_multiple'));
-                    }
+                    return redirect(route('hardware.bulkcheckout.show'))
+                        ->with('error', trans('general.error_user_company_multiple'));
                 }
             }
 
@@ -770,8 +772,9 @@ class BulkAssetsController extends Controller
 
                     $checkout_success = $asset->checkOut($target, $admin, $checkout_at, $expected_checkin, e($request->input('note')), $asset->name, null);
 
-                    // TODO - I think this logic is duplicated in the checkOut method?
-                    if ($target->location_id != '') {
+                    // Location targets don't carry a location_id of their own. Asset::checkOut
+                    // already resolves the target-location mapping for all three targets.
+                    if (($target instanceof User || $target instanceof Asset) && $target->location_id != '') {
                         $asset->location_id = $target->location_id;
                         // TODO - I don't know why this is being saved without events
                         $asset::withoutEvents(function () use ($asset) {
