@@ -136,24 +136,13 @@ class ItemImportRequest extends FormRequest
         $import->field_map = request('column-mappings');
         $import->created_by = $import->created_by ?? auth()->id();
         $import->save();
-        $fieldMappings = [];
 
-        if ($import->field_map) {
-            // Columns the user marked "Do not import" in the wizard
-            // end up as null because Laravel's
-            // ConvertEmptyStringsToNull middleware rewrites the
-            // empty-string that the import wizard posts. Drop those
-            // entries from the map so the array_flip doesn't choke on them.
-            $import->field_map = array_filter($import->field_map, fn ($v) => $v !== null);
-            // We submit as csv field: column, but the importer is happier if we flip it here.
-            $fieldMappings = array_change_key_case(array_flip($import->field_map), CASE_LOWER);
-        }
         $importer->setCallbacks([$this, 'log'], [$this, 'progress'], [$this, 'errorCallback'])
             ->setCreatedBy(auth()->id())
             ->setUpdating($this->input('import-update'))
             ->setShouldNotify($this->input('send-welcome'))
             ->setUsernameFormat('firstname.lastname')
-            ->setFieldMappings($fieldMappings);
+            ->setColumnMappings($import->field_map ?? []);
 
         // "Skip updating fields with blank cells" opts out of the default
         // clear-DB-on-blank behavior so an empty cell in the CSV keeps
