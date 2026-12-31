@@ -50,7 +50,7 @@ test('a merge records matching source and survivor entries with retirement on th
         ->and(json_decode($survivorLog->log_meta, true))->toBe([]);
     $expectedIds = [$log->id, $survivorLog->id];
     foreach ([$source, $target] as $user) {
-        expect($user->history->where('action_type', 'merged')->pluck('id')->all())->toEqualCanonicalizing($expectedIds);
+        expect($user->historyIncludingAsTarget()->where('action_type', 'merged')->pluck('id')->all())->toEqualCanonicalizing($expectedIds);
         $rows = $this->actingAsForApi($admin)->getJson(route('api.users.history', $user))
             ->assertOk()->json('rows');
         expect(collect($rows)->where('action_type', 'merged')->pluck('id')->all())->toEqualCanonicalizing($expectedIds);
@@ -347,7 +347,7 @@ test('each merge entry point stores exactly two mirrored merge records', functio
         ->whereIn('action_type', ['merged', 'delete', 'update'])->count())->toBe(1);
 
     foreach ([$source, $target] as $user) {
-        expect($user->history->where('action_type', 'merged')->pluck('id')->all())
+        expect($user->historyIncludingAsTarget()->where('action_type', 'merged')->pluck('id')->all())
             ->toEqualCanonicalizing([(int) $log->id, (int) $survivorLog->id]);
     }
 })->with(['cli', 'bulk users']);

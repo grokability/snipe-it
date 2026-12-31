@@ -83,12 +83,14 @@ class LicenseIndexSortOracleTest extends TestCase
     {
         $viewer = User::factory()->viewLicenses()->viewKeysLicenses()->create();
 
+        $searchTag = 'oracle-viewkeys-'.now()->timestamp.'-';
+
         $late = License::factory()->create([
-            'name' => 'oracle-C-'.now()->timestamp,
+            'name' => $searchTag.'late',
             'serial' => 'ZZZ-LATE-IN-ALPHABET',
         ]);
         $early = License::factory()->create([
-            'name' => 'oracle-D-'.now()->timestamp,
+            'name' => $searchTag.'early',
             'serial' => 'AAA-EARLY-IN-ALPHABET',
         ]);
 
@@ -96,7 +98,7 @@ class LicenseIndexSortOracleTest extends TestCase
             ->getJson(route('api.licenses.index', [
                 'sort' => 'product_key',
                 'order' => 'asc',
-                'search' => 'oracle-C-'.$late->id,
+                'search' => $searchTag,
             ]))
             ->assertOk()
             ->json('rows');
