@@ -3,6 +3,7 @@
 namespace Tests\Feature\Checkins\Api;
 
 use App\Events\CheckoutableCheckedIn;
+use App\Models\Actionlog;
 use App\Models\Asset;
 use App\Models\CheckoutAcceptance;
 use App\Models\LicenseSeat;
@@ -190,6 +191,29 @@ class AssetCheckinTest extends TestCase
             return Carbon::parse('2023-01-02')->isSameDay(Carbon::parse($event->action_date))
                 && $event->note === 'hi there';
         }, 1);
+    }
+
+    public function test_checkin_at_is_stored_as_last_checkin()
+    {
+        $asset = Asset::factory()->assignedToUser()->create();
+
+        $this->actingAsForApi(User::factory()->checkinAssets()->create())
+            ->postJson(route('api.asset.checkin', $asset), [
+                'checkin_at' => '2023-01-02',
+            ])
+            ->assertOk()
+            ->assertStatusMessageIs('success');
+
+        $actionLog = Actionlog::query()
+            ->where('item_type', Asset::class)
+            ->where('item_id', $asset->id)
+            ->where('action_type', 'checkin from')
+            ->latest('id')
+            ->first();
+
+        $this->assertNotNull($actionLog);
+        $this->assertTrue(Carbon::parse('2023-01-02')->isSameDay(Carbon::parse($actionLog->action_date)));
+        $this->assertSame($actionLog->action_date, $asset->refresh()->last_checkin);
     }
 
     public function test_asset_name_is_cleared_on_checkin_when_clear_name_is_set()
