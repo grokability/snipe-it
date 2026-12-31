@@ -2,7 +2,7 @@
 
 namespace App\Rules;
 
-use App\Helpers\PublicIpCheck;
+use App\Services\Network\PublicNetworkGuard;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
@@ -16,10 +16,10 @@ use Illuminate\Contracts\Validation\ValidationRule;
  * webhook validator accepted ftp:// and irc://, which have no legitimate
  * webhook use and expand the attack surface.
  *
- * Between this check and the outbound request there is still a DNS
- * rebinding window; that is acceptable given the super-admin threat
- * model. If we ever need to close it, pin the resolved IP into Guzzle
- * via CURLOPT_RESOLVE on the actual request.
+ * Callers that need the DNS-rebinding window closed (sync adapters
+ * reaching admin-chosen hosts at pull time) pair this rule with
+ * `PublicNetworkGuard::pinnedResolveEntry` at request time, so the
+ * outbound Guzzle request connects to the IP that was validated here.
  */
 class ExternalUrl implements ValidationRule
 {
@@ -67,7 +67,9 @@ class ExternalUrl implements ValidationRule
             $host = substr($host, 1, -1);
         }
 
-        $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : $this->resolveHost($host);
+        $guard = app(PublicNetworkGuard::class);
+
+        $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : $guard->resolveHost($host);
 
         if ($ips === []) {
             $fail(trans('validation.external_url'));
@@ -76,43 +78,11 @@ class ExternalUrl implements ValidationRule
         }
 
         foreach ($ips as $ip) {
-            if (! PublicIpCheck::isPublic($ip)) {
+            if (! $guard->isPublicIp($ip)) {
                 $fail(trans('validation.external_url'));
 
                 return;
             }
         }
-    }
-
-    private function resolveHost(string $host): array
-    {
-        $ips = [];
-
-        // gethostbynamel goes through nsswitch (/etc/hosts, mDNS, DNS) —
-        // the same lookup path the outbound HTTP client will use. dns_get_record
-        // alone is a pure DNS query that ignores /etc/hosts and may apply
-        // search suffixes, which would let "localhost" resolve to a public IP
-        // under "localhost.<search-domain>" and slip past the check.
-        $v4 = @gethostbynamel($host);
-        if (is_array($v4)) {
-            foreach ($v4 as $ip) {
-                $ips[] = $ip;
-            }
-        }
-
-        // There is no stdlib nsswitch equivalent for IPv6, so this leg is
-        // best-effort DNS. The IPv4 leg above already catches the common
-        // "localhost" / hosts-file cases, so a missed AAAA record here
-        // can't silently pass a name we would have otherwise rejected.
-        $v6 = @dns_get_record($host, DNS_AAAA);
-        if (is_array($v6)) {
-            foreach ($v6 as $r) {
-                if (! empty($r['ipv6'])) {
-                    $ips[] = $r['ipv6'];
-                }
-            }
-        }
-
-        return array_values(array_unique($ips));
     }
 }

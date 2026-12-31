@@ -4,6 +4,7 @@ namespace App\SyncAdapters\CustomHttp;
 
 use App\Models\Asset;
 use App\Models\SyncAdapterConfig;
+use App\Services\Network\PublicNetworkGuard;
 use App\SyncAdapters\HostInventoryRecord;
 use App\SyncAdapters\PushableSyncAdapter;
 use App\SyncAdapters\Traits\KeepsCursorOnOrigin;
@@ -1008,7 +1009,31 @@ class CustomHttpAdapter extends PushableSyncAdapter
 
         [$endpoint, $mergedQuery] = $this->mergeQueryIntoEndpoint($endpoint, $queryParams);
 
-        $request = Http::withOptions(['allow_redirects' => false])->acceptJson()->timeout(300);
+        // DNS rebinding guard. ExternalUrl validates the hostname at
+        // save time but doesn't pin the resolved IP, so an attacker
+        // who controls DNS for the configured host could hand back a
+        // private address right before each sync fires. Resolve the
+        // host NOW and pin the resulting public IP into Guzzle via
+        // CURLOPT_RESOLVE so the connection goes to the address we
+        // validated, while TLS SNI and certificate verification stay
+        // bound to the hostname. Operators who opted into internal
+        // targets via sync_adapter_allow_internal_targets skip this
+        // guard.
+        $httpOptions = ['allow_redirects' => false];
+        if (! config('app.sync_adapter_allow_internal_targets')) {
+            try {
+                $resolveEntry = app(PublicNetworkGuard::class)->pinnedResolveEntry($endpoint);
+            } catch (\RuntimeException $e) {
+                Log::channel('sync-adapters')->warning(sprintf('%s pull aborted: %s', $this->name(), $e->getMessage()));
+
+                return null;
+            }
+            if ($resolveEntry !== null) {
+                $httpOptions['curl'] = [CURLOPT_RESOLVE => [$resolveEntry]];
+            }
+        }
+
+        $request = Http::withOptions($httpOptions)->acceptJson()->timeout(300);
         $request = $this->applyAuth($request);
 
         // ->throw() propagates on non-2xx so the controller can catch

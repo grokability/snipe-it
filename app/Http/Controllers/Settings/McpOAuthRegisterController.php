@@ -6,6 +6,7 @@ use App\Enums\McpScope;
 use App\Models\OAuthClient;
 use App\Models\User;
 use App\Notifications\PendingOauthClientNotification;
+use App\Services\Network\PublicNetworkGuard;
 use Illuminate\Container\Container;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -230,7 +231,7 @@ class McpOAuthRegisterController extends OAuthRegisterController
 
         if ($scheme === 'http' || $scheme === 'https') {
             $host = parse_url($uri, PHP_URL_HOST);
-            if ($scheme === 'http' && in_array($host, ['localhost', '127.0.0.1', '[::1]', '::1'], true)) {
+            if ($scheme === 'http' && is_string($host) && app(PublicNetworkGuard::class)->isLoopbackHost($host)) {
                 return true;
             }
 

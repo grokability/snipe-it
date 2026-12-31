@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Network\PublicNetworkGuard;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -172,13 +173,15 @@ class RejectMcpOnlyTokensOnRestApi
             (array) config('mcp.redirect_domains', []),
         );
 
+        $guard = app(PublicNetworkGuard::class);
+
         foreach ($redirects as $uri) {
             if (! is_string($uri) || $uri === '') {
                 continue;
             }
             $scheme = parse_url($uri, PHP_URL_SCHEME);
             $host = parse_url($uri, PHP_URL_HOST);
-            if ($scheme === 'http' && in_array($host, ['localhost', '127.0.0.1', '[::1]', '::1'], true)) {
+            if ($scheme === 'http' && is_string($host) && $guard->isLoopbackHost($host)) {
                 continue;
             }
             if (is_string($scheme) && in_array($scheme, $schemes, true)) {

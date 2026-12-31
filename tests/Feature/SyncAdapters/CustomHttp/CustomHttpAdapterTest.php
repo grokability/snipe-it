@@ -8,6 +8,7 @@ use App\Models\AssetExternalSource;
 use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
+use App\Services\Network\PublicNetworkGuard;
 use App\SyncAdapters\CustomHttp\CustomHttpAdapter;
 use App\SyncAdapters\PushableSyncAdapter;
 use Illuminate\Support\Facades\Http;
@@ -21,6 +22,17 @@ class CustomHttpAdapterTest extends TestCase
     {
         parent::setUp();
         Statuslabel::factory()->rtd()->create();
+
+        // Skip DNS resolution under Http::fake. Fixture hostnames live
+        // under .example (RFC 2606, guaranteed not to resolve), so the
+        // real resolver would throw before the fake intercepts.
+        $this->app->instance(PublicNetworkGuard::class, new class extends PublicNetworkGuard
+        {
+            public function pinnedResolveEntry(string $url): ?string
+            {
+                return null;
+            }
+        });
     }
 
     public function test_pull_normalizes_records_via_configured_dot_paths()
