@@ -481,6 +481,22 @@ class ValidationServiceProvider extends ServiceProvider
             return is_string($value) && (bool) preg_match(CssColor::PATTERN, $value);
         });
 
+        // Gate the stored `locale` value against the canonical
+        // `localizations.languages` whitelist so Laravel's Translator
+        // can't throw on it later when CheckLocale calls
+        // `app()->setLocale()`. Covers User::$rules, Setting::$rules,
+        // the self-service profile save, the bulk user edit, the API,
+        // and the CSV user import since every surface routes through
+        // Watson's ValidatingTrait. See GHSA-32qc-mqpw-c2g3.
+        Validator::extend('supported_locale', function ($attribute, $value, $parameters, $validator) {
+            if ($value === null || $value === '') {
+                return true;
+            }
+
+            return is_string($value)
+                && in_array($value, array_keys((array) trans('localizations.languages')), true);
+        });
+
         Validator::extend('cant_manage_self', function ($attribute, $value, $parameters, $validator) {
             // $value is the actual *value* of the thing that's being validated
             // $attribute is the name of the field that the validation is running on - probably manager_id in our case

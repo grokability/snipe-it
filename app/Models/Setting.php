@@ -10,7 +10,6 @@ use App\Models\Labels\Label;
 use App\Models\Traits\ValidatesImageColumn;
 use App\Rules\CssColor;
 use App\Rules\SafeBrandingCss;
-use App\Rules\SupportedLocale;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -67,7 +66,7 @@ class Setting extends Model
         'link_light_color' => 'nullable|css_color',
         'link_dark_color' => 'nullable|css_color',
         'nav_link_color' => 'nullable|css_color',
-        'locale' => ['nullable', 'string', 'max:10', new SupportedLocale],
+        'locale' => 'nullable|string|max:10|supported_locale',
     ];
 
     protected $fillable = [

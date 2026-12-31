@@ -16,7 +16,6 @@ use App\Models\Traits\ValidatesImageColumn;
 use App\Presenters\Presentable;
 use App\Presenters\UserPresenter;
 use App\Rules\CssColor;
-use App\Rules\SupportedLocale;
 use Illuminate\Auth\Authenticatable;
 use Illuminate\Auth\Passwords\CanResetPassword;
 use Illuminate\Contracts\Auth\Access\Authorizable as AuthorizableContract;
@@ -156,7 +155,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
         'username' => 'required|string|min:1|unique_undeleted|max:191',
         'email' => 'email|nullable|max:191',
         'password' => 'required|min:8',
-        'locale' => ['nullable', 'string', 'max:10', new SupportedLocale],
+        'locale' => 'nullable|string|max:10|supported_locale',
         'website' => 'url|nullable|max:191',
         'manager_id' => 'nullable|exists:users,id|cant_manage_self|non_circular:users,id|fmcs_manager|fmcs_target_compat',
         'location_id' => 'exists:locations,id|nullable|fmcs_location',
@@ -2254,7 +2253,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
         // GHSA-32qc-mqpw-c2g3. The SupportedLocale rule stops new
         // writes. This path handles data poisoned before the rule
         // shipped.
-        $candidate = $this->locale ?? Setting::getSettings()?->locale ?? config('app.locale');
+        $candidate = $this->locale ?? Setting::getSettings()->locale ?? config('app.locale');
 
         if (! is_string($candidate) || preg_match('{[/\\\\]|\.\.|\x00}', $candidate)) {
             return config('app.locale');
