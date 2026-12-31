@@ -754,51 +754,77 @@ class ComponentsController extends Controller
      */
     public function checkin(Request $request, $component_asset_id): JsonResponse
     {
-        if ($component_assets = DB::table('components_assets')->find($component_asset_id)) {
-            if (is_null($component = Component::find($component_assets->component_id))) {
-                return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/components/message.not_found')));
-            }
-
-            $this->authorize('checkin', $component);
-
-            $max_to_checkin = $component_assets->assigned_qty;
-
-            $validator = Validator::make($request->all(), [
-                'checkin_qty' => "required|numeric|between:1,$max_to_checkin",
-            ]);
-
-            if ($validator->fails()) {
-                return response()->json(Helper::formatStandardApiResponse('error', null, 'Checkin quantity must be between 1 and '.$max_to_checkin));
-            }
-
-            // Validation passed, so let's figure out what we have to do here.
-            $qty_remaining_in_checkout = ($component_assets->assigned_qty - (int) $request->input('checkin_qty', 1));
-
-            $asset = Asset::find($component_assets->asset_id);
-            DB::transaction(function () use ($component, $component_assets, $component_asset_id, $qty_remaining_in_checkout, $asset, $request): void {
-                $locked = Component::whereKey($component->id)->lockForUpdate()->firstOrFail();
-                // We have to modify the record to reflect the new qty that's
-                // actually checked out.
-                $component_assets->assigned_qty = $qty_remaining_in_checkout;
-
-                Log::debug($component_asset_id.' - '.$qty_remaining_in_checkout.' remaining in record '.$component_assets->id);
-
-                DB::table('components_assets')->where('id', $component_asset_id)->update(['assigned_qty' => $qty_remaining_in_checkout]);
-
-                // If the checked-in qty is exactly the same as the assigned_qty,
-                // we can simply delete the associated components_assets record
-                if ($qty_remaining_in_checkout === 0) {
-                    DB::table('components_assets')->where('id', '=', $component_asset_id)->delete();
-                }
-                $locked->logCheckin($asset, $request->input('note'), Carbon::now());
-            });
-
-            event(new CheckoutableCheckedIn($component, $asset, auth()->user(), $request->input('note'), Carbon::now()));
-
-            return response()->json(Helper::formatStandardApiResponse('success', null, trans('admin/components/message.checkin.success')));
+        $component_assets = DB::table('components_assets')->find($component_asset_id);
+        if (! $component_assets) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, 'No matching checkouts for that component join record'));
         }
 
-        return response()->json(Helper::formatStandardApiResponse('error', null, 'No matching checkouts for that component join record'));
+        if (is_null($component = Component::find($component_assets->component_id))) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/components/message.not_found')));
+        }
+
+        $this->authorize('checkin', $component);
+
+        $validator = Validator::make($request->all(), [
+            'checkin_qty' => 'required|numeric|min:1',
+        ]);
+        if ($validator->fails()) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, 'Checkin quantity must be at least 1'));
+        }
+
+        $checkin_qty = (int) $request->input('checkin_qty', 1);
+        $asset = Asset::find($component_assets->asset_id);
+        $txnError = null;
+
+        DB::transaction(function () use ($component, $component_asset_id, $checkin_qty, $asset, $request, &$txnError): void {
+            $locked = Component::whereKey($component->id)->lockForUpdate()->firstOrFail();
+
+            // Re-read the pivot inside the lock and re-validate the
+            // requested check-in quantity against the freshly-locked
+            // assigned_qty.
+            $pivot = DB::table('components_assets')
+                ->where('id', $component_asset_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $pivot) {
+                $txnError = 'No matching checkouts for that component join record';
+
+                return;
+            }
+
+            if ($checkin_qty > (int) $pivot->assigned_qty) {
+                $txnError = trans('validation.between.numeric', [
+                    'attribute' => 'checkin_qty',
+                    'min' => 1,
+                    'max' => $pivot->assigned_qty,
+                ]);
+
+                return;
+            }
+
+            $qty_remaining_in_checkout = (int) $pivot->assigned_qty - $checkin_qty;
+
+            Log::debug($component_asset_id.' - '.$qty_remaining_in_checkout.' remaining in record '.$pivot->id);
+
+            DB::table('components_assets')
+                ->where('id', $component_asset_id)
+                ->update(['assigned_qty' => $qty_remaining_in_checkout]);
+
+            if ($qty_remaining_in_checkout === 0) {
+                DB::table('components_assets')->where('id', '=', $component_asset_id)->delete();
+            }
+
+            $locked->logCheckin($asset, $request->input('note'), Carbon::now());
+        });
+
+        if ($txnError !== null) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, $txnError));
+        }
+
+        event(new CheckoutableCheckedIn($component, $asset, auth()->user(), $request->input('note'), Carbon::now()));
+
+        return response()->json(Helper::formatStandardApiResponse('success', null, trans('admin/components/message.checkin.success')));
     }
 
     public function history(Request $request, Component $component): JsonResponse|array
