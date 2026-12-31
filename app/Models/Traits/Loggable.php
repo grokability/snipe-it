@@ -6,7 +6,6 @@ use App\Enums\ActionType;
 use App\Exceptions\MissingLogTarget;
 use App\Models\Actionlog;
 use App\Models\Asset;
-use App\Models\CompanyableScope;
 use App\Models\Contracts\CompanyableChild;
 use App\Models\Contracts\HasCustomFields;
 use App\Models\Group;
@@ -382,15 +381,30 @@ trait Loggable
 
     public function history()
     {
-        // Bypass FMCS company scoping: access is already gated by the policy on the
-        // parent object. Objects like AssetModel and Company have no company_id, so
-        // their history logs always have company_id = null, which the scope would hide.
-        return $this->morphMany(Actionlog::class, 'item')
-            ->withoutGlobalScope(CompanyableScope::class)
-            ->orWhere(function ($query) {
-                $query->where('target_type', '=', static::class)
-                    ->where('target_id', '=', $this->getKey());
+        // Rows where $this is the ITEM, OR rows where $this is the
+        // TARGET, wrapped in a single sub-group so the outer
+        // CompanyableScope's applyCrossCompanyScope dispatch applies
+        // to both branches. Without that outer grouping the OR
+        // defeats operator precedence and the target-side branch
+        // leaks cross-company rows about shared users/shared
+        // locations.
+        //
+        // CompanyableScope on action_logs dispatches to
+        // Actionlog::applyCrossCompanyScope, which already handles the
+        // null-company-id case for safe global-config item_types
+        // (AssetModel, Category, Statuslabel, etc.) through its
+        // "whereNull(company_id) AND item_type NOT IN tenant-scoped"
+        // branch. No manual `withoutGlobalScope` needed.
+        $class = static::class;
+        $id = $this->getKey();
+
+        return Actionlog::where(function ($q) use ($class, $id) {
+            $q->where(function ($item) use ($class, $id) {
+                $item->where('item_type', $class)->where('item_id', $id);
+            })->orWhere(function ($target) use ($class, $id) {
+                $target->where('target_type', $class)->where('target_id', $id);
             });
+        });
     }
 
     /**
