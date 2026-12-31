@@ -21,43 +21,65 @@ class BulkLicensesController extends Controller
         $success_count = 0;
         $checked_in_count = 0;
 
-        foreach ($request->input('ids', []) as $id) {
-            $license = License::find($id);
+        $rawIds = $request->input('ids', []);
+        if (! is_array($rawIds)) {
+            $rawIds = [];
+        }
 
-            if (is_null($license)) {
-                $errors[] = trans('admin/licenses/message.does_not_exist');
-
+        foreach ($rawIds as $id) {
+            if (! is_scalar($id)) {
                 continue;
             }
 
-            if (! Gate::allows('delete', $license)) {
-                $errors[] = trans('general.insufficient_permissions');
+            $result = DB::transaction(function () use ($id, $action): array {
+                $license = License::whereKey((int) $id)->lockForUpdate()->first();
 
-                continue;
-            }
-
-            if ($action === 'delete_with_checkin') {
-                if (! Gate::allows('checkin', $license)) {
-                    $errors[] = trans('general.insufficient_permissions');
-
-                    continue;
+                if (is_null($license)) {
+                    return ['error' => trans('admin/licenses/message.does_not_exist')];
                 }
 
-                $checked_in_count += $this->checkinAssignedSeats($license);
+                if (! Gate::allows('delete', $license)) {
+                    return ['error' => trans('general.insufficient_permissions')];
+                }
+
+                if ($action === 'delete_with_checkin') {
+                    if (! Gate::allows('checkin', $license)) {
+                        return ['error' => trans('general.insufficient_permissions')];
+                    }
+
+                    $checkedIn = $this->checkinAssignedSeats($license);
+                    if ($checkedIn === null) {
+                        return ['error' => trans('general.something_went_wrong')];
+                    }
+
+                    $this->hardResetAndDelete($license);
+
+                    return ['success' => true, 'checked_in' => $checkedIn];
+                }
+
+                $assignedCount = LicenseSeat::where('license_id', $license->id)
+                    ->where(function ($query) {
+                        $query->whereNotNull('assigned_to')->orWhereNotNull('asset_id');
+                    })
+                    ->lockForUpdate()
+                    ->count();
+
+                if ($assignedCount > 0) {
+                    return ['error' => trans('admin/licenses/message.delete.bulk_checkout_warning', ['license_name' => $license->name])];
+                }
+
                 $this->hardResetAndDelete($license);
-                $success_count++;
+
+                return ['success' => true, 'checked_in' => 0];
+            });
+
+            if (isset($result['error'])) {
+                $errors[] = $result['error'];
 
                 continue;
             }
-
-            if ($license->assigned_seats_count > 0) {
-                $errors[] = trans('admin/licenses/message.delete.bulk_checkout_warning', ['license_name' => $license->name]);
-
-                continue;
-            }
-
-            $this->hardResetAndDelete($license);
             $success_count++;
+            $checked_in_count += $result['checked_in'];
         }
 
         if (count($errors) > 0) {
@@ -74,16 +96,19 @@ class BulkLicensesController extends Controller
             ->with('success', $this->fullSuccessMessage($action, $success_count, $checked_in_count));
     }
 
-    private function checkinAssignedSeats(License $license): int
+    private function checkinAssignedSeats(License $license): ?int
     {
         $count = 0;
+        $failed = false;
         $note = trans('admin/licenses/general.bulk.delete_with_checkin.log_msg');
 
         LicenseSeat::where('license_id', $license->id)
             ->where(function ($query) {
                 $query->whereNotNull('assigned_to')->orWhereNotNull('asset_id');
             })
-            ->chunkById(100, function ($seats) use ($license, $note, &$count) {
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->chunkById(100, function ($seats) use ($license, $note, &$count, &$failed) {
                 foreach ($seats as $seat) {
                     $target = $seat->user ?? $seat->asset;
                     $seat->assigned_to = null;
@@ -91,15 +116,20 @@ class BulkLicensesController extends Controller
                     if (! $license->reassignable) {
                         $seat->unreassignable_seat = true;
                     }
-                    if ($seat->save()) {
-                        Log::debug('Checking in '.$license->name.' seat '.$seat->id.' via bulk delete_with_checkin');
-                        $seat->logCheckin($target, $note);
-                        $count++;
+                    if (! $seat->save()) {
+                        $failed = true;
+
+                        return false;
                     }
+                    Log::debug('Checking in '.$license->name.' seat '.$seat->id.' via bulk delete_with_checkin');
+                    $seat->logCheckin($target, $note);
+                    $count++;
                 }
+
+                return true;
             });
 
-        return $count;
+        return $failed ? null : $count;
     }
 
     private function hardResetAndDelete(License $license): void

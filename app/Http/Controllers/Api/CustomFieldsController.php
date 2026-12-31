@@ -7,8 +7,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Transformers\CustomFieldsTransformer;
 use App\Models\CustomField;
 use App\Models\CustomFieldset;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class CustomFieldsController extends Controller
@@ -245,41 +247,57 @@ class CustomFieldsController extends Controller
 
     public function postReorder(Request $request, $id)
     {
-        $fieldset = CustomFieldset::find($id);
+        $this->authorize('update', CustomFieldset::class);
 
-        $this->authorize('update', $fieldset);
+        return DB::transaction(function () use ($request, $id) {
+            $fieldset = CustomFieldset::lockForUpdate()->findOrFail($id);
 
-        $fields = [];
-        $order_array = [];
+            $this->authorize('update', $fieldset);
 
-        $items = $request->input('item');
+            $fields = [];
+            $order_array = [];
 
-        foreach ($items as $order => $field_id) {
-            $order_array[$field_id] = $order;
-        }
+            $items = (array) $request->input('item', []);
 
-        foreach ($fieldset->fields as $field) {
-            $fields[$field->id] = ['required' => $field->pivot->required, 'order' => $order_array[$field->id]];
-        }
+            foreach ($items as $order => $field_id) {
+                $order_array[$field_id] = $order;
+            }
 
-        return $fieldset->fields()->sync($fields);
+            foreach ($fieldset->fields as $field) {
+                $pivot = $field->pivot;
+                $fields[$field->id] = ['required' => $pivot->required, 'order' => $order_array[$field->id] ?? $pivot->order];
+            }
+
+            return $fieldset->fields()->syncWithoutDetaching($fields);
+        });
     }
 
     public function associate(Request $request, $field_id): JsonResponse
     {
         $this->authorize('update', CustomFieldset::class);
 
-        $field = CustomField::findOrFail($field_id);
-
         $fieldset_id = $request->input('fieldset_id');
-        foreach ($field->fieldset as $fieldset) {
-            if ($fieldset->id == $fieldset_id) {
-                return response()->json(Helper::formatStandardApiResponse('success', $fieldset, trans('admin/custom_fields/message.fieldset.update.success')));
-            }
-        }
 
-        $fieldset = CustomFieldset::findOrFail($fieldset_id);
-        $fieldset->fields()->attach($field->id, ['required' => ($request->input('required') == 'on'), 'order' => $request->input('order', $fieldset->fields->count())]);
+        try {
+            $fieldset = DB::transaction(function () use ($request, $field_id, $fieldset_id): CustomFieldset {
+                $field = CustomField::lockForUpdate()->findOrFail($field_id);
+                $fieldset = CustomFieldset::lockForUpdate()->findOrFail($fieldset_id);
+
+                if ($fieldset->fields()->reorder()->whereKey($field->id)->exists()) {
+                    return $fieldset;
+                }
+
+                $order = $request->input('order') ?? $fieldset->fields()->reorder()->count();
+                $fieldset->fields()->attach($field->id, [
+                    'required' => ($request->input('required') == 'on'),
+                    'order' => $order,
+                ]);
+
+                return $fieldset;
+            });
+        } catch (UniqueConstraintViolationException) {
+            $fieldset = CustomFieldset::findOrFail($fieldset_id);
+        }
 
         return response()->json(Helper::formatStandardApiResponse('success', $fieldset, trans('admin/custom_fields/message.fieldset.update.success')));
     }
@@ -287,19 +305,19 @@ class CustomFieldsController extends Controller
     public function disassociate(Request $request, $field_id): JsonResponse
     {
         $this->authorize('update', CustomFieldset::class);
-        $field = CustomField::findOrFail($field_id);
 
-        $fieldset_id = $request->input('fieldset_id');
-        foreach ($field->fieldset as $fieldset) {
-            if ($fieldset->id == $fieldset_id) {
+        return DB::transaction(function () use ($request, $field_id): JsonResponse {
+            $field = CustomField::lockForUpdate()->findOrFail($field_id);
+
+            $fieldset_id = $request->input('fieldset_id');
+            $fieldset = CustomFieldset::lockForUpdate()->findOrFail($fieldset_id);
+
+            if ($fieldset->fields()->reorder()->whereKey($field->id)->exists()) {
                 $fieldset->fields()->detach($field->id);
-
-                return response()->json(Helper::formatStandardApiResponse('success', $fieldset, trans('admin/custom_fields/message.fieldset.update.success')));
             }
-        }
-        $fieldset = CustomFieldset::findOrFail($fieldset_id);
 
-        return response()->json(Helper::formatStandardApiResponse('success', $fieldset, trans('admin/custom_fields/message.fieldset.update.success')));
+            return response()->json(Helper::formatStandardApiResponse('success', $fieldset, trans('admin/custom_fields/message.fieldset.update.success')));
+        });
     }
 
     /**
@@ -311,16 +329,20 @@ class CustomFieldsController extends Controller
      */
     public function destroy($field_id): JsonResponse
     {
-        $field = CustomField::findOrFail($field_id);
+        $this->authorize('delete', CustomField::class);
 
-        $this->authorize('delete', $field);
+        return DB::transaction(function () use ($field_id): JsonResponse {
+            $field = CustomField::lockForUpdate()->findOrFail($field_id);
 
-        if ($field->fieldset->count() > 0) {
-            return response()->json(Helper::formatStandardApiResponse('error', null, 'Field is in use.'));
-        }
+            $this->authorize('delete', $field);
 
-        $field->delete();
+            if ($field->fieldset()->exists()) {
+                return response()->json(Helper::formatStandardApiResponse('error', null, 'Field is in use.'));
+            }
 
-        return response()->json(Helper::formatStandardApiResponse('success', null, trans('admin/custom_fields/message.field.delete.success')));
+            $field->delete();
+
+            return response()->json(Helper::formatStandardApiResponse('success', null, trans('admin/custom_fields/message.field.delete.success')));
+        });
     }
 }

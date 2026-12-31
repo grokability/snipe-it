@@ -9,6 +9,7 @@ use App\Models\Asset;
 use App\Models\Maintenance;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Handles bulk actions from the maintenances index table. The single POST
@@ -87,27 +88,37 @@ class BulkMaintenancesController extends Controller
         $success = 0;
         $skipped = 0;
 
-        Maintenance::whereIn('id', $ids)->whereNull('completed_at')->with('asset')->get()->each(function (Maintenance $maintenance) use (&$success, &$skipped) {
-            if (! auth()->user()->can('update', $maintenance)) {
-                $skipped++;
+        DB::transaction(function () use ($ids, &$success, &$skipped): void {
+            $sortedIds = array_values(array_unique(array_map('intval', $ids)));
+            sort($sortedIds);
+            foreach (Maintenance::whereIn('id', $sortedIds)->whereNull('completed_at')->orderBy('id')->lockForUpdate()->with('asset')->get() as $maintenance) {
+                if (! auth()->user()->can('update', $maintenance)) {
+                    $skipped++;
 
-                return;
+                    continue;
+                }
+
+                $maintenance->completed_at = now();
+                $maintenance->completed_by = auth()->id();
+                $maintenance->asset_maintenance_time = (int) $maintenance->created_at->diffInDays(now(), true);
+                if (! $maintenance->saveQuietly()) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                DB::afterCommit(function () use ($maintenance): void {
+                    $log = new Actionlog;
+                    $log->item_type = Maintenance::class;
+                    $log->item_id = $maintenance->id;
+                    $log->target_type = Asset::class;
+                    $log->target_id = $maintenance->asset_id;
+                    $log->created_by = auth()->id();
+                    $log->logaction(ActionType::MaintenanceComplete);
+                });
+
+                $success++;
             }
-
-            $maintenance->completed_at = now();
-            $maintenance->completed_by = auth()->id();
-            $maintenance->asset_maintenance_time = (int) $maintenance->created_at->diffInDays(now(), true);
-            $maintenance->saveQuietly();
-
-            $log = new Actionlog;
-            $log->item_type = Maintenance::class;
-            $log->item_id = $maintenance->id;
-            $log->target_type = Asset::class;
-            $log->target_id = $maintenance->asset_id;
-            $log->created_by = auth()->id();
-            $log->logaction(ActionType::MaintenanceComplete);
-
-            $success++;
         });
 
         return redirect($backUrl)->with(

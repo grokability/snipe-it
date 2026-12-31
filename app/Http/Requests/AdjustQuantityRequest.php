@@ -28,7 +28,7 @@ class AdjustQuantityRequest extends FormRequest
             : ['nullable', 'string', 'max:65535'];
 
         return [
-            'amount' => ['required', 'integer'],
+            'amount' => ['required', 'integer', 'min:-2147483647', 'max:2147483647'],
             'note' => $noteRule,
             'order_number' => ['nullable', 'string', 'max:191'],
             'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],

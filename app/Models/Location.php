@@ -52,7 +52,7 @@ class Location extends SnipeModel implements Importable
         'country' => 'min:2|max:191|nullable',
         'zip' => 'max:10|nullable',
         'manager_id' => 'exists:users,id|nullable|fmcs_manager',
-        'parent_id' => 'nullable|exists:locations,id|non_circular:locations,id|parent_matches_location_company',
+        'parent_id' => 'nullable|exists_undeleted:locations,id|non_circular:locations,id|parent_matches_location_company',
         'company_id' => 'integer|nullable|exists:companies,id|fmcs_company',
         'tag_color' => 'nullable|css_color',
     ];
@@ -492,7 +492,7 @@ class Location extends SnipeModel implements Importable
      * (see #19398). Company::indenter keeps the breadcrumb form because its
      * hierarchy is capped at one parent level and reads cleanly there.
      */
-    public static function indenter($locations_with_children, int $parent_id = 0, $prefix = '')
+    public static function indenter($locations_with_children, int $parent_id = 0, $prefix = '', array &$visited = [])
     {
         $results = [];
 
@@ -501,6 +501,10 @@ class Location extends SnipeModel implements Importable
         }
 
         foreach ($locations_with_children[$parent_id] as $location) {
+            if (in_array((int) $location->id, $visited, true)) {
+                continue;
+            }
+            $visited[] = (int) $location->id;
             $location->use_text = $prefix === ''
                 ? $location->name
                 : $prefix.' '.$location->name;
@@ -508,7 +512,7 @@ class Location extends SnipeModel implements Importable
             $location->use_image = ($location->image) ? Storage::disk('public')->url(FileStorage::Locations->publicPath().e($location->image)) : null;
             $results[] = $location;
             if (array_key_exists($location->id, $locations_with_children)) {
-                $results = array_merge($results, self::indenter($locations_with_children, $location->id, $prefix.'--'));
+                $results = array_merge($results, self::indenter($locations_with_children, $location->id, $prefix.'--', $visited));
             }
         }
 

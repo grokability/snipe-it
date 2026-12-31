@@ -75,7 +75,11 @@ class AdjustItemQuantityTool extends Tool
             ])));
         }
 
-        $resolvedFks = $this->resolveForeignKeys($request);
+        try {
+            $resolvedFks = $this->resolveForeignKeys($request);
+        } catch (ValidationException $e) {
+            return Response::make(Response::error($e->validator->errors()->first()));
+        }
         $input = array_merge($request->all(), $resolvedFks);
 
         try {
@@ -89,7 +93,7 @@ class AdjustItemQuantityTool extends Tool
         // input array as the first constructor arg (query) so
         // runAdjustQuantity's $request->input('amount') resolves.
         $adjustRequest = new AdjustQuantityRequest($input);
-        $storageKey = $itemType;
+        $storageKey = \App\Http\Controllers\Controller::getMapClassUrlSegment()[$modelClass] ?? $itemType;
 
         $error = $this->runAdjustQuantity($adjustRequest, $item, $storageKey);
 

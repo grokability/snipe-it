@@ -18,6 +18,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * This controller handles all actions related to Asset Maintenance for
@@ -405,29 +406,42 @@ class MaintenancesController extends Controller
     {
         $this->authorize('update', Asset::class);
 
-        if (! Company::isCurrentUserHasAccess($maintenance->asset)) {
-            return response()->json(Helper::formatStandardApiResponse('error', null, trans('general.action_permission_denied', ['item_type' => trans('admin/maintenances/general.maintenance'), 'id' => $maintenance->id, 'action' => trans('admin/maintenances/form.mark_complete')])));
+        $outcome = DB::transaction(function () use ($request, $maintenance): array {
+            $locked = Maintenance::whereKey($maintenance->id)->lockForUpdate()->first();
+            if (! $locked || ! Company::isCurrentUserHasAccess($locked->asset)) {
+                return ['error' => trans('general.action_permission_denied', ['item_type' => trans('admin/maintenances/general.maintenance'), 'id' => $maintenance->id, 'action' => trans('admin/maintenances/form.mark_complete')])];
+            }
+
+            if ($locked->completed_at) {
+                return ['error' => trans('admin/maintenances/form.already_complete')];
+            }
+
+            $locked->completed_at = now();
+            $locked->completed_by = auth()->id();
+            $locked->asset_maintenance_time = (int) $locked->created_at->diffInDays(now(), true);
+            if (! $locked->saveQuietly()) {
+                return ['error' => trans('admin/maintenances/message.complete.error')];
+            }
+
+            DB::afterCommit(function () use ($locked, $request): void {
+                $logAction = new Actionlog;
+                $logAction->item_type = Maintenance::class;
+                $logAction->item_id = $locked->id;
+                $logAction->target_type = Asset::class;
+                $logAction->target_id = $locked->asset_id;
+                $logAction->created_by = auth()->id();
+                $logAction->note = $request->input('note');
+                $logAction->logaction(ActionType::MaintenanceComplete);
+            });
+
+            return ['maintenance' => $locked->fresh()];
+        });
+
+        if (isset($outcome['error'])) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, $outcome['error']));
         }
 
-        if ($maintenance->completed_at) {
-            return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/maintenances/form.already_complete')));
-        }
-
-        $maintenance->completed_at = now();
-        $maintenance->completed_by = auth()->id();
-        $maintenance->asset_maintenance_time = (int) $maintenance->created_at->diffInDays(now(), true);
-        $maintenance->saveQuietly();
-
-        $logAction = new Actionlog;
-        $logAction->item_type = Maintenance::class;
-        $logAction->item_id = $maintenance->id;
-        $logAction->target_type = Asset::class;
-        $logAction->target_id = $maintenance->asset_id;
-        $logAction->created_by = auth()->id();
-        $logAction->note = $request->input('note');
-        $logAction->logaction(ActionType::MaintenanceComplete);
-
-        return response()->json(Helper::formatStandardApiResponse('success', (new MaintenancesTransformer)->transformMaintenance($maintenance->fresh()), trans('admin/maintenances/message.complete.success')));
+        return response()->json(Helper::formatStandardApiResponse('success', (new MaintenancesTransformer)->transformMaintenance($outcome['maintenance']), trans('admin/maintenances/message.complete.success')));
     }
 
     public function history(Request $request, Maintenance $maintenance): JsonResponse|array

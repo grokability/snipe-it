@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\MaintenanceType;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Bulk delete for MaintenanceType. Same shape as
@@ -24,25 +25,47 @@ class BulkMaintenanceTypesController extends Controller
         $errors = [];
         $success_count = 0;
 
-        foreach ($request->ids ?? [] as $id) {
-            $type = MaintenanceType::find($id);
-            if (is_null($type)) {
-                $errors[] = trans('admin/maintenance_types/message.not_found');
+        $rawIds = $request->ids ?? [];
+        if (! is_array($rawIds)) {
+            $rawIds = [];
+        }
 
-                continue;
-            }
-
-            if (! $type->isDeletable()) {
-                $errors[] = trans('general.bulk_delete_associations.assoc_maintenances_no_count', [
-                    'item_name' => $type->name,
-                    'item' => trans('admin/maintenance_types/general.maintenance_type'),
-                ]);
-
+        foreach ($rawIds as $id) {
+            if (! is_scalar($id)) {
                 continue;
             }
 
             try {
-                $type->delete();
+                $outcome = DB::transaction(function () use ($id): string {
+                    $type = MaintenanceType::whereKey((int) $id)->lockForUpdate()->first();
+                    if (is_null($type)) {
+                        return 'not_found';
+                    }
+
+                    if (! $type->isDeletable()) {
+                        return 'blocked:'.$type->name;
+                    }
+
+                    if ($type->delete() !== true) {
+                        throw new \RuntimeException('Failed to delete maintenance type '.$type->id);
+                    }
+
+                    return 'deleted';
+                });
+
+                if ($outcome === 'not_found') {
+                    $errors[] = trans('admin/maintenance_types/message.not_found');
+
+                    continue;
+                }
+                if (str_starts_with($outcome, 'blocked:')) {
+                    $errors[] = trans('general.bulk_delete_associations.assoc_maintenances_no_count', [
+                        'item_name' => substr($outcome, 8),
+                        'item' => trans('admin/maintenance_types/general.maintenance_type'),
+                    ]);
+
+                    continue;
+                }
                 $success_count++;
             } catch (\Exception $e) {
                 report($e);

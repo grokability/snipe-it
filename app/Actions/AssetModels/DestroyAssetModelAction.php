@@ -5,6 +5,7 @@ namespace App\Actions\AssetModels;
 use App\Exceptions\ItemStillHasAssets;
 use App\Models\AssetModel;
 use App\Models\CompanyableScope;
+use Illuminate\Support\Facades\DB;
 
 class DestroyAssetModelAction
 {
@@ -13,19 +14,23 @@ class DestroyAssetModelAction
      */
     public static function run(AssetModel $model): bool
     {
-        // Asset models are install-global, so the still-in-use count
-        // must walk every tenant's assets. Matches
-        // `DestroyStatuslabelAction` and the sibling
-        // `DestroyCategoryAction` / `DestroyManufacturerAction`
-        // precedents.
-        $model->loadCount(['assets as assets_count' => fn ($q) => $q->withoutGlobalScope(CompanyableScope::class)]);
+        return DB::transaction(function () use ($model): bool {
+            $locked = AssetModel::whereKey($model->getKey())->lockForUpdate()->first();
+            if (! $locked || $locked->trashed()) {
+                return false;
+            }
 
-        if ($model->assets_count > 0) {
-            throw new ItemStillHasAssets($model);
-        }
+            $locked->loadCount(['assets as assets_count' => fn ($q) => $q->withoutGlobalScope(CompanyableScope::class)]);
 
-        $model->delete();
+            if ($locked->assets_count > 0) {
+                throw new ItemStillHasAssets($locked);
+            }
 
-        return true;
+            if ($locked->delete() !== true) {
+                throw new \RuntimeException('Failed to delete asset model '.$locked->id);
+            }
+
+            return true;
+        });
     }
 }

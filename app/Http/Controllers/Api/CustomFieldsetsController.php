@@ -11,6 +11,7 @@ use App\Models\CustomField;
 use App\Models\CustomFieldset;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * This controller handles all actions related to Custom Asset Fieldsets for
@@ -209,19 +210,20 @@ class CustomFieldsetsController extends Controller
     public function destroy($id): JsonResponse
     {
         $this->authorize('delete', CustomField::class);
-        $fieldset = CustomFieldset::findOrFail($id);
 
-        $fieldsCount = $fieldset->fields->count();
+        return DB::transaction(function () use ($id): JsonResponse {
+            $fieldset = CustomFieldset::lockForUpdate()->findOrFail($id);
 
-        if (! $fieldset->isDeletable() || ($fieldsCount > 0)) {
-            return response()->json(Helper::formatStandardApiResponse('error', null, 'Fieldset is in use.'));
-        }
+            if (! $fieldset->isDeletable()) {
+                return response()->json(Helper::formatStandardApiResponse('error', null, 'Fieldset is in use.'));
+            }
 
-        if ($fieldset->delete()) {
-            return response()->json(Helper::formatStandardApiResponse('success', null, trans('admin/custom_fields/message.fieldset.delete.success')));
-        }
+            if ($fieldset->delete()) {
+                return response()->json(Helper::formatStandardApiResponse('success', null, trans('admin/custom_fields/message.fieldset.delete.success')));
+            }
 
-        return response()->json(Helper::formatStandardApiResponse('error', null, 'Unspecified error'));
+            return response()->json(Helper::formatStandardApiResponse('error', null, 'Unspecified error'));
+        });
     }
 
     /**

@@ -95,7 +95,6 @@ trait AdjustsQuantity
      * $note is nullable because it's a setting in the admin. When the setting
      * is off, submitting the modal without a note value sends null here
      */
-
     public function adjustQuantity(int $delta, ?string $note, ?int $orderItemId = null, ?string $filename = null): void
     {
         $column = $this->getAdjustableQuantityColumn();
@@ -120,6 +119,12 @@ trait AdjustsQuantity
             }
             $current = (int) ($locked->{$column} ?? 0);
             $inUse = max(0, (int) $locked->currentlyInUseCount());
+
+            if ($current + $delta > 2147483647) {
+                throw new DomainException(
+                    "Adjustment would overflow signed 32-bit quantity column ({$current} + {$delta})."
+                );
+            }
 
             if ($current + $delta < $inUse) {
                 throw new DomainException(

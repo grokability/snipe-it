@@ -7,6 +7,7 @@ use App\Exceptions\ItemStillHasAssets;
 use App\Exceptions\ItemStillHasLicenses;
 use App\Models\CompanyableScope;
 use App\Models\Depreciation;
+use Illuminate\Support\Facades\DB;
 
 class DestroyDepreciationAction
 {
@@ -17,32 +18,37 @@ class DestroyDepreciationAction
      */
     public static function run(Depreciation $depreciation): bool
     {
-        // Depreciations are global lookup records, so reference counts
-        // must span every company under FMCS rather than only the
-        // caller's tenant.
-        $withoutCompanyScope = static fn($query) => $query->withoutGlobalScope(CompanyableScope::class);
+        return DB::transaction(function () use ($depreciation): bool {
+            $locked = Depreciation::whereKey($depreciation->getKey())->lockForUpdate()->first();
+            if (! $locked) {
+                return false;
+            }
 
-        $depreciation->loadCount([
-            'assets as assets_count' => $withoutCompanyScope,
-            'models as models_count',
-            'licenses as licenses_count' => $withoutCompanyScope,
-        ]);
+            $withoutCompanyScope = static fn ($query) => $query->withoutGlobalScope(CompanyableScope::class);
 
-        if ($depreciation->assets_count > 0) {
-            throw new ItemStillHasAssets($depreciation);
-        }
+            $locked->loadCount([
+                'assets as assets_count' => $withoutCompanyScope,
+                'models as models_count',
+                'licenses as licenses_count' => $withoutCompanyScope,
+            ]);
 
-        if ($depreciation->models_count > 0) {
-            throw new ItemStillHasAssetModels($depreciation);
-        }
+            if ($locked->assets_count > 0) {
+                throw new ItemStillHasAssets($locked);
+            }
 
-        if ($depreciation->licenses_count > 0) {
-            throw new ItemStillHasLicenses($depreciation);
-        }
+            if ($locked->models_count > 0) {
+                throw new ItemStillHasAssetModels($locked);
+            }
 
-        // Depreciation is not soft-deleted; this is a hard delete.
-        $depreciation->delete();
+            if ($locked->licenses_count > 0) {
+                throw new ItemStillHasLicenses($locked);
+            }
 
-        return true;
+            if ($locked->delete() !== true) {
+                throw new \RuntimeException('Failed to delete depreciation '.$locked->id);
+            }
+
+            return true;
+        });
     }
 }
