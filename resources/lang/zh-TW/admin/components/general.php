@@ -13,7 +13,7 @@ return [
     'total' => '總計',
     'update' => '更新組件',
     'checkin_limit' => '借出數量必須等於或小於 :assigned_qty',
-    'exclude_deleted' => 'Exclude Deleted Components',
-    'include_deleted' => 'Include Deleted Components',
-    'only_deleted' => 'Only Deleted Components',
+    'exclude_deleted' => '排除已刪除的組件',
+    'include_deleted' => '包含已刪除的組件',
+    'only_deleted' => '僅已刪除的組件',
 ];

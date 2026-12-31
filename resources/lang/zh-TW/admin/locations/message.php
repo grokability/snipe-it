@@ -33,13 +33,13 @@ return [
 
     'bulkedit' => [
         'error' => '沒有欄位被更改，因此沒有更新任何內容。',
-        'success' => 'Location successfully updated.|:count locations successfully updated.',
-        'warn' => 'Edit the fields below to update this location. Fields you leave blank will not change on the location.|Edit the fields below to update all :count selected locations. Fields you leave blank will not change on any of them.',
-        'show_selected' => '1 selected location|:count selected locations',
-        'company_scope_mismatch_partial' => 'The company was not changed on 1 location because items or users at that location belong to different companies. Update or move those first.|The company was not changed on :count locations because items or users at those locations belong to different companies. Update or move those first.',
-        'company_scope_mismatch_all' => 'No locations were reassigned. The requested company does not match items or users at the selected location.|No locations were reassigned. The requested company does not match items or users at any of the :count selected locations.',
-        'parent_company_mismatch_partial' => 'The parent or company was not changed on 1 location because it would leave the location in a different company than its parent.|The parent or company was not changed on :count locations because it would leave those locations in a different company than their parent.',
-        'parent_company_mismatch_all' => 'No changes were saved. The requested parent or company would leave the location in a different company than its parent.|No changes were saved. The requested parent or company would leave every one of the :count selected locations in a different company than their parent.',
+        'success' => '位置更新成功。|:count 個位置更新成功。',
+        'warn' => '編輯下方欄位以更新此位置。留空的欄位不會變更此位置的內容。|編輯下方欄位以更新全部 :count 個已選取的位置。留空的欄位不會變更其中任何位置的內容。',
+        'show_selected' => '已選取 1 個位置|已選取 :count 個位置',
+        'company_scope_mismatch_partial' => '未變更 1 個位置的公司，因為該位置的項目或使用者屬於不同公司。請先更新或移動那些項目或使用者。|未變更 :count 個位置的公司，因為那些位置的項目或使用者屬於不同公司。請先更新或移動那些項目或使用者。',
+        'company_scope_mismatch_all' => '未重新指派任何位置。所要求的公司與已選取位置的項目或使用者不符。|未重新指派任何位置。所要求的公司與 :count 個已選取位置中任何位置的項目或使用者均不符。',
+        'parent_company_mismatch_partial' => '未變更 1 個位置的上層位置或公司，因為這樣會使該位置與其上層位置屬於不同公司。|未變更 :count 個位置的上層位置或公司，因為這樣會使那些位置與其上層位置屬於不同公司。',
+        'parent_company_mismatch_all' => '未儲存任何變更。所要求的上層位置或公司會使該位置與其上層位置屬於不同公司。|未儲存任何變更。所要求的上層位置或公司會使 :count 個已選取位置全都與其上層位置屬於不同公司。',
     ],
 
 ];

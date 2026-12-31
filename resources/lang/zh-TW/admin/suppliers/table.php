@@ -9,7 +9,7 @@ return [
     'contact' => '連絡人姓名',
     'country' => '國家',
     'create' => '新增供應商',
-    'email' => 'Email',
+    'email' => '電子郵件',
     'fax' => '傳真',
     'id' => 'ID',
     'licenses' => '授權',

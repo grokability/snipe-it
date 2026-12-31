@@ -19,8 +19,8 @@ return [
         'confirm' => '您確定要刪除此耗材嗎？',
         'error' => '刪除耗材時發生問題。請再試一次。',
         'success' => '刪除耗材成功。',
-        'bulk_success' => 'Consumable deleted successfully.|:count consumables were deleted successfully.',
-        'partial_success' => ':count consumable was deleted successfully, but others could not be deleted. See below for details.|:count consumables were deleted successfully, but others could not be deleted. See below for details.',
+        'bulk_success' => '耗材已成功刪除。|:count 個耗材已成功刪除。',
+        'partial_success' => ':count 個耗材已成功刪除，但其他耗材無法刪除。詳情請見下方。|:count 個耗材已成功刪除，但其他耗材無法刪除。詳情請見下方。',
     ],
 
     'checkout' => [
@@ -31,11 +31,11 @@ return [
     ],
 
     'consumed' => [
-        'success' => 'Distribution marked as consumed.',
-        'bulk_success' => ':count distribution was marked as consumed.|:count distributions were marked as consumed.',
-        'already' => 'That distribution was already marked as consumed.',
-        'error' => 'Could not mark the distribution as consumed, please try again.',
-        'no_rows_selected' => 'No valid distributions were selected.',
+        'success' => '配發已標記為已消耗。',
+        'bulk_success' => ':count 筆配發已標記為已消耗。|:count 筆配發已標記為已消耗。',
+        'already' => '該配發已標記為已消耗。',
+        'error' => '無法將配發標記為已消耗，請再試一次。',
+        'no_rows_selected' => '未選取任何有效的配發。',
     ],
 
     'checkin' => [
@@ -45,24 +45,24 @@ return [
     ],
 
     'restore' => [
-        'error' => 'Consumable was not restored, please try again',
-        'success' => 'Consumable restored successfully.',
+        'error' => '耗材未還原，請再試一次',
+        'success' => '耗材已成功還原。',
     ],
 
     'bulk' => [
-        'no_consumables_selected' => 'No consumables were selected.',
-        'no_action_selected' => 'Please pick an action from the dropdown.',
+        'no_consumables_selected' => '未選取任何耗材。',
+        'no_action_selected' => '請從下拉選單中選擇一個動作。',
         'no_fields_updated' => '沒有欄位被更改，因此沒有更新任何內容。',
-        'skipped_unauthorized' => ':count consumable(s) were skipped because you do not have permission to update them.',
-        'consumed_appended' => ':count outstanding distribution was marked consumed.|:count outstanding distributions were marked consumed.',
+        'skipped_unauthorized' => '已略過 :count 個耗材，因為您沒有更新它們的權限。',
+        'consumed_appended' => ':count 筆未處理配發已標記為已消耗。|:count 筆未處理配發已標記為已消耗。',
 
         'update' => [
-            'success' => ':count consumable was updated.|:count consumables were updated.',
-            'none_updated' => 'The selected consumable could not be updated. See errors below for details.|None of the selected consumables could be updated. See errors below for details.',
+            'success' => '已更新 :count 個耗材。|已更新 :count 個耗材。',
+            'none_updated' => '所選耗材無法更新。詳情請見下方錯誤訊息。|所選耗材皆無法更新。詳情請見下方錯誤訊息。',
         ],
 
         'restore' => [
-            'success' => ':count consumable was restored.|:count consumables were restored.',
+            'success' => '已還原 :count 個耗材。|已還原 :count 個耗材。',
         ],
     ],
 ];

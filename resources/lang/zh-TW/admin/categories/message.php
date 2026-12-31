@@ -21,15 +21,15 @@ return [
         'confirm' => '您確定要刪除此類別嗎？',
         'error' => '刪除類別時發生問題。請再試一次。',
         'success' => '類別已經被成功刪除。',
-        'bulk_success' => 'Category deleted successfully.|:count categories were deleted successfully.',
+        'bulk_success' => '類別已成功刪除。|:count 個類別已成功刪除。',
         'partial_success' => '類別已成功刪除。請見下方詳細資訊。 | :count 個類別已成功刪除。請見下方詳細資訊。',
     ],
 
     'bulkedit' => [
-        'warn' => 'You are about to edit the properties of the following category:|You are about to edit the properties of the following :count categories:',
-        'no_selection' => 'You must select at least one category to edit.',
+        'warn' => '您即將編輯以下類別的屬性：|您即將編輯以下 :count 個類別的屬性：',
+        'no_selection' => '您必須至少選取一個類別來編輯。',
         'no_changes' => '沒有欄位被更改，因此沒有更新任何內容。',
-        'success' => 'Category successfully updated.|:count categories successfully updated.',
+        'success' => '類別已成功更新。|:count 個類別已成功更新。',
     ],
 
 ];

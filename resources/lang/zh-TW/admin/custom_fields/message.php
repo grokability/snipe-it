@@ -23,9 +23,9 @@ return [
             'error' => '刪除欄位時發生問題。請再試一次。',
             'success' => '刪除欄位成功。',
             'in_use' => '欄位還在使用中',
-            'in_use_named' => ':name is still attached to at least one fieldset and cannot be deleted.',
-            'bulk_success' => 'Field deleted successfully.|:count fields were deleted successfully.',
-            'partial_success' => ':count field was deleted successfully, but others could not be deleted. See below for details.|:count fields were deleted successfully, but others could not be deleted. See below for details.',
+            'in_use_named' => ':name 仍附加在至少一個欄位集上，無法刪除。',
+            'bulk_success' => '欄位已成功刪除。|:count 個欄位已成功刪除。',
+            'partial_success' => ':count 個欄位已成功刪除，但其他欄位無法刪除。詳情請見下方。|:count 個欄位已成功刪除，但其他欄位無法刪除。詳情請見下方。',
         ],
 
     ],
@@ -49,13 +49,13 @@ return [
             'error' => '刪除欄位集時發生問題。請再試一次。',
             'success' => '刪除欄位集成功。',
             'in_use' => '欄位集還在使用中',
-            'in_use_named' => ':name is still attached to at least one asset model and cannot be deleted.',
-            'bulk_success' => 'Fieldset deleted successfully.|:count fieldsets were deleted successfully.',
-            'partial_success' => ':count fieldset was deleted successfully, but others could not be deleted. See below for details.|:count fieldsets were deleted successfully, but others could not be deleted. See below for details.',
+            'in_use_named' => ':name 仍附加在至少一個資產型號上，無法刪除。',
+            'bulk_success' => '欄位集已成功刪除。|:count 個欄位集已成功刪除。',
+            'partial_success' => ':count 個欄位集已成功刪除，但其他欄位集無法刪除。詳情請見下方。|:count 個欄位集已成功刪除，但其他欄位集無法刪除。詳情請見下方。',
         ],
 
         'clone' => [
-            'success' => 'Fieldset cloned successfully.',
+            'success' => '欄位集已成功複製。',
         ],
 
     ],
