@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api;
 use App\Http\Middleware\EncryptApiSessionCookies;
 use App\Http\Middleware\RecoverLegacyPassportSession;
+use App\Models\User;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Support\Facades\Route;
 use Laravel\Passport\Client;
@@ -31,11 +32,33 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     });
 
     Route::withoutMiddleware(['api'])->get('/client', function (ClientRepository $clients) {
-        $client = Client::where('name', 'Snipe-IT Mobile App')->first()
+        // `redirect` must exactly match the first-party redirect URI, and `registered_ip` must be NULL.
+        // `/oauth/register` always fills `registered_ip` with the
+        // registering caller's IP, so a DCR-registered row can never
+        // satisfy that condition. Both the admin UI "OAuth clients"
+        // page and the self-create branch below leave it null, which
+        // keeps the legitimate first-party client discoverable.
+        //
+        // See GHSA-28p8-jqqh-c26c.
+        $client = Client::query()
+            ->where('name', 'Snipe-IT Mobile App')
+            ->where('redirect', 'com.grokability.snipeitmobile://home')
+            ->whereNull('registered_ip')
+            ->where('revoked', 0)
+            ->oldest('created_at')
+            ->first()
             ?? $clients->createAuthorizationCodeGrantClient(
                 name: 'Snipe-IT Mobile App',
                 redirectUris: ['com.grokability.snipeitmobile://home'],
                 confidential: false,
+                // Attribute the self-created client to the first
+                // superuser so RejectMcpOnlyTokensOnRestApi's
+                // user_id-not-null first-party check still passes.
+                // Without this, every token issued from this client
+                // would 403 on `/api/v1/*` even for legitimate app
+                // logins. See GHSA-gf3v-2p9q-qq78 for why the user_id
+                // check exists.
+                user: User::query()->onlySuperAdmins()->orderBy('id')->first(),
             );
 
         return response()->json([

@@ -88,11 +88,8 @@ class UpdateComponentTool extends Tool
             return Response::make(Response::error($e->validator->errors()->first()));
         }
 
-        $component->fill(array_merge($input, $validated));
-
-        if (! empty($input['company_id'])) {
-            $component->company_id = Company::getIdForCurrentUser($input['company_id']);
-        }
+        $component->fill(array_merge($input, $validated))
+            ->applyCompanyIdFromInput($input);
 
         if ($component->save()) {
             return $this->structuredResponse(

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Network\PublicNetworkGuard;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -122,20 +123,42 @@ class RejectMcpOnlyTokensOnRestApi
     }
 
     /**
-     * True when the issuing OAuth client has at least one non-loopback
-     * redirect URI matching the trusted schemes or redirect-domain
-     * lists (shipped first-party schemes merged with admin-added
-     * entries from Settings -> MCP). Loopback redirects are
-     * deliberately ignored even if they appear in the trusted lists.
-     * Their auto-approval at registration is a dev convenience, not
-     * an admin-vetted trust decision, so a self.api-denied user who
-     * registers their own loopback client can't use the resulting
-     * empty-scope token against REST.
+     * True when the issuing OAuth client is admin-provisioned (its
+     * user_id column is set, which Passport populates from the
+     * authenticated superuser who created it via the admin UI) AND it
+     * has at least one non-loopback redirect URI matching the trusted
+     * schemes or redirect-domain lists. Both halves are required.
+     *
+     * Checking the trusted redirect lists alone is insufficient. The
+     * Dynamic Client Registration endpoint (POST /oauth/register,
+     * unauthenticated) auto-approves any client whose redirect scheme
+     * matches `config('mcp.custom_schemes')` (default:
+     * `com.grokability.snipeitmobile`), so an attacker without
+     * `self.api` could register a client with that scheme, mint an
+     * empty-scope OAuth token through the authorize/token flow, and
+     * reach every /api/v1/* endpoint with their own permissions. The
+     * DCR path never sets user_id on the stored client, admin UI
+     * client creation always does, so the user_id presence check
+     * cleanly excludes DCR-registered clients regardless of whatever
+     * redirect scheme they declared.
+     *
+     * Loopback redirects are deliberately ignored even if they appear
+     * in the trusted lists. Their auto-approval at registration is a
+     * dev convenience, not an admin-vetted trust decision.
      */
     private function isFirstPartyClient(ScopeAuthorizable $token): bool
     {
         $client = $this->resolveClient($token);
         if ($client === null) {
+            return false;
+        }
+
+        // Admin-provisioning check. Passport's ClientRepository stores
+        // the creating superuser's id on the row when an admin uses
+        // the OAuth clients settings page. DCR clients come in via
+        // `createAuthorizationCodeGrantClient` without a $user, so
+        // their user_id stays null.
+        if (($client->user_id ?? null) === null) {
             return false;
         }
 
@@ -150,13 +173,15 @@ class RejectMcpOnlyTokensOnRestApi
             (array) config('mcp.redirect_domains', []),
         );
 
+        $guard = app(PublicNetworkGuard::class);
+
         foreach ($redirects as $uri) {
             if (! is_string($uri) || $uri === '') {
                 continue;
             }
             $scheme = parse_url($uri, PHP_URL_SCHEME);
             $host = parse_url($uri, PHP_URL_HOST);
-            if ($scheme === 'http' && in_array($host, ['localhost', '127.0.0.1', '[::1]', '::1'], true)) {
+            if ($scheme === 'http' && is_string($host) && $guard->isLoopbackHost($host)) {
                 continue;
             }
             if (is_string($scheme) && in_array($scheme, $schemes, true)) {

@@ -47,10 +47,21 @@ class CheckinAccessoryTool extends Tool
         $target = $checkout->assigned_type && $checkout->assigned_to
             ? $checkout->assigned_type::find($checkout->assigned_to)
             : null;
+        $checkoutId = $checkout->id;
 
         try {
-            $accessory->logAndSave(ActionType::CheckinFrom, function (Accessory $locked) use ($checkout, $target, $request): void {
-                if (! $checkout->delete()) {
+            $accessory->logAndSave(ActionType::CheckinFrom, function (Accessory $locked) use ($checkoutId, $target, $request): void {
+                // Re-read the checkout row inside the Accessory lock
+                // and lock it for update before deleting. Without this,
+                // two concurrent check-ins against the same checkout
+                // would both log a successful check-in even though only
+                // one DELETE actually affected a row.
+                // See GHSA-2wvj-r6cj-w6w9.
+                $lockedCheckout = AccessoryCheckout::whereKey($checkoutId)->lockForUpdate()->first();
+                if (! $lockedCheckout) {
+                    throw new DomainException('Accessory checkout disappeared before checkin could complete.');
+                }
+                if (! $lockedCheckout->delete()) {
                     throw new DomainException('Accessory checkout could not be deleted.');
                 }
                 $locked->setLogTarget($target);

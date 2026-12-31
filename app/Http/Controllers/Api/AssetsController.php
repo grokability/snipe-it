@@ -1058,9 +1058,7 @@ class AssetsController extends Controller
         if ($request->has('model_id')) {
             $asset->model()->associate(AssetModel::find($validated['model_id']));
         }
-        if ($request->has('company_id')) {
-            $asset->company_id = Company::getIdForCurrentUser($validated['company_id']);
-        }
+        $asset->applyCompanyIdFromInput($validated);
         if ($request->has('rtd_location_id') && ! $request->has('location_id')) {
             $asset->location_id = $validated['rtd_location_id'];
         }

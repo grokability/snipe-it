@@ -66,6 +66,7 @@ class Setting extends Model
         'link_light_color' => 'nullable|css_color',
         'link_dark_color' => 'nullable|css_color',
         'nav_link_color' => 'nullable|css_color',
+        'locale' => 'nullable|string|max:10|supported_locale',
     ];
 
     protected $fillable = [

@@ -24,12 +24,27 @@ use Illuminate\Support\Facades\Storage;
 
 class ActionlogsTransformer
 {
+    /**
+     * Per-transformer memo of CustomField rows. Lazy-populated on the
+     * first transformActionlog() call so the enclosing request's loop
+     * re-uses one query. Instance-scoped on purpose: the previous
+     * `static $custom_fields` cache persisted across the entire PHP
+     * process, which leaked stale CustomField IDs between tests under
+     * RefreshDatabase and let the encrypted-field branch miss (the
+     * stale cache didn't contain the test's fresh field, so the
+     * transformer fell through to the generic clean_field path and
+     * returned the raw ciphertext instead of the decrypted plaintext).
+     *
+     * @var \Illuminate\Database\Eloquent\Collection<int, CustomField>|null
+     */
+    private ?Collection $customFieldsCache = null;
+
     public function transformActionlogs(Collection $actionlogs, $total)
     {
         $array = [];
         $settings = Setting::getSettings();
         foreach ($actionlogs as $actionlog) {
-            $array[] = self::transformActionlog($actionlog, $settings);
+            $array[] = $this->transformActionlog($actionlog, $settings);
         }
 
         return (new DatatablesTransformer)->transformDatatables($array, $total);
@@ -57,11 +72,10 @@ class ActionlogsTransformer
 
         $icon = $actionlog->present()->icon();
 
-        static $custom_fields = false;
-
-        if ($custom_fields === false) {
-            $custom_fields = CustomField::all();
+        if ($this->customFieldsCache === null) {
+            $this->customFieldsCache = CustomField::all();
         }
+        $custom_fields = $this->customFieldsCache;
 
         // This is necessary since we can't escape special characters within a JSON object
         $meta_array = null;

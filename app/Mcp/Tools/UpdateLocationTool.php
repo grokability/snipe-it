@@ -5,7 +5,6 @@ namespace App\Mcp\Tools;
 use App\Enums\McpScope;
 use App\Mcp\Traits\ResolvesForeignKeyByName;
 use App\Mcp\Traits\SnipeMcpTool;
-use App\Models\Company;
 use App\Models\Location;
 use App\Models\Setting;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -73,10 +72,8 @@ class UpdateLocationTool extends Tool
         }
 
         $location->fill(array_merge($input, $validated));
-        // Only re-scope company when the caller actually tried to
-        // change it, and only when scope_locations_fmcs is on.
-        if (array_key_exists('company_id', $input) && Setting::getSettings()->scope_locations_fmcs) {
-            $location->company_id = Company::getIdForCurrentUser($input['company_id']);
+        if (Setting::getSettings()->scope_locations_fmcs) {
+            $location->applyCompanyIdFromInput($input);
         }
 
         if ($location->save()) {

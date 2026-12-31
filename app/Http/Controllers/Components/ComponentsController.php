@@ -197,7 +197,7 @@ class ComponentsController extends Controller
         $component->manufacturer_id = $request->input('manufacturer_id');
         $component->model_number = $request->input('model_number');
         $component->location_id = $request->input('location_id');
-        $component->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        $component->applyCompanyIdFromInput($request);
         $component->min_amt = $request->input('min_amt');
         $component->serial = $request->input('serial');
         // supplier_id, purchase_date, purchase_cost are create-only on

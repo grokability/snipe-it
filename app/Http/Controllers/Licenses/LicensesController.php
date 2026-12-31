@@ -180,7 +180,7 @@ class LicensesController extends Controller
 
         $this->authorize('update', $license);
 
-        $license->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+        $license->applyCompanyIdFromInput($request);
         $license->depreciation_id = $request->input('depreciation_id');
         $license->expiration_date = $request->input('expiration_date');
         $license->license_email = $request->input('license_email');

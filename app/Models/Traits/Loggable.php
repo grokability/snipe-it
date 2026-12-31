@@ -6,7 +6,6 @@ use App\Enums\ActionType;
 use App\Exceptions\MissingLogTarget;
 use App\Models\Actionlog;
 use App\Models\Asset;
-use App\Models\CompanyableScope;
 use App\Models\Contracts\CompanyableChild;
 use App\Models\Contracts\HasCustomFields;
 use App\Models\Group;
@@ -380,17 +379,50 @@ trait Loggable
         return $this->morphMany(Actionlog::class, 'item');
     }
 
+    /**
+     * Item-side action log relation. Returns a MorphMany so dynamic
+     * attribute access ($model->history) still works and Eloquent's
+     * relation contract (eager loading, with() etc.) is preserved.
+     *
+     * The UI history tab wants rows where $this is EITHER item or
+     * target (see historyIncludingAsTarget below). Callers who want
+     * that composite view must use that method explicitly. GHSA-qgxp
+     * was specifically about the composite view leaking cross-company
+     * rows, so the target-side branch is kept gated inside that
+     * builder-returning method and out of the Relation contract.
+     */
     public function history()
     {
-        // Bypass FMCS company scoping: access is already gated by the policy on the
-        // parent object. Objects like AssetModel and Company have no company_id, so
-        // their history logs always have company_id = null, which the scope would hide.
-        return $this->morphMany(Actionlog::class, 'item')
-            ->withoutGlobalScope(CompanyableScope::class)
-            ->orWhere(function ($query) {
-                $query->where('target_type', '=', static::class)
-                    ->where('target_id', '=', $this->getKey());
+        return $this->morphMany(Actionlog::class, 'item');
+    }
+
+    /**
+     * Builder for the history tab UI, which lists rows where $this is
+     * EITHER item or target. Both branches are wrapped in a single
+     * sub-group so the outer CompanyableScope AND clause wraps both
+     * branches. Without that grouping the OR defeats operator
+     * precedence and the target-side branch leaks cross-company rows
+     * about shared users or shared locations.
+     *
+     * CompanyableScope on action_logs dispatches to
+     * Actionlog::applyCrossCompanyScope, which already handles the
+     * null-company-id case for safe global-config item_types
+     * (AssetModel, Category, Statuslabel, etc.) through its
+     * whereNull(company_id) AND item_type NOT IN tenant-scoped branch.
+     * No manual withoutGlobalScope needed.
+     */
+    public function historyIncludingAsTarget()
+    {
+        $class = static::class;
+        $id = $this->getKey();
+
+        return Actionlog::where(function ($q) use ($class, $id) {
+            $q->where(function ($item) use ($class, $id) {
+                $item->where('item_type', $class)->where('item_id', $id);
+            })->orWhere(function ($target) use ($class, $id) {
+                $target->where('target_type', $class)->where('target_id', $id);
             });
+        });
     }
 
     /**
@@ -400,7 +432,7 @@ trait Loggable
      */
     public function recentHistory(int $limit = 8)
     {
-        return $this->history()
+        return $this->historyIncludingAsTarget()
             ->with([
                 'item' => function ($morphTo) {
                     $morphTo->morphWith([
@@ -427,7 +459,7 @@ trait Loggable
     public function historyCount(): int
     {
         if (! isset($this->cachedHistoryCount)) {
-            $this->cachedHistoryCount = $this->history()->count();
+            $this->cachedHistoryCount = $this->historyIncludingAsTarget()->count();
         }
 
         return $this->cachedHistoryCount;
@@ -467,7 +499,7 @@ trait Loggable
         // renders order_number / purchase_order via the OrderItem line
         // to its parent Order. Without this the transformer fires an
         // N+1 subquery per row in the history tab.
-        $history = $this->history()->with('orderItem.order');
+        $history = $this->historyIncludingAsTarget()->with('orderItem.order');
 
         if ($request->filled('search')) {
             $history = $history->TextSearch(e($request->input('search')));

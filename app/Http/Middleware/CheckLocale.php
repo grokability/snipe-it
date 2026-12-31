@@ -45,8 +45,14 @@ class CheckLocale
             }
 
         }
+        
+        $resolved = Helper::mapLegacyLocale($language);
+        if (preg_match('{[/\\\\]|\.\.|\x00}', $resolved)) {
+            Log::warning('Rejecting unsafe stored locale value; falling back to app default');
+            $resolved = config('app.locale');
+        }
 
-        app()->setLocale(Helper::mapLegacyLocale($language));
+        app()->setLocale($resolved);
 
         return $next($request);
     }

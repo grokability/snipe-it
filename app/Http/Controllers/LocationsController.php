@@ -192,7 +192,7 @@ class LocationsController extends Controller
         $location->notes = $request->input('notes');
 
         if (Setting::getSettings()->scope_locations_fmcs) {
-            $location->company_id = Company::getIdForCurrentUser($request->input('company_id'));
+            $location->applyCompanyIdFromInput($request);
             // check if there are related objects with different company
             if ($mismatched = Helper::test_locations_fmcs(false, $location->id, $location->company_id)) {
                 $first = $mismatched[0];

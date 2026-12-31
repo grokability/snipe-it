@@ -215,7 +215,7 @@ class AccessoriesController extends Controller
             $accessory->location_id = request('location_id');
             $accessory->min_amt = request('min_amt');
             $accessory->category_id = request('category_id');
-            $accessory->company_id = Company::getIdForCurrentUser(request('company_id'));
+            $accessory->applyCompanyIdFromInput($request);
             $accessory->manufacturer_id = request('manufacturer_id');
             $accessory->model_number = request('model_number');
             // supplier_id, purchase_date, purchase_cost are create-only

@@ -155,7 +155,7 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
         'username' => 'required|string|min:1|unique_undeleted|max:191',
         'email' => 'email|nullable|max:191',
         'password' => 'required|min:8',
-        'locale' => 'max:10|nullable',
+        'locale' => 'nullable|string|max:10|supported_locale',
         'website' => 'url|nullable|max:191',
         'manager_id' => 'nullable|exists:users,id|cant_manage_self|non_circular:users,id|fmcs_manager|fmcs_target_compat',
         'location_id' => 'exists:locations,id|nullable|fmcs_location',
@@ -2246,7 +2246,20 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
      */
     public function preferredLocale(): string
     {
-        return $this->locale ?? Setting::getSettings()->locale ?? config('app.locale');
+        // Defensive guard for mail commands. Laravel's Translator throws
+        // on /, \, .., \0 in the locale, which would otherwise end the
+        // enclosing snipeit:expected-checkin / acceptance-reminder /
+        // user-inventory run at the first poisoned user. See
+        // GHSA-32qc-mqpw-c2g3. The SupportedLocale rule stops new
+        // writes. This path handles data poisoned before the rule
+        // shipped.
+        $candidate = $this->locale ?? Setting::getSettings()->locale ?? config('app.locale');
+
+        if (! is_string($candidate) || preg_match('{[/\\\\]|\.\.|\x00}', $candidate)) {
+            return config('app.locale');
+        }
+
+        return $candidate;
     }
 
     protected bool $userTotalCostComputed = false;

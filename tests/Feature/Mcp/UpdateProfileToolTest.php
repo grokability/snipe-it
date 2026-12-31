@@ -44,10 +44,13 @@ class UpdateProfileToolTest extends TestCase
 
     public function test_updates_locale()
     {
-        $content = $this->handle(['locale' => 'fr'])->getStructuredContent();
+        // Must be a key in `localizations.languages`. Legacy 2-char
+        // codes (`fr`, `am`, etc.) no longer validate after
+        // GHSA-32qc-mqpw-c2g3 tightened the rule.
+        $content = $this->handle(['locale' => 'fr-FR'])->getStructuredContent();
 
         $this->assertTrue($content['success']);
-        $this->assertDatabaseHas('users', ['id' => $this->user->id, 'locale' => 'fr']);
+        $this->assertDatabaseHas('users', ['id' => $this->user->id, 'locale' => 'fr-FR']);
     }
 
     public function test_updates_location_with_permission()

@@ -1464,6 +1464,27 @@ trait SyncsHostFromRecord
             return;
         }
 
+        // FMCS gate. Interactive checkout paths all run
+        // `$asset->canCheckoutTo($user)` (AssetCheckoutService,
+        // Api/AssetsController, etc.).
+        //
+        // resolveUserFromAttempts runs an unscoped `User::where(...)`
+        // under scheduler / CLI / superuser contexts, so a vendor-
+        // reported email or username can resolve to a user in a
+        // different tenant and strand the asset from its owning
+        // company.
+        if (!$asset->canCheckoutTo($user)) {
+            Log::channel('sync-adapters')->warning(sprintf(
+                '%s sync: refused to assign asset %d (company %s) to user %d (cross-company under FMCS)',
+                $instance->slug,
+                $asset->id,
+                $asset->company_id ?? 'null',
+                $user->id,
+            ));
+
+            return;
+        }
+
         if ($adapter->suppressesNotifications()) {
             self::silentAssignToUser($asset, $user);
 

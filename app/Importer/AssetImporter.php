@@ -49,6 +49,11 @@ class AssetImporter extends ItemImporter
         // $rejectEmptyOnUpdate on ItemImporter.
         $this->item = [];
 
+        // A header explicitly mapped to a custom field (e.g. Department)
+        // must not also trigger a built-in lookup.
+        $this->item['custom_fields'] = array_intersect_key($row, $this->customFields);
+        $row = array_diff_key($row, $this->mappedCustomFields);
+
         // Shared lookup fields. Present-and-empty clears the FK; absent
         // preserves it; present-and-set resolves and stores the id. Some
         // of these (category, manufacturer, department, manager) are not
@@ -160,28 +165,6 @@ class AssetImporter extends ItemImporter
         $this->item['checkout_class'] = $this->findCsvMatch($row, 'checkout_class');
         $this->item['checkout_target'] = $this->determineCheckout($row);
         $this->item['created_by'] = $this->created_by;
-
-        // Custom fields keep their existing logic. Only populated when the
-        // matching CSV column is present in the row; unchanged from the
-        // pre-refactor behavior.
-        if ($this->customFields) {
-            foreach ($this->customFields as $customField) {
-                $customFieldValue = $this->array_smart_custom_field_fetch($row, $customField);
-
-                if (! is_null($customFieldValue)) {
-                    if ($customField->field_encrypted == 1) {
-                        $this->item['custom_fields'][$customField->db_column_name()] = $customFieldValue;
-                        $this->log('Custom Field '.$customField->name.': [encrypted]');
-                    } else {
-                        $this->item['custom_fields'][$customField->db_column_name()] = $customFieldValue;
-                        $this->log('Custom Field '.$customField->name.': '.$customFieldValue);
-                    }
-                } else {
-                    // Clear out previous data.
-                    $this->item['custom_fields'][$customField->db_column_name()] = null;
-                }
-            }
-        }
 
         $this->createAssetIfNotExists($row);
     }
@@ -295,45 +278,29 @@ class AssetImporter extends ItemImporter
             $checkout_date = $this->item['last_checkout'];
         }
 
-        if ($editingAsset) {
-            $asset->update($item);
-            $asset->setImported(true);
-        } else {
-            $asset->fill($item);
-            $asset->setImported(true);
-        }
+        $asset->fill($item);
+        $asset->setImported(true);
 
-        // If we're updating, we don't want to overwrite old fields.
-        // Apply custom fields to asset attributes if they exist
-        $customFieldsToSave = [];
-        if (array_key_exists('custom_fields', $this->item)) {
-            $casts = $asset->getCasts();
-            $encryptedCustomFields = collect($this->customFields)->where('field_encrypted', 1)->keyBy('db_column');
-
-            foreach ($this->item['custom_fields'] as $custom_field => $val) {
-                if (isset($encryptedCustomFields[$custom_field]) && ! isset($casts[$custom_field]) && $val !== null && $val !== '') {
-                    $val = SnipeCrypt::encrypt((string) $val);
-                }
-
-                $asset->{$custom_field} = $val;
-                $customFieldsToSave[$custom_field] = $val;
+        foreach ($this->item['custom_fields'] as $header => $cell) {
+            $value = trim((string) $cell);
+            if ($editingAsset && $this->rejectEmptyOnUpdate && $value === '') {
+                continue;
             }
+
+            $field = $this->customFields[$header];
+            $column = $field->db_column_name();
+            $this->log('Custom Field '.$field->name.': '.($field->field_encrypted ? '[encrypted]' : $value));
+
+            // Encrypted fields outside the asset's fieldset have no model cast.
+            if ($field->field_encrypted && $value !== '' && ! $asset->hasCast($column)) {
+                $value = SnipeCrypt::encrypt($value);
+            }
+
+            $asset->{$column} = $value;
         }
 
-        // For existing assets that have custom fields, update them.
-        // This avoids the issue of calling save() twice with Model::unguard() active.
-        if ($editingAsset && ! empty($customFieldsToSave)) {
-            $asset->update($customFieldsToSave);
-            $success = true;
-        } elseif (! $editingAsset) {
-            // For new assets, save with all changes (custom fields included via direct attribute assignment above)
-            $success = $asset->save();
-        } else {
-            // For existing assets without custom fields, update() already saved everything
-            $success = true;
-        }
-
-        if ($success) {
+        // Validate and save the entire asset before counting the row as imported.
+        if ($asset->save()) {
 
             $name = $this->item['name'] ?? '';
             $serial = $this->item['serial'] ?? '';

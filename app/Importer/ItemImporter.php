@@ -286,6 +286,18 @@ class ItemImporter extends Importer
             });
         }
 
+        // Null company_id on a present Company cell (the importer wrote
+        // null because the CSV column existed with an empty value) must
+        // route through Company::getIdForCurrentUser so a company-
+        // scoped non-superuser can't detach the record by submitting a
+        // blank Company column under FMCS floater mode. Non-super users
+        // with one company get remapped to their company, superusers
+        // keep the null (intentional detach), and cross-tenant IDs
+        // already throw inside createOrFetchCompany before we get here.
+        if ($item->has('company_id') && $item->get('company_id') === null) {
+            $item->put('company_id', Company::getIdForCurrentUser(null));
+        }
+
         return $item->toArray();
     }
 

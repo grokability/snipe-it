@@ -94,3 +94,6 @@ services:
     -
         class: SnipeIt\PhpStan\Rules\McpDeleteToolGateGuardRule
         tags: [phpstan.rules.rule]
+    -
+        class: SnipeIt\PhpStan\Rules\CompanyIdNullDetachGuardRule
+        tags: [phpstan.rules.rule]

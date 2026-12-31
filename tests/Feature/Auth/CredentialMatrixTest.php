@@ -53,7 +53,8 @@ class CredentialMatrixTest extends TestCase
             'oauth token, mcp:* scopes only' => ['setupOauthMcpOnlyScopes', 403],
             'oauth token, hybrid mcp + non-mcp scopes' => ['setupOauthHybridScopes', 200],
             'oauth token, non-mcp scope only' => ['setupOauthNonMcpScope', 200],
-            'oauth token, empty scopes from first-party client' => ['setupOauthEmptyScopesFirstParty', 200],
+            'oauth token, empty scopes from admin-provisioned first-party client' => ['setupOauthEmptyScopesAdminProvisionedFirstParty', 200],
+            'oauth token, empty scopes from DCR-registered first-party scheme' => ['setupOauthEmptyScopesDcrTrustedScheme', 403],
             'oauth token, empty scopes from loopback client' => ['setupOauthEmptyScopesLoopback', 403],
         ];
     }
@@ -94,9 +95,26 @@ class CredentialMatrixTest extends TestCase
         Passport::actingAs($user, ['users.view']);
     }
 
-    private function setupOauthEmptyScopesFirstParty(): void
+    private function setupOauthEmptyScopesAdminProvisionedFirstParty(): void
     {
-        $user = User::factory()->superuser()->create();
+        // Admin-provisioned clients carry the creating superuser's id
+        // on the oauth_clients row, which is the precondition for
+        // first-party trust alongside a matching redirect scheme.
+        $superuser = User::factory()->superuser()->create();
+        $client = $this->seedClient(
+            personalAccess: false,
+            redirect: 'com.grokability.snipeitmobile://oauth/callback',
+            userId: $superuser->id,
+        );
+        Passport::actingAs($superuser, [], 'api', $client);
+    }
+
+    private function setupOauthEmptyScopesDcrTrustedScheme(): void
+    {
+        // Dynamic Client Registration creates clients with user_id
+        // null, so even when they declare one of the trusted redirect
+        // schemes they do not inherit first-party trust. GHSA-gf3v.
+        $user = User::factory()->create();
         $client = $this->seedClient(
             personalAccess: false,
             redirect: 'com.grokability.snipeitmobile://oauth/callback',
@@ -111,13 +129,13 @@ class CredentialMatrixTest extends TestCase
         Passport::actingAs($user, [], 'api', $client);
     }
 
-    private function seedClient(bool $personalAccess, string $redirect = 'http://localhost/callback'): Client
+    private function seedClient(bool $personalAccess, string $redirect = 'http://localhost/callback', ?int $userId = null): Client
     {
         $id = (string) Str::uuid();
 
         DB::table('oauth_clients')->insert([
             'id' => $id,
-            'user_id' => null,
+            'user_id' => $userId,
             'name' => $personalAccess ? 'Matrix PAT Client' : 'Matrix OAuth Client',
             'secret' => 'secret',
             'redirect' => $redirect,

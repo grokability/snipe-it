@@ -73,11 +73,8 @@ class UpdateDepartmentTool extends Tool
             return Response::make(Response::error($e->validator->errors()->first()));
         }
 
-        $department->fill(array_merge($input, $validated));
-
-        if (! empty($input['company_id'])) {
-            $department->company_id = Company::getIdForCurrentUser($input['company_id']);
-        }
+        $department->fill(array_merge($input, $validated))
+            ->applyCompanyIdFromInput($input);
 
         if ($department->save()) {
             return $this->structuredResponse(

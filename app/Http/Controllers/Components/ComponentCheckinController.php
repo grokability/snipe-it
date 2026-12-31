@@ -76,58 +76,83 @@ class ComponentCheckinController extends Controller
     public function store(Request $request, $component_asset_id, $backto = null)
     {
         $component_assets = DB::table('components_assets')->find($component_asset_id);
-        if ($component_assets) {
-            $component = Component::find($component_assets->component_id);
-            if (is_null($component)) {
+        if (! $component_assets) {
+            return redirect()->route('components.index')->with('error', trans('admin/components/message.does_not_exist'));
+        }
 
-                return redirect()->route('components.index')->with('error',
-                    trans('admin/components/message.not_found'));
-            }
+        $component = Component::find($component_assets->component_id);
+        if (is_null($component)) {
+            return redirect()->route('components.index')->with('error', trans('admin/components/message.not_found'));
+        }
 
-            $this->authorize('checkin', $component);
+        $this->authorize('checkin', $component);
 
-            $max_to_checkin = $component_assets->assigned_qty;
-            $validator = Validator::make($request->all(), [
-                'checkin_qty' => "required|numeric|between:1,$max_to_checkin",
-            ]);
+        // The against-stock range check runs inside the transaction below against the locked pivot
+        // so concurrent partial check-ins on the same pivot can't
+        // both validate against the pre-lock assigned_qty.
+        $validator = Validator::make($request->all(), [
+            'checkin_qty' => 'required|numeric|min:1',
+        ]);
+        if ($validator->fails()) {
+            return redirect()->back()
+                ->withErrors($validator)
+                ->withInput();
+        }
 
-            if ($validator->fails()) {
-                return redirect()->back()
-                    ->withErrors($validator)
-                    ->withInput();
-            }
+        $checkin_qty = (int) $request->input('checkin_qty');
+        $asset = Asset::find($component_assets->asset_id);
+        $txnError = null;
 
-            // Validation passed, so let's figure out what we have to do here.
-            $qty_remaining_in_checkout = ($component_assets->assigned_qty - (int) $request->input('checkin_qty'));
+        try {
+            $component->logAndSave(ActionType::CheckinFrom, function (Component $locked) use ($component_asset_id, $checkin_qty, $asset, $request, &$txnError): void {
+                // Re-read the pivot inside the Component lock and re-validate
+                // against the freshly-locked assigned_qty.
+                $pivot = DB::table('components_assets')
+                    ->where('id', $component_asset_id)
+                    ->lockForUpdate()
+                    ->first();
 
-            $asset = Asset::find($component_assets->asset_id);
-            $component->logAndSave(ActionType::CheckinFrom, function (Component $locked) use ($component_assets, $component_asset_id, $qty_remaining_in_checkout, $asset, $request): void {
-                // We have to modify the record to reflect the new qty that's
-                // actually checked out.
-                $component_assets->assigned_qty = $qty_remaining_in_checkout;
-                DB::table('components_assets')->where('id',
-                    $component_asset_id)->update(['assigned_qty' => $qty_remaining_in_checkout]);
+                if (! $pivot) {
+                    $txnError = trans('admin/components/message.does_not_exist');
+                    throw new DomainException('Component pivot disappeared before checkin could complete.');
+                }
 
-                // If the checked-in qty is exactly the same as the assigned_qty,
-                // we can simply delete the associated components_assets record
-                if ($qty_remaining_in_checkout == 0) {
+                if ($checkin_qty > (int) $pivot->assigned_qty) {
+                    $txnError = trans('validation.between.numeric', [
+                        'attribute' => 'checkin_qty',
+                        'min' => 1,
+                        'max' => $pivot->assigned_qty,
+                    ]);
+                    throw new DomainException('Checkin quantity exceeds assigned quantity.');
+                }
+
+                $qty_remaining_in_checkout = (int) $pivot->assigned_qty - $checkin_qty;
+
+                DB::table('components_assets')
+                    ->where('id', $component_asset_id)
+                    ->update(['assigned_qty' => $qty_remaining_in_checkout]);
+
+                if ($qty_remaining_in_checkout === 0) {
                     DB::table('components_assets')->where('id', '=', $component_asset_id)->delete();
                 }
+
                 $locked->setLogTarget($asset);
                 $locked->setLogNote($request->input('note'));
                 $locked->setLogLocation(null);
                 $locked->setLogActionDate(Carbon::now());
             });
-
-            event(new CheckoutableCheckedIn($component, $asset, auth()->user(), $request->input('note'), Carbon::now()));
-
-            session()->put(['redirect_option' => $request->input('redirect_option')]);
-
-            return Helper::getRedirectOption($request, $component->id, 'Components')
-                ->with('success', trans('admin/components/message.checkin.success'));
+        } catch (DomainException) {
+            return redirect()->back()
+                ->with('error', $txnError ?? trans('admin/components/message.checkin.error'))
+                ->withInput();
         }
 
-        return redirect()->route('components.index')->with('error', trans('admin/components/message.does_not_exist'));
+        event(new CheckoutableCheckedIn($component, $asset, auth()->user(), $request->input('note'), Carbon::now()));
+
+        session()->put(['redirect_option' => $request->input('redirect_option')]);
+
+        return Helper::getRedirectOption($request, $component->id, 'Components')
+            ->with('success', trans('admin/components/message.checkin.success'));
     }
 
     /**

@@ -56,7 +56,7 @@ class OauthClients extends Component
      * token carries exactly those scopes.
      */
     public string $intent = 'mcp';
-    
+
     public ?string $newClientId = null;
 
     public ?string $newClientSecret = null;
@@ -269,7 +269,7 @@ class OauthClients extends Component
             app(ClientRepository::class)->delete($clientId);
             session()->flash('success', trans('admin/settings/message.oauth.client_deleted'));
         } else {
-            Log::warning('User ' . auth()->id() . ' attempted to delete client ' . $clientId->id . ' which belongs to user ' . $clientId->user_id);
+            Log::warning('User '.auth()->id().' attempted to delete client '.$clientId->id.' which belongs to user '.$clientId->user_id);
             $this->authorizationError = trans('admin/settings/message.oauth.client_delete_denied');
         }
 
@@ -288,15 +288,27 @@ class OauthClients extends Component
         // named client. Prevents a snapshot replay from calling this method
         // and revoking another user's active tokens (denial of service on
         // legitimate integrations).
-        $query = DB::table('oauth_access_tokens')
-            ->where('client_id', $clientId)
-            ->where('revoked', false);
+        $accessTokensScope = DB::table('oauth_access_tokens')
+            ->where('client_id', $clientId);
 
         if (! auth()->user()?->isSuperUser()) {
-            $query->where('user_id', auth()->id());
+            $accessTokensScope->where('user_id', auth()->id());
         }
 
-        $revokedTokenCount = $query->update(['revoked' => true]);
+        // Revoke the refresh tokens first so the subsequent access-token
+        // update can't race a client's refresh_token grant that mints a
+        // new access token from the still-live refresh token. Mirrors
+        // `User::revokeAssociatedPassportTokens`. Without this, a
+        // withdrawn application could trade its refresh token for a
+        // fresh access token and keep calling the API indefinitely.
+        $accessTokenIds = (clone $accessTokensScope)->pluck('id');
+        if ($accessTokenIds->isNotEmpty()) {
+            DB::table('oauth_refresh_tokens')
+                ->whereIn('access_token_id', $accessTokenIds)
+                ->update(['revoked' => true]);
+        }
+
+        $revokedTokenCount = $accessTokensScope->where('revoked', false)->update(['revoked' => true]);
 
         if ($revokedTokenCount > 0) {
             session()->flash('success', trans('admin/settings/message.oauth.token_deleted'));
@@ -344,7 +356,7 @@ class OauthClients extends Component
             $client->save();
             session()->flash('success', trans('admin/settings/message.oauth.client_updated'));
         } else {
-            Log::warning('User ' . auth()->id() . ' attempted to edit client ' . $editClientId->id . ' which belongs to user ' . $client->user_id);
+            Log::warning('User '.auth()->id().' attempted to edit client '.$editClientId->id.' which belongs to user '.$client->user_id);
             $this->authorizationError = trans('admin/settings/message.oauth.client_edit_denied');
         }
 

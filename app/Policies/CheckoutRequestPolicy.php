@@ -64,6 +64,14 @@ final class CheckoutRequestPolicy
             return false;
         }
 
+        // AssetModel is a global object with no company_id column.
+        // Fall back to the requesting user's tenant visibility.
+        if ($request->requestable_type === AssetModel::class
+            && (! $request->user || ! Company::isCurrentUserHasAccess($request->user))
+        ) {
+            return false;
+        }
+
         $permissionType = $request->requestable_type === AssetModel::class
             ? Asset::class
             : $request->requestable_type;
