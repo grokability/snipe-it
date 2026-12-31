@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Importing\Api;
 
+use App\Casts\SnipeCrypt;
 use App\Models\Actionlog as ActionLog;
 use App\Models\Asset;
 use App\Models\AssetModel;
@@ -13,10 +14,10 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Arr;
-use App\Casts\SnipeCrypt;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\TestsPermissionsRequirement;
 use Tests\Support\Importing\AssetsImportFileBuilder as ImportFileBuilder;
 use Tests\Support\Importing\CleansUpImportFiles;
@@ -80,6 +81,7 @@ class ImportAssetsTest extends ImportDataTestCase implements TestsPermissionsReq
         $activityLogs = ActionLog::query()
             ->where('item_type', Asset::class)
             ->where('item_id', $newAsset->id)
+            ->latest('id')
             ->get();
 
         $this->assertCount(2, $activityLogs);
@@ -89,7 +91,7 @@ class ImportAssetsTest extends ImportDataTestCase implements TestsPermissionsReq
         $this->assertEquals($assignee->id, $activityLogs[0]->target_id);
         $this->assertEquals(User::class, $activityLogs[0]->target_type);
         $this->assertEquals('Checkout from CSV Importer', $activityLogs[0]->note);
-        $this->assertHasTheseActionLogs($newAsset, ['create', 'checkout']); // TODO - order reversed but passes?!
+        $this->assertHasTheseActionLogs($newAsset, ['create', 'checkout']);
 
         $this->assertEquals('create', $activityLogs[1]->action_type);
         $this->assertNull($activityLogs[1]->target_id);
@@ -804,14 +806,162 @@ class ImportAssetsTest extends ImportDataTestCase implements TestsPermissionsReq
         $this->assertEquals($macAddress, $newAsset->getAttribute($customField->db_column));
     }
 
+    /**
+     * @param  list<array<string, string>>  $rows
+     * @param  array<string, string|null>  $mappings
+     */
+    private function updateAssetsFromCsv(array $rows, array $mappings = [], bool $preserveBlanks = false): TestResponse
+    {
+        $this->actingAsForApi(User::factory()->canImport()->create());
+        $file = new ImportFileBuilder($rows);
+        $import = Import::factory()->asset()->create(['file_path' => $file->saveToImportsDirectory()]);
+
+        return $this->importFileResponse([
+            'import' => $import->id,
+            'import-update' => true,
+            'import-preserve-blanks' => $preserveBlanks,
+            'column-mappings' => $mappings,
+        ]);
+    }
+
     #[Test]
-    public function will_encrypt_custom_fields(): void
+    public function updates_mapped_custom_fields_without_also_creating_a_department(): void
+    {
+        $invoice = CustomField::factory()->create(['name' => 'CDW Invoice Number']);
+        $department = CustomField::factory()->create([
+            'name' => 'Department ordered for',
+            'element' => 'listbox',
+            'field_values' => "Operations\nSales",
+        ]);
+        $request = CustomField::factory()->create(['name' => 'Request']);
+        $model = AssetModel::factory()
+            ->for(CustomFieldset::factory()->hasMultipleCustomFields([$invoice, $department, $request]), 'custom_fieldset')
+            ->create();
+        $asset = Asset::factory()->for($model, 'model')->create();
+
+        $this->updateAssetsFromCsv([[
+            'tag' => $asset->asset_tag,
+            'Invoice' => ' INV-123 ',
+            'Department' => 'Operations',
+            'Request' => 'REQ-456',
+        ]], [
+            'Asset Tag' => 'asset_tag',
+            'Invoice' => $invoice->db_column,
+            'Department' => $department->db_column,
+            'Request' => $request->db_column,
+        ], preserveBlanks: true)->assertOk()->assertJsonPath('payload.tally.updated', 1);
+
+        $this->assertDatabaseHas('assets', [
+            'id' => $asset->id,
+            $invoice->db_column => 'INV-123',
+            $department->db_column => 'Operations',
+            $request->db_column => 'REQ-456',
+        ]);
+        $this->assertDatabaseMissing('departments', ['name' => 'Operations']);
+    }
+
+    #[Test]
+    public function custom_field_mappings_take_precedence_over_matching_names_and_respect_ignored_columns(): void
+    {
+        $code = CustomField::factory()->create(['name' => 'Code']);
+        $reference = CustomField::factory()->create(['name' => 'Reference']);
+        $ignored = CustomField::factory()->create(['name' => 'Ignored']);
+        $asset = Asset::factory()->create([$code->db_column => 'original', $ignored->db_column => 'keep']);
+
+        $this->updateAssetsFromCsv([[
+            'tag' => $asset->asset_tag,
+            'Code' => 'chosen',
+            'Reference' => 'other value',
+            'Ignored' => 'skip',
+        ]], [
+            'Code' => $reference->db_column,
+            'Reference' => 'asset_notes',
+            'Ignored' => null,
+        ])->assertOk();
+
+        $this->assertDatabaseHas('assets', [
+            'id' => $asset->id,
+            'notes' => 'other value',
+            $code->db_column => 'original',
+            $reference->db_column => 'chosen',
+            $ignored->db_column => 'keep',
+        ]);
+    }
+
+    #[Test]
+    public function preserves_blank_custom_fields_on_update_without_skipping_zero(): void
+    {
+        $field = CustomField::factory()->create(['name' => 'Inventory Code']);
+        [$blank, $zero] = Asset::factory()->count(2)->create([$field->db_column => 'original']);
+
+        $this->updateAssetsFromCsv([
+            ['tag' => $blank->asset_tag, 'Code' => '  '],
+            ['tag' => $zero->asset_tag, 'Code' => '0'],
+        ], ['Code' => $field->db_column], preserveBlanks: true)->assertOk();
+
+        $this->assertSame('original', $blank->refresh()->getAttribute($field->db_column));
+        $this->assertSame('0', $zero->refresh()->getAttribute($field->db_column));
+    }
+
+    #[Test]
+    public function a_custom_field_named_like_a_standard_header_does_not_hide_the_asset_tag_without_mappings(): void
+    {
+        CustomField::factory()->create(['name' => 'Asset Tag']);
+        $asset = Asset::factory()->create(['name' => 'Original']);
+
+        $this->updateAssetsFromCsv([['tag' => $asset->asset_tag, 'itemName' => 'Renamed']])
+            ->assertOk()->assertJsonPath('payload.tally.updated', 1);
+
+        $this->assertSame('Renamed', $asset->refresh()->name);
+    }
+
+    #[Test]
+    public function clears_a_mapped_custom_field_by_default_without_changing_absent_fields(): void
+    {
+        $field = CustomField::factory()->create(['name' => 'Invoice Number']);
+        $absent = CustomField::factory()->create(['name' => 'Request']);
+        $asset = Asset::factory()->create([$field->db_column => 'old', $absent->db_column => 'keep']);
+
+        $this->updateAssetsFromCsv([
+            ['tag' => $asset->asset_tag, 'Invoice' => ''],
+        ], ['Invoice' => $field->db_column])->assertOk();
+
+        $this->assertDatabaseHas('assets', [
+            'id' => $asset->id,
+            $field->db_column => '',
+            $absent->db_column => 'keep',
+        ]);
+    }
+
+    #[Test]
+    public function an_invalid_mapped_custom_field_rejects_the_entire_asset_update(): void
+    {
+        $field = CustomField::factory()->numeric()->create(['name' => 'Invoice Number']);
+        $model = AssetModel::factory()
+            ->for(CustomFieldset::factory()->hasMultipleCustomFields([$field]), 'custom_fieldset')
+            ->create();
+        $asset = Asset::factory()->for($model, 'model')->create(['name' => 'Original', $field->db_column => '123']);
+
+        $this->updateAssetsFromCsv([
+            ['tag' => $asset->asset_tag, 'itemName' => 'Renamed', 'Invoice' => 'invalid'],
+        ], ['Invoice' => $field->db_column])
+            ->assertJsonPath('status', 'import-errors')
+            ->assertJsonPath('payload.tally.updated', 0)
+            ->assertJsonPath('payload.tally.errored', 1);
+
+        $this->assertDatabaseHas('assets', ['id' => $asset->id, 'name' => 'Original', $field->db_column => '123']);
+    }
+
+    #[Test]
+    #[TestWith([null], 'matching header')]
+    #[TestWith(['Network Address'], 'mapped header')]
+    public function will_encrypt_custom_fields(?string $header): void
     {
         $customField = CustomField::factory()->macAddress()->encrypt()->create();
         $macAddress = $this->faker->macAddress;
         $row = ImportFileBuilder::new()->definition();
 
-        $row[$customField->name] = $macAddress;
+        $row[$header ?? $customField->name] = $macAddress;
 
         $importFileBuilder = new ImportFileBuilder([$row]);
 
@@ -825,7 +975,10 @@ class ImportAssetsTest extends ImportDataTestCase implements TestsPermissionsReq
         $import = Import::factory()->asset()->create(['file_path' => $importFileBuilder->saveToImportsDirectory()]);
 
         $this->actingAsForApi(User::factory()->superuser()->create());
-        $this->importFileResponse(['import' => $import->id])->assertOk();
+        $this->importFileResponse([
+            'import' => $import->id,
+            'column-mappings' => $header === null ? [] : [$header => $customField->db_column],
+        ])->assertOk()->assertJsonPath('payload.tally.created', 1);
 
         $asset = Asset::query()->where('serial', $importFileBuilder->firstRow()['serialNumber'])->sole();
         // Read the raw stored value, not the cast-decrypted one.

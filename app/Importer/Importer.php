@@ -150,6 +150,9 @@ abstract class Importer
      */
     protected $fieldMap = [];
 
+    /** @var array<string, string|null> CSV header to selected field, including "Do not import". */
+    private array $columnMappings = [];
+
     /**
      * @var callable
      */
@@ -342,8 +345,11 @@ abstract class Importer
         return true;
     }
 
-    // Cached Values for import lookups
-    protected $customFields;
+    /** @var array<string, CustomField> Custom fields keyed by their source CSV header. */
+    protected array $customFields = [];
+
+    /** @var array<string, CustomField> Explicit mappings that supersede built-in header matches. */
+    protected array $mappedCustomFields = [];
 
     /**
      * Sets up the database transaction and logging for the importer
@@ -428,33 +434,31 @@ abstract class Importer
     abstract protected function handle($row);
 
     /**
-     * Fetch custom fields from database and translate/parse them into a format
-     * appropriate for use in the importer.
+     * Resolve custom fields once per file. An explicit mapping takes precedence
+     * over a matching display name, including when the user skipped that header.
      *
-     * @return void
-     *
-     * @author Daniel Meltzer
-     *
-     * @since  5.0
+     * @param  list<string>  $headerRow
      */
-    protected function populateCustomFields($headerRow)
+    protected function populateCustomFields(array $headerRow): void
     {
-        // Stolen From https://adamwathan.me/2016/07/14/customizing-keys-when-mapping-collections/
-        // This 'inverts' the fields such that we have a collection of fields indexed by name.
-        $this->customFields = CustomField::All()->reduce(function ($nameLookup, $field) {
-            $nameLookup[$field['name']] = $field;
+        $headers = array_change_key_case(array_flip($headerRow));
+        $unmapped = array_diff_key($headers, $this->columnMappings);
+        $this->mappedCustomFields = [];
+        $matchingNames = [];
 
-            return $nameLookup;
-        });
-        // Remove any custom fields that do not exist in the header row.  This prevents nulling out values that shouldn't exist.
-        // In detail, we compare the lower case name of custom fields (indexed by name) to the keys in the header row.  This
-        // results in an array with only custom fields that are in the file.
-        if ($this->customFields) {
-            $this->customFields = array_intersect_key(
-                array_change_key_case($this->customFields),
-                array_change_key_case(array_flip($headerRow))
-            );
+        foreach (CustomField::all() as $field) {
+            $mappedHeader = $this->fieldMap[strtolower($field->db_column_name())] ?? null;
+            $name = strtolower($field->name);
+            if ($mappedHeader !== null) {
+                if (isset($headers[$mappedHeader])) {
+                    $this->mappedCustomFields[$mappedHeader] = $field;
+                }
+            } elseif (isset($unmapped[$name])) {
+                $matchingNames[$name] = $field;
+            }
         }
+
+        $this->customFields = $this->mappedCustomFields + $matchingNames;
     }
 
     /**
@@ -552,23 +556,6 @@ abstract class Importer
 
         // Otherwise no custom key, return original.
         return $key;
-    }
-
-    /**
-     * Figure out the fieldname of the custom field
-     *
-     * @author A. Gianotto <snipe@snipe.net>
-     *
-     * @since 3.0
-     *
-     * @param  $array  array
-     * @return string
-     */
-    public function array_smart_custom_field_fetch(array $array, $key)
-    {
-        $index_name = strtolower($key->name);
-
-        return array_key_exists($index_name, $array) ? trim($array[$index_name]) : false;
     }
 
     protected function log($string)
@@ -827,6 +814,17 @@ abstract class Importer
         $this->send_welcome = $send_welcome;
 
         return $this;
+    }
+
+    /**
+     * @param  array<string, string|null>  $columns  CSV header to target field
+     */
+    public function setColumnMappings(array $columns): self
+    {
+        $this->columnMappings = array_change_key_case($columns);
+        $selected = array_filter($columns, fn ($field) => $field !== null && $field !== '');
+
+        return $this->setFieldMappings(array_change_key_case(array_flip($selected)));
     }
 
     /**
