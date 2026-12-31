@@ -8,6 +8,7 @@ use App\Models\Statuslabel;
 use App\Models\SyncAdapterConfig;
 use App\Models\SyncAdapterInstance;
 use App\SyncAdapters\AppleBusinessManager\AppleBusinessManagerAdapter;
+use App\SyncAdapters\SyncAdapter;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -176,6 +177,40 @@ class ActivationLockEnrichmentTest extends TestCase
         $this->assertSame('2024-11-01', $record->extra['abm_added_to_org']);
         $this->assertNull($record->extra['abm_released_from_org']);
         $this->assertSame('ACTIVATED', $record->extra['abm_org_status']);
+    }
+
+    public function test_unknown_device_capacity_keeps_existing_value()
+    {
+        $customField = CustomField::factory()->create(['element' => 'text']);
+        $adapter = $this->configuredAdapter();
+        $instance = SyncAdapterInstance::where('slug', 'abm')->firstOrFail();
+        SyncAdapterConfig::put($instance->id, 'mapping.abm_device_capacity', 'custom:'.$customField->id);
+
+        $device = $this->minimalAbmDevice('abm-guid-a');
+        $device['attributes']['deviceModel'] = 'MacBook Pro 14"';
+        $responses = Http::sequence();
+        foreach (['1TB', 'Unknown', 'UNKNOWN', ''] as $capacity) {
+            $device['attributes']['deviceCapacity'] = $capacity;
+            $responses->push(['data' => [$device]]);
+        }
+
+        Http::fake([
+            'account.apple.com/*' => Http::response(['access_token' => 'stub-bearer']),
+            'api-business.apple.com/v1/mdmServers' => Http::response(['data' => []]),
+            'api-business.apple.com/v1/mdmDevices*' => Http::response(['data' => []]),
+            'api-business.apple.com/v1/orgDevices*' => $responses,
+        ]);
+
+        for ($sync = 1; $sync <= 4; $sync++) {
+            foreach ($adapter->pull() as $record) {
+                SyncAdapter::syncFromRecord($record);
+            }
+
+            $this->assertDatabaseHas('assets', [
+                'serial' => 'SN-abm-guid-a',
+                $customField->db_column => '1TB',
+            ]);
+        }
     }
 
     private function configuredAdapter(): AppleBusinessManagerAdapter

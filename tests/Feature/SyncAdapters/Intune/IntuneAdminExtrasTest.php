@@ -154,6 +154,53 @@ class IntuneAdminExtrasTest extends TestCase
         $this->assertSame(16, $record->extra['intune_physical_memory_gb']);
     }
 
+    public function test_zero_memory_and_total_storage_keep_existing_values()
+    {
+        $memoryField = CustomField::factory()->create(['element' => 'text']);
+        $storageField = CustomField::factory()->create(['element' => 'text']);
+        $freeField = CustomField::factory()->create(['element' => 'text']);
+        $adapter = $this->configuredAdapter();
+        $instance = SyncAdapterInstance::where('slug', 'intune')->firstOrFail();
+        SyncAdapterConfig::put($instance->id, 'mapping.intune_physical_memory_gb', 'custom:'.$memoryField->id);
+        SyncAdapterConfig::put($instance->id, 'mapping.intune_total_storage_gb', 'custom:'.$storageField->id);
+        SyncAdapterConfig::put($instance->id, 'mapping.intune_free_storage_gb', 'custom:'.$freeField->id);
+
+        $device = [
+            'id' => 'guid-zero',
+            'deviceName' => 'host-zero',
+            'serialNumber' => 'SN-ZERO',
+            'model' => 'Latitude 5450',
+        ];
+        Http::fake([
+            '*/oauth2/v2.0/token' => Http::response(['access_token' => 'stub-bearer', 'expires_in' => 3600]),
+            '*/v1.0/deviceManagement/managedDevices*' => Http::sequence()
+                ->push(['value' => [$device + [
+                    'physicalMemoryInBytes' => 17179869184,
+                    'totalStorageSpaceInBytes' => 494000000000,
+                    'freeStorageSpaceInBytes' => 353000000000,
+                ]]])
+                ->push(['value' => [$device + [
+                    'physicalMemoryInBytes' => 0,
+                    'totalStorageSpaceInBytes' => 0,
+                    'freeStorageSpaceInBytes' => 0,
+                ]]]),
+        ]);
+
+        for ($sync = 1; $sync <= 2; $sync++) {
+            foreach ($adapter->pull() as $record) {
+                SyncAdapter::syncFromRecord($record);
+            }
+        }
+
+        // A full disk really has 0 bytes free, so that value is written.
+        $this->assertDatabaseHas('assets', [
+            'serial' => 'SN-ZERO',
+            $memoryField->db_column => '16',
+            $storageField->db_column => '494',
+            $freeField->db_column => '0',
+        ]);
+    }
+
     public function test_admin_defined_extras_overlay_on_vendor_record()
     {
         // Admin configures a Custom Extras row pointing at a Graph

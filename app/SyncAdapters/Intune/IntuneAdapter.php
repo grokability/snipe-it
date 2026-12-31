@@ -474,12 +474,14 @@ class IntuneAdapter extends PushableSyncAdapter
             // setting is on. Null otherwise - Graph's LIST never
             // populates these fields.
             'intune_ethernet_mac' => self::blankToNull(Arr::get($device, 'ethernetMacAddress')),
-            'intune_physical_memory_gb' => self::bytesToGb(Arr::get($device, 'physicalMemoryInBytes'), 1024 ** 3),
+            // A 0 here, or in the total storage below, means the size is
+            // unknown. Use null so a sync keeps the existing value.
+            'intune_physical_memory_gb' => self::bytesToGb(Arr::get($device, 'physicalMemoryInBytes'), 1024 ** 3) ?: null,
             // Hardware inventory. Graph reports storage in bytes which
             // we convert to GB at the adapter boundary so the value
             // lines up with the other adapters that speak GB natively
             // (Addigy, Levelio, Mosyle, AxM device_capacity, Jamf).
-            'intune_total_storage_gb' => self::bytesToGb(Arr::get($device, 'totalStorageSpaceInBytes')),
+            'intune_total_storage_gb' => self::bytesToGb(Arr::get($device, 'totalStorageSpaceInBytes')) ?: null,
             'intune_free_storage_gb' => self::bytesToGb(Arr::get($device, 'freeStorageSpaceInBytes')),
             'intune_is_encrypted' => Arr::get($device, 'isEncrypted'),
             'intune_jail_broken' => Arr::get($device, 'jailBroken'),
