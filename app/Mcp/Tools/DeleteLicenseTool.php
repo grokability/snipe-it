@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Enums\McpScope;
+use App\Mcp\Traits\AppliesBulkDeleteFilter;
 use App\Mcp\Traits\ResolvesForeignKeyByName;
 use App\Mcp\Traits\SnipeMcpTool;
 use App\Models\Category;
@@ -45,6 +46,7 @@ use Throwable;
 #[IsDestructive]
 class DeleteLicenseTool extends Tool
 {
+    use AppliesBulkDeleteFilter;
     use ResolvesForeignKeyByName;
     use SnipeMcpTool;
 
@@ -247,13 +249,12 @@ class DeleteLicenseTool extends Tool
         // masked in the output.
         $canViewKeys = Gate::allows('viewKeys', License::class);
 
-        if ($request->filled('filter') || $request->filled('search')) {
-            $searchTerm = $request->filled('filter')
-                ? $request->get('filter')
-                : $request->get('search');
-            $canViewKeys
-                ? $query->TextSearch($searchTerm)
-                : $query->TextSearchWithoutSerial($searchTerm);
+        $searchScope = $canViewKeys ? 'TextSearch' : 'TextSearchWithoutSerial';
+
+        if ($request->filled('filter')) {
+            $this->applyBulkDeleteFilter($query, $request->get('filter'), $searchScope);
+        } elseif ($request->filled('search')) {
+            $query->{$searchScope}($request->get('search'));
         }
 
         if ($request->filled('company_id')) {

@@ -81,6 +81,8 @@ return [
     'model_has_assets' => 'Model has assets and cannot be deleted',
     'bulk_confirm_count_required' => 'confirm_count is required when deleting by filter. Preview the batch with dry_run=true first, then re-call with the exact total_matched value as confirm_count.',
     'bulk_confirm_count_mismatch' => 'confirm_count :expected does not match the actual row count :actual. The filter result may have changed since the preview. Re-run with dry_run=true and try again.',
+    'bulk_filter_invalid' => 'filter must be an object with at least one field and value, for example {"name": "Laptop"}. Nothing was deleted.',
+    'bulk_filter_field_ignored' => 'filter field ":field" is not searchable or its value is not usable, so it would not narrow the results. Nothing was deleted. Correct or remove it, or use the matching top-level parameter if there is one.',
     'bulk_batch_has_undeletable' => 'Batch includes :count row(s) that cannot be deleted (checked out, has children, etc). Pass skip_undeletable=true to drop them and delete the rest, or remove the blockers and retry.',
     'bulk_dry_run_summary' => 'Preview: :total row(s) matched, :deletable will delete on commit. No changes made.',
     'bulk_delete_completed' => 'Bulk delete complete. :count row(s) removed.',
