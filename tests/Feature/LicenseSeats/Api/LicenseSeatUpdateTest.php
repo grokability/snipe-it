@@ -263,6 +263,24 @@ class LicenseSeatUpdateTest extends TestCase
         $this->assertHasTheseActionLogs($licenseSeat->license, ['add seats', 'create', 'checkout']); // FIXME - backwards
     }
 
+    public function test_license_seat_checked_out_to_asset_can_be_moved_to_user_when_updating()
+    {
+        $licenseSeat = LicenseSeat::factory()->reassignable()->assignedToAsset()->create();
+        $targetUser = User::factory()->create();
+
+        $this->actingAsForApi(User::factory()->checkoutLicenses()->checkinLicenses()->create())
+            ->patchJson($this->licenseSeatUpdateRoute($licenseSeat), [
+                'assigned_to' => $targetUser->id,
+            ])
+            ->assertStatus(200)
+            ->assertStatusMessageIs('success');
+
+        $licenseSeat->refresh();
+
+        $this->assertEquals($targetUser->id, $licenseSeat->assigned_to);
+        $this->assertNull($licenseSeat->asset_id);
+    }
+
     public function test_license_seat_checked_out_to_asset_can_be_checked_in_when_updating()
     {
         $asset = Asset::factory()->create();
