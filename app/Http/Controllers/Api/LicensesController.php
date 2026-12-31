@@ -167,6 +167,11 @@ class LicensesController extends Controller
                 $licenses = $licenses->OrderByCreatedBy($order);
                 break;
             case 'product_key':
+                // If the user cannot view keys, sorting on them would be an oracle
+                if (!$canViewKeys) {
+                    $licenses = $licenses->orderBy('created_at', $order);
+                    break;
+                }
                 $licenses = $licenses->orderBy('licenses.serial', $order);
                 break;
             case 'percent_remaining':
@@ -198,6 +203,11 @@ class LicensesController extends Controller
                         'termination_date',
                         'updated_at',
                     ];
+                // Strip the raw serial column from the allowlist when
+                // the caller can't view keys.
+                if (!$canViewKeys) {
+                    $allowed_columns = array_values(array_diff($allowed_columns, ['serial']));
+                }
                 $sort = in_array($request->input('sort'), $allowed_columns) ? e($request->input('sort')) : 'created_at';
                 $licenses = $licenses->orderBy($sort, $order);
                 break;
