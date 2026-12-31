@@ -767,18 +767,33 @@ class AccessoriesController extends Controller
         $accessory = Accessory::find($accessory_checkout->accessory_id);
         $this->authorize('checkin', $accessory);
 
+        $txnError = null;
+
         try {
-            $accessory->logAndSave(ActionType::CheckinFrom, function (Accessory $locked) use ($accessory_checkout, $request): void {
-                if (! $accessory_checkout->delete()) {
+            $accessory->logAndSave(ActionType::CheckinFrom, function (Accessory $locked) use ($accessoryUserId, &$accessory_checkout, $request, &$txnError): void {
+                // Re-read the checkout row inside the Accessory lock
+                // and lock it for update before deleting. Without this,
+                // two concurrent check-ins against the same checkout
+                // would both pass the existence check outside the
+                // transaction and each log a successful check-in even
+                // though only one DELETE actually affected a row.
+                // See GHSA-2wvj-r6cj-w6w9.
+                $lockedCheckout = AccessoryCheckout::whereKey($accessoryUserId)->lockForUpdate()->first();
+                if (! $lockedCheckout) {
+                    $txnError = trans('admin/accessories/message.does_not_exist', ['id' => $accessoryUserId]);
+                    throw new DomainException('Accessory checkout disappeared before checkin could complete.');
+                }
+                if (! $lockedCheckout->delete()) {
                     throw new DomainException('Accessory checkout could not be deleted.');
                 }
-                $locked->setLogTarget($accessory_checkout->assignedTo);
+                $accessory_checkout = $lockedCheckout;
+                $locked->setLogTarget($lockedCheckout->assignedTo);
                 $locked->setLogNote($request->input('note'));
                 $locked->setLogLocation(null);
                 $locked->setLogActionDate(null);
             });
         } catch (DomainException) {
-            return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/accessories/message.checkin.error')));
+            return response()->json(Helper::formatStandardApiResponse('error', null, $txnError ?? trans('admin/accessories/message.checkin.error')));
         }
 
         event(new CheckoutableCheckedIn($accessory, $accessory_checkout->assignedTo, auth()->user(), $request->input('note')));

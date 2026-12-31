@@ -53,28 +53,51 @@ class CheckinComponentTool extends Tool
             return Response::make(Response::error(trans('general.generic_model_not_found', ['model' => trans('general.component')])));
         }
 
-        $maxCheckin = $componentAsset->assigned_qty ?? 1;
-        $checkinQty = (int) $request->get('checkin_qty', $maxCheckin);
-
-        if ($checkinQty > $maxCheckin) {
-            return Response::make(Response::error(
-                'Checkin quantity ('.$checkinQty.') exceeds assigned quantity ('.$maxCheckin.')'
-            ));
-        }
-
-        $remaining = $maxCheckin - $checkinQty;
-
+        $checkinQty = (int) $request->get('checkin_qty', $componentAsset->assigned_qty ?? 1);
         $asset = Asset::find($componentAsset->asset_id);
-        $component->logAndSave(ActionType::CheckinFrom, function ($component) use ($remaining, $componentAsset, $asset, $request): void {
-            if ($remaining === 0) {
-                DB::table('components_assets')->where('id', $componentAsset->id)->delete();
-            } else {
-                DB::table('components_assets')->where('id', $componentAsset->id)->update(['assigned_qty' => $remaining]);
-            }
-            $component->setLogTarget($asset);
-            $component->setLogNote($request->get('note'));
-            $component->setLogActionDate(Carbon::now());
-        });
+        $txnError = null;
+        $remaining = null;
+
+        try {
+            $component->logAndSave(ActionType::CheckinFrom, function ($component) use ($componentAsset, $checkinQty, $asset, $request, &$txnError, &$remaining): void {
+                // Re-read the pivot inside the Component lock and
+                // re-validate the requested checkin_qty against the
+                // freshly-locked assigned_qty. Without this a concurrent
+                // partial check-in on the same pivot would lose updates.
+                // See GHSA-2wvj-r6cj-w6w9.
+                $pivot = DB::table('components_assets')
+                    ->where('id', $componentAsset->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $pivot) {
+                    $txnError = trans('general.generic_model_not_found', ['model' => trans('general.component')]);
+                    throw new \DomainException('Component pivot disappeared before checkin could complete.');
+                }
+
+                if ($checkinQty > (int) $pivot->assigned_qty) {
+                    $txnError = trans('validation.between.numeric', [
+                        'attribute' => 'checkin_qty',
+                        'min' => 1,
+                        'max' => $pivot->assigned_qty,
+                    ]);
+                    throw new \DomainException('Checkin quantity exceeds assigned quantity.');
+                }
+
+                $remaining = (int) $pivot->assigned_qty - $checkinQty;
+
+                if ($remaining === 0) {
+                    DB::table('components_assets')->where('id', $componentAsset->id)->delete();
+                } else {
+                    DB::table('components_assets')->where('id', $componentAsset->id)->update(['assigned_qty' => $remaining]);
+                }
+                $component->setLogTarget($asset);
+                $component->setLogNote($request->get('note'));
+                $component->setLogActionDate(Carbon::now());
+            });
+        } catch (\DomainException) {
+            return Response::make(Response::error($txnError ?? trans('mcp.update_failed', ['error' => ''])));
+        }
 
         event(new CheckoutableCheckedIn($component, $asset, auth()->user(), $request->get('note'), Carbon::now()));
 

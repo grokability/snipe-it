@@ -84,19 +84,33 @@ class AccessoryCheckinController extends Controller
             $checkin_at = $request->input('checkin_at').' '.$checkin_hours;
         }
 
+        $txnError = null;
+
         try {
-            $accessory->logAndSave(ActionType::CheckinFrom, function (Accessory $locked) use ($accessory_checkout, $request, $checkin_at): void {
-                if (! $accessory_checkout->delete()) {
+            $accessory->logAndSave(ActionType::CheckinFrom, function (Accessory $locked) use ($accessoryCheckoutId, &$accessory_checkout, $request, $checkin_at, &$txnError): void {
+                // Re-read the checkout row inside the Accessory lock
+                // and lock it for update before deleting. Without this,
+                // two concurrent check-ins against the same checkout
+                // would both log a successful check-in even though only
+                // one DELETE actually affected a row.
+                // See GHSA-2wvj-r6cj-w6w9.
+                $lockedCheckout = AccessoryCheckout::whereKey($accessoryCheckoutId)->lockForUpdate()->first();
+                if (! $lockedCheckout) {
+                    $txnError = trans('admin/accessories/message.does_not_exist');
+                    throw new DomainException('Accessory checkout disappeared before checkin could complete.');
+                }
+                if (! $lockedCheckout->delete()) {
                     throw new DomainException('Accessory checkout could not be deleted.');
                 }
-                $locked->setLogTarget($accessory_checkout->assignedTo);
+                $accessory_checkout = $lockedCheckout;
+                $locked->setLogTarget($lockedCheckout->assignedTo);
                 $locked->setLogNote($request->input('note'));
                 $locked->setLogLocation(null);
                 $locked->setLogActionDate($checkin_at);
             });
         } catch (DomainException) {
             // Redirect to the accessory management page with error
-            return redirect()->route('accessories.index')->with('error', trans('admin/accessories/message.checkin.error'));
+            return redirect()->route('accessories.index')->with('error', $txnError ?? trans('admin/accessories/message.checkin.error'));
         }
 
         event(new CheckoutableCheckedIn($accessory, $accessory_checkout->assignedTo, auth()->user(), $request->input('note'), $checkin_at));

@@ -76,7 +76,7 @@ class ComponentCheckinController extends Controller
     public function store(Request $request, $component_asset_id, $backto = null)
     {
         $component_assets = DB::table('components_assets')->find($component_asset_id);
-        if (!$component_assets) {
+        if (! $component_assets) {
             return redirect()->route('components.index')->with('error', trans('admin/components/message.does_not_exist'));
         }
 
@@ -112,7 +112,7 @@ class ComponentCheckinController extends Controller
                     ->lockForUpdate()
                     ->first();
 
-                if (!$pivot) {
+                if (! $pivot) {
                     $txnError = trans('admin/components/message.does_not_exist');
                     throw new DomainException('Component pivot disappeared before checkin could complete.');
                 }
