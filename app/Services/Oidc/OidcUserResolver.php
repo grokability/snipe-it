@@ -34,6 +34,7 @@ class OidcUserResolver
         return $this->fallbackUsernameMatch($claims, $issuer, $subject);
     }
 
+
     protected function findByIssuerAndSubject(string $issuer, string $subject): ?User
     {
         // MySQL/MariaDB default collation utf8mb4_unicode_ci folds accents

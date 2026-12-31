@@ -221,13 +221,7 @@ class LocationsController extends Controller
         $location->fill($request->all());
         $location = $request->handleImages($location);
 
-        // `exists()` not `filled()`: an explicit JSON `company_id: null` would
-        // otherwise skip this branch while `fill()` has already written null,
-        // which non-superusers could use to detach records from the tenant
-        // scope under floater mode.
-        if ($request->exists('company_id')) {
-            $location->company_id = Company::getIdForCurrentUser($request->input('company_id'));
-        }
+        $location->applyCompanyIdFromInput($request);
 
         // Parent company check applies whenever FMCS is on, independent of scope_locations_fmcs.
         if (Setting::getSettings()->full_multiple_companies_support) {
@@ -330,8 +324,8 @@ class LocationsController extends Controller
         // which non-superusers could use to detach records from the tenant
         // scope under floater mode.
         if ($request->exists('company_id')) {
+            $location->applyCompanyIdFromInput($request);
             if (Setting::getSettings()->scope_locations_fmcs) {
-                $location->company_id = Company::getIdForCurrentUser($request->input('company_id'));
                 // check if there are related objects with different company
                 if ($mismatched = Helper::test_locations_fmcs(false, $id, $location->company_id)) {
                     $first = $mismatched[0];
@@ -342,8 +336,6 @@ class LocationsController extends Controller
                         'item_company' => $first[5] ?? trans('general.unassigned'),
                     ])));
                 }
-            } else {
-                $location->company_id = Company::getIdForCurrentUser($request->input('company_id'));
             }
         }
 

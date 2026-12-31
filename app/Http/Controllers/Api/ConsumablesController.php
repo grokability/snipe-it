@@ -288,9 +288,7 @@ class ConsumablesController extends Controller
             'purchase_date',
             'supplier_id',
         ]));
-        if ($request->has('company_id')) {
-            $consumable->company_id = Company::getIdForCurrentUser($request->input('company_id'));
-        }
+        $consumable->applyCompanyIdFromInput($request);
         $consumable = $request->handleImages($consumable);
 
         if (! $consumable->save()) {
@@ -429,12 +427,12 @@ class ConsumablesController extends Controller
             return ['total' => 0, 'rows' => []];
         }
         $this->authorize('view', Consumable::class);
-        
+
         $query = ConsumableAssignment::where('consumable_id', $consumable->id)
             ->leftJoin('users', 'consumables_users.assigned_to', '=', 'users.id')
             ->leftJoin('users as admin_users', 'consumables_users.created_by', '=', 'admin_users.id')
             ->select('consumables_users.*');
-        
+
         $status = (string) $request->input('status', '');
         if ($status === 'outstanding') {
             $query->outstanding();

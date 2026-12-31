@@ -350,9 +350,7 @@ class AccessoriesController extends Controller
             'purchase_date',
             'supplier_id',
         ]));
-        if ($request->has('company_id')) {
-            $accessory->company_id = Company::getIdForCurrentUser($request->input('company_id'));
-        }
+        $accessory->applyCompanyIdFromInput($request);
         $accessory = $request->handleImages($accessory);
 
         if (! $accessory->save()) {
@@ -706,7 +704,6 @@ class AccessoriesController extends Controller
                 return;
             }
 
-
             for ($i = 0; $i < $checkoutQty; $i++) {
 
                 $accessory_checkout = new AccessoryCheckout([
@@ -731,7 +728,7 @@ class AccessoriesController extends Controller
             }
 
             $locked->logCheckout($request->input('note'), $target, null, $checkoutQty);
-            DB::afterCommit(fn() => event(new CheckoutableCheckedOut(
+            DB::afterCommit(fn () => event(new CheckoutableCheckedOut(
                 $locked,
                 $target,
                 auth()->user(),

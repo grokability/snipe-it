@@ -4707,7 +4707,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Models\\ConsumableAssignment\:\:\$company_id\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 3
 			path: app/Models/ConsumableAssignment.php
 
 		-

@@ -77,11 +77,8 @@ class UpdateLicenseTool extends Tool
             return Response::make(Response::error($e->validator->errors()->first()));
         }
 
-        $license->fill(array_merge($input, $validated));
-
-        if (! empty($input['company_id'])) {
-            $license->company_id = Company::getIdForCurrentUser($input['company_id']);
-        }
+        $license->fill(array_merge($input, $validated))
+            ->applyCompanyIdFromInput($input);
 
         if ($license->save()) {
             return $this->structuredResponse(

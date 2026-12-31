@@ -265,10 +265,7 @@ class LicensesController extends Controller
         $this->authorize('update', License::class);
 
         $license = License::findOrFail($id);
-        $license->fill($request->all());
-        if ($request->has('company_id')) {
-            $license->company_id = Company::getIdForCurrentUser($request->input('company_id'));
-        }
+        $license->fill($request->all())->applyCompanyIdFromInput($request);
 
         if ($license->save()) {
             return response()->json(Helper::formatStandardApiResponse('success', $license, trans('admin/licenses/message.update.success')));

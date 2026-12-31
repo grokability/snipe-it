@@ -278,9 +278,7 @@ class ComponentsController extends Controller
             'purchase_date',
             'supplier_id',
         ]));
-        if ($request->has('company_id')) {
-            $component->company_id = Company::getIdForCurrentUser($request->input('company_id'));
-        }
+        $component->applyCompanyIdFromInput($request);
         $component = $request->handleImages($component);
 
         if (! $component->save()) {

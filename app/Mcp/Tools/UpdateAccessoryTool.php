@@ -89,11 +89,8 @@ class UpdateAccessoryTool extends Tool
             return Response::make(Response::error($e->validator->errors()->first()));
         }
 
-        $accessory->fill(array_merge($input, $validated));
-
-        if (! empty($input['company_id'])) {
-            $accessory->company_id = Company::getIdForCurrentUser($input['company_id']);
-        }
+        $accessory->fill(array_merge($input, $validated))
+            ->applyCompanyIdFromInput($input);
 
         if ($accessory->save()) {
             return $this->structuredResponse(

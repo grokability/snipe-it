@@ -8,6 +8,7 @@ use App\Models\Location;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 
 trait CompanyableTrait
 {
@@ -31,6 +32,46 @@ trait CompanyableTrait
     public function effectiveFmcsCompanyId(): ?int
     {
         return $this->company_id ? (int) $this->company_id : null;
+    }
+
+    /**
+     * Assign company_id from a request-like input, routing every path
+     * through `Company::getIdForCurrentUser` so a submitted null gets
+     * remapped to the caller's own company (or throws on cross-tenant
+     * input) instead of silently detaching the record under FMCS
+     * floater mode. The key must be explicitly present in the input
+     * for the write to happen. That precondition is enforced here so
+     * every single-item update callsite stops having to open-code the
+     * `array_key_exists` / `$request->exists()` guard.
+     *
+     * Call shape:
+     *
+     *   $license->fill($input)->applyCompanyIdFromInput($input);
+     *   $license->applyCompanyIdFromInput($request);
+     *
+     * Not a replacement for create paths. Those always want to set
+     * company_id (defaulting to the caller's company), so they call
+     * `Company::getIdForCurrentUser` unconditionally.
+     *
+     * @param  array<string, mixed>|Request  $input
+     */
+    public function applyCompanyIdFromInput(array|Request $input, string $key = 'company_id'): static
+    {
+        if ($input instanceof Request) {
+            if (! $input->exists($key)) {
+                return $this;
+            }
+            $value = $input->input($key);
+        } else {
+            if (! array_key_exists($key, $input)) {
+                return $this;
+            }
+            $value = $input[$key];
+        }
+
+        $this->company_id = Company::getIdForCurrentUser($value);
+
+        return $this;
     }
 
     /**
