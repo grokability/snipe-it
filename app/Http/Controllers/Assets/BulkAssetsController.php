@@ -776,7 +776,8 @@ class BulkAssetsController extends Controller
                     // already resolves the target-location mapping for all three targets.
                     if (($target instanceof User || $target instanceof Asset) && $target->location_id != '') {
                         $asset->location_id = $target->location_id;
-                        // TODO - I don't know why this is being saved without events
+                        // By the time this block runs, $asset->checkOut() has already saved the asset and done all the side work.
+                        // A plain $asset->save() here would re-fire every observer/model-event hook attached to Asset, so we save without events.
                         $asset::withoutEvents(function () use ($asset) {
                             $asset->save();
                         });
