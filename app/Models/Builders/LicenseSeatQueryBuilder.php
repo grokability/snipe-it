@@ -3,7 +3,11 @@
 namespace App\Models\Builders;
 
 use App\Models\LicenseSeat;
+use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * @template TModel of LicenseSeat
@@ -12,6 +16,28 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class LicenseSeatQueryBuilder extends Builder
 {
+    public function orderByAssignedUser(string $order): self
+    {
+        $fullName = Setting::getSettings()?->name_display_format === 'last_first'
+            ? "CONCAT_WS(' ', last_name, first_name)"
+            : "CONCAT_WS(' ', first_name, last_name)";
+        $displayName = Gate::denies('view', User::class) ? "WHEN display_name <> '' THEN display_name" : '';
+
+        $nameExpression = "
+            CASE
+                $displayName
+                WHEN last_name NOT IN ('', '0') THEN $fullName
+                WHEN first_name <> '' THEN first_name
+            END
+        ";
+
+        return $this
+            ->withExists(['user as has_assigned_user_name' => fn (Builder $query): Builder => $query->whereRaw("($nameExpression) IS NOT NULL")])
+            ->withAggregate('user as assigned_user_name', DB::raw($nameExpression))
+            ->orderByDesc('has_assigned_user_name')
+            ->orderBy('assigned_user_name', $order);
+    }
+
     public function orderDepartments(string $order): self
     {
         return $this

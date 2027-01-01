@@ -309,7 +309,7 @@ class LicensePresenter extends Presenter
             'field' => 'assigned_user',
             'scope' => 'col',
             'searchable' => false,
-            'sortable' => false,
+            'sortable' => true,
             'switchable' => true,
             'title' => trans('admin/licenses/general.user'),
             'visible' => true,
