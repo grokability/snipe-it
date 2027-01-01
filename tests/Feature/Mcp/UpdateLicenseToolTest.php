@@ -65,7 +65,7 @@ class UpdateLicenseToolTest extends TestCase
 
     public function test_updates_multiple_fields()
     {
-        $license = License::factory()->create();
+        $license = License::factory()->create(['purchase_date' => '2026-01-01']);
         $category = Category::factory()->create(['category_type' => 'license']);
 
         $this->handle([

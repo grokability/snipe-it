@@ -67,6 +67,7 @@ class LicensesImportFileBuilder extends FileBuilder
     public function definition(): array
     {
         $faker = fake();
+        $purchaseDate = $faker->date;
 
         return [
             'category' => Str::random(),
@@ -74,7 +75,7 @@ class LicensesImportFileBuilder extends FileBuilder
             'checkoutFullName' => '',
             'checkoutUsername' => '',
             'companyName' => Str::random()." {$faker->companySuffix}",
-            'expirationDate' => $faker->date,
+            'expirationDate' => $faker->dateTimeBetween($purchaseDate)->format('Y-m-d'),
             'isMaintained' => $faker->randomElement(['TRUE', 'FALSE']),
             'isReassignAble' => $faker->randomElement(['TRUE', 'FALSE']),
             'licensedToName' => $faker->name,
@@ -84,7 +85,7 @@ class LicensesImportFileBuilder extends FileBuilder
             'notes' => $faker->sentence,
             'orderNumber' => "ON:LIC:{$faker->uuid}",
             'purchaseCost' => rand(1, 100_000),
-            'purchaseDate' => $faker->date,
+            'purchaseDate' => $purchaseDate,
             'seats' => rand(1, 10),
             'serialNumber' => 'SN:LIC:'.Str::random(),
             'supplierName' => $faker->company,

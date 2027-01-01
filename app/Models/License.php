@@ -99,7 +99,7 @@ class License extends Depreciable implements Checkoutable, Importable
         'company_id' => 'integer|nullable|exists:companies,id|fmcs_company',
         'purchase_cost' => 'numeric|nullable|gte:0|max:99999999999999999.99',
         'purchase_date' => 'date_format:Y-m-d|nullable|max:10|required_with:depreciation_id',
-        'expiration_date' => 'date_format:Y-m-d|nullable|max:10',
+        'expiration_date' => 'date_format:Y-m-d|nullable|max:10|after_or_equal:purchase_date',
         'termination_date' => 'date_format:Y-m-d|nullable|max:10',
         'min_amt' => 'numeric|nullable|gte:0',
         'requestable' => 'nullable|boolean',
