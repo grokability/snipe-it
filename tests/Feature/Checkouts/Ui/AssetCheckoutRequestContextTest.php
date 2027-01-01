@@ -40,6 +40,25 @@ class AssetCheckoutRequestContextTest extends TestCase
             ->assertViewHas('checkoutRequest', fn ($r) => $r?->id === $checkoutRequest->id);
     }
 
+    public function test_expected_checkin_is_prefilled_with_end_of_requested_end_date(): void
+    {
+        $admin = User::factory()->superuser()->create();
+        $asset = Asset::factory()->create();
+        $checkoutRequest = CheckoutRequest::factory()->create([
+            'requestable_id' => $asset->id,
+            'requestable_type' => Asset::class,
+            'end_date' => '2026-12-24',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('hardware.checkout.create', [
+                'asset' => $asset->id,
+                'request_id' => $checkoutRequest->id,
+            ]))
+            ->assertOk()
+            ->assertSee('value="2026-12-24 23:59:59"', false);
+    }
+
     public function test_view_receives_null_when_request_id_absent(): void
     {
         $admin = User::factory()->superuser()->create();

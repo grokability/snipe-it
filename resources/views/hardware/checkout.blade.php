@@ -121,7 +121,7 @@
                         type="datetimepicker"
                         :item="$item"
                         :default_now="false"
-                        :default="old('expected_checkin', ($checkoutRequest?->end_date ? $checkoutRequest->end_date->toDateString() : ($item->expected_checkin ?? null)))"
+                        :default="old('expected_checkin', ($checkoutRequest?->end_date ? $checkoutRequest->end_date->endOfDay()->toDateTimeString() : ($item->expected_checkin ?? null)))"
                         input_div_class="col-md-4"
                     />
 

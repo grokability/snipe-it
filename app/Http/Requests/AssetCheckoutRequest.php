@@ -62,6 +62,7 @@ class AssetCheckoutRequest extends Request
             'expected_checkin' => [
                 'nullable',
                 'date',
+                'after_or_equal:checkout_at',
             ],
             'requestable' => 'nullable|boolean',
         ];
