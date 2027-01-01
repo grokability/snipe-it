@@ -5,6 +5,7 @@ namespace App\SyncAdapters\AppleBusinessManager;
 use App\Models\AssetModel;
 use App\SyncAdapters\HostInventoryRecord;
 use App\SyncAdapters\SyncAdapter;
+use App\SyncAdapters\SyncErrorFormatter;
 use App\SyncAdapters\Traits\UsesAppleDbEnrichment;
 use Carbon\Carbon;
 use Illuminate\Support\Arr;
@@ -401,8 +402,8 @@ class AppleBusinessManagerAdapter extends SyncAdapter
                 '%s: auto-archive confirmation for AxM device %s failed, holding off: %s',
                 $this->instance->slug,
                 $externalId,
-                $e->getMessage(),
-            ));
+                SyncErrorFormatter::summary($e),
+            ), SyncErrorFormatter::logContext($e));
 
             return false;
         }
@@ -428,8 +429,8 @@ class AppleBusinessManagerAdapter extends SyncAdapter
             Log::channel('sync-adapters')->warning(sprintf(
                 '%s mdm-server map fetch failed: %s',
                 $this->name(),
-                $e->getMessage(),
-            ));
+                SyncErrorFormatter::summary($e),
+            ), SyncErrorFormatter::logContext($e));
         }
 
         // Only fetch AppleCare coverage per device when at least one
@@ -461,8 +462,8 @@ class AppleBusinessManagerAdapter extends SyncAdapter
             Log::channel('sync-adapters')->warning(sprintf(
                 '%s mdmDevices list fetch failed: %s',
                 $this->name(),
-                $e->getMessage(),
-            ));
+                SyncErrorFormatter::summary($e),
+            ), SyncErrorFormatter::logContext($e));
         }
 
         // Detail endpoint is one call per MDM-enrolled device, so it's
@@ -644,8 +645,8 @@ class AppleBusinessManagerAdapter extends SyncAdapter
                 '%s applecare fetch failed for device %s: %s',
                 $this->name(),
                 $record->sourceId,
-                $e->getMessage(),
-            ));
+                SyncErrorFormatter::summary($e),
+            ), SyncErrorFormatter::logContext($e));
 
             return $record;
         }
@@ -712,8 +713,8 @@ class AppleBusinessManagerAdapter extends SyncAdapter
                 '%s activation lock fetch failed for device %s: %s',
                 $this->name(),
                 $record->sourceId,
-                $e->getMessage(),
-            ));
+                SyncErrorFormatter::summary($e),
+            ), SyncErrorFormatter::logContext($e));
 
             return $record;
         }
@@ -798,8 +799,8 @@ class AppleBusinessManagerAdapter extends SyncAdapter
                 '%s mdmDevice detail fetch failed for device %s: %s',
                 $this->name(),
                 $record->sourceId,
-                $e->getMessage(),
-            ));
+                SyncErrorFormatter::summary($e),
+            ), SyncErrorFormatter::logContext($e));
 
             return $record;
         }
