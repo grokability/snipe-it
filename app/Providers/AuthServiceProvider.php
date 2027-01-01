@@ -22,6 +22,7 @@ use App\Models\MaintenanceType;
 use App\Models\Manufacturer;
 use App\Models\PredefinedKit;
 use App\Models\SavedSearch;
+use App\Models\Setting;
 use App\Models\Statuslabel;
 use App\Models\Supplier;
 use App\Models\User;
@@ -145,8 +146,10 @@ class AuthServiceProvider extends ServiceProvider
 
         $this->registerPolicies();
         $expirationYears = (int) config('passport.expiration_years');
-        Passport::tokensExpireIn(CarbonInterval::years($expirationYears));
-        Passport::refreshTokensExpireIn(CarbonInterval::years($expirationYears));
+        $accessTokenMinutes = $this->tokenLifetimeSetting('oauth_access_token_minutes');
+        $refreshTokenDays = $this->tokenLifetimeSetting('oauth_refresh_token_days');
+        Passport::tokensExpireIn($accessTokenMinutes ? CarbonInterval::minutes($accessTokenMinutes) : CarbonInterval::years($expirationYears));
+        Passport::refreshTokensExpireIn($refreshTokenDays ? CarbonInterval::days($refreshTokenDays) : CarbonInterval::years($expirationYears));
         Passport::personalAccessTokensExpireIn(CarbonInterval::years($expirationYears));
 
         Passport::cookie(config('passport.cookie_name'));
@@ -459,5 +462,18 @@ class AuthServiceProvider extends ServiceProvider
             return $user->canEditProfile();
         });
 
+    }
+
+    /**
+     * An OAuth token lifetime from the settings page, or null to use the config default.
+     * The settings table or the column can be missing during an install or an upgrade.
+     */
+    private function tokenLifetimeSetting(string $column): ?int
+    {
+        try {
+            return (int) Setting::getSettings()?->getAttribute($column) ?: null;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 }

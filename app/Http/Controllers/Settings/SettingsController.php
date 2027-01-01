@@ -1466,6 +1466,8 @@ class SettingsController extends Controller
         $mcpAutoApproveHosts = old('mcp_auto_approve_hosts', $setting?->mcp_auto_approve_hosts);
 
         return view('settings.api', [
+            'oauthAccessTokenMinutes' => old('oauth_access_token_minutes', $setting?->oauth_access_token_minutes),
+            'oauthRefreshTokenDays' => old('oauth_refresh_token_days', $setting?->oauth_refresh_token_days),
             'personalAccessTokenCount' => $personalAccessTokenCount,
             'approvedOauthClientCount' => $approvedOauthClientCount,
             'setting' => $setting,
@@ -1528,6 +1530,43 @@ class SettingsController extends Controller
         }
 
         return redirect()->back()->withInput()->withErrors($setting->getErrors());
+    }
+
+    /**
+     * Persist how long OAuth access and refresh tokens last.
+     */
+    public function postOauthTokenLifetimes(Request $request): RedirectResponse
+    {
+        $redirect = redirect()->to(route('settings.oauth.index').'#oauth-token-lifetimes');
+
+        if (is_null($setting = Setting::getSettings())) {
+            return redirect()->to('admin')->with('error', trans('admin/settings/message.update.error'));
+        }
+
+        if (config('app.lock_passwords')) {
+            return $redirect->with('error', trans('general.feature_disabled'));
+        }
+
+        $validator = Validator::make($request->all(), [
+            'oauth_access_token_minutes' => ['nullable', 'required_with:oauth_refresh_token_days', 'integer', 'between:10,1440'],
+            'oauth_refresh_token_days' => ['nullable', 'integer', 'between:1,365'],
+        ], [], [
+            'oauth_access_token_minutes' => trans('admin/settings/general.oauth_access_token_minutes'),
+            'oauth_refresh_token_days' => trans('admin/settings/general.oauth_refresh_token_days'),
+        ]);
+
+        if ($validator->fails()) {
+            return $redirect->withInput()->withErrors($validator);
+        }
+
+        $setting->oauth_access_token_minutes = $validator->validated()['oauth_access_token_minutes'] ?? null;
+        $setting->oauth_refresh_token_days = $validator->validated()['oauth_refresh_token_days'] ?? null;
+
+        if (! $setting->save()) {
+            return $redirect->withInput()->withErrors($setting->getErrors());
+        }
+
+        return $redirect->with('success', trans('admin/settings/message.update.success'));
     }
 
     /**

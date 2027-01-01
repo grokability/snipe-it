@@ -469,6 +469,9 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'can:superuser']], f
     Route::post('oauth/request-filters', [SettingsController::class, 'postApiRequestFilters'])
         ->name('settings.oauth.request_filters.save');
 
+    Route::post('oauth/token-lifetimes', [SettingsController::class, 'postOauthTokenLifetimes'])
+        ->name('settings.oauth.token_lifetimes.save');
+
     Route::post('oauth/tokens/{token}/revoke', [SettingsController::class, 'revokePersonalAccessToken'])
         ->name('settings.oauth.tokens.revoke');
 

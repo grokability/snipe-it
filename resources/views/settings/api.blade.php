@@ -26,6 +26,11 @@
                         />
 
                         <x-tabs.nav-item
+                            name="oauth-token-lifetimes"
+                            :label="trans('admin/settings/general.oauth_token_lifetimes')"
+                        />
+
+                        <x-tabs.nav-item
                             name="oauth-clients"
                             :label="trans('admin/settings/mcp.approved_oauth_clients')"
                             :count="$approvedOauthClientCount ?? 0"
@@ -153,6 +158,47 @@
 
                         <x-tabs.pane name="personal-access-tokens">
                             <livewire:admin-personal-access-tokens/>
+                        </x-tabs.pane>
+
+                        <x-tabs.pane name="oauth-token-lifetimes">
+                            <x-form route="{{ route('settings.oauth.token_lifetimes.save') }}">
+                                <x-form.row
+                                    :label="trans('admin/settings/general.oauth_access_token_minutes')"
+                                    name="oauth_access_token_minutes"
+                                    input_div_class="col-md-3"
+                                    :help_text="trans('admin/settings/general.oauth_access_token_minutes_help', ['years' => (int) config('passport.expiration_years')])"
+                                >
+                                    <x-slot:input>
+                                        <div class="input-group">
+                                            <input class="form-control" type="number" id="oauth_access_token_minutes" name="oauth_access_token_minutes" min="10" max="1440" step="1" value="{{ $oauthAccessTokenMinutes }}">
+                                            <span class="input-group-addon">{{ trans('admin/settings/general.oauth_unit_minutes') }}</span>
+                                        </div>
+                                    </x-slot:input>
+                                </x-form.row>
+
+                                <x-form.row
+                                    :label="trans('admin/settings/general.oauth_refresh_token_days')"
+                                    name="oauth_refresh_token_days"
+                                    input_div_class="col-md-3"
+                                    :help_text="trans('admin/settings/general.oauth_refresh_token_days_help', ['years' => (int) config('passport.expiration_years')])"
+                                >
+                                    <x-slot:input>
+                                        <div class="input-group">
+                                            <input class="form-control" type="number" id="oauth_refresh_token_days" name="oauth_refresh_token_days" min="1" max="365" step="1" value="{{ $oauthRefreshTokenDays }}">
+                                            <span class="input-group-addon">{{ trans('admin/settings/general.oauth_unit_days') }}</span>
+                                        </div>
+                                    </x-slot:input>
+                                </x-form.row>
+
+                                <div class="form-group">
+                                    <div class="col-md-8 col-md-offset-3">
+                                        <button type="submit" class="btn btn-primary">
+                                            <x-icon type="checkmark" /> {{ trans('general.save') }}
+                                        </button>
+                                        <p class="help-block">{{ trans('admin/settings/general.oauth_token_lifetimes_note') }}</p>
+                                    </div>
+                                </div>
+                            </x-form>
                         </x-tabs.pane>
 
                         <x-tabs.pane name="oauth-clients">
