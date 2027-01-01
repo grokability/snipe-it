@@ -98,4 +98,10 @@ return [
         'datetime_picker' => 'Datetime Picker',
     ],
     'general_help_text' => 'Custom fields store additional information not covered by the default asset fields. <a href="https://snipe-it.readme.io/docs/custom-fields#/"><i class="fa fa-external-link"></i></a>.',
+    'section_asset_action' => 'Asset Action',
+    'action_enabled' => 'Enable Asset Action',
+    'action_label' => 'Action Label',
+    'action_url_template' => 'Action URL Template',
+    'action_url_template_help' => 'Available variables: {VALUE}, {LOCALE}, {SERIAL}, {MODEL_NUMBER}, {MODEL_NAME}',
+    'action_new_tab' => 'Open in New Tab',
 ];

@@ -906,6 +906,42 @@ class AssetPresenter extends Presenter
     }
 
     /**
+     * Build an action URL from a custom field template.
+     */
+    public function customFieldActionUrl(
+        string $template,
+        mixed $value
+    ): ?string {
+        if (! is_scalar($value) || trim((string) $value) === '') {
+            return null;
+        }
+
+        if (trim($template) === '') {
+            return null;
+        }
+
+        // Reuse the existing manufacturer URL placeholder handling.
+        $url = $this->dynamicUrl($template);
+
+        // Replace the custom field's value.
+        $url = str_replace(
+            '{VALUE}',
+            rawurlencode((string) $value),
+            $url
+        );
+
+        // Normalize ASCII control characters before checking executable schemes.
+        $schemeCheck = preg_replace('/[\x00-\x20\x7F]/', '', $url);
+
+        // Prevent executable URL schemes.
+        if (preg_match('/^(javascript|data|vbscript):/i', $schemeCheck)) {
+            return null;
+        }
+
+        return $url;
+    }
+
+    /**
      * Column layout for the assets tab on /account/requestable. Feeds
      * <x-table> via api.assets.requestable. Row shape comes from
      * AssetsTransformer with available_actions.request/cancel

@@ -98,4 +98,10 @@ return [
         'datetime_picker' => 'Datum-Zeit-Auswahl',
     ],
     'general_help_text' => 'Benutzerdefinierte Felder speichern zusätzliche Informationen, die nicht von den Standard-Asset-Feldern abgedeckt sind. <a href="https://snipe-it.readme.io/docs/custom-fields#/"><i class="fa fa-external-link"></i></a>.',
+    'section_asset_action' => 'Asset-Aktion',
+    'action_enabled' => 'Asset-Aktion aktivieren',
+    'action_label' => 'Aktionsbezeichnung',
+    'action_url_template' => 'Aktions-URL-Vorlage',
+    'action_url_template_help' => 'Verfügbare Variablen: {VALUE}, {LOCALE}, {SERIAL}, {MODEL_NUMBER}, {MODEL_NAME}',
+    'action_new_tab' => 'In neuem Tab öffnen',
 ];

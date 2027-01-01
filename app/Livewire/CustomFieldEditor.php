@@ -54,6 +54,15 @@ class CustomFieldEditor extends Component
 
     public bool $auto_add_to_fieldsets = false;
 
+    // Optional action displayed on the asset detail page.
+    public bool $action_enabled = false;
+
+    public ?string $action_label = null;
+
+    public ?string $action_url_template = null;
+
+    public bool $action_new_tab = false;
+
     // Array of fieldset IDs to associate. Keys are fieldset IDs, values are
     // the fieldset ID (matching the associate_fieldsets[id]=id POST pattern).
     public array $associate_fieldsets = [];
@@ -90,6 +99,10 @@ class CustomFieldEditor extends Component
             $this->display_checkout = (bool) $field->display_checkout;
             $this->display_audit = (bool) $field->display_audit;
             $this->auto_add_to_fieldsets = (bool) $field->auto_add_to_fieldsets;
+            $this->action_enabled = (bool) $field->action_enabled;
+            $this->action_label = $field->action_label;
+            $this->action_url_template = $field->action_url_template;
+            $this->action_new_tab = (bool) $field->action_new_tab;
             $this->associate_fieldsets = $field->fieldset->pluck('id')->mapWithKeys(
                 fn ($id) => [$id => $id]
             )->toArray();
@@ -269,7 +282,20 @@ class CustomFieldEditor extends Component
             'element' => 'required|in:text,listbox,textarea,markdown-textarea,checkbox,radio,date_picker,datetime_picker',
             'format' => 'nullable|string|max:191',
             'custom_format' => 'valid_regex',
+            'action_enabled' => 'boolean',
+            'action_label' => 'required_if:action_enabled,1|nullable|string|max:255',
+            'action_url_template' => 'required_if:action_enabled,1|nullable|string|max:2048',
+            'action_new_tab' => 'boolean',
         ];
+
+        if ($this->field_encrypted && $this->action_enabled) {
+            $this->addError(
+                'action_enabled',
+                'Asset actions are not supported for encrypted custom fields.'
+            );
+
+            return;
+        }
 
         $validator = Validator::make(
             [
@@ -278,6 +304,10 @@ class CustomFieldEditor extends Component
                 'format' => $this->format,
                 'custom_format' => $this->custom_format,
                 'associate_fieldsets' => $this->associate_fieldsets,
+                'action_enabled' => $this->action_enabled,
+                'action_label' => $this->action_label,
+                'action_url_template' => $this->action_url_template,
+                'action_new_tab' => $this->action_new_tab,
             ],
             $rules
         );
@@ -314,6 +344,10 @@ class CustomFieldEditor extends Component
             $field->display_checkin = $this->display_checkin;
             $field->display_checkout = $this->display_checkout;
             $field->display_audit = $this->display_audit;
+            $field->action_enabled = $this->action_enabled;
+            $field->action_label = $this->action_label;
+            $field->action_url_template = $this->action_url_template;
+            $field->action_new_tab = $this->action_new_tab;
 
             // Only update display options when not encrypted.
             if (! $field->field_encrypted) {
@@ -343,6 +377,10 @@ class CustomFieldEditor extends Component
                 'display_checkin' => $this->display_checkin ? 1 : 0,
                 'display_checkout' => $this->display_checkout ? 1 : 0,
                 'display_audit' => $this->display_audit ? 1 : 0,
+                'action_enabled' => $this->action_enabled,
+                'action_label' => $this->action_label,
+                'action_url_template' => $this->action_url_template,
+                'action_new_tab' => $this->action_new_tab,
             ]);
 
             // Assigned directly rather than through mass assignment because
