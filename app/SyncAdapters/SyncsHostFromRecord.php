@@ -310,7 +310,9 @@ trait SyncsHostFromRecord
         $adapterForDirection = $instance?->adapter();
 
         foreach (MappingTargets::FIELDS as $field) {
-            $target = $mapping[$field] ?? MappingTargets::defaultTarget($field);
+            $target = $adapterForDirection instanceof SyncAdapter
+                ? $adapterForDirection->mappingFor($field)
+                : ($mapping[$field] ?? MappingTargets::defaultTarget($field));
             if ($target === 'skip') {
                 continue;
             }
@@ -367,7 +369,7 @@ trait SyncsHostFromRecord
 
         $extraFields = $adapter->extraFields();
         foreach (array_keys($extraFields) as $extraKey) {
-            $target = $mapping[$extraKey] ?? 'skip';
+            $target = $adapter->mappingFor($extraKey);
             $value = self::stringifyExtra(
                 $record->extra[$extraKey] ?? null,
                 self::extraFieldType($extraFields, $extraKey),
@@ -883,7 +885,11 @@ trait SyncsHostFromRecord
         switch ($column) {
             case 'name':
                 if ($value !== null && $value !== '') {
-                    $asset->name = $value;
+                    $name = is_string($value) ? trim($value) : $value;
+                    if ($name === '' || ($record !== null && self::valueIsSyntheticShellLabel($record, (string) $name))) {
+                        break;
+                    }
+                    $asset->name = $name;
                 }
                 break;
             case 'serial':
@@ -983,6 +989,23 @@ trait SyncsHostFromRecord
                 }
                 break;
         }
+    }
+
+    /**
+     * Synthetic labels shell assets get at create time
+     * ({source}-{external_id}, or {source}-{serial} on some installs).
+     * Host-inventory adapters should not push these back onto asset.name
+     * on later syncs after an admin or a sibling adapter has curated a
+     * real display name. See grokability/snipe-it#20353.
+     */
+    private static function valueIsSyntheticShellLabel(HostInventoryRecord $record, string $value): bool
+    {
+        $candidates = [$record->sourceKey.'-'.$record->sourceId];
+        if ($record->hardwareSerial !== null && $record->hardwareSerial !== '') {
+            $candidates[] = $record->sourceKey.'-'.$record->hardwareSerial;
+        }
+
+        return in_array($value, $candidates, true);
     }
 
     private static function writeCustom(Asset $asset, int $customFieldId, mixed $value): void
