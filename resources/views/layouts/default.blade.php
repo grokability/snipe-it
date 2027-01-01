@@ -867,6 +867,11 @@
                             </li>
                         @endcan
 
+                        {{-- Entries registered by packages/plugins via App\Services\SidebarMenu --}}
+                        @inject('sidebarMenu', \App\Services\SidebarMenu::class)
+                        @foreach ($sidebarMenu->views() as $sidebarMenuView)
+                            @include($sidebarMenuView)
+                        @endforeach
 
                     </ul>
                 </section>
