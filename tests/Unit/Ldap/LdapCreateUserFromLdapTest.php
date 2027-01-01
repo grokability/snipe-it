@@ -12,6 +12,7 @@
 
 namespace Tests\Unit\Ldap;
 
+use App\Models\Company;
 use App\Models\Department;
 use App\Models\Group;
 use App\Models\Ldap;
@@ -47,6 +48,8 @@ function ldapAttributes(array $overrides = []): array
         'c' => ['US'],
         'department' => ['Widgets'],
         'physicaldeliveryofficename' => ['HQ'],
+        'company' => ['Acme'],
+        'wwwhomepage' => ['https://example.com'],
     ], $overrides);
 }
 
@@ -70,6 +73,8 @@ function configureLdapMappings(Settings $settings): void
         'ldap_country' => 'c',
         'ldap_dept' => 'department',
         'ldap_location' => 'physicaldeliveryofficename',
+        'ldap_company' => 'company',
+        'ldap_website' => 'wwwhomepage',
     ]);
 }
 
@@ -93,6 +98,7 @@ test('populates every configured scalar field', function () {
     expect($user->state)->toBe('IL');
     expect($user->zip)->toBe('62704');
     expect($user->country)->toBe('US');
+    expect($user->website)->toBe('https://example.com');
     expect((int) $user->activated)->toBe(1);
     expect((int) $user->ldap_import)->toBe(1);
 });
@@ -131,6 +137,141 @@ test('reuses existing location by name', function () {
     $user = Ldap::createUserFromLdap(ldapAttributes(), 'pw');
 
     expect($user->location_id)->toBe($existing->id);
+});
+
+test('prefixes bare host website with https', function () {
+    configureLdapMappings($this->settings);
+
+    $user = Ldap::createUserFromLdap(ldapAttributes(['wwwhomepage' => ['example.com']]), 'pw');
+
+    expect($user->website)->toBe('https://example.com');
+});
+
+test('drops invalid website instead of failing user save', function () {
+    configureLdapMappings($this->settings);
+
+    $user = Ldap::createUserFromLdap(ldapAttributes(['wwwhomepage' => ['not a url']]), 'pw');
+
+    expect($user)->toBeInstanceOf(User::class);
+    expect($user->website)->toBeNull();
+});
+
+test('drops non http website instead of failing user save', function () {
+    configureLdapMappings($this->settings);
+
+    $user = Ldap::createUserFromLdap(ldapAttributes(['wwwhomepage' => ['javascript://x%0aalert(1)']]), 'pw');
+
+    expect($user)->toBeInstanceOf(User::class);
+    expect($user->website)->toBeNull();
+});
+
+test('assigns company from ldap value', function () {
+    configureLdapMappings($this->settings);
+
+    $user = Ldap::createUserFromLdap(ldapAttributes(), 'pw');
+
+    expect($user->companies()->pluck('name')->all())->toBe(['Acme']);
+});
+
+test('reuses existing company by name', function () {
+    configureLdapMappings($this->settings);
+    $existing = Company::factory()->create(['name' => 'Acme']);
+
+    $user = Ldap::createUserFromLdap(ldapAttributes(), 'pw');
+
+    expect($user->companies()->pluck('companies.id')->all())->toBe([$existing->id]);
+    expect(Company::where('name', 'Acme')->count())->toBe(1);
+});
+
+test('ldap company is added alongside existing memberships', function () {
+    configureLdapMappings($this->settings);
+    $user = User::factory()->withoutCompany()->create();
+    $manual = Company::factory()->create(['name' => 'Manual Co']);
+    $user->companies()->sync([$manual->id]);
+
+    Ldap::applyLdapCompanyToUser($user, ['company' => 'Acme']);
+
+    expect($user->companies()->pluck('name')->all())->toEqualCanonicalizing(['Manual Co', 'Acme']);
+});
+
+test('matches existing company case insensitively', function () {
+    configureLdapMappings($this->settings);
+    $existing = Company::factory()->create(['name' => 'Acme']);
+    $user = User::factory()->withoutCompany()->create();
+
+    Ldap::applyLdapCompanyToUser($user, ['company' => ' ACME ']);
+
+    expect($user->companies()->pluck('companies.id')->all())->toBe([$existing->id]);
+    expect(Company::whereRaw('LOWER(name) = ?', ['acme'])->count())->toBe(1);
+});
+
+test('does not duplicate membership when already in ldap company', function () {
+    configureLdapMappings($this->settings);
+    $existing = Company::factory()->create(['name' => 'Acme']);
+    $user = User::factory()->withoutCompany()->create();
+    $user->companies()->sync([$existing->id]);
+
+    Ldap::applyLdapCompanyToUser($user, ['company' => 'Acme']);
+
+    expect($user->companies()->pluck('companies.id')->all())->toBe([$existing->id]);
+});
+
+test('ldap company change replaces only previous ldap company', function () {
+    configureLdapMappings($this->settings);
+    $user = User::factory()->withoutCompany()->create();
+    $manual = Company::factory()->create(['name' => 'Manual Co']);
+    $user->companies()->sync([$manual->id]);
+
+    Ldap::applyLdapCompanyToUser($user, ['company' => 'Acme']);
+    Ldap::applyLdapCompanyToUser($user, ['company' => 'Globex']);
+
+    $globex = Company::where('name', 'Globex')->first();
+    expect($user->companies()->pluck('name')->all())->toEqualCanonicalizing(['Manual Co', 'Globex']);
+    expect((int) $user->fresh()->ldap_company_id)->toBe($globex->id);
+});
+
+test('records ldap company id when user already in that company', function () {
+    configureLdapMappings($this->settings);
+    $existing = Company::factory()->create(['name' => 'Acme']);
+    $user = User::factory()->withoutCompany()->create();
+    $user->companies()->sync([$existing->id]);
+
+    Ldap::applyLdapCompanyToUser($user, ['company' => 'Acme']);
+
+    expect((int) $user->fresh()->ldap_company_id)->toBe($existing->id);
+});
+
+test('keeps ldap company when value cleared in ldap', function () {
+    configureLdapMappings($this->settings);
+    $user = User::factory()->withoutCompany()->create();
+
+    Ldap::applyLdapCompanyToUser($user, ['company' => 'Acme']);
+    Ldap::applyLdapCompanyToUser($user, ['company' => '']);
+
+    $acme = Company::where('name', 'Acme')->first();
+    expect($user->companies()->pluck('name')->all())->toBe(['Acme']);
+    expect((int) $user->fresh()->ldap_company_id)->toBe($acme->id);
+});
+
+test('keeps existing companies when ldap company value missing', function () {
+    configureLdapMappings($this->settings);
+    $user = User::factory()->withoutCompany()->create();
+    $company = Company::factory()->create();
+    $user->companies()->sync([$company->id]);
+
+    Ldap::applyLdapCompanyToUser($user, ['company' => '']);
+
+    expect($user->companies()->pluck('companies.id')->all())->toBe([$company->id]);
+});
+
+test('skips company when ldap company mapping blank', function () {
+    configureLdapMappings($this->settings);
+    $this->settings->set(['ldap_company' => '']);
+
+    $user = Ldap::createUserFromLdap(ldapAttributes(), 'pw');
+
+    expect($user->companies()->count())->toBe(0);
+    $this->assertDatabaseMissing('companies', ['name' => 'Acme']);
 });
 
 test('skips field when setting mapping is blank', function () {
